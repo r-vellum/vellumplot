@@ -75,7 +75,7 @@ test_that("factor labels and NA from a labelling function", {
     pts |>
       scale_size(
         breaks = c(100, 200),
-        labels = function(b) list(tex("\\alpha"), NA)
+        labels = function(b) list(vl_tex("\\alpha"), NA)
       )
   )$scales$size
   expect_identical(rich$legend_labels[[2]], "")
@@ -353,7 +353,7 @@ test_that("plotmath labels are typeset as math", {
     c("\u03b1^2", "\u03b2_i", "3\u00d710^4", "ab")
   )
 
-  # numbers stay text; an expression plotmath() cannot typeset is deparsed
+  # numbers stay text; an expression vl_plotmath() cannot typeset is deparsed
   z <- build_panels(
     base |>
       scale_y_continuous(breaks = 1:2, labels = expression(5, symbol("a")))
@@ -564,7 +564,7 @@ test_that("plotmath boundary labels are typeset on stepped and bins guides", {
   expect_match(sc$labels[2], "10^", fixed = TRUE)
   for (g in list(guide_coloursteps(), guide_bins())) {
     s <- as_vellum_scene(p |> guides(color = g))
-    svg <- vellum::scene_svg(s)
+    svg <- vellum::vl_scene_svg(s)
     # typeset: the exponent is a separate, raised run, not "10^100" as text
     expect_false(grepl("10^100", svg, fixed = TRUE))
   }
@@ -704,7 +704,7 @@ test_that("dup_axis(labels = waiver()) formats its own labels", {
 test_that("labels = NULL hides the NA key's label too", {
   d <- data.frame(x = 1:3, y = 1:3, g = c("a", NA, "b"), v = c(1, NA, 3))
   na_text <- function(q) {
-    svg <- vellum::scene_svg(as_vellum_scene(q))
+    svg <- vellum::vl_scene_svg(as_vellum_scene(q))
     lengths(regmatches(svg, gregexpr(">NA<", svg)))
   }
   b <- vplot(d)

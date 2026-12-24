@@ -250,7 +250,7 @@ add_marginal <- function(
       polar = NULL,
       sketch = plot_sketch
     )
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         row = lay$marg_top_row,
@@ -262,7 +262,7 @@ add_marginal <- function(
       )
     )
     scene <- .emit_layer(scene, ml$L, sc)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
 
   # right: distribution of y, drawn sideways (flip = TRUE)
@@ -282,7 +282,7 @@ add_marginal <- function(
       # share one wobble under theme_sketch()
       sketch = .sketch_bump(plot_sketch, 100L)
     )
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         row = lay$panel_row[1],
@@ -294,7 +294,7 @@ add_marginal <- function(
       )
     )
     scene <- .emit_layer(scene, ml$L, sc)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   scene
 }

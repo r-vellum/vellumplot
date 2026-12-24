@@ -411,7 +411,7 @@ NULL
     out$lay <- .plan_legend_boxes(lay, rt)
     out$tracks <- .plan_tracks(out$lay)
     out$insets <- .plan_insets(out$lay, rt, insets)
-    # an aspect-locked plot's content box, for vellum::scene_inset()
+    # an aspect-locked plot's content box, for vellum::vl_scene_inset()
     out$content_fit <- .content_fit(out$lay, rt)
     out$page <- page
     out$dropped <- dropped

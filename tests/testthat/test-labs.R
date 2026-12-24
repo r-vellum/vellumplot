@@ -218,12 +218,12 @@ test_that("labs(x = NULL) blanks the axis title; an unpassed arg is untouched", 
   expect_identical(labs(p, colour = NULL)@labels$color, "") # alias, explicit NULL
 })
 
-test_that("labs() typesets a plotmath expression via plotmath()", {
+test_that("labs() typesets a plotmath expression via vl_plotmath()", {
   p <- cars_pts() |>
     labs(x = expression(alpha^2), y = quote(beta[i]), title = "Plain")
   expect_s3_class(p@labels$x, "vellum::vellum_label")
-  expect_identical(p@labels$x@tex, vellum::plotmath(expression(alpha^2))@tex)
-  expect_identical(p@labels$y@tex, vellum::plotmath(expression(beta[i]))@tex)
+  expect_identical(p@labels$x@tex, vellum::vl_plotmath(expression(alpha^2))@tex)
+  expect_identical(p@labels$y@tex, vellum::vl_plotmath(expression(beta[i]))@tex)
   expect_identical(p@labels$title, "Plain")
   # The drawn axis title is the typeset label, not the deparsed source.
   svg <- plot_svg(p)
@@ -333,7 +333,7 @@ test_that("scale names and guide titles typeset plotmath", {
   p <- b |> scale_x_continuous(name = expression(alpha^2))
   nm <- p@scales[[1]]@name
   expect_s3_class(nm, "vellum::vellum_label")
-  expect_identical(nm@tex, vellum::plotmath(expression(alpha^2))@tex)
+  expect_identical(nm@tex, vellum::vl_plotmath(expression(alpha^2))@tex)
   expect_identical(nm@text, "\u03b1^2")
   expect_match(plot_alt(p), "\u03b1^2 (horizontal axis)", fixed = TRUE)
   # A quoted call too, and the guide title by guides() or the scale's guide.
@@ -364,14 +364,14 @@ test_that("scale names and guide titles typeset plotmath", {
   expect_identical(w@scales[[1]]@name@text, "a")
 })
 
-# A tex() title must not leak its TeX source into the alt text and the SVG's
+# A vl_tex() title must not leak its TeX source into the alt text and the SVG's
 # <title>/<desc>; they read it as plain text.
-test_that("tex() titles read as plain text in alt text and SVG", {
+test_that("vl_tex() titles read as plain text in alt text and SVG", {
   p <- cars_pts() |>
     labs(
-      title = tex("\\alpha^{2} + \\frac{a}{b}"),
-      x = tex("\\mathrm{wt}\\ (10^3\\,\\mathrm{lb})"),
-      y = md("Fit $\\hat{y} = \\beta_{0}$ **now**")
+      title = vl_tex("\\alpha^{2} + \\frac{a}{b}"),
+      x = vl_tex("\\mathrm{wt}\\ (10^3\\,\\mathrm{lb})"),
+      y = vl_md("Fit $\\hat{y} = \\beta_{0}$ **now**")
     )
   alt <- plot_alt(p)
   expect_match(alt, "wt (10^3 lb) (horizontal axis)", fixed = TRUE)
@@ -380,8 +380,8 @@ test_that("tex() titles read as plain text in alt text and SVG", {
   expect_match(svg, ">\u03b1^2 + a/b</title>", fixed = TRUE)
   expect_false(grepl("\\alpha", svg, fixed = TRUE))
   expect_false(grepl("\\mathrm", svg, fixed = TRUE))
-  # plotmath() labels read the same way.
-  q <- cars_pts() |> labs(x = plotmath("alpha^2"))
+  # vl_plotmath() labels read the same way.
+  q <- cars_pts() |> labs(x = vl_plotmath("alpha^2"))
   expect_match(plot_alt(q), "\u03b1^2 (horizontal axis)", fixed = TRUE)
 })
 
@@ -409,18 +409,18 @@ test_that(".tex_plain() reads common TeX", {
   expect_identical(tp("a \\\\ b"), "a b")
 })
 
-test_that("md() titles keep a literal or escaped $ as text", {
+test_that("vl_md() titles keep a literal or escaped $ as text", {
   rp <- vellumplot:::.rich_plain
   expect_identical(
-    rp(md("Costs from $5 to $10 per **unit**")),
+    rp(vl_md("Costs from $5 to $10 per **unit**")),
     "Costs from $5 to $10 per unit"
   )
-  expect_identical(rp(md("Price \\$5 and $\\beta$")), "Price $5 and \u03b2")
+  expect_identical(rp(vl_md("Price \\$5 and $\\beta$")), "Price $5 and \u03b2")
   expect_identical(
-    rp(md("Growth $\\alpha^{2}$ in *2020*")),
+    rp(vl_md("Growth $\\alpha^{2}$ in *2020*")),
     "Growth \u03b1^2 in 2020"
   )
-  p <- cars_pts() |> labs(title = md("Costs from $5 to $10 per **unit**"))
+  p <- cars_pts() |> labs(title = vl_md("Costs from $5 to $10 per **unit**"))
   expect_match(
     plot_svg(p),
     ">Costs from $5 to $10 per unit</title>",
@@ -428,7 +428,7 @@ test_that("md() titles keep a literal or escaped $ as text", {
   )
 })
 
-# Math labels (tex(), plotmath(), md() with $...$) through every place a plot
+# Math labels (vl_tex(), vl_plotmath(), vl_md() with $...$) through every place a plot
 # draws text. The typesetting is vellum's; these tests check that
 # vellumplot passes the labels through un-coerced and that the plain-text seams
 # (alt text, tooltips) carry the TeX source.
@@ -447,21 +447,21 @@ d <- data.frame(
   lab = c("x^2", "hat(y)", "frac(1, n)", "bar(x)")
 )
 
-test_that("tex() and plotmath() are re-exported from vellum", {
-  expect_identical(tex, vellum::tex)
-  expect_identical(plotmath, vellum::plotmath)
+test_that("vl_tex() and vl_plotmath() are re-exported from vellum", {
+  expect_identical(vl_tex, vellum::vl_tex)
+  expect_identical(vl_plotmath, vellum::vl_plotmath)
 })
 
 test_that("math titles, axis and legend names draw as math", {
   p <- vplot(d) |>
     mark_point(x = x, y = y, colour = g) |>
     labs(
-      title = md("mass $m_e$ in **kg**"),
-      subtitle = tex("\\frac{a}{b}"),
-      caption = plotmath("sum(x[i], i==1, n)"),
-      x = tex("x_i"),
-      y = tex("\\sqrt{y}"),
-      colour = tex("\\beta_g")
+      title = vl_md("mass $m_e$ in **kg**"),
+      subtitle = vl_tex("\\frac{a}{b}"),
+      caption = vl_plotmath("sum(x[i], i==1, n)"),
+      x = vl_tex("x_i"),
+      y = vl_tex("\\sqrt{y}"),
+      colour = vl_tex("\\beta_g")
     )
   labs <- text_labels(p)
   for (src in c(
@@ -479,7 +479,7 @@ test_that("math titles, axis and legend names draw as math", {
 test_that("a discrete legend takes a list of rich labels", {
   p <- vplot(d) |>
     mark_point(x = x, y = y, colour = g) |>
-    scale_colour_discrete(labels = list(tex("\\alpha"), "plain"))
+    scale_colour_discrete(labels = list(vl_tex("\\alpha"), "plain"))
   labs <- text_labels(p)
   expect_true("\\alpha" %in% labs)
   expect_true("plain" %in% labs)
@@ -487,10 +487,10 @@ test_that("a discrete legend takes a list of rich labels", {
   # Named by level, too: unnamed levels keep their name.
   p2 <- vplot(d) |>
     mark_point(x = x, y = y, colour = g) |>
-    scale_colour_discrete(labels = list(b = tex("\\frac{1}{2}")))
+    scale_colour_discrete(labels = list(b = vl_tex("\\frac{1}{2}")))
   expect_true(all(c("a", "\\frac{1}{2}") %in% text_labels(p2)))
   # The legend measures the formula, not a placeholder string.
-  expect_gt(vellumplot:::.mm_tw(list(tex("\\frac{1}{2}xxxxxxxx")), 10), 0)
+  expect_gt(vellumplot:::.mm_tw(list(vl_tex("\\frac{1}{2}xxxxxxxx")), 10), 0)
 })
 
 test_that("manual scales take a list of rich labels", {
@@ -498,11 +498,11 @@ test_that("manual scales take a list of rich labels", {
     mark_point(x = x, y = y, colour = g, shape = g) |>
     scale_colour_manual(
       values = c("red", "blue"),
-      labels = list(tex("\\sigma = 1"), "plain")
+      labels = list(vl_tex("\\sigma = 1"), "plain")
     ) |>
     scale_shape_manual(
       values = c(16, 17),
-      labels = list(tex("\\sigma = 1"), "plain")
+      labels = list(vl_tex("\\sigma = 1"), "plain")
     )
   labs <- text_labels(p)
   expect_true("\\sigma = 1" %in% labs)
@@ -519,7 +519,7 @@ test_that("legend swatch tooltips carry the label's text", {
   d$id <- seq_len(nrow(d))
   p <- vplot(d) |>
     mark_point(x = x, y = y, colour = g, data_id = id) |>
-    scale_colour_discrete(labels = list(tex("\\alpha"), "b*c*"))
+    scale_colour_discrete(labels = list(vl_tex("\\alpha"), "b*c*"))
   el <- scene_model_of(p)$elements
   sw <- el[!is.na(el$key) & grepl("^legend:", el$key), ]
   tt <- vapply(sw$meta, function(m) m[["tooltip"]] %||% NA_character_, "")
@@ -530,14 +530,14 @@ test_that("plain strings beside rich labels are drawn literally", {
   lits <- c("b*c*", "under_score_x_", "$x$ cost", "**no**")
   p <- vplot(d) |>
     mark_point(x = x, y = y, colour = g) |>
-    scale_colour_discrete(labels = list(tex("\\alpha"), lits[1]))
+    scale_colour_discrete(labels = list(vl_tex("\\alpha"), lits[1]))
   expect_true("b*c*" %in% text_labels(p))
   for (x in lits) {
-    labs <- list(tex("\\alpha"), x)
+    labs <- list(vl_tex("\\alpha"), x)
     expect_equal(
       vellumplot:::.mm_tw(labs, 10),
       max(
-        vellumplot:::.mm_tw(tex("\\alpha"), 10),
+        vellumplot:::.mm_tw(vl_tex("\\alpha"), 10),
         vellumplot:::.mm_tw(x, 10)
       ),
       tolerance = 1e-6
@@ -546,25 +546,25 @@ test_that("plain strings beside rich labels are drawn literally", {
   # NA and "" entries draw nothing and do not fail.
   p <- vplot(d) |>
     mark_point(x = x, y = y, colour = g) |>
-    scale_colour_discrete(labels = list(tex("\\alpha"), NA))
+    scale_colour_discrete(labels = list(vl_tex("\\alpha"), NA))
   expect_no_error(render_px(p))
   d3 <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
   p <- vplot(d3) |>
     mark_point(x = x, y = y, colour = g) |>
-    scale_colour_discrete(labels = list(tex("\\alpha"), NA, ""))
+    scale_colour_discrete(labels = list(vl_tex("\\alpha"), NA, ""))
   expect_no_error(render_px(p))
 })
 
 test_that("mixed rich / plain label lists draw every label in text marks", {
   d3 <- data.frame(x = 1:3, y = 1:3)
   p <- vplot(d3) |>
-    mark_text(x = x, y = y, label = list(tex("\\beta"), "b", md("*c*")))
+    mark_text(x = x, y = y, label = list(vl_tex("\\beta"), "b", vl_md("*c*")))
   labs <- text_labels(p)
   expect_true(all(c("\\beta", "b", "c") %in% labs))
   expect_false(any(grepl("object", labs)))
   p <- vplot(d3) |>
     mark_point(x = x, y = y) |>
-    annotate("text", x = 1:2, y = 2, label = list(tex("\\beta"), "plain"))
+    annotate("text", x = 1:2, y = 2, label = list(vl_tex("\\beta"), "plain"))
   labs <- text_labels(p)
   expect_true(all(c("\\beta", "plain") %in% labs))
   expect_false(any(grepl("object", labs)))
@@ -602,17 +602,17 @@ test_that("mark_text() and mark_label() parse plotmath with parse = TRUE", {
 
 test_that("mark_label() takes rich labels, one or one per row", {
   p <- vplot(d) |>
-    mark_label(x = x, y = y, label = tex(c("a_1", "b_2", "c_3", "d_4")))
+    mark_label(x = x, y = y, label = vl_tex(c("a_1", "b_2", "c_3", "d_4")))
   expect_true(all(c("a_1", "d_4") %in% text_labels(p)))
-  p <- vplot(d) |> mark_label(x = x, y = y, label = tex("\\pi"))
+  p <- vplot(d) |> mark_label(x = x, y = y, label = vl_tex("\\pi"))
   expect_equal(sum(text_labels(p) == "\\pi"), 4L)
 })
 
 test_that("annotate() takes a rich label", {
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
-    annotate("text", x = 2, y = 3, label = tex("\\int_0^1 f")) |>
-    annotate("label", x = 3, y = 2, label = md("$\\Delta t$ small"))
+    annotate("text", x = 2, y = 3, label = vl_tex("\\int_0^1 f")) |>
+    annotate("label", x = 3, y = 2, label = vl_md("$\\Delta t$ small"))
   labs <- text_labels(p)
   expect_true("\\int_0^1 f" %in% labs)
   expect_true("$\\Delta t$ small" %in% labs)
@@ -636,11 +636,11 @@ test_that("label_parsed() typesets facet strips as plotmath", {
   # boxes plus TeX's lineskip (0.1 em).
   h <- function(l) vellum::vl_strheight(l, fontsize = 10, unit = "pt")
   st <- vellumplot:::.stack_strip_lines(
-    list(plotmath("frac(1, n)"), plotmath("beta"))
+    list(vl_plotmath("frac(1, n)"), vl_plotmath("beta"))
   )
   expect_gte(
     h(st),
-    h(md("$\\frac{1}{n}$")) + h(md("$\\beta$")) + 1 - 1e-6
+    h(vl_md("$\\frac{1}{n}$")) + h(vl_md("$\\beta$")) + 1 - 1e-6
   )
   d4 <- data.frame(x = 1:2, y = 1:2, g = "frac(1, n)", h = "beta")
   p <- vplot(d4) |>
@@ -668,51 +668,55 @@ test_that("label_parsed() typesets facet strips as plotmath", {
 test_that("alt text and the accessible name use the labels' source", {
   p <- vplot(d) |>
     mark_point(x = x, y = y, colour = g) |>
-    labs(title = tex("E = mc^2"), x = tex("x_i"), colour = md("*group*"))
+    labs(
+      title = vl_tex("E = mc^2"),
+      x = vl_tex("x_i"),
+      colour = vl_md("*group*")
+    )
   expect_equal(vellumplot:::.alt_name(p@labels), "E = mc^2")
   alt <- vellumplot:::.plot_alt(p)
   expect_match(alt, "x_i", fixed = TRUE)
   expect_match(alt, "colour shows group", fixed = TRUE)
 })
 
-# Rich-text (md()) labels in titles, axis names, and legend names. The drawing
-# path is vellum's; these tests assert vellumplot threads the md() object through
+# Rich-text (vl_md()) labels in titles, axis names, and legend names. The drawing
+# path is vellum's; these tests assert vellumplot threads the vl_md() object through
 # without coercing it to a string and that layout/print stay sound.
 
-test_that("md() is re-exported and yields a rich-text label", {
-  lab <- md("**bold** ^2^")
+test_that("vl_md() is re-exported and yields a rich-text label", {
+  lab <- vl_md("**bold** ^2^")
   expect_false(is.character(lab))
   expect_true(inherits(lab, "vellum::vellum_md_label"))
 })
 
-test_that("scale_*(name = md()) reaches the trained scale un-coerced", {
-  p <- cars_pts() |> scale_x_continuous(name = md("*weight*"))
+test_that("scale_*(name = vl_md()) reaches the trained scale un-coerced", {
+  p <- cars_pts() |> scale_x_continuous(name = vl_md("*weight*"))
   sc <- vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
   expect_false(is.character(sc$x$name))
   expect_true(inherits(sc$x$name, "vellum::vellum_md_label"))
 })
 
-test_that("labs(title = md()) reaches spec@labels un-coerced", {
-  p <- cars_pts() |> labs(title = md("**Fuel** economy"))
+test_that("labs(title = vl_md()) reaches spec@labels un-coerced", {
+  p <- cars_pts() |> labs(title = vl_md("**Fuel** economy"))
   expect_false(is.character(p@labels$title))
   expect_true(inherits(p@labels$title, "vellum::vellum_md_label"))
 })
 
 test_that("a rich title renders ink in the top band", {
-  p <- cars_pts() |> labs(title = md("**A** rich title"))
+  p <- cars_pts() |> labs(title = vl_md("**A** rich title"))
   img <- render_px(p)
   expect_true(has_ink(img, rows = c(0, 0.08), cols = c(0, 0.6)))
 })
 
 test_that("a rich axis title renders the plot without error", {
-  p <- cars_pts() |> labs(y = md("Efficiency (mi gal^-1^)"))
+  p <- cars_pts() |> labs(y = vl_md("Efficiency (mi gal^-1^)"))
   expect_no_error(render_px(p))
 })
 
 test_that("legend width is finite/positive with a rich legend name", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
-    labs(color = md("*cylinders*"))
+    labs(color = vl_md("*cylinders*"))
   built <- build_panels(p)
   guides <- vellumplot:::.legend_guides(built$scales)
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
@@ -721,12 +725,12 @@ test_that("legend width is finite/positive with a rich legend name", {
   expect_no_error(vellumplot:::.build_layout(built, guides, p@labels, rt))
 })
 
-test_that(".mm_tw_any() measures a rich md() title (not zero)", {
-  # A rich md() title must not measure as 0mm (as.character() on the md
+test_that(".mm_tw_any() measures a rich vl_md() title (not zero)", {
+  # A rich vl_md() title must not measure as 0mm (as.character() on the md
   # object throws), or the legend reserves no room for it and the drawn title
   # clips. It measures via vl_strwidth()'s rich path.
   fs <- 11
-  w <- vellumplot:::.mm_tw_any(md("Power (hp m^2^)"), fs)
+  w <- vellumplot:::.mm_tw_any(vl_md("Power (hp m^2^)"), fs)
   expect_gt(w, 0)
   # Close to the plain-text width (superscript is the only markup); certainly not
   # the near-zero the old bug produced.
@@ -736,10 +740,10 @@ test_that(".mm_tw_any() measures a rich md() title (not zero)", {
 test_that("a wide rich legend title widens the legend column", {
   narrow <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
-    labs(color = md("*c*"))
+    labs(color = vl_md("*c*"))
   wide <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
-    labs(color = md("Power (hp m^2^) per unit **mass**"))
+    labs(color = vl_md("Power (hp m^2^) per unit **mass**"))
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   lw <- function(p) {
     built <- build_panels(p)
@@ -752,8 +756,8 @@ test_that("a wide rich legend title widens the legend column", {
 test_that("summary()/print() tolerate rich labels", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
-    scale_x_continuous(name = md("*x*")) |>
-    labs(title = md("**T**"), color = md("_c_"))
+    scale_x_continuous(name = vl_md("*x*")) |>
+    labs(title = vl_md("**T**"), color = vl_md("_c_"))
   expect_no_error(capture.output(summary(p)))
   expect_no_error(capture.output(print(p)))
 })

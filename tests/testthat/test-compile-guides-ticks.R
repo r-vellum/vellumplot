@@ -103,7 +103,7 @@ test_that("a composition's cells make room for their longer minor ticks", {
   }
   # the bottom edge (px) of each cell's panel
   bottoms <- function(comp) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(comp))
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(comp))
     d <- regmatches(
       svg,
       gregexpr('data-vellum-pan="cell-[0-9]+-panel-1-1"><path d="[^"]*"', svg)
@@ -170,7 +170,7 @@ test_that("facet panels inside the grid draw no ticks, as ggplot2's", {
   p <- vplot(mtcars, width = 5, height = 4) |>
     mark_point(x = wt, y = mpg) |>
     facet_grid(am ~ vs)
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   chunks <- strsplit(svg, '<g data-vellum-panel="', fixed = TRUE)[[1]]
   ticked <- chunks[grepl(
     '<g role="presentation"><path d="M[^"]*" fill="none" stroke',
@@ -206,7 +206,7 @@ test_that("blank ticks take no room and blank labels keep the ticks' room, as gg
   # no labels: the axes keep the room of their ticks, which still draw
   nolab <- panel_ticks(q(axis.text = element_blank()))
   expect_setequal(unique(nolab$ticks$side), c("bottom", "left"))
-  s <- vellum::scene_model(vellum::as_vellum_scene(q(
+  s <- vellum::vl_scene_model(vellum::as_vellum_scene(q(
     axis.text = element_blank()
   )))
   ax <- s$panels[s$panels$name == "axis-x-3", ]
@@ -266,7 +266,7 @@ test_that("polar panels draw radius ticks up the spoke, the labels past them, as
     theme(axis.ticks = element_line(colour = "red"), axis.ticks.length = 2)
   # the red tick segments, one c(x0, y0, x1, y1) (px) per tick
   ticks <- function(q) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(q))
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(q))
     d <- regmatches(
       svg,
       gregexpr('<path d="[^"]*"[^>]*stroke="#ff0000"', svg)
@@ -328,7 +328,7 @@ test_that("a secondary axis draws the minor ticks and hides by its own guide, as
 
 test_that("ticks end flush at their length with butt caps, as ggplot2's", {
   caps <- function(p) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
     m <- regmatches(
       svg,
       gregexpr('stroke="#ff0000"[^/]*stroke-linecap="[a-z]+"', svg)

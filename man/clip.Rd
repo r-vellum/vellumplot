@@ -46,7 +46,7 @@ the \strong{most-recently-added layer} (the one just piped in), so one raster la
 can be clipped to a shape while the axes and other layers stay full-bleed.
 
 All three attach to the plot and resolve at render into an isolated masked
-layer (\code{\link[vellum:as_mask]{vellum::as_mask()}}), so the static output is unchanged when none is
+layer (\code{\link[vellum:vl_as_mask]{vellum::vl_as_mask()}}), so the static output is unchanged when none is
 set. Cartesian coordinates only (not polar or a nonlinear \code{coord_trans()}).
 
 A smooth \emph{feathered} edge on an arbitrary polygon needs a blur the renderer

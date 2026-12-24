@@ -289,7 +289,7 @@ test_that("data_id carries element identity through to the keyframes (enter/exit
     animate(nframes = 4)
 
   keys <- function(sc) {
-    sort(stats::na.omit(vellum::scene_model(sc)$elements$key))
+    sort(stats::na.omit(vellum::vl_scene_model(sc)$elements$key))
   }
   # keyed per layer ("l<layer>|"), so two layers never match each other's marks
   expect_setequal(keys(a@scenes[[1]]), c("l1|a", "l1|b"))
@@ -384,7 +384,7 @@ test_that("transition_reveal() follows `along`, not the x axis", {
     animate(nframes = 5)
   ink_cols <- function(s) {
     f <- withr::local_tempfile(fileext = ".png")
-    vellum::render(vellum::as_vellum_scene(s), f)
+    vellum::vl_render(vellum::as_vellum_scene(s), f)
     arr <- png::readPNG(f)
     e <- reveal_elems(s)
     pr <- e[e$mark == "rect" & e$panel == "panel-1-1", ][1, ]
@@ -743,7 +743,7 @@ test_that("a reveal's {frame_along} label is compiled into each frame", {
     transition_reveal(t) |>
     animate(nframes = 5)
   f <- withr::local_tempfile(fileext = ".svg")
-  vellum::render(vellum::as_vellum_scene(a@scenes[[3]]), f)
+  vellum::vl_render(vellum::as_vellum_scene(a@scenes[[3]]), f)
   expect_true(any(grepl(
     "along 5 (3/5)",
     readLines(f, warn = FALSE),
@@ -796,7 +796,7 @@ test_that("a faceted animation keeps every panel in every frame", {
   expect_true(all(pr$paired))
   expect_equal(pr$exited[1], 2L) # points 3 and 4 leave panel y ...
   expect_equal(pr$entered[1], 2L) # ... and enter panel x
-  keys <- vellum::scene_display_list(vellum::as_vellum_scene(a@scenes[[
+  keys <- vellum::vl_scene_display_list(vellum::as_vellum_scene(a@scenes[[
     1
   ]]))$keys
   keys <- keys[!is.na(keys) & nzchar(keys)]
@@ -1422,12 +1422,12 @@ test_that("transition_time drops NA-time rows from every keyframe", {
   expect_equal(a@states, a2@states)
   n1 <- vapply(
     a@scenes,
-    function(s) nrow(vellum::scene_model(s)$elements),
+    function(s) nrow(vellum::vl_scene_model(s)$elements),
     integer(1)
   )
   n2 <- vapply(
     a2@scenes,
-    function(s) nrow(vellum::scene_model(s)$elements),
+    function(s) nrow(vellum::vl_scene_model(s)$elements),
     integer(1)
   )
   expect_equal(n1, n2)

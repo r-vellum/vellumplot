@@ -252,7 +252,7 @@ test_that("the panel estimate matches the laid-out panel", {
   ctx <- vellumplot:::.axis_fit_ctx(p, b$scales, list(title = list()))
   rt <- plot_theme(p)
   est <- vellumplot:::.axis_fit_len_mm(p, rt, TRUE, ctx)
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   pn <- el[el$mark == "rect" & el$panel == "panel-1-1", ]
   real <- max(pn$w) / 96 * 25.4
   expect_equal(est, real, tolerance = 0.01)
@@ -297,7 +297,7 @@ test_that("a date axis keeps two labels when no breaks fit", {
 
 test_that("each neighbour pair needs only its mean label width", {
   wmm <- function(l) {
-    vellum::vl_convert(vellum::grobwidth(vellumplot:::.txt(l, 8.8)), "mm")
+    vellum::vl_convert(vellum::vl_grob_width(vellumplot:::.txt(l, 8.8)), "mm")
   }
   labs <- c("i", "WWWWWW", "i")
   wn <- wmm("i")
@@ -529,7 +529,7 @@ test_that("a level with no line type, size or opacity draws no mark", {
   )
   draws <- function(p) {
     expect_no_error(suppressWarnings(
-      vellum::scene_svg(vellum::as_vellum_scene(p))
+      vellum::vl_scene_svg(vellum::as_vellum_scene(p))
     ))
   }
   # a partly named palette leaves a and c without a line type

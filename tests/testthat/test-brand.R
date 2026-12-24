@@ -699,11 +699,11 @@ test_that("a weighted title draws in that face", {
     labs(title = "Fuel use by weight") |>
     theme_minimal(base_family = fam)
   light <- base |> theme(plot.title = element_text(weight = 300))
-  svg_of <- function(p) vellum::scene_svg(p)
+  svg_of <- function(p) vellum::vl_scene_svg(p)
   expect_match(svg_of(light), 'font-weight="300"', fixed = TRUE)
   expect_false(identical(
-    vellum::scene_svg(light, text = "outline"),
-    vellum::scene_svg(base, text = "outline")
+    vellum::vl_scene_svg(light, text = "outline"),
+    vellum::vl_scene_svg(base, text = "outline")
   ))
 })
 

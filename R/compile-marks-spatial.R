@@ -163,7 +163,7 @@ NULL
   yn <- scales$y$map(.raster_extent(uy))
   .draw(
     scene,
-    vellum::raster_grob(
+    vellum::vl_raster_grob(
       grDevices::as.raster(m),
       x = vellum::vl_unit(mean(xn), "native"),
       y = vellum::vl_unit(mean(yn), "native"),
@@ -203,7 +203,7 @@ NULL
     xy <- .nudge_xy(.xy_units(scales, xn[i], yn[i]), L, i, scales)
     scene <- .draw(
       scene,
-      vellum::raster_grob(
+      vellum::vl_raster_grob(
         img$raster,
         x = xy$x,
         y = xy$y,
@@ -275,7 +275,7 @@ NULL
   xy <- .xy_units(scales, xn, yn)
   .draw(
     scene,
-    vellum::hexagon_grob(
+    vellum::vl_hexagon_grob(
       xy$x,
       xy$y,
       width = vellum::vl_unit(if (flip) h_full else w_full, "native"),
@@ -346,7 +346,7 @@ NULL
   # Under flip the raster axes swap with the data (the per-point category does not).
   flip <- .flipped(scales)
   g <- do.call(
-    vellum::datashade,
+    vellum::vl_datashade,
     c(
       list(
         if (flip) yn else xn,
@@ -361,9 +361,9 @@ NULL
 
 # Datashade fallback for a dense line/step layer (`mark_line(auto=)` /
 # `mark_step(auto=)`): rasterise the vertices into a line-density grid via
-# vellum::datashade_lines() instead of one lines_grob per style group. Series are
+# vellum::vl_datashade_lines() instead of one lines_grob per style group. Series are
 # split exactly as the vector path splits style groups (colour / alpha / linetype),
-# so datashade_lines() breaks the polyline between series and never draws a
+# so vl_datashade_lines() breaks the polyline between series and never draws a
 # spurious segment joining two series; shading is by line density, so those style
 # fields only define breaks here, not hue. `step = TRUE` expands each series into
 # its staircase (`.stair_path()`) before aggregating.
@@ -405,7 +405,7 @@ NULL
   flip <- .flipped(scales)
   # Thin single-pixel lines vanish, so datashaded lines default to dynspread.
   g <- do.call(
-    vellum::datashade_lines,
+    vellum::vl_datashade_lines,
     c(
       list(if (flip) y else x, if (flip) x else y, group = group),
       .datashade_args(sp, scales, flip, spread_default = "auto")
@@ -416,7 +416,7 @@ NULL
 
 # Datashade fallback for a dense segment / edge layer (`mark_segment(auto=)` /
 # `mark_edges(auto=)`): rasterise the segments into an edge-density grid via
-# vellum::datashade_segments() instead of a vector segment each. This is the
+# vellum::vl_datashade_segments() instead of a vector segment each. This is the
 # hairball path -- it rasterises in data space, so the device-space refinements of
 # `.emit_edges` (parallel-edge offsets, node-boundary caps, arrowheads, and the
 # per-loop teardrop self-loops) do not apply; coincident-endpoint self-loops
@@ -432,7 +432,7 @@ NULL
   sp <- L$stat_params
   flip <- .flipped(scales)
   g <- do.call(
-    vellum::datashade_segments,
+    vellum::vl_datashade_segments,
     c(
       list(
         if (flip) y0 else x0,
@@ -520,7 +520,7 @@ NULL
   # Gather the polygon rings of features `fi` into one path payload: raw x/y and a
   # ring id that is unique across the whole call (so several features batch into
   # one `evenodd` path -- holes cut, islands solid, disjoint features independent).
-  # Ids are contiguous and in draw order, so `path_grob()`'s internal
+  # Ids are contiguous and in draw order, so `vl_path_grob()`'s internal
   # `path_id` reordering is a no-op. Raw coordinates are collected here and mapped once by the caller
   # (one `scales$*$map` call per grob instead of one per ring). NULL if no rings.
   gather_poly <- function(fi) {
@@ -608,7 +608,7 @@ NULL
     }
     nper <- acc@nper %||% length(rx)
     xy <- .xy_units(scales, scales$x$map(rx), scales$y$map(ry))
-    vellum::path_grob(
+    vellum::vl_path_grob(
       xy$x,
       xy$y,
       path_id = rep(seq_along(nper), nper),
@@ -618,8 +618,9 @@ NULL
     )
   }
 
-  # Iterate style groups of the features that carry kind `k`, calling `draw`.
-  by_style <- function(scene, k, colvec, draw) {
+  # Iterate style groups of the features that carry kind `k`, calling
+  # `draw_group`.
+  by_style <- function(scene, k, colvec, draw_group) {
     sub <- which(has_kind(k))
     if (!length(sub)) {
       return(scene)
@@ -629,7 +630,7 @@ NULL
       list(col = colvec[sub], alpha = alpha[sub])
     )) {
       idx <- sub[g]
-      scene <- draw(scene, idx, colvec[idx[1]], alpha[idx[1]])
+      scene <- draw_group(scene, idx, colvec[idx[1]], alpha[idx[1]])
     }
     scene
   }
@@ -663,7 +664,7 @@ NULL
         xy <- .xy_units(scales, scales$x$map(g$x), scales$y$map(g$y))
         .draw(
           scene,
-          vellum::path_grob(
+          vellum::vl_path_grob(
             xy$x,
             xy$y,
             path_id = as.integer(g$id),
@@ -694,7 +695,7 @@ NULL
         xy <- .xy_units(scales, scales$x$map(g$x), scales$y$map(g$y))
         .draw(
           scene,
-          vellum::lines_grob(xy$x, xy$y, sketch = sk, gp = gpp),
+          vellum::vl_lines_grob(xy$x, xy$y, sketch = sk, gp = gpp),
           rows = rows
         )
       }
@@ -740,7 +741,7 @@ NULL
     xy <- .xy_units(scales, xs, ys)
     .draw(
       scene,
-      vellum::points_grob(
+      vellum::vl_points_grob(
         xy$x,
         xy$y,
         size = vellum::vl_unit(szs, "mm"),

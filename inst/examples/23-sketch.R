@@ -20,7 +20,7 @@ vplot(mtcars) |>
     y = mpg,
     color = factor(cyl),
     size = 4,
-    sketch = sketch(roughness = 1.4, seed = 3)
+    sketch = vl_sketch(roughness = 1.4, seed = 3)
   ) |>
   labs(title = "Sketched scatter", color = "cyl") |>
   render_plot(file.path(outdir, "23-scatter.png"))
@@ -33,7 +33,7 @@ vplot(bars) |>
     x = g,
     y = n,
     fill = g,
-    sketch = sketch(fill_style = "crosshatch", roughness = 1.2)
+    sketch = vl_sketch(fill_style = "crosshatch", roughness = 1.2)
   ) |>
   labs(title = "Crosshatch bars") |>
   render_plot(file.path(outdir, "23-bars-crosshatch.png"))
@@ -52,7 +52,7 @@ vplot(datasets::iris) |>
 # sketch = NA, and a smooth keeps a gentle wobble of its own.
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
-  mark_smooth(x = wt, y = mpg, sketch = sketch(roughness = 0.8)) |>
+  mark_smooth(x = wt, y = mpg, sketch = vl_sketch(roughness = 0.8)) |>
   mark_rule(yintercept = 20, sketch = NA) |>
   labs(title = "Crisp rule over a sketched plot") |>
   theme_sketch() |>
@@ -63,8 +63,8 @@ vplot(mtcars) |>
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg, color = factor(gear)) |>
   theme(
-    panel.grid = element_line(sketch = sketch(roughness = 0.6)),
-    axis.line = element_line(colour = "grey30", sketch = sketch())
+    panel.grid = element_line(sketch = vl_sketch(roughness = 0.6)),
+    axis.line = element_line(colour = "grey30", sketch = vl_sketch())
   ) |>
   labs(title = "Sketched grid, crisp marks") |>
   render_plot(file.path(outdir, "23-sketch-grid.png"))

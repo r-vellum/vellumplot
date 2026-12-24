@@ -7,7 +7,7 @@
 #' * `label_both()` shows the variable name and the value (`"cyl: 4"`).
 #' * `label_parsed()` reads each value as R's plotmath notation and typesets
 #'   it as math (`"alpha[1]"` shows as a subscripted alpha), as ggplot2's
-#'   `label_parsed()` does; see [plotmath()]. With several facet variables,
+#'   `label_parsed()` does; see [vl_plotmath()]. With several facet variables,
 #'   `multi_line = FALSE` joins them as plotmath's `list(a, b)`.
 #' * `label_wrap_gen()` returns a labeller that wraps long values onto several
 #'   lines of at most `width` characters.
@@ -26,7 +26,7 @@
 #' A labeller is a function of one argument, `labels`: a data frame with one
 #' character column per facet variable (named after it) and one row per strip.
 #' It returns a list of character vectors, one per line of the strip (or of
-#' lists of rich labels, [md()] or [tex()], as `label_parsed()` does). With
+#' lists of rich labels, [vl_md()] or [vl_tex()], as `label_parsed()` does). With
 #' several facet variables on one side, `multi_line = TRUE` puts each variable
 #' on its own line of the strip, and `multi_line = FALSE` joins them into one
 #' line, separated by `", "`.
@@ -44,7 +44,7 @@
 #' @param default For `as_labeller()`, the labeller for values a lookup table
 #'   does not name.
 #' @return `label_value()` and `label_both()` return a list of character
-#'   vectors, `label_parsed()` a list of lists of [tex()] labels. `label_wrap_gen()` and `as_labeller()` return a labeller
+#'   vectors, `label_parsed()` a list of lists of [vl_tex()] labels. `label_wrap_gen()` and `as_labeller()` return a labeller
 #'   function.
 #' @seealso [facet_wrap()], [facet_grid()]
 #' @examples
@@ -111,7 +111,7 @@ label_parsed <- function(labels, multi_line = TRUE) {
     labels <- unname(labels)
   }
   lapply(labels, function(v) {
-    out <- vellum::plotmath(v)
+    out <- vellum::vl_plotmath(v)
     if (length(v) == 1L) list(out) else out
   })
 }
@@ -318,7 +318,7 @@ as_labeller <- function(x, default = label_value, multi_line = TRUE) {
 }
 
 # One strip's lines as one rich label: a single line as is, several stacked as
-# an md() label of inline formulas (and plain text), one per line.
+# an vl_md() label of inline formulas (and plain text), one per line.
 .stack_strip_lines <- function(lines) {
   if (length(lines) == 1L) {
     return(.as_rich_list(lines)[[1]])
@@ -338,7 +338,7 @@ as_labeller <- function(x, default = label_value, multi_line = TRUE) {
     },
     character(1)
   )
-  vellum::md(paste(src, collapse = "\n"))
+  vellum::vl_md(paste(src, collapse = "\n"))
 }
 
 # A probe string with as many lines as the tallest of `labs`, for sizing a

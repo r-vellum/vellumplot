@@ -17,18 +17,18 @@ p <- vplot(peng, width = 8, height = 3) |>
 # Compile to a vellum scene once; both tools operate on the compiled scene.
 scene <- as_vellum_scene(p)
 
-# --- render(debug = TRUE): overlay every named viewport region ---------------
+# --- vl_render(debug = TRUE): overlay every named viewport region ---------------
 # Outlines and labels panels, axis gutters, strips, the legend, and titles on
 # top of the normal render -- a picture of the track skeleton the layout built.
-render(scene, file.path(outdir, "17-debug-overlay.png"), debug = TRUE)
+vl_render(scene, file.path(outdir, "17-debug-overlay.png"), debug = TRUE)
 
-# --- why_size(): why is a region the size it is? ----------------------------
+# --- vl_why_size(): why is a region the size it is? ----------------------------
 # vellumplot names its structural viewports, so they are queryable by name:
 #   plot, panel-area, panel-<r>-<c>, axis-x-<col>, axis-y-<row>,
 #   axis-title-x, axis-title-y, strip-<r>-<c> (wrap) / strip-col|row-<n> (grid),
 #   legend.
 for (nm in c("panel-1-1", "panel-1-3", "legend", "axis-title-x")) {
-  w <- why_size(scene, nm)
+  w <- vl_why_size(scene, nm)
   # The print method may not auto-dispatch; read fields directly.
   message(sprintf(
     "%-13s %5.1f x %5.1f mm  <- %s",

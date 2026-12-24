@@ -92,7 +92,7 @@ may be a constant or a mapped expression. A shape is a built-in marker
 shape code (\code{shape = 1} is an open circle, \code{21} a circle filled with \code{fill}
 inside a \code{color} outline), or an \strong{SVG icon} — a path \code{d} string or a
 \code{.svg} file — drawn as a crisp vector marker. A \code{.svg} file's icon is
-sized by the file's \code{viewBox}, as \code{\link[vellum:svg_grob]{vellum::svg_grob()}} sizes it, and
+sized by the file's \code{viewBox}, as \code{\link[vellum:vl_svg_grob]{vellum::vl_svg_grob()}} sizes it, and
 reading one needs the \pkg{xml2} package. Use a literal string (or
 \verb{!!} a variable holding one) for a constant icon, map \code{shape} and pass
 icons to \code{\link[=scale_shape]{scale_shape()}}, or map a column of icons with
@@ -117,9 +117,9 @@ does.}
 \code{mark_segment()}, and \code{mark_edges()}, when \code{TRUE} and the layer has very many
 rows, automatically render it as a datashaded density raster (see
 \code{\link[=mark_datashade]{mark_datashade()}}) instead of individual vector marks: points bin into a
-density grid (\code{vellum::datashade()}), dense lines/steps rasterise as connected
-polylines (\code{vellum::datashade_lines()}), and segments/edges as independent
-segments (\code{vellum::datashade_segments()}). The datashaded line/segment output
+density grid (\code{vellum::vl_datashade()}), dense lines/steps rasterise as connected
+polylines (\code{vellum::vl_datashade_lines()}), and segments/edges as independent
+segments (\code{vellum::vl_datashade_segments()}). The datashaded line/segment output
 is \code{dynspread}-ed so thin marks stay visible (see the \code{spread} argument of
 \code{\link[=mark_datashade]{mark_datashade()}}). The fallback is skipped under a warped coordinate system
 (\code{coord_polar()} / \code{coord_trans()}), which draws the vector marks instead.}
@@ -136,7 +136,7 @@ layer composites as one isolated group (not per element).}
 time — \code{\link[=glow]{glow()}}, \code{\link[=outline]{outline()}}, and \code{\link[=shadow]{shadow()}}. Available on stroked and point
 marks.}
 
-\item{sketch}{A \code{\link[=sketch]{sketch()}} spec giving this layer a hand-drawn look (wobbly
+\item{sketch}{A \code{\link[=vl_sketch]{vl_sketch()}} spec giving this layer a hand-drawn look (wobbly
 outlines, hachure fills), \code{NA}/\code{FALSE} to force it crisp (overriding a
 plot-wide \code{\link[=theme_sketch]{theme_sketch()}}), or \code{NULL} (default) to inherit. Geometry marks
 accept it; text, raster, hex and datashade marks do not.}
@@ -237,10 +237,10 @@ interactive host without changing what a static render draws:
 \itemize{
 \item \code{data_id} — a per-element \strong{data key} (e.g. \code{data_id = model}). Emitted by
 the SVG backend as \code{data-key} on each element and returned by
-\code{vellum::scene_model()}; it is the join key a host uses to map a hover/click
+\code{vellum::vl_scene_model()}; it is the join key a host uses to map a hover/click
 back to a datum, and to link the same datum across views.
 \item \code{tooltip} — per-element tooltip text (a column expression or a constant),
-surfaced in \code{scene_model()} metadata. On a statistical mark,
+surfaced in \code{vl_scene_model()} metadata. On a statistical mark,
 \code{tooltip = after_stat(count)} (any \code{\link[=after_stat]{after_stat()}} expression, also for the
 other arguments here) is evaluated against the stat's output, one value
 per drawn bar, bin or curve.
@@ -270,7 +270,7 @@ has no single value for it and is dropped with a warning; a \code{data_id}
 dropped so leaves the elements a default key, so the values that are kept
 still reach them.
 
-How these flow into the vellum scene (the \code{scene_model()} element table, the
+How these flow into the vellum scene (the \code{vl_scene_model()} element table, the
 SVG \code{data-key} / \verb{data-vellum-*} attributes, and the reserved \code{meta} key
 vocabulary) is described in vellum's "The scene contract" vignette
 (\code{vignette("scene-contract", package = "vellum")}).

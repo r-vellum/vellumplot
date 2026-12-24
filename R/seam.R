@@ -5,7 +5,7 @@ NULL
 
 # --- panel-level scale metadata (the `scales` meta convention) --------------
 # A per-axis descriptor of a trained position scale, attached to a cartesian
-# panel viewport's `meta` (surfaced by vellum as `scene_model()$panels$meta`) and
+# panel viewport's `meta` (surfaced by vellum as `vl_scene_model()$panels$meta`) and
 # read by a host (vellumwidget) to map device px <-> native <-> data. All values
 # are in data/native space; the host pairs them with the panel's device-px rect
 # (which vellum resolves) to build the affine. The carrier (panel `meta`) is
@@ -368,8 +368,8 @@ NULL
 # because vellum disallows the mixed npc/mm unit arithmetic an inset would need),
 # the plot background behind the margins, the margin-inset centre cell, and the
 # panel-area layout grid. Structural viewports carry stable `name`s so vellum's
-# layout-debug tools work on a compiled plot: `render(scene, debug = TRUE)`
-# outlines them and `why_size(scene, "<name>")` explains a region's extent (the
+# layout-debug tools work on a compiled plot: `vl_render(scene, debug = TRUE)`
+# outlines them and `vl_why_size(scene, "<name>")` explains a region's extent (the
 # "plot" / "plot-background" / "panel-area" / "panel-<r>-<c>" / "axis-*" /
 # "strip-*" / "legend*" names are the query keys -- the title bands are
 # unnamed; in a composition
@@ -390,11 +390,11 @@ NULL
   nm <- function(x) {
     if (skeleton) NULL else .scope_name(scope, x)
   }
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::new_vl_viewport(
       name = nm("plot"),
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         c(
           vellum::vl_unit(m[4], "mm"),
           vellum::vl_unit(1, "null"),
@@ -412,7 +412,7 @@ NULL
   # plot background fills the whole page region (behind the margins too)
   pbg <- rt[["plot.background"]]
   if (!skeleton && !.is_blank(pbg)) {
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::new_vl_viewport(
         row = 1,
@@ -423,20 +423,20 @@ NULL
       )
     )
     # decorative backdrop -> a PDF artifact, not a read-aloud figure
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::rect_grob(gp = .el_gpar_rect(pbg), role = "presentation")
+      vellum::vl_rect_grob(gp = .el_gpar_rect(pbg), role = "presentation")
     )
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
 
   # the real layout lives in the centre cell, inset by the margins
-  scene <- vellum::push(scene, vellum::new_vl_viewport(row = 2, col = 2))
-  vellum::push(
+  scene <- vellum::vl_push(scene, vellum::new_vl_viewport(row = 2, col = 2))
+  vellum::vl_push(
     scene,
     vellum::new_vl_viewport(
       name = nm("panel-area"),
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         lay$widths,
         lay$heights,
         respect = lay$respect
@@ -575,7 +575,7 @@ NULL
       this_clip <- TRUE
       ov_xscale <- ctx$bbox$x
       ov_yscale <- ctx$bbox$y
-      scene <- vellum::push(
+      scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
           row = lay$panel_row[p$r],
@@ -594,7 +594,7 @@ NULL
       psc$trans <- ctx
       ov_xscale <- ctx$x_dom
       ov_yscale <- ctx$y_dom
-      scene <- vellum::push(
+      scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
           row = lay$panel_row[p$r],
@@ -616,7 +616,7 @@ NULL
         rt
       )
     } else {
-      scene <- vellum::push(
+      scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
           row = lay$panel_row[p$r],
@@ -667,8 +667,8 @@ NULL
         panel = mkey,
         layer_index = which(!boundary)
       )
-      scene <- vellum::pop(scene) # leave the clipped panel viewport
-      scene <- vellum::push(
+      scene <- vellum::vl_pop(scene) # leave the clipped panel viewport
+      scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
           row = lay$panel_row[p$r],
@@ -686,10 +686,10 @@ NULL
         panel = mkey,
         layer_index = which(boundary)
       )
-      scene <- vellum::pop(scene) # leave the overlay
+      scene <- vellum::vl_pop(scene) # leave the overlay
     } else {
       scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
-      scene <- vellum::pop(scene)
+      scene <- vellum::vl_pop(scene)
     }
   }
   scene
@@ -779,7 +779,7 @@ NULL
         last_r[cc] < lay$R
       if (up) {
         top <- lay$panel_row[last_r[cc]] + 1L
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::new_vl_viewport(
             row = top,
@@ -787,10 +787,10 @@ NULL
             rowspan = lay$panel_row[lay$R] - top + 1L
           )
         )
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::new_vl_viewport(
-            layout = vellum::grid_layout(
+            layout = vellum::vl_grid_layout(
               vellum::vl_unit(1, "null"),
               c(
                 lay$xlabels_unit %||% .lay_heights(lay)[lay$xlabels_row[1]],
@@ -811,7 +811,7 @@ NULL
         at = if (up) c(1L, 1L)
       )
       if (up) {
-        scene <- vellum::pop(vellum::pop(scene))
+        scene <- vellum::vl_pop(vellum::vl_pop(scene))
       }
     }
   }
@@ -854,7 +854,7 @@ NULL
         last_c[r] < lay$C
       if (left) {
         first <- lay$panel_col[last_c[r]] + 1L
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::new_vl_viewport(
             row = lay$panel_row[r],
@@ -862,10 +862,10 @@ NULL
             colspan = lay$panel_col[lay$C] - first + 1L
           )
         )
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::new_vl_viewport(
-            layout = vellum::grid_layout(
+            layout = vellum::vl_grid_layout(
               c(
                 lay$y2labels_unit %||% lay$widths[lay$y2labels_col],
                 vellum::vl_unit(1, "null")
@@ -886,7 +886,7 @@ NULL
         at = if (left) c(1L, 1L)
       )
       if (left) {
-        scene <- vellum::pop(vellum::pop(scene))
+        scene <- vellum::vl_pop(vellum::vl_pop(scene))
       }
     }
   }
@@ -1318,7 +1318,7 @@ NULL
     # before anything of the plot itself
     scene <- .dp_push_frame(scene, lay, rt, skeleton = TRUE, scope = scope)
     scene <- .dp_draw_insets(scene, plan, insets, on_top = FALSE)
-    scene <- vellum::pop(vellum::pop(vellum::pop(scene)))
+    scene <- vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
   }
 
   if (!cell) {
@@ -1363,9 +1363,9 @@ NULL
   }
 
   if (!cell) {
-    scene <- vellum::pop(scene) # inner layout grid
-    scene <- vellum::pop(scene) # centre cell
-    scene <- vellum::pop(scene) # outer margin grid
+    scene <- vellum::vl_pop(scene) # inner layout grid
+    scene <- vellum::vl_pop(scene) # centre cell
+    scene <- vellum::vl_pop(scene) # outer margin grid
   }
   # What the grammar lint rules need from the trained scales, left on the scene
   # for them to read. Set here because this is where `built` already exists --
@@ -1378,13 +1378,13 @@ NULL
   # and kept per plot in the compile context, for a composition
   .ctx_add_lint(pctx$compile, scope, attr(scene, "vellumplot_lint_scales"))
   if (describe) {
-    scene <- vellum::describe(
+    scene <- vellum::vl_describe(
       scene,
       title = scene@title,
       desc = .alt_desc_safe(plan$spec0, built$titles, built)
     )
     # An aspect-locked plot (coord_fixed / coord_sf / polar / aspect.ratio)
-    # tells vellum::scene_inset() the shape of its content, so an inset of it
+    # tells vellum::vl_scene_inset() the shape of its content, so an inset of it
     # hugs the map instead of framing empty bands.
     attr(scene, "vellum_content_fit") <- plan$content_fit
   }
@@ -1458,7 +1458,7 @@ NULL
     }
     at <- plan$insets[[k]]
     span <- at$span
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         row = span$rows[1],
@@ -1475,7 +1475,7 @@ NULL
       scope = insets$scopes[[k]],
       ctx = plan$ctx
     )
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   scene
 }
@@ -1586,7 +1586,7 @@ NULL
   )
   # Carry the row-key / scale-ref schema on the returned scene (DESIGN §4). Set
   # last so it survives to the caller; the `id` of each record matches a grob's
-  # `data-vellum-id`. Additive only -- render() ignores it.
+  # `data-vellum-id`. Additive only -- vl_render() ignores it.
   attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
   ok <- TRUE
   scene
@@ -1644,7 +1644,7 @@ NULL
 # Register the compiler on vellum's seam generic. Bind the generic to a local
 # name first: the `method(g, cls) <- fn` replacement form would otherwise try to
 # assign back into the `vellum` namespace. Mutating via the local binding still
-# registers on the shared generic, so `vellum::render(plot, path)` dispatches here.
+# registers on the shared generic, so `vellum::vl_render(plot, path)` dispatches here.
 .as_vellum_scene <- vellum::as_vellum_scene
 S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   .plot_scene(x)
@@ -1706,7 +1706,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   box <- box %||% .legend_inside_box(guides, rt)
   w <- box[[1]]
   h <- box[[2]]
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       row = lay$panel_row[1],
@@ -1716,7 +1716,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
       name = .scope_name(scope, "legend-inside-anchor")
     )
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       x = vellum::vl_unit(at[1], "npc"),
@@ -1725,14 +1725,14 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
       height = vellum::vl_unit(1, "mm")
     )
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       x = vellum::vl_unit(0.5 + (0.5 - just[1]) * w, "mm"),
       y = vellum::vl_unit(0.5 + (0.5 - just[2]) * h, "mm"),
       width = vellum::vl_unit(w, "mm"),
       height = vellum::vl_unit(h, "mm"),
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         widths = vellum::vl_unit(1, "null"),
         heights = vellum::vl_unit(1, "null")
       )
@@ -1747,28 +1747,28 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
     name = name,
     scope = scope
   )
-  scene <- vellum::pop(scene)
-  scene <- vellum::pop(scene)
-  vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
+  scene <- vellum::vl_pop(scene)
+  vellum::vl_pop(scene)
 }
 
 #' Render a plot to a file
 #'
 #' Compiles a [PlotSpec] into a [vellum::vl_scene()] and writes it. The output
 #' format is taken from the file extension (`.png`, `.svg`, `.pdf` or `.pptx`).
-#' [vellum::render()] also works on a plot directly, dispatching through the
+#' [vellum::vl_render()] also works on a plot directly, dispatching through the
 #' `as_vellum_scene()` seam.
 #'
 #' A `.pptx` path writes a one-slide PowerPoint file of editable shapes at the
 #' plot's size, with no other package needed. For several
-#' slides use [vellum::pptx_pages()], and to place a plot on a slide of an
-#' officer deck wrap it in [vellum::as_dml()] for `officer::ph_with()`.
+#' slides use [vellum::vl_pptx_pages()], and to place a plot on a slide of an
+#' officer deck wrap it in [vellum::vl_as_dml()] for `officer::ph_with()`.
 #'
 #' @param plot A [PlotSpec].
 #' @param path Output file path.
 #' @param text For SVG and PowerPoint output, how text is written: `"native"`
 #'   (default) for selectable, editable text, `"outline"` for glyph outlines
-#'   (see [vellum::render()]). Ignored for PNG and PDF.
+#'   (see [vellum::vl_render()]). Ignored for PNG and PDF.
 #' @param dpi Output resolution in dots per inch. `NULL` (default) uses the
 #'   plot's authored resolution (set on [vplot()]); a number overrides it for
 #'   this render, so the PNG's pixel dimensions become `width * dpi` by
@@ -1816,5 +1816,5 @@ render_plot <- function(plot, path, text = "native", dpi = NULL, cvd = "none") {
     .check_dpi(dpi)
     scene <- S7::set_props(scene, dpi = as.double(dpi))
   }
-  vellum::render(scene, path, text = text, cvd = cvd)
+  vellum::vl_render(scene, path, text = text, cvd = cvd)
 }

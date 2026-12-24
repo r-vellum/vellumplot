@@ -1,4 +1,4 @@
-# Labels and rich text: titles, subtitles, captions, tags, and md() markup.
+# Labels and rich text: titles, subtitles, captions, tags, and vl_md() markup.
 
 library(vellumplot)
 outdir <- "figures"
@@ -21,17 +21,17 @@ vplot(peng) |>
   ) |>
   render_plot(file.path(outdir, "13-labels.png"))
 
-# --- rich text via md() -----------------------------------------------------
-# md() builds a markdown label usable in titles and axis/legend names:
+# --- rich text via vl_md() -----------------------------------------------------
+# vl_md() builds a markdown label usable in titles and axis/legend names:
 # **bold**, *italic*, and ^superscript^ / ~subscript~. Superscripts and
 # subscripts are handy for units and chemistry, e.g. m^2 or CO~2~.
 vplot(peng) |>
   mark_point(x = bill_len, y = body_mass, color = species) |>
   labs(
-    title = md("**Body mass** of Pygoscelis penguins"),
-    subtitle = md("Axis titles can be rich too"),
-    y = md("Body mass (kg x 10^3^)"),
-    x = md("Bill length (*mm*)")
+    title = vl_md("**Body mass** of Pygoscelis penguins"),
+    subtitle = vl_md("Axis titles can be rich too"),
+    y = vl_md("Body mass (kg x 10^3^)"),
+    x = vl_md("Bill length (*mm*)")
   ) |>
   render_plot(file.path(outdir, "13-richtext.png"))
 

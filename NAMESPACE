@@ -333,9 +333,15 @@ export(vconcat)
 export(vdendrogram)
 export(vgraph)
 export(vhierarchy)
+export(vl_linear_gradient)
+export(vl_md)
 export(vl_pattern)
 export(vl_pdf_pages)
+export(vl_plotmath)
+export(vl_radial_gradient)
 export(vl_render_all)
+export(vl_sketch)
+export(vl_tex)
 export(vplot)
 export(vplot_ask)
 export(vplot_from_spec)
@@ -357,31 +363,37 @@ importFrom(rlang,
 )
 importFrom(vellum,
   as_vellum_scene,
-  draw,
-  grid_layout,
-  grobheight,
-  grobwidth,
   linear_gradient,
-  lines_grob,
   md,
   pdf_pages,
   plotmath,
-  points_grob,
-  pop,
-  push,
   radial_gradient,
-  rect_grob,
-  render,
   render_all,
-  segments_grob,
   sketch,
   tex,
-  text_grob,
+  vl_draw,
   vl_gpar,
+  vl_grid_layout,
+  vl_grob_height,
+  vl_grob_width,
+  vl_linear_gradient,
+  vl_lines_grob,
+  vl_md,
   vl_pattern,
   vl_pdf_pages,
+  vl_plotmath,
+  vl_points_grob,
+  vl_pop,
+  vl_push,
+  vl_radial_gradient,
+  vl_rect_grob,
+  vl_render,
   vl_render_all,
   vl_scene,
+  vl_segments_grob,
+  vl_sketch,
+  vl_tex,
+  vl_text_grob,
   vl_unit,
   vl_viewport
 )

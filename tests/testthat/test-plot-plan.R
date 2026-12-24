@@ -253,7 +253,7 @@ pp_draw_stubbed <- function(p) {
   scene <- .draw_planned(scene, plan, describe = TRUE)
   svg <- function(s) {
     f <- withr::local_tempfile(fileext = ".svg")
-    vellum::render(s, f)
+    vellum::vl_render(s, f)
     readLines(f, warn = FALSE)
   }
   expect_identical(svg(scene), svg(ref))
@@ -310,7 +310,7 @@ test_that("an aligned cell's plan is the same object, kept in step", {
 
 test_that("marginals draw with no keys of their own", {
   keyed <- function(p) {
-    m <- vellum::scene_model(as_vellum_scene(p))$elements
+    m <- vellum::vl_scene_model(as_vellum_scene(p))$elements
     m[!is.na(m$key), , drop = FALSE]
   }
   base <- vplot(pp_mt) |> mark_point(x = wt, y = mpg, data_id = car)
@@ -435,10 +435,10 @@ test_that("a composition built once draws as it did built in every pass", {
   p <- pp_base()
   x <- vconcat(hconcat(p, p), hconcat(p, p)) |>
     compose_annotation(title = "Title")
-  once <- vellum::scene_svg(vellum::as_vellum_scene(x))
+  once <- vellum::vl_scene_svg(vellum::as_vellum_scene(x))
   local_mocked_bindings(
     .ctx_build = function(...) NULL,
     .ctx_solve = function(...) NULL
   )
-  expect_identical(vellum::scene_svg(vellum::as_vellum_scene(x)), once)
+  expect_identical(vellum::vl_scene_svg(vellum::as_vellum_scene(x)), once)
 })

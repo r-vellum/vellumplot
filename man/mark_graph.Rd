@@ -183,7 +183,7 @@ faint at its source to opaque at its target -- a direction cue that needs no
 arrowhead (igraph's \code{edge.gradient}). Ignored with \code{routing = "elbow"}.}
 
 \item{auto}{For \code{mark_edges()}, \code{TRUE} to datashade a large graph's edges as a
-density raster (\code{\link[vellum:datashade_segments]{vellum::datashade_segments()}}) once the edge count exceeds
+density raster (\code{\link[vellum:vl_datashade_segments]{vellum::vl_datashade_segments()}}) once the edge count exceeds
 the datashade threshold, instead of drawing each edge as a vector segment —
 the fast, overplotting-honest path for hairballs. The device-space refinements
 of the vector path (parallel-edge offsets, node-boundary caps, arrowheads,
@@ -195,7 +195,7 @@ teardrop self-loops) do not apply to the rasterised edges.}
 \code{\link[=shadow]{shadow()}}) applied to the mark at draw time. On the text marks
 (\code{mark_node_text()} / \code{mark_edge_text()}) only \code{\link[=shadow]{shadow()}} applies.}
 
-\item{sketch}{A \code{\link[=sketch]{sketch()}} spec giving the layer a hand-drawn look,
+\item{sketch}{A \code{\link[=vl_sketch]{vl_sketch()}} spec giving the layer a hand-drawn look,
 \code{NA}/\code{FALSE} to force it crisp, or \code{NULL} (default) to inherit.}
 
 \item{data}{Optional layer data; overrides the default table.}

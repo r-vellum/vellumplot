@@ -131,8 +131,8 @@ already drawn beneath it (the panel and earlier layers), one of the CSS
 layer composites as one isolated group (not per element).}
 
 \item{parse}{If \code{TRUE}, each label is read as R's plotmath notation and
-typeset as math (see \code{\link[=plotmath]{plotmath()}}), as in ggplot2. A \code{label} can also be a
-rich label itself: one \code{\link[=md]{md()}} or \code{\link[=tex]{tex()}} label for every row, or a list
+typeset as math (see \code{\link[=vl_plotmath]{vl_plotmath()}}), as in ggplot2. A \code{label} can also be a
+rich label itself: one \code{\link[=vl_md]{vl_md()}} or \code{\link[=vl_tex]{vl_tex()}} label for every row, or a list
 with one per row.}
 
 \item{data}{Optional layer data frame; overrides the plot data for this layer.}
@@ -160,7 +160,7 @@ padding is never less than the depth of the font's descenders.
 \code{label_padding} sizes the box that is drawn; \code{box_padding} is extra room
 kept around that box when \code{repel} moves labels apart, and draws nothing.}
 
-\item{sketch}{A \code{\link[=sketch]{sketch()}} spec giving this layer a hand-drawn look (wobbly
+\item{sketch}{A \code{\link[=vl_sketch]{vl_sketch()}} spec giving this layer a hand-drawn look (wobbly
 outlines, hachure fills), \code{NA}/\code{FALSE} to force it crisp (overriding a
 plot-wide \code{\link[=theme_sketch]{theme_sketch()}}), or \code{NULL} (default) to inherit. Geometry marks
 accept it; text, raster, hex and datashade marks do not.}
@@ -184,7 +184,7 @@ border's \code{linewidth} and \code{linetype} may be constants or mapped. \code{
 inks the text in its own colour, leaving \code{color} to the border.
 
 The \code{label} for \code{mark_text()} may be plain text (embedded newlines \verb{\\n} wrap
-onto stacked lines) or rich \code{\link[vellum:md]{vellum::md()}} labels — map \verb{label = md(<expr>)}
+onto stacked lines) or rich \code{\link[vellum:vl_md]{vellum::vl_md()}} labels — map \verb{label = vl_md(<expr>)}
 for a per-datum styled label (bold/italic/super-/subscript/colour). (Rich
 labels are not yet supported by \code{mark_label()}'s background box.)
 

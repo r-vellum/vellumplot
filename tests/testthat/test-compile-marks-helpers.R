@@ -289,7 +289,7 @@ pch_colour <- function(v) {
 # Every grob_points of a plot: its shapes, fill and outline, and whether it
 # sits inside a legend.
 pch_points <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- list()
   walk <- function(node, inside) {
@@ -463,7 +463,7 @@ test_that("override.aes shape codes draw as the plot does", {
 # Every grob_points of a plot: shape, outline, size (mm), and whether it sits
 # inside a legend.
 pch_pts <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- list()
   walk <- function(node, inside) {
@@ -713,7 +713,7 @@ test_that("pch 8 draws a plus over a cross, pch 11 two overlaid triangles", {
   p <- vplot(data.frame(x = 1:2, y = 1, s = c(8, 11))) |>
     mark_point(x = x, y = y, shape = s, size = 2) |>
     scale_shape_identity()
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   pts <- list()
   paths <- list()
@@ -858,7 +858,7 @@ test_that("an environment variable holding one path is that shape", {
         shape = "M12 2l3 7h7l-5.5 4.5 2 7-6.5-4.5-6.5 4.5 2-7L2 9h7z"
       )
   )
-  expect_identical(vellum::scene_svg(a), vellum::scene_svg(b))
+  expect_identical(vellum::vl_scene_svg(a), vellum::vl_scene_svg(b))
   # forcing the mapping with .env$ keeps the SVG-path mapping warning
   expect_warning(
     scene_of(vplot(sd) |> mark_point(x = x, y = y, shape = .env$p)),
@@ -880,7 +880,7 @@ test_that("the literal string, scale_shape_identity() and plain levels don't war
 })
 
 # SVG icon markers: shape = a path `d` string or a `.svg` file, drawn as crisp
-# vector markers via vellum's svg_grob() instead of a built-in points_grob shape.
+# vector markers via vellum's vl_svg_grob() instead of a built-in points_grob shape.
 
 star <- "M12 2l3 7h7l-5.5 4.5 2 7-6.5-4.5-6.5 4.5 2-7L2 9h7z"
 heart <- "M12 21s-7-4.35-9.5-8.5C1 9 2.5 5 6 5c2 0 3.5 1.5 4 2.5C10.5 6.5 12 5 14 5c3.5 0 5 4 3.5 7.5C19 16.65 12 21 12 21z"
@@ -914,12 +914,12 @@ test_that("a literal-`d` constant shape trains no scale or legend", {
   expect_no_match(svg, "legend")
 })
 
-test_that("mark_point with an SVG shape does not perturb scene_model()", {
+test_that("mark_point with an SVG shape does not perturb vl_scene_model()", {
   # a keyed multi-sub-path svg path is not yet wired for interactivity, but it
-  # must never break scene_model() when a layer is otherwise interactive.
+  # must never break vl_scene_model() when a layer is otherwise interactive.
   d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
   p <- vplot(d) |> mark_point(x = x, y = y, shape = !!star, data_id = g)
-  expect_no_error(vellum::scene_model(vellum::as_vellum_scene(p)))
+  expect_no_error(vellum::vl_scene_model(vellum::as_vellum_scene(p)))
 })
 
 test_that("scale_shape maps a variable to SVG icons, with an icon legend", {

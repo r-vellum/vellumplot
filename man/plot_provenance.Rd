@@ -17,7 +17,7 @@ emits no mark grobs.
 Compiles \code{x} and returns its \emph{provenance table}: one record per emitted mark
 grob, tying each low-level primitive back to the data rows and trained scales
 that produced it. Each record's \code{id} matches the grob's \code{data-vellum-id} in
-the SVG output (and the \code{id} column of \code{\link[vellum:scene_model]{vellum::scene_model()}}), so it is a
+the SVG output (and the \code{id} column of \code{\link[vellum:vl_scene_model]{vellum::vl_scene_model()}}), so it is a
 stable join key between the rendered scene and the grammar — the substrate for
 interactivity, linked views, and accessibility.
 }
@@ -72,5 +72,5 @@ prov <- plot_provenance(p)
 prov[[1]]$id
 }
 \seealso{
-\code{\link[vellum:scene_model]{vellum::scene_model()}} and the scene-contract vignette in vellum.
+\code{\link[vellum:vl_scene_model]{vellum::vl_scene_model()}} and the scene-contract vignette in vellum.
 }

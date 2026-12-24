@@ -30,7 +30,7 @@ drawn_text <- function(s) {
   tx[!is.na(tx$label) & nzchar(tx$label), , drop = FALSE]
 }
 
-scene_panels <- function(s) vellum::scene_model(s)$panels
+scene_panels <- function(s) vellum::vl_scene_model(s)$panels
 
 scene_panel <- function(s, name) {
   pn <- scene_panels(s)

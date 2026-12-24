@@ -130,7 +130,7 @@ test_that("a square matrix unrolls to from/to/value flows (diagonal = self)", {
 test_that("sector labels are anchored outward (justified, not centred on the ring)", {
   # centred labels would overlap the sector band; they must be
   # start-/end-anchored so they sit outside the ring.
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(vchord(
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(vchord(
     flows,
     from,
     to,
@@ -146,7 +146,7 @@ test_that("sector labels are anchored outward (justified, not centred on the rin
 
 test_that("direction = gradient/both adds a fade; gap/none do not", {
   faded <- function(dir) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
       vchord(flows, from, to, value, direction = dir)
     ))
     grepl("stop-opacity", svg) # a linear-gradient fill emits per-stop opacity
@@ -189,7 +189,7 @@ test_that("chord renders (data frame, matrix, sorted, target-coloured)", {
 # The chord's sector ring radius (native) and its panel's x domain, from the
 # compiled scene: the ring is the one sector grob.
 chord_ring <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v %||% x else x
   out <- NULL
   walk <- function(node) {
@@ -207,7 +207,7 @@ chord_ring <- function(p) {
 # The chord's drawn ring width as a share of the shorter side of its plot's
 # background (the first cell's, in a composition).
 chord_ring_share <- function(x) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(x))
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(x))
   bg <- m$panels[grepl("plot-background$", m$panels$name), ][1, ]
   el <- m$elements
   sec <- el[el$mark == "sector" & el$x < bg$x1 & el$y < bg$y1, ]

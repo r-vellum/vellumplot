@@ -143,7 +143,7 @@ chosen when the plot is drawn (the brand theme under
 \code{theme_cyberpunk()} sets a dark canvas with dim neon gridlines and a bright
 neon default palette (both discrete and continuous), in the spirit of
 \href{https://github.com/dhaitz/mplcyberpunk}{mplcyberpunk}. It pairs with the
-\code{\link[=glow]{glow()}} layer effect and \code{\link[=linear_gradient]{linear_gradient()}} fills for the full neon look;
+\code{\link[=glow]{glow()}} layer effect and \code{\link[=vl_linear_gradient]{vl_linear_gradient()}} fills for the full neon look;
 the palette is only a \emph{default}, so \verb{scale_*} overrides still win. Unmapped
 marks draw in the light foreground colour (\code{element_geom(ink = "#c7d0f0")}),
 with smooths and contours in neon cyan.

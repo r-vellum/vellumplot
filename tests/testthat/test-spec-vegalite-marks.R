@@ -904,7 +904,7 @@ test_that("a count on a mark other than a bar still imports as binned", {
 test_that("a pie or donut exports as a Vega-Lite arc and imports back", {
   d <- data.frame(part = c("a", "b", "c"), n = c(3, 5, 2))
   svg_of <- function(p) {
-    gsub("vl[0-9a-f]{8}", "", vellum::scene_svg(as_vellum_scene(p)))
+    gsub("vl[0-9a-f]{8}", "", vellum::vl_scene_svg(as_vellum_scene(p)))
   }
   # the values stack on theta (its range runs backwards, so the first level
   # ends at twelve o'clock, as vellumplot draws it), the fill is the colour,
@@ -981,7 +981,7 @@ test_that("a Vega-Lite arc draws each slice where vellumplot draws it", {
   # stack (in the order field's order, else the field's ascending order)
   # spread over the theta scale's range
   drawn <- function(p) {
-    svg <- vellum::scene_svg(as_vellum_scene(p))
+    svg <- vellum::vl_scene_svg(as_vellum_scene(p))
     # the slices, not the legend's keys
     svg <- strsplit(svg, 'data-vellum-panel="legend"', fixed = TRUE)[[1]][1]
     paths <- regmatches(
@@ -1062,7 +1062,7 @@ test_that("a Vega-Lite arc's aggregate and radius import as a pie can draw them"
     list(field = "n", type = "quantitative", aggregate = "sum")
   )))
   expect_identical(as_spec(back)$layers[[1]]$encoding$y$field, "n")
-  expect_no_error(vellum::scene_svg(as_vellum_scene(back)))
+  expect_no_error(vellum::vl_scene_svg(as_vellum_scene(back)))
   # another aggregate has no column of values to draw
   expect_error(
     spec_from_vegalite(arc(list(aggregate = "count", type = "quantitative"))),

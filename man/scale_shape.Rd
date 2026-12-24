@@ -47,7 +47,7 @@ either a built-in marker (\code{"circle"}, \code{"square"}, \code{"triangle"},
 \code{"diamond"}, \code{"plus"}, \code{"cross"}, \code{"triangle_down"}, \code{"star"}) \strong{or an SVG
 icon} — a path \code{d} string (what icon sets ship) or a path to a \code{.svg}
 file. SVG values are drawn as crisp vector markers (via
-\code{\link[vellum:svg_grob]{vellum::svg_grob()}}) and the legend shows the icon; the \code{size} aesthetic
+\code{\link[vellum:vl_svg_grob]{vellum::vl_svg_grob()}}) and the legend shows the icon; the \code{size} aesthetic
 scales them.
 
 For \code{scale_shape_manual()} \code{values} is required (unnamed values given

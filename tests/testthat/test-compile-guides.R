@@ -146,7 +146,7 @@ test_that("check.overlap keeps the first, last and middle labels", {
 test_that("minor ticks, a capped axis line and guides(x = 'none')", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_classic()
   segs <- function(p) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
     el[el$mark == "segment", ]
   }
   n0 <- nrow(segs(base))
@@ -183,7 +183,7 @@ test_that("a capped line with minor ticks reaches the outermost minor tick", {
   # End to end: the capped x line widens to take in the minor ticks.
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_classic()
   line_w <- function(p) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
     s <- el[el$mark == "segment" & startsWith(el$panel, "axis-x-"), ]
     max(s$w)
   }
@@ -201,7 +201,7 @@ test_that("wrapped tick labels reserve the height of the tallest wrap", {
   ]]
   h <- function(l, w) {
     vellum::vl_convert(
-      vellum::grobheight(vellumplot:::.axis_text_grob(
+      vellum::vl_grob_height(vellumplot:::.axis_text_grob(
         l,
         el,
         c("centre", "top"),
@@ -570,7 +570,7 @@ test_that("tick labels thin only on a squeezed panel", {
   el <- .resolve_theme(.theme_default())[["axis.text.y"]]
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
   box <- vellum::vl_convert(
-    vellum::grobheight(.axis_text_grob("20", el, c("centre", "centre"))),
+    vellum::vl_grob_height(.axis_text_grob("20", el, c("centre", "centre"))),
     "mm"
   )
   glyph <- box - em + .GLYPH_EM * em
@@ -588,7 +588,7 @@ test_that("tick labels thin only on a squeezed panel", {
   # three-digit labels on a facet, thin rather than overprint
   elx <- .resolve_theme(.theme_default())[["axis.text.x"]]
   w <- vellum::vl_convert(
-    vellum::grobwidth(.axis_text_grob("170", elx, c("centre", "centre"))),
+    vellum::vl_grob_width(.axis_text_grob("170", elx, c("centre", "centre"))),
     "mm"
   )
   scx <- list(
@@ -664,7 +664,7 @@ test_that("an aligned composition thins a squeezed cell's labels", {
 # floor makes it flag (and so list) all of them.
 legend_text_boxes <- function(p) {
   sc <- vellum::as_vellum_scene(p)
-  pan <- vellum::scene_model(sc)$panels
+  pan <- vellum::vl_scene_model(sc)$panels
   lg <- pan[pan$name == "legend", ]
   expect_equal(nrow(lg), 1L)
   r <- vellum::vl_lint(
@@ -834,7 +834,7 @@ test_that("strip text is clipped to its strip; the background is not", {
   p <- vplot(d, width = 4, height = 3) |>
     mark_point(x = x, y = y) |>
     facet_wrap(~g)
-  ss <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  ss <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   for (nm in c("strip-1-1", "strip-1-2")) {
     strip <- find_vp(ss$root, nm)
     expect_false(is.null(strip))
@@ -849,7 +849,7 @@ test_that("grid row and column strips clip their text too", {
   p <- vplot(mtcars, width = 4, height = 3) |>
     mark_point(x = wt, y = mpg) |>
     facet_grid(am ~ cyl)
-  ss <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  ss <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   for (nm in c("strip-col-1", "strip-row-1")) {
     expect_true("grob_text" %in% clipped_classes(find_vp(ss$root, nm)))
   }
@@ -885,7 +885,7 @@ clip_plot <- function(...) {
 }
 
 strip_clips_text <- function(p, nm = "strip-1-1") {
-  ss <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  ss <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   "grob_text" %in% clipped_classes(find_vp(ss$root, nm))
 }
 
@@ -906,7 +906,7 @@ test_that("the default 'inherit' draws exactly what an unset theme does", {
   p <- vplot(d, width = 4, height = 3) |>
     mark_point(x = x, y = y) |>
     facet_wrap(~g)
-  svg <- function(q) vellum::as_scene_spec(vellum::as_vellum_scene(q))
+  svg <- function(q) vellum::vl_as_scene_spec(vellum::as_vellum_scene(q))
   expect_identical(svg(theme(p, strip.clip = "inherit")), svg(p))
   expect_identical(
     vellumplot:::.resolve_theme(NULL)[["strip.clip"]],
@@ -973,7 +973,7 @@ test_that("a long strip label wraps to its strip and the strip grows", {
     expect_identical(nrow(vellum::vl_lint(sc, rules = "truncated")), 0L)
   }
   # an overlong word is hyphenated, as a wrapped tick label's is
-  ss <- vellum::as_scene_spec(vellum::as_vellum_scene(word))
+  ss <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(word))
   labs <- character()
   walk <- function(node) {
     if (identical(node$class, "grob_text")) {
@@ -1123,7 +1123,7 @@ test_that("rotated tick labels anchor the end of the run at the tick", {
 
 test_that("a wrap width stacks a long label into more vertical space", {
   el <- element_text(size = 9)
-  mm <- function(g) vellum::vl_convert(vellum::grobheight(g), "mm")
+  mm <- function(g) vellum::vl_convert(vellum::vl_grob_height(g), "mm")
   tall <- vellumplot:::.axis_text_grob(
     "Central metropolitan area",
     el,
@@ -1347,7 +1347,7 @@ test_that("no NA key when the aesthetic has no missing values (additive)", {
 # A missing mapped size must not draw a NaN-sized marker (a NaN path in SVG, a
 # crash in PDF). It is left out, with ggplot2's "Removed n rows" warning.
 point_count <- function(p) {
-  m <- vellum::scene_model(suppressWarnings(vellum::as_vellum_scene(p)))
+  m <- vellum::vl_scene_model(suppressWarnings(vellum::as_vellum_scene(p)))
   sum(m$elements$mark == "point" & grepl("^panel-", m$elements$panel))
 }
 
@@ -1450,10 +1450,10 @@ test_that("every mark that maps size leaves out a missing size", {
     expect_length(w, 1L)
     expect_match(w, "Removed 1 row containing missing values", fixed = TRUE)
     f <- local_tempfile(fileext = ".pdf")
-    expect_no_error(vellum::render(sc, f))
+    expect_no_error(vellum::vl_render(sc, f))
   }
   # a point-range leaves out the whole row: range and point
-  m <- vellum::scene_model(suppressWarnings(
+  m <- vellum::vl_scene_model(suppressWarnings(
     vellum::as_vellum_scene(marks$pointrange)
   ))
   el <- m$elements[grepl("^panel-", m$elements$panel), ]
@@ -1481,7 +1481,7 @@ test_that("a node with a missing size keeps the edges drawn", {
     mark_nodes(size = w)
   w <- missing_row_warnings(sc <- vellum::as_vellum_scene(p))
   expect_match(w, "Removed 1 row containing missing values", fixed = TRUE)
-  m <- vellum::scene_model(sc)
+  m <- vellum::vl_scene_model(sc)
   el <- m$elements[grepl("^panel-", m$elements$panel), ]
   expect_identical(sum(el$mark == "point"), 4L)
   # every edge is still drawn, with finite geometry
@@ -1504,7 +1504,7 @@ test_that("sf point features and text paths leave out a missing size", {
     sc <- vellum::as_vellum_scene(vplot(pts) |> mark_sf(size = s))
   )
   expect_match(w, "Removed 1 row containing missing values", fixed = TRUE)
-  m <- vellum::scene_model(sc)
+  m <- vellum::vl_scene_model(sc)
   expect_identical(
     sum(m$elements$mark == "point" & grepl("^panel-", m$elements$panel)),
     2L
@@ -1519,7 +1519,7 @@ test_that("sf point features and text paths leave out a missing size", {
   p <- vplot(d) |> mark_text_path(x = x, y = y, group = g, label = g, size = s)
   w <- missing_row_warnings(sc <- vellum::as_vellum_scene(p))
   expect_match(w, "Removed 5 rows containing missing values", fixed = TRUE)
-  expect_no_error(vellum::render(sc, local_tempfile(fileext = ".pdf")))
+  expect_no_error(vellum::vl_render(sc, local_tempfile(fileext = ".pdf")))
 })
 
 test_that("secondary-axis ticks take the axis.ticks.x.top and axis.ticks.y.right elements", {

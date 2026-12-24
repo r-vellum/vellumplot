@@ -72,7 +72,7 @@ NULL
 #'   inherits.
 #' @param linewidth,linetype,lineend Line properties.
 #' @param fill Fill colour (rectangles).
-#' @param sketch For [element_line()] / [element_rect()], a [sketch()] spec giving
+#' @param sketch For [element_line()] / [element_rect()], a [vl_sketch()] spec giving
 #'   that theme element (gridlines, axis lines, ticks, panel/strip/legend
 #'   backgrounds) a hand-drawn look, `NA` to force it crisp, or `NULL` (default)
 #'   to inherit from its parent element / the plot-wide [theme_sketch()] default.
@@ -510,7 +510,7 @@ print.rel <- function(x, ...) {
 # `fontsize` (default: the element's own size). Layout reserves text space
 # through this, so a wide or heavy theme font gets the room it draws
 # at. `el = NULL` measures the default family in the plain face. Vectorised over
-# `label`; rich md() / tex() labels measure as they draw.
+# `label`; rich vl_md() / vl_tex() labels measure as they draw.
 .el_strwidth <- function(label, el = NULL, fontsize = NULL, features = NULL) {
   .el_text_metric(label, el, fontsize, features, "width")
 }

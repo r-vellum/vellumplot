@@ -114,7 +114,7 @@ NULL
     } else {
       list(vellum::vl_unit(y0, "npc"), u, vellum::vl_unit(y1, "npc"), u)
     }
-    grob <- do.call(vellum::segments_grob, c(ends, list(gp = gp), style))
+    grob <- do.call(vellum::vl_segments_grob, c(ends, list(gp = gp), style))
     .draw(scene, grob, rows = idx)
   }
   if (!is.null(L$values$x) && (grepl("b", sides) || grepl("t", sides))) {
@@ -231,7 +231,7 @@ NULL
   # grob's own elements (so `data_id[rows]` aligns 1:1 with what is drawn) and
   # this is a real mark, not an effect halo. Gated on a declared `data_id` in the
   # layer context, so a non-interactive plot sets nothing. `keys`/`meta` flow into
-  # vellum's SVG `data-key` and `scene_model()`; a static PNG/SVG render ignores
+  # vellum's SVG `data-key` and `vl_scene_model()`; a static PNG/SVG render ignores
   # them.
   if (
     !is.null(rows) &&
@@ -309,7 +309,7 @@ NULL
   id <- .provenance_record(rows = rows, grob = grob)
   if (!is.null(id)) {
     grob@id <- id
-    # provenance_join()'s compile: scene_model() lists the elements of an
+    # provenance_join()'s compile: vl_scene_model() lists the elements of an
     # unkeyed label or single shape only when it has keys, so an unkeyed mark
     # takes stand-in keys here, after its record is made, and
     # provenance_join() reports them as NA.
@@ -324,7 +324,7 @@ NULL
       )
     }
   }
-  vellum::draw(scene, grob)
+  vellum::vl_draw(scene, grob)
 }
 
 # The prefix of the stand-in keys provenance_join()'s compile gives unkeyed
@@ -400,7 +400,7 @@ NULL
 }
 
 # A grob vellum treats as ONE element however many rows it draws (a line,
-# path, or polygon series): `scene_model()` keeps only its first meta record.
+# path, or polygon series): `vl_scene_model()` keeps only its first meta record.
 .is_single_shape <- function(grob) {
   inherits(
     grob,
@@ -674,7 +674,7 @@ NULL
 # one column per field, which vellum reads as one record per row (a NULL entry
 # of a list-column leaves its field out of that record). Built a field at a
 # time, so a big scatter never makes a record per point: vellum hands the
-# columns on to a host as they are (`scene_model(meta = "columns")`). Field
+# columns on to a host as they are (`vl_scene_model(meta = "columns")`). Field
 # order: tooltip, hover_group, hover_color, selected_color, source, target,
 # legend, filter_value, cond, cond_value, filt, join, then the interval values.
 .elem_meta_df <- function(rows, ctx) {
@@ -907,7 +907,7 @@ NULL
   is_point <- L$mark %in% c("point", "nodes")
   base <- .glow_base(L)
   rng <- .panel_scale_range(scales)
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       x = vellum::vl_unit(0.5, "npc") + vellum::vl_unit(xoff, "mm"),
@@ -935,7 +935,7 @@ NULL
     .ctx_next_effect_copy(.ctx_plot())
     scene <- .emit_layer(scene, L2, scales)
   }
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # One soft copy of the layer inside a blurred group -- a real blur rather than a
@@ -958,7 +958,7 @@ NULL
   is_point <- L$mark %in% c("point", "nodes")
   base <- .glow_base(L)
   rng <- .panel_scale_range(scales)
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       x = vellum::vl_unit(0.5, "npc") + vellum::vl_unit(xoff, "mm"),
@@ -986,7 +986,7 @@ NULL
   }
   .ctx_next_effect_copy(.ctx_plot())
   scene <- .emit_layer(scene, L2, scales)
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 .emit_glow <- function(scene, L, scales, g) {
@@ -1354,7 +1354,7 @@ NULL
     }
     if (!identical(blend, "normal") || !is.null(layer_mask)) {
       rng <- .panel_scale_range(scales)
-      scene <- vellum::push(
+      scene <- vellum::vl_push(
         scene,
         vellum::vl_viewport(
           xscale = rng$x,
@@ -1364,7 +1364,7 @@ NULL
         )
       )
       scene <- .emit_layer(scene, L, scales)
-      scene <- vellum::pop(scene)
+      scene <- vellum::vl_pop(scene)
     } else {
       scene <- .emit_layer(scene, L, scales)
     }

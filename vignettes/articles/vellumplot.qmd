@@ -109,17 +109,17 @@ package is needed.
 render_plot(p, "cars.pptx")
 ```
 
-`vellum::pptx_pages()` writes several plots as the slides of one deck, also
+`vellum::vl_pptx_pages()` writes several plots as the slides of one deck, also
 without officer:
 
 ```{r}
 #| eval: false
 p2 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
-vellum::pptx_pages(list(p, p2), "deck.pptx")
+vellum::vl_pptx_pages(list(p, p2), "deck.pptx")
 ```
 
 To put a plot on a slide of your own deck, built with
-[officer](https://davidgohel.github.io/officer/), wrap it in `vellum::as_dml()`
+[officer](https://davidgohel.github.io/officer/), wrap it in `vellum::vl_as_dml()`
 and hand it to `officer::ph_with()`. The plot is laid out again at the size of
 the placeholder, so its text keeps its point size and nothing is stretched
 (`resize = FALSE` keeps the plot's own size).
@@ -131,14 +131,14 @@ library(officer)
 deck <- read_pptx() |>
   add_slide(layout = "Title and Content") |>
   ph_with("Fuel economy", location = ph_location_type("title")) |>
-  ph_with(vellum::as_dml(p), location = ph_location_type("body"))
+  ph_with(vellum::vl_as_dml(p), location = ph_location_type("body"))
 print(deck, target = "fuel.pptx")
 ```
 
 Fonts are named, not embedded: PowerPoint uses the font vellum measured the
 text with when the machine opening the deck has it, and substitutes another
-when it doesn't. `text = "outline"` (in `render_plot()`, `pptx_pages()` and
-`as_dml()`) writes glyph outlines instead, which look the same everywhere but
+when it doesn't. `text = "outline"` (in `render_plot()`, `vl_pptx_pages()` and
+`vl_as_dml()`) writes glyph outlines instead, which look the same everywhere but
 can't be edited as text. DrawingML has no clipping, blend modes or masks, so
 vellum cuts clipped geometry in advance and draws the parts it can't express
 (a blur, a blend mode) as a picture, with a warning. vellum's

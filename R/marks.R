@@ -3,8 +3,11 @@ NULL
 
 # A call to a paint constructor (a gradient or a pattern builder), whose result
 # is an unscaled fill *value*, not a data-mapped channel. Namespace-qualified
-# calls (`vellum::linear_gradient(...)`) match too (call_name strips the `::`).
+# calls (`vellum::vl_linear_gradient(...)`) match too (call_name strips the
+# `::`). The old gradient names stay until vellum removes them.
 .PAINT_CALLS <- c(
+  "vl_linear_gradient",
+  "vl_radial_gradient",
   "linear_gradient",
   "radial_gradient",
   "vl_pattern",
@@ -24,7 +27,7 @@ NULL
 # paint object, return it; else NULL. Used to treat `fill = g` -- a paint held
 # in a variable -- as a value. Restricted to symbols so arbitrary channel calls
 # (e.g. `y = rnorm(20)`) are never eagerly evaluated here (no double eval / RNG
-# side effects); inline `linear_gradient(...)` calls go through `.is_paint_call`.
+# side effects); inline `vl_linear_gradient(...)` calls go through `.is_paint_call`.
 # A data-column symbol resolves only under the data mask, so it errors here and
 # safely falls through to a channel.
 .paint_value <- function(q) {
@@ -121,7 +124,7 @@ NULL
         params[[nm]] <- val
       }
     } else if (is.call(e) && .is_paint_call(e)) {
-      # fill = linear_gradient(...) -> a paint *value* (constant aesthetic), not a
+      # fill = vl_linear_gradient(...) -> a paint *value* (constant aesthetic), not a
       # data channel: evaluate it now and store as a param.
       params[[nm]] <- rlang::eval_tidy(q)
     } else if (!is.symbol(e) && !is.call(e)) {
@@ -1062,7 +1065,7 @@ after_stat <- function(x) x
 #'   shape code (`shape = 1` is an open circle, `21` a circle filled with `fill`
 #'   inside a `color` outline), or an **SVG icon** — a path `d` string or a
 #'   `.svg` file — drawn as a crisp vector marker. A `.svg` file's icon is
-#'   sized by the file's `viewBox`, as [vellum::svg_grob()] sizes it, and
+#'   sized by the file's `viewBox`, as [vellum::vl_svg_grob()] sizes it, and
 #'   reading one needs the \pkg{xml2} package. Use a literal string (or
 #'   `!!` a variable holding one) for a constant icon, map `shape` and pass
 #'   icons to [scale_shape()], or map a column of icons with
@@ -1085,9 +1088,9 @@ after_stat <- function(x) x
 #'   `mark_segment()`, and `mark_edges()`, when `TRUE` and the layer has very many
 #'   rows, automatically render it as a datashaded density raster (see
 #'   [mark_datashade()]) instead of individual vector marks: points bin into a
-#'   density grid (`vellum::datashade()`), dense lines/steps rasterise as connected
-#'   polylines (`vellum::datashade_lines()`), and segments/edges as independent
-#'   segments (`vellum::datashade_segments()`). The datashaded line/segment output
+#'   density grid (`vellum::vl_datashade()`), dense lines/steps rasterise as connected
+#'   polylines (`vellum::vl_datashade_lines()`), and segments/edges as independent
+#'   segments (`vellum::vl_datashade_segments()`). The datashaded line/segment output
 #'   is `dynspread`-ed so thin marks stay visible (see the `spread` argument of
 #'   [mark_datashade()]). The fallback is skipped under a warped coordinate system
 #'   (`coord_polar()` / `coord_trans()`), which draws the vector marks instead.
@@ -1112,7 +1115,7 @@ after_stat <- function(x) x
 #' @param effects A list of layer render effects applied to the mark at draw
 #'   time — [glow()], [outline()], and [shadow()]. Available on stroked and point
 #'   marks.
-#' @param sketch A [sketch()] spec giving this layer a hand-drawn look (wobbly
+#' @param sketch A [vl_sketch()] spec giving this layer a hand-drawn look (wobbly
 #'   outlines, hachure fills), `NA`/`FALSE` to force it crisp (overriding a
 #'   plot-wide [theme_sketch()]), or `NULL` (default) to inherit. Geometry marks
 #'   accept it; text, raster, hex and datashade marks do not.
@@ -1124,10 +1127,10 @@ after_stat <- function(x) x
 #'
 #' * `data_id` — a per-element **data key** (e.g. `data_id = model`). Emitted by
 #'   the SVG backend as `data-key` on each element and returned by
-#'   `vellum::scene_model()`; it is the join key a host uses to map a hover/click
+#'   `vellum::vl_scene_model()`; it is the join key a host uses to map a hover/click
 #'   back to a datum, and to link the same datum across views.
 #' * `tooltip` — per-element tooltip text (a column expression or a constant),
-#'   surfaced in `scene_model()` metadata. On a statistical mark,
+#'   surfaced in `vl_scene_model()` metadata. On a statistical mark,
 #'   `tooltip = after_stat(count)` (any [after_stat()] expression, also for the
 #'   other arguments here) is evaluated against the stat's output, one value
 #'   per drawn bar, bin or curve.
@@ -1156,7 +1159,7 @@ after_stat <- function(x) x
 #' dropped so leaves the elements a default key, so the values that are kept
 #' still reach them.
 #'
-#' How these flow into the vellum scene (the `scene_model()` element table, the
+#' How these flow into the vellum scene (the `vl_scene_model()` element table, the
 #' SVG `data-key` / `data-vellum-*` attributes, and the reserved `meta` key
 #' vocabulary) is described in vellum's "The scene contract" vignette
 #' (`vignette("scene-contract", package = "vellum")`).
@@ -1257,7 +1260,7 @@ mark_line <- function(
 #' @param position Position adjustment; see [mark_point()]. A mark errors
 #'   on a position it does not support, naming the ones it does.
 #' @return The modified [PlotSpec].
-#' @param sketch A [sketch()] spec giving the layer a hand-drawn look, or `NULL`
+#' @param sketch A [vl_sketch()] spec giving the layer a hand-drawn look, or `NULL`
 #'   (default) to inherit.
 #' @seealso [coord_sf()], [scale_fill_binned()]
 #' @examples
@@ -1596,7 +1599,7 @@ mark_bar <- function(
 #' @param ... Further constant aesthetics (e.g. `alpha`).
 #' @param blend Optional blend mode for compositing the layer (see [mark_point()]).
 #' @param data Optional per-layer data frame.
-#' @param sketch A [sketch()] spec giving the layer a hand-drawn look, or `NULL`
+#' @param sketch A [vl_sketch()] spec giving the layer a hand-drawn look, or `NULL`
 #'   (default) to inherit.
 #' @return The modified [PlotSpec].
 #' @seealso [coord_polar()]
@@ -2122,7 +2125,7 @@ mark_hull <- function(
 #'
 #' For data too dense to draw one marker each (overplotted, up to millions of
 #' points), `mark_datashade()` bins the points into a canvas-sized grid in one
-#' pass and colours each cell by density (via [vellum::datashade()]), drawing a
+#' pass and colours each cell by density (via [vellum::vl_datashade()]), drawing a
 #' single raster that fills the panel. Cost is decoupled from point count and
 #' overplotting.
 #'
@@ -2142,14 +2145,14 @@ mark_hull <- function(
 #'   density shading only; ignored when a `color`/`fill` aesthetic is mapped).
 #' @param how Density-to-colour mapping (and, categorically, per-cell opacity):
 #'   `"eq_hist"` (default), `"log"`, `"cbrt"`, or `"linear"`.
-#' @param span,clip Optional density-range clamping passed to [vellum::datashade()]:
+#' @param span,clip Optional density-range clamping passed to [vellum::vl_datashade()]:
 #'   `span = c(lo, hi)` absolute limits, or `clip = c(0.01, 0.99)` percentiles, so
 #'   a few extreme cells don't flatten the rest. Both default `NULL`.
 #' @param spread Optional post-aggregation spreading to keep sparse output
-#'   visible (passed to [vellum::datashade()]): `NULL` (default) none — the raw
+#'   visible (passed to [vellum::vl_datashade()]): `NULL` (default) none — the raw
 #'   one-pass aggregation; a positive integer dilates each shaded pixel by that
-#'   radius ([vellum::spread()]); `"auto"` picks the radius from the image density
-#'   ([vellum::dynspread()]). Datashaded lines/segments (`auto = TRUE` on
+#'   radius ([vellum::vl_spread()]); `"auto"` picks the radius from the image density
+#'   ([vellum::vl_dynspread()]). Datashaded lines/segments (`auto = TRUE` on
 #'   `mark_line()` / `mark_segment()` etc.) default to `"auto"` since single-pixel
 #'   lines otherwise vanish.
 #' @return The modified [PlotSpec].
@@ -2387,7 +2390,7 @@ mark_step <- function(
 #' inks the text in its own colour, leaving `color` to the border.
 #'
 #' The `label` for `mark_text()` may be plain text (embedded newlines `\n` wrap
-#' onto stacked lines) or rich [vellum::md()] labels — map `label = md(<expr>)`
+#' onto stacked lines) or rich [vellum::vl_md()] labels — map `label = vl_md(<expr>)`
 #' for a per-datum styled label (bold/italic/super-/subscript/colour). (Rich
 #' labels are not yet supported by `mark_label()`'s background box.)
 #'
@@ -2461,8 +2464,8 @@ mark_step <- function(
 #' @param seed Retained for back-compatibility and currently a no-op: the repel
 #'   layout is deterministic, so there is nothing for a seed to vary.
 #' @param parse If `TRUE`, each label is read as R's plotmath notation and
-#'   typeset as math (see [plotmath()]), as in ggplot2. A `label` can also be a
-#'   rich label itself: one [md()] or [tex()] label for every row, or a list
+#'   typeset as math (see [vl_plotmath()]), as in ggplot2. A `label` can also be a
+#'   rich label itself: one [vl_md()] or [vl_tex()] label for every row, or a list
 #'   with one per row.
 #' @return The modified [PlotSpec].
 #' @examples
@@ -4703,7 +4706,7 @@ mark_path <- function(
 #'   faint at its source to opaque at its target -- a direction cue that needs no
 #'   arrowhead (igraph's `edge.gradient`). Ignored with `routing = "elbow"`.
 #' @param auto For `mark_edges()`, `TRUE` to datashade a large graph's edges as a
-#'   density raster ([vellum::datashade_segments()]) once the edge count exceeds
+#'   density raster ([vellum::vl_datashade_segments()]) once the edge count exceeds
 #'   the datashade threshold, instead of drawing each edge as a vector segment —
 #'   the fast, overplotting-honest path for hairballs. The device-space refinements
 #'   of the vector path (parallel-edge offsets, node-boundary caps, arrowheads,
@@ -4765,7 +4768,7 @@ mark_path <- function(
 #' @param effects A list of layer render effects ([glow()], [outline()],
 #'   [shadow()]) applied to the mark at draw time. On the text marks
 #'   (`mark_node_text()` / `mark_edge_text()`) only [shadow()] applies.
-#' @param sketch A [sketch()] spec giving the layer a hand-drawn look,
+#' @param sketch A [vl_sketch()] spec giving the layer a hand-drawn look,
 #'   `NA`/`FALSE` to force it crisp, or `NULL` (default) to inherit.
 #' @param position Position adjustment; see [mark_point()]. A mark errors
 #'   on a position it does not support, naming the ones it does.

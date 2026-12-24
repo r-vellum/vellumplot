@@ -11,7 +11,7 @@
 # each scene they draw `<scene>.svg` (random id prefixes normalised) and
 # `<scene>.tree` (the font-free structure of test-layout-matrix.R: named
 # viewports with their nesting and grob ids, pannable panels, non-tick text,
-# key prefixes, the scene_model() panel scales and meta counts, and the
+# key prefixes, the vl_scene_model() panel scales and meta counts, and the
 # warnings and messages the render raised). Each source also gets a `<source>.log` with
 # its errors and warnings. A scene is every plot a source shows, prints,
 # saves, or assigns (the last value of each name per top-level expression),
@@ -303,7 +303,7 @@ snap_one <- function(obj, scene) {
         # as plot_svg(obj), keeping the scene
         sc <- vellum::as_vellum_scene(obj)
         scenes <- list(sc)
-        list(vellum::scene_svg(sc))
+        list(vellum::vl_scene_svg(sc))
       },
       error = function(e) structure(conditionMessage(e), class = "corpus_error")
     ),

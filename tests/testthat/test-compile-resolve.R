@@ -6,7 +6,7 @@
 # The legend's key rects (fill, col, alpha) in drawing order: every grob_rect
 # inside the legend viewport.
 ka_rects <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- list()
   walk <- function(node, inside) {
@@ -149,7 +149,7 @@ test_that("override.aes alpha still wins", {
 
 # The legend's key grobs of `class` (alpha, col) in drawing order.
 ka_keys <- function(p, class = c("grob_points", "grob_segments")) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- list()
   walk <- function(node, inside) {
@@ -294,7 +294,7 @@ test_that("override.aes alpha still wins over a set alpha", {
 
 # The legend's point and segment grobs: class, shape, fill, outline, size (mm).
 legend_keys <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- list()
   walk <- function(node, inside) {

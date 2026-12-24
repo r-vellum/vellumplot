@@ -3573,9 +3573,9 @@ scale_size_ordinal <- function(
 #'
 #' On `mark_line()` and `mark_step()`, a mapped `linewidth` draws each series as
 #' **one continuous stroke whose width tapers smoothly** between the values at
-#' its vertices (via vellum's `lines_grob(lwd_profile = )`). The stroke is built
+#' its vertices (via vellum's `vl_lines_grob(lwd_profile = )`). The stroke is built
 #' as a filled outline at render time, so it looks the same in PNG, SVG and PDF
-#' and stays one element per series in [vellum::scene_model()] and the SVG. A
+#' and stays one element per series in [vellum::vl_scene_model()] and the SVG. A
 #' constant `linewidth =` is unaffected and still draws an ordinary stroke.
 #'
 #' A tapered stroke has one colour and no dash pattern, so a series falls back to
@@ -4122,7 +4122,7 @@ scale_edge_linetype <- function(plot, values = NULL, name = waiver()) {
 #'   `"diamond"`, `"plus"`, `"cross"`, `"triangle_down"`, `"star"`) **or an SVG
 #'   icon** — a path `d` string (what icon sets ship) or a path to a `.svg`
 #'   file. SVG values are drawn as crisp vector markers (via
-#'   [vellum::svg_grob()]) and the legend shows the icon; the `size` aesthetic
+#'   [vellum::vl_svg_grob()]) and the legend shows the icon; the `size` aesthetic
 #'   scales them.
 #'
 #'   For `scale_shape_manual()` `values` is required (unnamed values given

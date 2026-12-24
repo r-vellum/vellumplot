@@ -30,9 +30,9 @@ NULL
 #'   (`<desc>`) and tagged PDF (Figure `Alt`) by [render_plot()].
 #' @param ... Reserved; passing anything here is an error.
 #' @details
-#' Any label may be rich text: [md()] for Markdown, [tex()] for LaTeX math, or
-#' [plotmath()] for base R plotmath. A plotmath `expression()` (or a quoted
-#' call) is typeset through [plotmath()] for you, so
+#' Any label may be rich text: [vl_md()] for Markdown, [vl_tex()] for LaTeX math, or
+#' [vl_plotmath()] for base R plotmath. A plotmath `expression()` (or a quoted
+#' call) is typeset through [vl_plotmath()] for you, so
 #' `labs(x = expression(alpha^2))` draws \eqn{\alpha^2}, as in ggplot2.
 #' @return The modified [PlotSpec].
 #' @examples
@@ -90,7 +90,7 @@ labs <- function(
 }
 
 # A base-R plotmath expression (`expression(alpha^2)`, or a quoted call such as
-# `quote(alpha^2)`) is typeset through [plotmath()], as ggplot2 users expect,
+# `quote(alpha^2)`) is typeset through [vl_plotmath()], as ggplot2 users expect,
 # not deparsed and drawn as its source text. The label's
 # plain text -- what the alt text, the SVG <title>/<desc> and other text-only
 # outputs read -- is a readable rendering of the expression
@@ -111,7 +111,7 @@ labs <- function(
 }
 
 # A title given as a plotmath `expression()` or quoted call, typeset through
-# [plotmath()] with a plain-text reading (`.plotmath_plain()`) for text-only
+# [vl_plotmath()] with a plain-text reading (`.plotmath_plain()`) for text-only
 # outputs; any other value is returned as it is. Shared by `labs()`, the scale
 # names (`.add_scale()`), the guide titles (`guide_*(title = )`, through
 # `.set_guide()` and a scale's `guide`) and `sec_axis(name = )`, so a title
@@ -139,16 +139,16 @@ labs <- function(
     }
   }
   v <- v[1]
-  out <- vellum::plotmath(v)
+  out <- vellum::vl_plotmath(v)
   out@text <- .plotmath_plain(v[[1]])
   out
 }
 
 # Scale labels given as plotmath, one per break: an `expression()` (what
 # `scales::label_math()` and `parse()` return) or a list of quoted calls. Each
-# element is typeset through [plotmath()] (`^`, `[]`, `*`, `%*%`, Greek letters,
+# element is typeset through [vl_plotmath()] (`^`, `[]`, `*`, `%*%`, Greek letters,
 # `paste()`, ...) with its plain-text reading for text-only outputs; one that
-# plotmath() cannot typeset falls back to its deparsed text, and a number or
+# vl_plotmath() cannot typeset falls back to its deparsed text, and a number or
 # string stays plain text. Returns a list of labels.
 .expression_labels <- function(x) {
   lapply(seq_along(x), function(i) {
@@ -158,7 +158,7 @@ labs <- function(
     }
     tryCatch(
       {
-        out <- vellum::plotmath(as.expression(list(e)))
+        out <- vellum::vl_plotmath(as.expression(list(e)))
         out@text <- .plotmath_plain(e)
         out
       },
@@ -665,9 +665,9 @@ labs <- function(
   x
 }
 
-# The plain text of a rich label, for text-only outputs: a tex() or plotmath()
+# The plain text of a rich label, for text-only outputs: a vl_tex() or vl_plotmath()
 # label's formula read by `.tex_plain()` (unless it carries a reading of its
-# own, as an expression typeset by `.math_label()` does), an md() label's
+# own, as an expression typeset by `.math_label()` does), an vl_md() label's
 # words without the markup, from its parsed runs, with each math run read by
 # `.tex_plain()`. Reading the runs, not re-scanning the text, keeps a
 # literal or escaped `$` (a price) as text.

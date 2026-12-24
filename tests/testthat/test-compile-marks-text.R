@@ -86,9 +86,9 @@ label_box_mm <- function(p) {
       scale_x_continuous(limits = c(0, 1)) |>
       scale_y_continuous(limits = c(0, 1))
   )
-  pn <- vellum::scene_model(sc)$panels
+  pn <- vellum::vl_scene_model(sc)$panels
   pn <- pn[pn$name == "panel-1-1", ]
-  s <- paste(vellum::scene_svg(sc), collapse = "")
+  s <- paste(vellum::vl_scene_svg(sc), collapse = "")
   layer <- strsplit(s, 'data-vellum-id="layer-', fixed = TRUE)[[1]][2]
   path <- regmatches(layer, regexpr('<path d="[^"]*"', layer))
   num <- as.numeric(regmatches(path, gregexpr("-?[0-9.]+", path))[[1]])
@@ -126,11 +126,11 @@ test_that("mark_label() measures and draws its text in family and fontface", {
     expect_equal(b[["right"]] - b[["left"]], w + pad, tolerance = 0.02)
   }
   # the text is drawn in the face it was measured in
-  fonts <- vellum::scene_fonts(vellum::as_vellum_scene(
+  fonts <- vellum::vl_scene_fonts(vellum::as_vellum_scene(
     vplot(centre_label) |>
       mark_label(x = x, y = y, label = l, family = "mono", fontface = "bold")
   ))
-  plain <- vellum::scene_fonts(vellum::as_vellum_scene(
+  plain <- vellum::vl_scene_fonts(vellum::as_vellum_scene(
     vplot(centre_label) |> mark_label(x = x, y = y, label = l)
   ))
   expect_true(any(!fonts$path %in% plain$path))
@@ -145,7 +145,7 @@ test_that("mark_text() and mark_label() draw a mapped family and fontface per la
     ff = c("bold", "italic")
   )
   svg_fonts <- function(p) {
-    s <- paste(vellum::scene_svg(vellum::as_vellum_scene(p)), collapse = "")
+    s <- paste(vellum::vl_scene_svg(vellum::as_vellum_scene(p)), collapse = "")
     f <- regmatches(s, gregexpr('font-(family|weight|style)="[^"]*"', s))[[1]]
     # R's generic families, whether written as given or, as newer vellum
     # writes them, as the measured face then the CSS generic family
@@ -314,7 +314,7 @@ test_that("the lines of a multi-line label line up by hjust", {
         walk(k)
       }
     }
-    walk(vellum::as_scene_spec(vellum::as_vellum_scene(p))$root)
+    walk(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))$root)
     out
   }
   # the x (px) and text-anchor of the native SVG text run that draws `line`
@@ -375,7 +375,7 @@ test_that("hjust and vjust \"inward\" and \"outward\" justify by position, as gg
         walk(k)
       }
     }
-    walk(vellum::as_scene_spec(vellum::as_vellum_scene(p))$root)
+    walk(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))$root)
     out[labs]
   }
   d <- data.frame(x = 1:3, y = 1:3, l = c("lo", "mid", "hi"))
@@ -430,7 +430,7 @@ test_that("mark_label() centres the capitals in the box", {
   f <- withr::local_tempfile(fileext = ".svg")
   p <- vplot(data.frame(x = 0.5, y = 0.5, l = "HH")) |>
     mark_label(x = x, y = y, label = l, size = 20)
-  vellum::render(vellum::as_vellum_scene(p), f, text = "outline")
+  vellum::vl_render(vellum::as_vellum_scene(p), f, text = "outline")
   s <- paste(readLines(f), collapse = "")
   layer <- strsplit(s, 'data-vellum-id="layer-', fixed = TRUE)[[1]]
   box <- regmatches(layer[2], regexpr('<path d="[^"]*"', layer[2]))
@@ -651,7 +651,7 @@ test_that("mark_text_path stores a text_path layer with identity stat", {
 test_that("a text-path label renders as real, selectable <text> in the SVG", {
   t <- seq(pi, 0, length.out = 30)
   d <- data.frame(x = cos(t), y = sin(t), lab = "arc label")
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
     vplot(d) |> mark_text_path(x = x, y = y, label = lab)
   ))
   expect_match(svg, "<text|<tspan|textPath")
@@ -669,7 +669,7 @@ test_that("one run per group: a colour mapping splits into separate labels", {
     vplot(d) |> mark_text_path(x = x, y = y, label = g, color = g)
   )
   f <- withr::local_tempfile(fileext = ".svg")
-  vellum::render(sc, f)
+  vellum::vl_render(sc, f)
   svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
   # both group labels appear
   expect_match(svg, "a")
@@ -690,7 +690,7 @@ test_that("a single-point group is skipped (a path needs >= 2 points)", {
   d <- data.frame(x = 1, y = 1, lab = "x")
   # no error, just nothing drawn for the degenerate path
   expect_no_error(
-    vellum::scene_svg(vellum::as_vellum_scene(
+    vellum::vl_scene_svg(vellum::as_vellum_scene(
       vplot(d) |> mark_text_path(x = x, y = y, label = lab)
     ))
   )
@@ -705,7 +705,7 @@ heavy <- function(p) {
 
 # The gpar font fields of every text grob in a scene, as a data frame.
 text_fonts <- function(scene) {
-  ss <- vellum::as_scene_spec(scene)
+  ss <- vellum::vl_as_scene_spec(scene)
   out <- list()
   walk <- function(n) {
     if (!is.list(n)) {
@@ -969,7 +969,7 @@ test_that("vtable measures its header in the bold face it draws", {
   expect_equal(rv$vt@col_widths[1], vb + 2 * vt@cell_pad, tolerance = 1e-9)
 })
 
-# mark_text() carries rich (per-datum md()) and multi-line ("\n") labels
+# mark_text() carries rich (per-datum vl_md()) and multi-line ("\n") labels
 # through to vellum instead of flattening them with as.character().
 
 render_ok <- function(p) {
@@ -978,15 +978,16 @@ render_ok <- function(p) {
   expect_no_error(render_plot(p, f))
 }
 
-test_that("mark_text() accepts a per-datum md() label column", {
+test_that("mark_text() accepts a per-datum vl_md() label column", {
   df <- data.frame(x = 1:3, y = 1:3, lab = c("aa", "bb", "cc"))
-  p <- vplot(df) |> mark_text(x = x, y = y, label = md(sprintf("**%s**", lab)))
+  p <- vplot(df) |>
+    mark_text(x = x, y = y, label = vl_md(sprintf("**%s**", lab)))
   render_ok(p)
 })
 
-test_that("mark_text() accepts a single md() label and multi-line plain labels", {
+test_that("mark_text() accepts a single vl_md() label and multi-line plain labels", {
   df <- data.frame(x = 1:2, y = 1:2)
-  render_ok(vplot(df) |> mark_text(x = x, y = y, label = md("R^2^")))
+  render_ok(vplot(df) |> mark_text(x = x, y = y, label = vl_md("R^2^")))
   render_ok(vplot(df) |> mark_text(x = x, y = y, label = "line one\nline two"))
 })
 
@@ -1102,7 +1103,7 @@ test_that("mark_series_label round-trips through a spec", {
 # ends must therefore not be displaced at all.
 repel_offsets <- function(p) {
   scene <- vellumplot:::.compile_plot(p)
-  labs <- grep("^repel:", vellum::node_names(scene), value = TRUE)
+  labs <- grep("^repel:", vellum::vl_node_names(scene), value = TRUE)
   pr <- vellumplot:::.repel_scene_params(p)
   avoid <- if (vellumplot:::.repel_avoid_labels_only(p)) labs else NULL
   vellum::vl_place(

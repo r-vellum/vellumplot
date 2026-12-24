@@ -65,8 +65,8 @@ test_that("a glowing line renders a halo (more lit pixels than the plain line)",
 
 # --- gradient fill paints ---------------------------------------------------
 
-test_that("linear_gradient() is captured as a fill value, not a data channel", {
-  g <- linear_gradient(c("#08F7FE", "#08F7FE00"))
+test_that("vl_linear_gradient() is captured as a fill value, not a data channel", {
+  g <- vl_linear_gradient(c("#08F7FE", "#08F7FE00"))
   expect_true(inherits(g, "vellum_gradient"))
 
   p <- vplot(line_df) |> mark_area(x = x, y = y, fill = g)
@@ -75,8 +75,8 @@ test_that("linear_gradient() is captured as a fill value, not a data channel", {
   expect_no_error(render_px(p))
 })
 
-test_that("radial_gradient() is captured as a fill value and renders", {
-  g <- radial_gradient(c("#08F7FE", "#08F7FE00"))
+test_that("vl_radial_gradient() is captured as a fill value and renders", {
+  g <- vl_radial_gradient(c("#08F7FE", "#08F7FE00"))
   expect_true(inherits(g, "vellum_gradient"))
 
   p <- vplot(line_df) |> mark_area(x = x, y = y, fill = g)
@@ -86,7 +86,7 @@ test_that("radial_gradient() is captured as a fill value and renders", {
 })
 
 test_that("a gradient fill on a mark that can't paint one is rejected", {
-  g <- linear_gradient(c("#08F7FE", "#08F7FE00"))
+  g <- vl_linear_gradient(c("#08F7FE", "#08F7FE00"))
   # supported filled-region marks paint it
   expect_no_error(render_px(
     vplot(line_df) |> mark_area(x = x, y = y, fill = g)
@@ -114,7 +114,7 @@ test_that("effect validators reject NA, non-finite, and non-integer inputs", {
 })
 
 test_that("gradient fill works on area, ribbon, and bar", {
-  g <- linear_gradient(
+  g <- vl_linear_gradient(
     c("#FE53BB00", "#FE53BB"),
     x1 = 0,
     y1 = 0,
@@ -131,7 +131,7 @@ test_that("gradient fill works on area, ribbon, and bar", {
 
 test_that("gradient fill on a polar bar errors clearly", {
   bars <- data.frame(cat = c("a", "b", "c"), n = c(2, 5, 3))
-  g <- linear_gradient(c("#000000", "#ffffff"))
+  g <- vl_linear_gradient(c("#000000", "#ffffff"))
   expect_error(
     render_px(
       vplot(bars) |> mark_bar(x = cat, y = n, fill = g) |> coord_polar()
@@ -284,7 +284,7 @@ test_that("a sharp outline() is still rejected on a text mark", {
 test_that("a glowing line uses a blurred group, not a stack of copies", {
   # the blur is a group effect, so the halo comes from one blurred viewport
   d <- data.frame(x = 1:20, y = cumsum(rnorm(20)))
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
     vplot(d) |> mark_line(x = x, y = y, color = "cyan", effects = list(glow()))
   ))
   expect_match(svg, "blur|filter|feGaussianBlur")
@@ -299,10 +299,10 @@ test_that("element_text(cex =) reaches the text gpar as a size multiplier", {
 
 test_that("axis tick labels carry the tabular-figures feature", {
   p <- vplot(data.frame(x = c(1, 10, 100), y = 1:3)) |> mark_point(x = x, y = y)
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   # the tnum feature reaches the SVG text (font-feature-settings) or renders
   # native text without error either way
-  expect_no_error(vellum::scene_raster(p))
+  expect_no_error(vellum::vl_scene_raster(p))
   expect_true(grepl("tnum|font-feature", svg) || grepl("<text", svg))
 })
 

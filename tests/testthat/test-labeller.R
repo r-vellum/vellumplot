@@ -84,7 +84,7 @@ test_that("facet_grid() labels both the row and the column strips", {
 
 test_that("labelled strips reach the rendered scene", {
   svg <- paste(
-    vellum::scene_svg(vellum::as_vellum_scene(
+    vellum::vl_scene_svg(vellum::as_vellum_scene(
       p |> facet_grid(am ~ cyl, labeller = label_both)
     )),
     collapse = ""
@@ -126,7 +126,7 @@ test_that("a bad labeller is refused; a custom function is not serialized", {
 test_that("declarative labellers round-trip through the spec", {
   skip_if_not_installed("jsonlite")
   strip_svg <- function(q) {
-    gsub("vl[0-9]+", "vl", vellum::scene_svg(vellum::as_vellum_scene(q)))
+    gsub("vl[0-9]+", "vl", vellum::vl_scene_svg(vellum::as_vellum_scene(q)))
   }
   df <- data.frame(
     x = 1:4,

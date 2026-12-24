@@ -97,7 +97,7 @@ PlotComposition <- S7::new_class(
 #' @param width,height Output size in inches (defaults scale with the grid).
 #' @param dpi Output resolution in dots per inch. `NULL` (default) inherits the
 #'   first sub-plot's resolution; overridable at render time via [render_plot()].
-#' @return A `PlotComposition` (renders via [render_plot()] / [vellum::render()]).
+#' @return A `PlotComposition` (renders via [render_plot()] / [vellum::vl_render()]).
 #' @examples
 #' a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 #' b <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
@@ -444,7 +444,7 @@ area <- function(t, l, b = t, r = l) {
 #'   compositions are entered (in `inset(hconcat(inset(a, x), b), y)`, `y`
 #'   is `inset-1` and `x` `inset-2`). Its viewport is named by the scope,
 #'   `"cell-<n>-inset-<j>"` (`"cell-1-inset-1"` for an inset over one plot),
-#'   so it can be found with [vellum::node_names()] and stays unique when
+#'   so it can be found with [vellum::vl_node_names()] and stays unique when
 #'   several cells carry insets.
 #'
 #'   An interactive inset's mark keys start with its scope,
@@ -748,7 +748,7 @@ compose_annotation <- function(
     desc = .alt_desc_safe(comp)
   )
   if (.comp_alignable(comp)) {
-    scene <- vellum::push(scene, vellum::vl_viewport())
+    scene <- vellum::vl_push(scene, vellum::vl_viewport())
     scene <- .draw_composition(
       scene,
       comp,
@@ -756,7 +756,7 @@ compose_annotation <- function(
       scope = scope,
       ctx = ctx
     )
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   } else {
     # The top-level grid fills the page, so an inset's box has a known size
     # there (a fixed-aspect inset fits to it).
@@ -1397,13 +1397,13 @@ compose_annotation <- function(
     ctx = ctx
   )
   fig_box <- box_mm
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
-    vellum::vl_viewport(layout = vellum::grid_layout(widths, heights))
+    vellum::vl_viewport(layout = vellum::vl_grid_layout(widths, heights))
   )
   # the bands span the columns inside the margins (`.draw_band()` takes the
   # first column and a count)
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       row = 1,
@@ -1412,16 +1412,16 @@ compose_annotation <- function(
       colspan = nw - 2L
     )
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(widths[seq(2, nw - 1L)], heights)
+      layout = vellum::vl_grid_layout(widths[seq(2, nw - 1L)], heights)
     )
   )
   glo$ncol_total <- nw - 2L
   glo$band_w <- if (is.finite(leg_avail_w)) leg_avail_w else NA_real_
   scene <- .draw_figure_bands(scene, comp, glo, rt0)
-  scene <- vellum::pop(vellum::pop(scene))
+  scene <- vellum::vl_pop(vellum::vl_pop(scene))
   # The collected legend's keys take the composition theme's default mark
   # colours, else the first plot's, as in the aligned path: the figure level
   # draws in a plot context of its own (R/context.R), dropped afterwards.
@@ -1467,14 +1467,14 @@ compose_annotation <- function(
       0
     )
   }
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(row = cells_row, col = c0, colspan = c1 - c0 + 1L)
   )
   if (over > 0) {
     # (centred half the overhang towards the legend)
     shift <- if (side == "left") -over / 2 else over / 2
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         x = vellum::vl_unit(0.5, "npc") + vellum::vl_unit(shift, "mm"),
@@ -1493,9 +1493,9 @@ compose_annotation <- function(
     ctx = ctx
   )
   if (over > 0) {
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
-  scene <- vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
   # (a legend beside the cells is drawn over them: their margin may reach
   # under it)
   if (!is.na(leg_col)) {
@@ -1509,7 +1509,7 @@ compose_annotation <- function(
       scope = scope
     )
   }
-  scene <- vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
   .draw_insets(
     scene,
     comp,
@@ -1997,10 +1997,10 @@ compose_annotation <- function(
     )
     row_of <- 2 * seq_len(nrow)
   }
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(wfun(comp@widths, ncol), heights)
+      layout = vellum::vl_grid_layout(wfun(comp@widths, ncol), heights)
     )
   )
   # A cell's size (inches), when the figure's is known (`box_mm`): its share of
@@ -2044,7 +2044,7 @@ compose_annotation <- function(
         col = a$c
       )
     }
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(row = top, col = a$c, rowspan = span, colspan = a$cs)
     )
@@ -2103,7 +2103,7 @@ compose_annotation <- function(
       )
       scene <- .draw_planned(scene, plan, insets = plot_insets)
     }
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   scene <- .draw_insets(
     scene,
@@ -2114,7 +2114,7 @@ compose_annotation <- function(
     scopes = scope$insets,
     ctx = ctx
   )
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # The gap (mm) between an independent composition's cells and its collected
@@ -2302,7 +2302,7 @@ compose_annotation <- function(
   }
   w <- right - left
   h <- top - bottom
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       x = vellum::vl_unit(left + w / 2, "npc"),
@@ -2310,12 +2310,12 @@ compose_annotation <- function(
       width = vellum::vl_unit(w, "npc"),
       height = vellum::vl_unit(h, "npc"),
       shadow = ins$shadow,
-      # named, so the inset can be found (node_names()) and edited by name
+      # named, so the inset can be found (vl_node_names()) and edited by name
       name = .scope_name(scope)
     )
   )
   scene <- .draw_planned(scene, plan)
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # Grid cell (1-based row/col) of the i-th sub-plot, honouring byrow.

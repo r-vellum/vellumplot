@@ -131,12 +131,12 @@ test_that("the spec round-trips through serialize()", {
 
 test_that("authored dpi scales the rendered pixel dimensions", {
   p <- cars_pts(width = 6, height = 4)
-  # scene_raster() returns [channel, x, y]; default 96 dpi -> 6*96 by 4*96.
-  d <- dim(vellum::scene_raster(p))
+  # vl_scene_raster() returns [channel, x, y]; default 96 dpi -> 6*96 by 4*96.
+  d <- dim(vellum::vl_scene_raster(p))
   expect_equal(d, c(4, 576, 384))
 
   p2 <- cars_pts(width = 6, height = 4, dpi = 150)
-  expect_equal(dim(vellum::scene_raster(p2)), c(4, 900, 600))
+  expect_equal(dim(vellum::vl_scene_raster(p2)), c(4, 900, 600))
 })
 
 test_that("vplot() stores dpi on the spec", {

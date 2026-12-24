@@ -352,7 +352,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   out
 }
 
-# A constant paint fill value on a layer (from `fill = linear_gradient(...)` or a
+# A constant paint fill value on a layer (from `fill = vl_linear_gradient(...)` or a
 # `pattern_*()` builder), or NULL. When present, a filled mark paints its shapes
 # with the paint rather than a per-row colour vector (a single value, not mapped).
 .paint_fill <- function(L) {
@@ -580,9 +580,9 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # The grobs that draw markers `shape` (built-in markers, `.shape_parts()`'s
 # `marker`) of radius `size` (mm) at `x`, `y` (units), as
 # `list(list(i =, grob =), ...)`: `i` the points each grob draws (for its
-# provenance rows). vellum's own markers are one `points_grob()`; a composite
-# marker (`.COMPOSITE_PARTS`) is one `points_grob()` per marker part over the
-# same points, and a `path_grob()` per point for a triangle part. `col`,
+# provenance rows). vellum's own markers are one `vl_points_grob()`; a composite
+# marker (`.COMPOSITE_PARTS`) is one `vl_points_grob()` per marker part over the
+# same points, and a `vl_path_grob()` per point for a triangle part. `col`,
 # `fill` and `alpha`, when given, are per-point values over `gp`'s, so points
 # of many colours and opacities stay one grob and paint in row order.
 .marker_grobs <- function(
@@ -611,7 +611,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   pts <- function(i, marker, f = 1) {
     list(
       i = i,
-      grob = vellum::points_grob(
+      grob = vellum::vl_points_grob(
         x[i],
         y[i],
         size = vellum::vl_unit(size[i] * f, "mm"),
@@ -654,7 +654,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
           out,
           list(list(
             i = k,
-            grob = vellum::path_grob(
+            grob = vellum::vl_path_grob(
               x[rep(k, m)] + vellum::vl_unit(xy$x * size[k], "mm"),
               y[rep(k, m)] + vellum::vl_unit(xy$y * size[k], "mm"),
               path_id = xy$id,
@@ -686,8 +686,8 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   .one_or_all(a)
 }
 
-# A per-segment style vector for `segments_grob()` (`col`, `lwd`, `lty`,
-# `alpha`), or NULL when every segment shares one value. `segments_grob()`
+# A per-segment style vector for `vl_segments_grob()` (`col`, `lwd`, `lty`,
+# `alpha`), or NULL when every segment shares one value. `vl_segments_grob()`
 # strokes each segment on its own once a style is given per segment, so a
 # shared value stays in the gpar (`.gp_stroke()` puts the first one there) and
 # the segments keep drawing as one stroke.
@@ -710,7 +710,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 
 # For each resolved shape, `d` (as `.shape_svg_d()`) and `viewbox`: a list of
 # the `c(xmin, ymin, width, height)` each icon is sized by in
-# `vellum::svg_grob()`, NULL to size it by its ink. A `.svg` file is parsed
+# `vellum::vl_svg_grob()`, NULL to size it by its ink. A `.svg` file is parsed
 # once per distinct shape, not once per point: its `<path d=...>` attributes
 # are concatenated (icon sets ship exactly these paths) and its `viewBox` kept,
 # so the icons of one set keep their relative sizes.

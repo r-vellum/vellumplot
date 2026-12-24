@@ -260,7 +260,7 @@ vplot(mtcars) |>
 ## Gradient fills
 
 A gradient is an unscaled *value* for the `fill` aesthetic, not a mapped scale.
-Pass `linear_gradient()` or `radial_gradient()` directly as a fill and the
+Pass `vl_linear_gradient()` or `vl_radial_gradient()` directly as a fill and the
 region is painted with it as one paint. Using a transparent stop gives the
 "fade out under a line" look.
 
@@ -268,7 +268,7 @@ region is painted with it as one paint. Using a transparent stop gives the
 vplot(pressure) |>
   mark_area(
     x = temperature, y = pressure,
-    fill = linear_gradient(c("#00e5ff", "#00e5ff00"))
+    fill = vl_linear_gradient(c("#00e5ff", "#00e5ff00"))
   ) |>
   mark_line(x = temperature, y = pressure, color = "#00e5ff") |>
   theme_cyberpunk()
@@ -370,9 +370,9 @@ vplot(mtcars) |>
   theme_sketch()
 ```
 
-For finer control, `sketch()` is the vocabulary: `roughness`, `bowing`,
+For finer control, `vl_sketch()` is the vocabulary: `roughness`, `bowing`,
 `fill_style` (`"hachure"`, `"crosshatch"`, `"zigzag"`, and more), and so on.
-Pass a `sketch()` value to a single mark's `sketch =` argument to rough up just
+Pass a `vl_sketch()` value to a single mark's `sketch =` argument to rough up just
 that layer, or to an `element_line()` / `element_rect()` slot inside `theme()`.
 Set `sketch = NA` on a mark to force it crisp even under a plot-wide
 `theme_sketch()`.
@@ -381,6 +381,6 @@ Set `sketch = NA` on a mark to force it crisp even under a plot-wide
 vplot(mtcars) |>
   mark_bar(
     x = factor(cyl), fill = factor(cyl),
-    sketch = sketch(roughness = 2, fill_style = "crosshatch")
+    sketch = vl_sketch(roughness = 2, fill_style = "crosshatch")
   )
 ```

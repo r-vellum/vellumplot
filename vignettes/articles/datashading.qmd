@@ -23,7 +23,7 @@ because it is measured rather than implied by overlap.
 In vellumplot this is `mark_datashade()`. It bins `x` and `y` into a
 `width`-by-`height` canvas in one pass and colours each cell by density, drawing
 one raster that fills the panel. The binning itself is done by the backend's
-`vellum::datashade()`, whose
+`vellum::vl_datashade()`, whose
 [datashading article](https://r-vellum.github.io/vellum/articles/datashading.html)
 covers the aggregation engine, the reductions, and the equalisation options in
 depth. Because the cell colour encodes density, per-point aesthetics like colour
@@ -91,8 +91,8 @@ vertices — a stack of many timeseries — collapse into a solid band, and the
 edges of a large graph collapse into an unreadable "hairball". The same
 aggregate-then-shade idea works there: rasterise the *lines* into a
 canvas-sized grid where each cell records how many lines cross it, and shade by
-that coverage. The backend does this with `vellum::datashade_lines()` (connected
-polylines) and `vellum::datashade_segments()` (independent segments).
+that coverage. The backend does this with `vellum::vl_datashade_lines()` (connected
+polylines) and `vellum::vl_datashade_segments()` (independent segments).
 
 You reach it the same way `mark_point()` reaches datashading: an `auto = TRUE`
 switch. Below the threshold the mark draws ordinary vectors; above it, it
@@ -131,13 +131,13 @@ A rasterised line or segment is often a single pixel wide, and single-pixel
 marks disappear when the image is shown small or on a busy background. datashader
 solves this with *spreading*: dilate each shaded pixel over a small
 neighbourhood. Datashaded lines and segments therefore default to
-`spread = "auto"`, which uses `vellum::dynspread()` to choose a radius from the
+`spread = "auto"`, which uses `vellum::vl_dynspread()` to choose a radius from the
 image's own density — sparse regions spread more, dense ones less, so everything
 stays legible.
 
 Point datashading keeps its raw, unspread output by default, but you can opt in
 on `mark_datashade()`: pass a positive integer for a fixed radius
-(`vellum::spread()`) or `"auto"` for dynamic spreading.
+(`vellum::vl_spread()`) or `"auto"` for dynamic spreading.
 
 ```r
 vplot(d) |>

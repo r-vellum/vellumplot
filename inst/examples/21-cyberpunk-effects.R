@@ -1,6 +1,6 @@
 # Cyberpunk effects: theme_cyberpunk() + glow() layer effect + gradient fills.
 # The three compose: theme_cyberpunk() sets the dark canvas and neon palette;
-# glow() fans a stroked/point mark into a soft halo; linear_gradient() fills an
+# glow() fans a stroked/point mark into a soft halo; vl_linear_gradient() fills an
 # area/bar with a paint that fades to transparent.
 
 library(vellumplot)
@@ -31,7 +31,7 @@ vplot(area) |>
   mark_area(
     x = x,
     y = y,
-    fill = linear_gradient(
+    fill = vl_linear_gradient(
       c("#08F7FE", "#08F7FE00"),
       x1 = 0,
       y1 = 1,
@@ -54,7 +54,7 @@ vplot(bars) |>
   mark_bar(
     x = cat,
     y = n,
-    fill = linear_gradient(
+    fill = vl_linear_gradient(
       c("#FE53BB00", "#FE53BB"),
       x1 = 0,
       y1 = 0,

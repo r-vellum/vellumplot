@@ -9,7 +9,7 @@
 #   (`data-vellum-pan`); the text of every viewport except tick labels
 #   (titles, subtitle, caption, tags, legends, strips, axis titles); and the
 #   prefixes of the element keys (`data-key`) the widget matches on.
-# * `lm_model_structure()`, from `vellum::scene_model()`: what the widget
+# * `lm_model_structure()`, from `vellum::vl_scene_model()`: what the widget
 #   reads besides the SVG. Per panel its name, composition cell, and per
 #   axis the scale type, transform, aesthetic, levels, data range and grid
 #   flags; per key prefix how many elements carry each meta column
@@ -121,11 +121,11 @@ lm_svg_structure <- function(svg) {
   )
 }
 
-# What the widget reads from `vellum::scene_model()`, without pixels, breaks
+# What the widget reads from `vellum::vl_scene_model()`, without pixels, breaks
 # or labels: per panel its cell and axis scales; per key prefix the number of
 # keyed elements carrying each meta column.
 lm_model_structure <- function(scene) {
-  m <- vellum::scene_model(scene, meta = "columns")
+  m <- vellum::vl_scene_model(scene, meta = "columns")
   pan <- m$panels
   num <- function(x) if (is.null(x)) "NA" else format(signif(x, 6))
   out <- character()

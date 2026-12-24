@@ -485,7 +485,7 @@ theme_linedraw <- function(plot, base_size = 11, base_family = "") {
 #' `theme_cyberpunk()` sets a dark canvas with dim neon gridlines and a bright
 #' neon default palette (both discrete and continuous), in the spirit of
 #' [mplcyberpunk](https://github.com/dhaitz/mplcyberpunk). It pairs with the
-#' [glow()] layer effect and [linear_gradient()] fills for the full neon look;
+#' [glow()] layer effect and [vl_linear_gradient()] fills for the full neon look;
 #' the palette is only a *default*, so `scale_*` overrides still win. Unmapped
 #' marks draw in the light foreground colour (`element_geom(ink = "#c7d0f0")`),
 #' with smooths and contours in neon cyan.
@@ -531,7 +531,7 @@ theme_cyberpunk <- function(plot, base_size = 11, base_family = "") {
 #' Hand-drawn plot theme
 #'
 #' `theme_sketch()` turns a whole plot hand-drawn in one line: it sets a
-#' plot-wide [sketch()] default that every geometry mark and theme element
+#' plot-wide [vl_sketch()] default that every geometry mark and theme element
 #' inherits (wobbly gridlines, axis lines, ticks, and marks), on a warm
 #' paper-toned background. Text is never sketched — pass a handwriting `font` to
 #' complete the look.
@@ -542,8 +542,8 @@ theme_cyberpunk <- function(plot, base_size = 11, base_family = "") {
 #' individual element crisp with `sketch = NA`.
 #'
 #' @param plot A [PlotSpec].
-#' @param roughness,bowing,fill_style,seed Passed to [sketch()] to build the
-#'   plot-wide default (see [sketch()] for the full set of knobs).
+#' @param roughness,bowing,fill_style,seed Passed to [vl_sketch()] to build the
+#'   plot-wide default (see [vl_sketch()] for the full set of knobs).
 #' @param font Font family for all text (text is not sketched; a handwriting font
 #'   such as `"Comic Sans MS"` or `"Chilanka"` sells the hand-drawn look).
 #'   `NULL` (default) keeps the system default family.
@@ -551,7 +551,7 @@ theme_cyberpunk <- function(plot, base_size = 11, base_family = "") {
 #'   either also makes them the default mark colours ([element_geom()]), so
 #'   unmapped marks draw in `ink` and fills mix `ink` with `paper`.
 #' @return The modified [PlotSpec].
-#' @seealso [sketch()], [theme_gray()], [mark_point()]
+#' @seealso [vl_sketch()], [theme_gray()], [mark_point()]
 #' @examples
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg, color = factor(cyl)) |>
@@ -574,7 +574,7 @@ theme_sketch <- function(
   ink = "#2b2b2b"
 ) {
   .check_plot(plot)
-  sk <- sketch(
+  sk <- vl_sketch(
     roughness = roughness,
     bowing = bowing,
     fill_style = fill_style,

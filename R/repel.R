@@ -194,7 +194,7 @@ NULL
 }
 
 .repel_solve <- function(scene, spec, ctx) {
-  labs <- grep("^repel:", vellum::node_names(scene), value = TRUE)
+  labs <- grep("^repel:", vellum::vl_node_names(scene), value = TRUE)
   if (!length(labs)) {
     return(scene)
   }
@@ -301,7 +301,7 @@ NULL
 # The diagonal (mm) of the smallest panel of a scene (the page's when it
 # names none).
 .repel_panel_diagonal <- function(scene) {
-  pn <- vellum::scene_model(scene)$panels
+  pn <- vellum::vl_scene_model(scene)$panels
   pn <- pn[grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
   if (!nrow(pn)) {
     w <- vellum::vl_convert(scene@width, "mm")
@@ -351,7 +351,7 @@ NULL
 # but also carries a mark_label's rounded background along with its text so the
 # two move as one.
 .repel_shift <- function(scene, sol) {
-  present <- vellum::node_names(scene)
+  present <- vellum::vl_node_names(scene)
   for (nm in unique(sol$name)) {
     s <- sol[sol$name == nm, , drop = FALSE]
     s <- s[order(s$index), , drop = FALSE]
@@ -364,7 +364,7 @@ NULL
 
 # Add an absolute (mm) offset to a named node's anchor. A text label has no
 # background, so the "repelbg:" name is skipped when it is not in `present`
-# (`get_node()` aborts on an unknown name rather than returning NULL).
+# (`vl_get_node()` aborts on an unknown name rather than returning NULL).
 #
 # `vl_place()` reports only the elements it could place -- it skips a label
 # whose box is not finite -- so `dx`/`dy` can be shorter than the node. They are
@@ -374,7 +374,7 @@ NULL
   if (!name %in% present) {
     return(scene)
   }
-  node <- vellum::get_node(scene, name)
+  node <- vellum::vl_get_node(scene, name)
   m <- max(length(node@x), length(node@y), index, length(dx))
   ox <- numeric(m)
   oy <- numeric(m)
@@ -383,7 +383,7 @@ NULL
   oy[index] <- dy
   nx <- vctrs::vec_recycle(node@x, m)
   ny <- vctrs::vec_recycle(node@y, m)
-  vellum::edit_node(
+  vellum::vl_edit_node(
     scene,
     name,
     x = nx + vellum::vl_unit(ox, "mm"),
@@ -467,9 +467,9 @@ NULL
   h_px <- height_in * dpi
   x2mm <- function(px) px / dpi * 25.4
   y2mm <- function(py) (h_px - py) / dpi * 25.4
-  vellum::draw(
+  vellum::vl_draw(
     scene,
-    vellum::segments_grob(
+    vellum::vl_segments_grob(
       vellum::vl_unit(x2mm(ax[keep]), "mm"),
       vellum::vl_unit(y2mm(ay[keep]), "mm"),
       vellum::vl_unit(x2mm(edge$x), "mm"),

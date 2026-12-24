@@ -119,7 +119,7 @@ test_that("mark_segment draws x/y -> xend/yend", {
 # --- grob / sparkline annotations -------------------------------------------
 
 test_that('annotate("grob") adds a grob layer carrying the grob + box spec', {
-  g <- vellum::circle_grob(r = 0.4)
+  g <- vellum::vl_circle_grob(r = 0.4)
   p <- cars_pts() |>
     annotate(
       "grob",
@@ -159,7 +159,7 @@ test_that("grob and sparkline annotations render", {
   base <- cars_pts()
   plots <- list(
     base |>
-      annotate("grob", x = 3, y = 20, grob = vellum::circle_grob(r = 0.4)),
+      annotate("grob", x = 3, y = 20, grob = vellum::vl_circle_grob(r = 0.4)),
     base |> annotate("sparkline", x = 4, y = 30, values = cumsum(rnorm(20))),
     # vectorised: a glyph at several points
     base |>
@@ -167,7 +167,7 @@ test_that("grob and sparkline annotations render", {
         "grob",
         x = c(2, 4),
         y = c(15, 30),
-        grob = vellum::circle_grob(r = 0.3)
+        grob = vellum::vl_circle_grob(r = 0.3)
       )
   )
   for (p in plots) {
@@ -188,7 +188,7 @@ test_that("a nested plot does not leak its context into the outer layers", {
     add_selection(select_interval("br", on = "x")) |>
     filter_by("br")
   scene <- vellum::as_vellum_scene(p)
-  m <- vellum::scene_model(scene)
+  m <- vellum::vl_scene_model(scene)
   keyed <- m$elements[!is.na(m$elements$key), , drop = FALSE]
   expect_equal(nrow(keyed), nrow(df))
   expect_setequal(keyed$panel, c("panel-1-1", "panel-1-2"))
@@ -219,7 +219,7 @@ test_that("annotations get no default keys from a plot-level selection", {
     c(FALSE, TRUE, TRUE)
   )
   sc <- as_vellum_scene(p)
-  ids <- vellum::scene_model(sc)$elements$key
+  ids <- vellum::vl_scene_model(sc)$elements$key
   # (the legend's swatches are keyed too)
   ids <- ids[!is.na(ids) & !startsWith(ids, "legend:")]
   expect_length(ids, 3L)
@@ -258,7 +258,7 @@ test_that("a plot of only annotations draws no axis titles unless labs() names t
   titles <- vellumplot:::.plot_titles(p)
   expect_null(titles$title$x)
   expect_null(titles$title$y)
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   expect_no_match(svg, ">[xy]</text>")
   named <- vellumplot:::.plot_titles(p |> labs(x = "Weight"))
   expect_identical(named$title$x, "Weight")

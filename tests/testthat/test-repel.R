@@ -7,12 +7,12 @@
 # residual displacement is ~0), which is what these tests inspect.
 repel_boxes <- function(spec) {
   sc <- vellum::as_vellum_scene(spec)
-  labs <- grep("^repel:", vellum::node_names(sc), value = TRUE)
+  labs <- grep("^repel:", vellum::vl_node_names(sc), value = TRUE)
   vellum::vl_place(sc, labels = labs)
 }
 
 n_segments <- function(spec) {
-  el <- vellum::scene_model(vellum::as_vellum_scene(spec))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(spec))$elements
   sum(el$mark == "segment")
 }
 
@@ -172,9 +172,9 @@ test_that("displaced labels stay within the panel", {
     mark_point(x = x, y = y) |>
     mark_text(x = x, y = y, label = lab, repel = TRUE, size = 4)
   sc <- vellum::as_vellum_scene(sp)
-  m <- vellum::scene_model(sc)
+  m <- vellum::vl_scene_model(sc)
   panel <- m$panels[grepl("^panel-", m$panels$name), , drop = FALSE][1, ]
-  labs <- grep("^repel:", vellum::node_names(sc), value = TRUE)
+  labs <- grep("^repel:", vellum::vl_node_names(sc), value = TRUE)
   b <- vellum::vl_place(sc, labels = labs)
   # every label box centre lies inside the panel rect (a small tolerance for the
   # label that is pinned at the panel edge)
@@ -198,7 +198,7 @@ test_that("repel works under facets (previously an error)", {
     facet_wrap(~g)
   expect_no_error(sc <- vellum::as_vellum_scene(sp))
   # labels are named per panel, so both facet panels carry their own repel nodes
-  labs <- grep("^repel:", vellum::node_names(sc), value = TRUE)
+  labs <- grep("^repel:", vellum::vl_node_names(sc), value = TRUE)
   panels <- unique(sub("^repel:([^:]+):.*$", "\\1", labs))
   expect_gte(length(panels), 2L)
 })
@@ -260,9 +260,9 @@ test_that("repel survives NA positions and labels", {
 
 test_that("solved offsets are scattered onto the node by index", {
   sc <- vellum::vl_scene(width = 4, height = 3)
-  sc <- vellum::draw(
+  sc <- vellum::vl_draw(
     sc,
-    vellum::text_grob(
+    vellum::vl_text_grob(
       c("a", "b", "c"),
       vellum::vl_unit(c(10, 20, 30), "mm"),
       vellum::vl_unit(c(10, 20, 30), "mm"),
@@ -275,12 +275,12 @@ test_that("solved offsets are scattered onto the node by index", {
     "repel:p:1:0",
     dx = c(1, 3),
     dy = c(-1, -3),
-    present = vellum::node_names(sc),
+    present = vellum::vl_node_names(sc),
     index = c(1L, 3L)
   )
-  node <- vellum::get_node(out, "repel:p:1:0")
+  node <- vellum::vl_get_node(out, "repel:p:1:0")
   expect_length(node@x, 3L)
-  ref <- vellum::get_node(sc, "repel:p:1:0")
+  ref <- vellum::vl_get_node(sc, "repel:p:1:0")
   expect_identical(format(node@x[2]), format(ref@x[2])) # untouched
   expect_false(identical(format(node@x[3]), format(ref@x[3])))
 })
@@ -309,7 +309,7 @@ leader_graph <- function() {
 # bounding box, so its start is the box corner nearest a vertex.
 leader_starts_mm <- function(p, centres) {
   s <- vellum::as_vellum_scene(p)
-  m <- vellum::scene_model(s)$elements
+  m <- vellum::vl_scene_model(s)$elements
   seg <- m[m$mark == "segment" & is.na(m$panel), ]
   px <- s@dpi / 25.4
   vapply(
@@ -330,7 +330,7 @@ leader_starts_mm <- function(p, centres) {
 }
 
 point_centres <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   pt <- m[m$mark == "point", ]
   data.frame(x = (pt$x0 + pt$x1) / 2, y = (pt$y0 + pt$y1) / 2)
 }
@@ -373,7 +373,7 @@ test_that("repelled labels keep the plot's provenance, at their moved boxes", {
     lab = c("aaa", "bbb", "ccc", "d")
   )
   base <- vplot(df) |> mark_point(x = x, y = y)
-  # a tooltip keys the labels, so scene_model() lists each one's box
+  # a tooltip keys the labels, so vl_scene_model() lists each one's box
   p <- base |> mark_text(x = x, y = y, label = lab, tooltip = lab, repel = TRUE)
   prov <- plot_provenance(p)
   expect_setequal(vapply(prov, `[[`, "", "mark"), c("point", "text"))
@@ -381,7 +381,7 @@ test_that("repelled labels keep the plot's provenance, at their moved boxes", {
   tx <- pe[pe$mark == "text", ]
   expect_identical(tx$rows, as.list(1:4))
   # each label's box is where the repel moved it
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   el <- el[el$id %in% tx$id, ]
   expect_equal(tx$x0, el$x0)
   expect_equal(tx$y0, el$y0)

@@ -249,10 +249,12 @@ test_that("polar angle labels get room on a small panel, or go", {
 
 # --- text wrapping ------------------------------------------------------------
 
-test_that("md() titles, spaceless CJK and over-long words wrap", {
+test_that("vl_md() titles, spaceless CJK and over-long words wrap", {
   p <- vplot(mtcars, width = 3, height = 3) |> mark_point(x = wt, y = mpg)
   titles <- list(
-    vellum::md("a **rich** title that is *long enough* to wrap twice or more"),
+    vellum::vl_md(
+      "a **rich** title that is *long enough* to wrap twice or more"
+    ),
     "这是一个很长的中文标题没有空格应该换行显示才对的吧这是一个很长的",
     "Pneumonoultramicroscopicsilicovolcanoconiosisxxxxxxxxxx and more"
   )
@@ -283,7 +285,7 @@ test_that("md() titles, spaceless CJK and over-long words wrap", {
   expect_match(w, "\n", fixed = TRUE)
   expect_identical(gsub("\n", "", w, fixed = TRUE), cjk)
   # a rich label breaks between its runs' words, keeping their styles
-  r <- .prewrap_label(vellum::md("one **two three** four five six"), el, 18)
+  r <- .prewrap_label(vellum::vl_md("one **two three** four five six"), el, 18)
   runs <- attr(r, "runs")
   expect_true(any(vapply(runs, function(x) isTRUE(x$brk), NA)))
   bold <- vapply(runs, function(x) isTRUE(x$bold), NA)
@@ -405,7 +407,7 @@ test_that("rotated y tick labels hang from the ticks", {
     pn <- pn[pn$name == "panel-1-1", ]
     # rendered: no label's ink reaches into the panel (before, a label
     # anchored at its start ran into it)
-    png <- png::readPNG(vellum::scene_png(s))
+    png <- png::readPNG(vellum::vl_scene_png(s))
     x0 <- floor(pn$px0) + 2
     strip <- png[seq(ceiling(pn$py0), floor(pn$py1)), seq(x0, x0 + 8), 1]
     # (the ticks reach a pixel row each: 0.008; a label there, 0.05)
@@ -571,7 +573,7 @@ test_that("kept x tick labels of a faceted scatter plot do not overlap", {
       xlab$label,
       function(l) {
         vellum::vl_convert(
-          vellum::grobwidth(.axis_text_grob(l, el, c("centre", "centre"))),
+          vellum::vl_grob_width(.axis_text_grob(l, el, c("centre", "centre"))),
           "mm"
         )
       },

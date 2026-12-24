@@ -74,7 +74,7 @@ NULL
     )
     scene <- .draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         s$x0,
         s$y0,
         s$x1,
@@ -159,7 +159,7 @@ NULL
   xy <- .xy_units(scales, xn[idx], yn[idx])
   .draw(
     scene,
-    vellum::points_grob(
+    vellum::vl_points_grob(
       xy$x,
       xy$y,
       size = vellum::vl_unit(size[idx], "mm"),
@@ -207,7 +207,7 @@ NULL
     r <- .rect_units(scales, rc[1], rc[2], rc[3], rc[4])
     scene <- .draw(
       scene,
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         x = r$x,
         y = r$y,
         width = r$width,
@@ -231,7 +231,7 @@ NULL
     )
     scene <- .draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         s$x0,
         s$y0,
         s$x1,
@@ -289,7 +289,7 @@ NULL
     )
     scene <- .draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         s$x0,
         s$y0,
         s$x1,
@@ -356,7 +356,7 @@ NULL
     gp <- .gp_stroke(col, alpha, i, if (is.null(lwv)) lwd else lwv[i], lty)
     scene <- .draw(
       scene,
-      vellum::lines_grob(xy$x, xy$y, sketch = .sketch_bump(sk, i), gp = gp),
+      vellum::vl_lines_grob(xy$x, xy$y, sketch = .sketch_bump(sk, i), gp = gp),
       rows = i
     )
   }

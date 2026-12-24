@@ -69,7 +69,7 @@ NULL
 # The labels of a text / label layer: a mapped column (`L$values$label`) or a
 # constant (a literal passes through to `L$params$label`, bypassing the
 # encoding split). With `parse = TRUE` plain strings are read as plotmath and
-# become tex() labels, one per row (ggplot2's `parse = TRUE`).
+# become vl_tex() labels, one per row (ggplot2's `parse = TRUE`).
 # A rich result carries `attr(, "missing")`: which labels were NA (before any
 # parsing), so a layer drops those rows instead of drawing an empty label.
 .layer_labels <- function(L) {
@@ -93,7 +93,7 @@ NULL
       !.is_rich(raw) &&
       !.is_rich_list(raw)
   ) {
-    raw <- vellum::plotmath(as.character(raw))
+    raw <- vellum::vl_plotmath(as.character(raw))
   }
   if (.is_rich_list(raw)) {
     raw <- .as_rich_list(raw)
@@ -126,8 +126,8 @@ NULL
   xn <- rep_len(scales$x$map(L$values$x), n)
   yn <- rep_len(scales$y$map(L$values$y), n)
   # `raw` (resolved above) may be plain character (multi-line "\n" supported by
-  # vellum), a single rich md() label (drawn at every position), or a per-datum
-  # list of md() labels. Only plain labels are flattened with as.character(); rich
+  # vellum), a single rich vl_md() label (drawn at every position), or a per-datum
+  # list of vl_md() labels. Only plain labels are flattened with as.character(); rich
   # labels pass through.
   # A list with any rich label is a rich list; its plain strings are drawn
   # literally.
@@ -237,7 +237,7 @@ NULL
     rows <- idx[j]
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         .label_of(rows),
         xy$x[j],
         xy$y[j],
@@ -318,7 +318,7 @@ NULL
   if (is.null(x)) {
     return(NULL)
   }
-  if (vellum::is_unit(x)) {
+  if (vellum::vl_is_unit(x)) {
     x <- vellum::vl_convert(x, "mm")
   }
   if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < 0) {
@@ -474,7 +474,7 @@ NULL
   txy <- turn(bx, by + rep_len(text_dy, n)[idx], xy)
   # Key the background box, not the text on top: the rounded rect is the whole
   # label's hit target, and (being a keyed batch mark) it contributes exactly
-  # one `scene_model()` row per label when keyed and none when not -- so a label
+  # one `vl_scene_model()` row per label when keyed and none when not -- so a label
   # is one addressable element, never two. The text stays unkeyed backdrop-side.
   # For a repel layer the background is named "repelbg:..." so it moves in
   # lockstep with its text ("repel:...", which the solver actually places).
@@ -482,7 +482,7 @@ NULL
   # carried round the anchor, so level and turned boxes are one grob.
   scene <- .draw(
     scene,
-    vellum::roundrect_grob(
+    vellum::vl_roundrect_grob(
       x = cxy$x,
       y = cxy$y,
       width = vellum::vl_unit(ws[idx], "mm"),
@@ -513,7 +513,7 @@ NULL
     rows <- idx[j]
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         label[rows],
         txy$x[j],
         txy$y[j],
@@ -601,7 +601,7 @@ NULL
   wh <- vapply(
     seq_along(label),
     function(i) {
-      g <- vellum::text_grob(
+      g <- vellum::vl_text_grob(
         label[[i]],
         gp = vellum::vl_gpar(
           fontsize = size[i],
@@ -611,8 +611,8 @@ NULL
         )
       )
       c(
-        vellum::vl_convert(vellum::grobwidth(g), "mm"),
-        vellum::vl_convert(vellum::grobheight(g), "mm")
+        vellum::vl_convert(vellum::vl_grob_width(g), "mm"),
+        vellum::vl_convert(vellum::vl_grob_height(g), "mm")
       )
     },
     numeric(2)
@@ -771,7 +771,7 @@ NULL
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(
       scene,
-      vellum::text_path_grob(
+      vellum::vl_text_path_grob(
         lab,
         xy$x,
         xy$y,

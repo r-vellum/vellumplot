@@ -3,7 +3,7 @@
 
 # The data-unit edges of layer 1's rects in the first panel, sorted.
 d2_rects <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p))
   pn <- m$panels[m$panels$name == "panel-1-1", ]
   el <- m$elements
   r <- el[

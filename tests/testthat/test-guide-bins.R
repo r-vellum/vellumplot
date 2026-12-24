@@ -109,7 +109,7 @@ test_that("bins legends lay out vertically and horizontally", {
   a <- sized() |> guides(size = guide_bins(axis = FALSE))
   expect_identical(legend_texts(a), legend_texts(p))
   seg <- function(p) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
     sum(el$mark == "segment", na.rm = TRUE)
   }
   expect_lt(seg(a), seg(p))

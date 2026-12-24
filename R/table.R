@@ -218,10 +218,10 @@ vtable <- function(
 ) {
   x <- switch(align, left = 0.06, right = 0.94, 0.5)
   just <- switch(align, left = "left", right = "right", "centre")
-  scene <- vellum::push(scene, vellum::vl_viewport(row = row, col = col))
-  scene <- vellum::draw(
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = row, col = col))
+  scene <- vellum::vl_draw(
     scene,
-    vellum::text_grob(
+    vellum::vl_text_grob(
       as.character(text),
       x = vellum::vl_unit(x, "npc"),
       y = vellum::vl_unit(0.5, "npc"),
@@ -239,7 +239,7 @@ vtable <- function(
       )
     )
   )
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # The font a table's cells draw in, and the column widths it needs: the
@@ -295,10 +295,10 @@ vtable <- function(
     dpi = vt@dpi,
     bg = "white"
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         widths = vellum::vl_unit(vt@col_widths, "mm"),
         heights = vellum::vl_unit(vt@row_heights, "mm")
       )
@@ -321,13 +321,13 @@ vtable <- function(
       )
     }
     # header underline: a rule spanning all columns at the header row's baseline.
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(row = 1L, col = 1L, colspan = ncol)
     )
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         vellum::vl_unit(0, "npc"),
         vellum::vl_unit(0.02, "npc"),
         vellum::vl_unit(1, "npc"),
@@ -335,20 +335,20 @@ vtable <- function(
         gp = vellum::vl_gpar(col = "grey60", lwd = 1)
       )
     )
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   for (r in seq_len(vt@n)) {
     grow <- r + row0
     for (c in seq_len(ncol)) {
       d <- vt@descs[[c]]
       if (identical(d$kind, "spark") && !is.null(d$cells[[r]])) {
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::vl_viewport(row = grow, col = c)
         )
         # inset a little so the sparkline has breathing room from cell edges /
         # the neighbouring rows.
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::vl_viewport(
             width = vellum::vl_unit(0.94, "npc"),
@@ -365,8 +365,8 @@ vtable <- function(
           ctx = ctx,
           box = "table"
         )
-        scene <- vellum::pop(scene)
-        scene <- vellum::pop(scene)
+        scene <- vellum::vl_pop(scene)
+        scene <- vellum::vl_pop(scene)
       } else {
         scene <- .vtable_text(
           scene,
@@ -381,7 +381,7 @@ vtable <- function(
       }
     }
   }
-  scene <- vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
   attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
   # each sparkline's trained-scale summary, for the grammar lint rules
   attr(scene, "vellumplot_lint_cells") <- .lint_cells(ctx)
@@ -398,6 +398,6 @@ S7::method(.as_vellum_scene, VTable) <- function(x, ...) {
 }
 
 S7::method(print, VTable) <- function(x, ...) {
-  vellum::display(vellum::as_vellum_scene(x))
+  vellum::vl_display(vellum::as_vellum_scene(x))
   invisible(x)
 }

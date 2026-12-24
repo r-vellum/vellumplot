@@ -44,7 +44,7 @@ vplot(peng, width = 6.5, height = 5.5) |>
 
 # --- SVG icon markers -------------------------------------------------------
 # `shape` also accepts an SVG icon -- a path `d` string (what icon sets ship) or
-# a `.svg` file -- drawn as a crisp vector marker via vellum's svg_grob(). A
+# a `.svg` file -- drawn as a crisp vector marker via vellum's vl_svg_grob(). A
 # literal `d` is a constant marker; map `shape` to a variable and give
 # scale_shape(values = ) one icon per level to vary it (the legend shows the
 # icons). `size` scales the icon.

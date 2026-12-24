@@ -1,6 +1,6 @@
 # `.elem_meta()` builds the element meta column-wise, as a data
 # frame vellum reads one record per row. Read back through
-# `vellum::scene_model()`, it must give exactly the records of the old per-row
+# `vellum::vl_scene_model()`, it must give exactly the records of the old per-row
 # build, kept here as the reference.
 
 ref_elem_meta_rows <- function(rows, ctx) {
@@ -57,13 +57,15 @@ ref_elem_meta_rows <- function(rows, ctx) {
 # The records vellum makes of a columnar meta, via the public scene model.
 via_scene_model <- function(df) {
   n <- nrow(df)
-  g <- vellum::points_grob(
+  g <- vellum::vl_points_grob(
     seq(0.1, 0.9, length.out = n),
     0.5,
     key = paste0("k", seq_len(n)),
     meta = df
   )
-  vellum::scene_model(vellum::vl_scene(2, 2) |> vellum::draw(g))$elements$meta
+  vellum::vl_scene_model(
+    vellum::vl_scene(2, 2) |> vellum::vl_draw(g)
+  )$elements$meta
 }
 
 test_that("column-wise element meta equals the per-row build", {
@@ -188,7 +190,7 @@ test_that("a normal-blend layer renders like an unwrapped layer (no error)", {
 
 # Interactivity declarations: `tooltip=` / `data_id=` / `hover_group=` on
 # any mark flow per-row into the vellum scene as element keys/metadata (SVG
-# `data-key` + `scene_model()`), and are inert on a static render.
+# `data-key` + `vl_scene_model()`), and are inert on a static render.
 
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
 model_of <- function(p) scene_model_of(p)
@@ -213,7 +215,7 @@ test_that("data_id becomes a per-element data-key in the SVG", {
   expect_match(svg, 'data-key="Valiant"', fixed = TRUE)
 })
 
-test_that("tooltip + data_id surface per element in scene_model()", {
+test_that("tooltip + data_id surface per element in vl_scene_model()", {
   p <- vplot(df) |>
     mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
   el <- data_points_of(p)
@@ -286,8 +288,8 @@ test_that("mark_sf carries per-feature keys (polygons) into SVG + scene_model", 
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
   p <- vplot(nc) |> mark_sf(tooltip = CNTY_ID, data_id = CNTY_ID)
   sc <- as_vellum_scene(p)
-  expect_match(vellum::scene_svg(sc), "data-key=")
-  el <- vellum::scene_model(sc)$elements
+  expect_match(vellum::vl_scene_svg(sc), "data-key=")
+  el <- vellum::vl_scene_model(sc)$elements
   keyed <- el[!is.na(el$key), ]
   # one keyed path element per county
   expect_equal(nrow(keyed), nrow(nc))
@@ -375,7 +377,10 @@ test_that("interactivity declarations do not perturb the rendered pixels", {
   base <- vplot(df) |> mark_point(x = wt, y = mpg)
   keyed <- vplot(df) |>
     mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
-  expect_identical(vellum::scene_raster(base), vellum::scene_raster(keyed))
+  expect_identical(
+    vellum::vl_scene_raster(base),
+    vellum::vl_scene_raster(keyed)
+  )
 })
 
 # --- Legend interaction: discrete legend swatches drive their data series. -----
@@ -740,7 +745,7 @@ test_that("mark_linerange keys one segment per datum (no caps)", {
   expect_setequal(seg$key, c("a", "b", "c"))
 })
 
-test_that("errorbar tooltip surfaces per bar in scene_model()", {
+test_that("errorbar tooltip surfaces per bar in vl_scene_model()", {
   p <- vplot(ebar) |>
     mark_errorbar(x = g, ymin = lo, ymax = hi, data_id = g, tooltip = g)
   el <- model_of(p)$elements
@@ -767,7 +772,7 @@ test_that("mark_boxplot keys each box by its category", {
 # Until the engine could key lines, polygons and text, none of these could be
 # addressed at all. A line/area is one addressable object (its whole series);
 # text and boxed labels are addressable per datum. The rule that governs the row
-# count: lines/polygons/text/roundrect report a scene_model() row ONLY when keyed
+# count: lines/polygons/text/roundrect report a vl_scene_model() row ONLY when keyed
 # (so unkeyed gridlines and axis text never become phantom elements).
 
 line_df <- data.frame(
@@ -907,7 +912,7 @@ test_that("a multi-row mark lists the keys of the rows it draws", {
   expect_false("row_keys" %in% names(m$elements$meta))
   # a static SVG with series keys stays well-formed XML
   skip_if_not_installed("xml2")
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
     vplot(d) |> mark_line(x = t, y = y, color = g, data_id = id)
   ))
   expect_no_error(xml2::read_xml(svg))

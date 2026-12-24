@@ -73,7 +73,7 @@ test_that("a gradient fill renders to PNG", {
     mark_area(
       x = x,
       y = y,
-      fill = linear_gradient(
+      fill = vl_linear_gradient(
         c("#00e5ff", "#00e5ff00"),
         x1 = 0,
         y1 = 1,
@@ -163,15 +163,15 @@ test_that("pattern_hatch() is a constant fill, inline or held in a variable", {
     expect_s3_class(L@params$fill, "vellum_hatch")
     expect_null(L@encoding$fill)
   }
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(held))
-  expect_identical(vellum::scene_svg(vellum::as_vellum_scene(inline)), svg)
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(held))
+  expect_identical(vellum::vl_scene_svg(vellum::as_vellum_scene(inline)), svg)
   # a constant paint draws no fill legend (it used to be mapped as data and
   # list the hatch's fields as levels)
   expect_false(grepl(">grey20<", svg, fixed = TRUE))
   # a counting bar aborted in the stat's length check
   counted <- vplot(data.frame(g = c("a", "b", "b"))) |>
     mark_bar(x = g, fill = h)
-  expect_no_error(vellum::scene_svg(vellum::as_vellum_scene(counted)))
+  expect_no_error(vellum::vl_scene_svg(vellum::as_vellum_scene(counted)))
 })
 
 test_that("pattern_hatch() works as a scale_pattern value (redundant encoding)", {

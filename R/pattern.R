@@ -4,7 +4,7 @@ NULL
 #' Pattern (hatch) fills
 #'
 #' Build a tiling **pattern** to use as a constant `fill` value on a filled mark,
-#' the texture counterpart of [linear_gradient()]. Distinguishing regions by
+#' the texture counterpart of [vl_linear_gradient()]. Distinguishing regions by
 #' texture (not only hue) keeps a plot legible in greyscale print and under
 #' colour-vision deficiency. Each constructor assembles a small tile and returns a
 #' `vellum_pattern` (via [vellum::vl_pattern()]); pass it straight to `fill`:
@@ -36,7 +36,7 @@ NULL
 #' @param units Length unit for `spacing`/`size`: `"mm"` (default), `"in"`,
 #'   `"pt"`, `"npc"`, or `"native"`.
 #' @return A `vellum_pattern` object, usable as a `fill` value.
-#' @seealso [linear_gradient()], [vellum::vl_pattern()]
+#' @seealso [vl_linear_gradient()], [vellum::vl_pattern()]
 #' @examples
 #' df <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
 #' vplot(df) |> mark_bar(x = g, y = n, fill = pattern_crosshatch())
@@ -85,7 +85,7 @@ NULL
   if (is.null(bg) || (length(bg) == 1L && is.na(bg))) {
     return(list())
   }
-  list(vellum::rect_grob(gp = vellum::vl_gpar(fill = bg, col = NA)))
+  list(vellum::vl_rect_grob(gp = vellum::vl_gpar(fill = bg, col = NA)))
 }
 
 # One stripe line spanning the unit tile at the given seamless angle.
@@ -99,7 +99,7 @@ NULL
   )
   # Explicit units: a bare numeric means "native" in older vellum and "npc" in
   # newer, and the tile must draw the same under both.
-  vellum::lines_grob(
+  vellum::vl_lines_grob(
     vellum::vl_unit(seg$x, "native"),
     vellum::vl_unit(seg$y, "native"),
     gp = vellum::vl_gpar(col = color, lwd = linewidth)
@@ -207,7 +207,7 @@ pattern_dot <- function(
   r <- min(0.5, (size / spacing) / 2) # dot radius as a fraction of the cell
   tile <- c(
     .pattern_bg(bg),
-    list(vellum::circle_grob(
+    list(vellum::vl_circle_grob(
       x = 0.5,
       y = 0.5,
       r = r,
@@ -236,7 +236,7 @@ pattern_checker <- function(
   .check_pattern_pos(size, "size")
   # Two opposite quadrants filled -> a checkerboard of `size` squares once tiled.
   quad <- function(x, y) {
-    vellum::rect_grob(
+    vellum::vl_rect_grob(
       x = x,
       y = y,
       width = 0.5,

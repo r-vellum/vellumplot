@@ -624,9 +624,9 @@ NULL
 
 # A rich label cannot be serialized: one message for labs(), scale names,
 # guide titles and break labels.
-.RICH_LABEL_HINT <- "a rich label (md(), tex(), plotmath() or a plotmath expression) is not serializable; use a plain string."
+.RICH_LABEL_HINT <- "a rich label (vl_md(), vl_tex(), vl_plotmath() or a plotmath expression) is not serializable; use a plain string."
 
-# Does `x` hold a rich label (md(), tex(), plotmath()) or a plotmath
+# Does `x` hold a rich label (vl_md(), vl_tex(), vl_plotmath()) or a plotmath
 # expression, at any depth of a plain list (a guide's `title`)?
 .has_rich_label <- function(x) {
   if (.is_rich(x) || is.expression(x) || is.language(x)) {
@@ -1675,7 +1675,7 @@ NULL
 #' The spec is a **subset** of the full grammar — the encoding-level state that
 #' a portable document can carry faithfully. State that a JSON document cannot
 #' represent (custom transform *functions*, gradient paints, a pattern built
-#' with [vellum::vl_pattern()] directly, hand-drawn [sketch()] geometry,
+#' with [vellum::vl_pattern()] directly, hand-drawn [vl_sketch()] geometry,
 #' a secondary axis whose transform is an R function, `sf` CRS objects,
 #' per-layer data) is **refused** with a
 #' classed `vellumplot_unserializable` error naming the exact slot — it is

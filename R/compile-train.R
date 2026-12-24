@@ -74,8 +74,8 @@ NULL
   x
 }
 
-# A list of labels with at least one rich (md() / tex()) label in it, as
-# `labels = list(tex("\\alpha"), "b")` gives. Such lists stay lists (one label
+# A list of labels with at least one rich (vl_md() / vl_tex()) label in it, as
+# `labels = list(vl_tex("\\alpha"), "b")` gives. Such lists stay lists (one label
 # per break) instead of being flattened to text; see `.as_rich_list()`.
 .is_rich_list <- function(x) {
   is.list(x) &&
@@ -86,7 +86,7 @@ NULL
 
 # A label list holding rich labels, normalised: rich labels as they are, every
 # other entry a plain string. vellum draws the strings literally (no markup or
-# `$` is read), so `"b*c*"` beside a tex() label stays "b*c*".
+# `$` is read), so `"b*c*"` beside a vl_tex() label stays "b*c*".
 .as_rich_list <- function(x) {
   lapply(unname(x), function(l) {
     if (.is_rich(l)) {
@@ -1351,8 +1351,8 @@ NULL
     function(l) {
       tg <- .el_txt(l, el, features = .TNUM)
       c(
-        vellum::vl_convert(vellum::grobwidth(tg), "mm"),
-        vellum::vl_convert(vellum::grobheight(tg), "mm")
+        vellum::vl_convert(vellum::vl_grob_width(tg), "mm"),
+        vellum::vl_convert(vellum::vl_grob_height(tg), "mm")
       )
     },
     numeric(2),

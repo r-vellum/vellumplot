@@ -47,7 +47,7 @@ test_that("a dot plot is described by its bins and stacks, not a count axis", {
   )
   expect_no_match(alt, "scatter|count")
   # the rendered SVG carries the same description
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   expect_match(svg, alt, fixed = TRUE)
   # under coord_flip() the bins run up the vertical axis
   expect_match(
@@ -100,7 +100,7 @@ test_that("a compiled plot carries title (name) and alt (desc) in its SVG", {
       title = "Fuel economy",
       alt = "Weight versus fuel economy for 32 cars."
     )
-  svg <- vellum::scene_svg(as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(as_vellum_scene(p))
   expect_match(svg, 'role="img"', fixed = TRUE)
   expect_match(svg, "<title", fixed = TRUE)
   expect_match(svg, "Fuel economy", fixed = TRUE)
@@ -110,7 +110,7 @@ test_that("a compiled plot carries title (name) and alt (desc) in its SVG", {
 
 test_that("an untitled plot still gets an auto description (accessible by default)", {
   p <- cars_pts()
-  svg <- vellum::scene_svg(as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(as_vellum_scene(p))
   # no plot title -> no accessible name, but the auto alt is always present
   expect_no_match(svg, "<title", fixed = TRUE)
   expect_match(svg, "<desc", fixed = TRUE)

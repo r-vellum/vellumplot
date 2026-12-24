@@ -19,7 +19,7 @@ NULL
 #'
 #' * `provenance`: the provenance table and the grob counter (`entries`,
 #'   `seq`, R/provenance.R), and `element_keys`: whether every unkeyed mark
-#'   grob takes stand-in keys, so `scene_model()` lists its elements for
+#'   grob takes stand-in keys, so `vl_scene_model()` lists its elements for
 #'   [provenance_join()].
 #' * `text`: the text-metric memo (`memo`) and the hyphenated-label
 #'   cache (`hyphen`).

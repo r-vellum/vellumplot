@@ -45,7 +45,7 @@ function available.}
 The spec is a \strong{subset} of the full grammar — the encoding-level state that
 a portable document can carry faithfully. State that a JSON document cannot
 represent (custom transform \emph{functions}, gradient paints, a pattern built
-with \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}} directly, hand-drawn \code{\link[=sketch]{sketch()}} geometry,
+with \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}} directly, hand-drawn \code{\link[=vl_sketch]{vl_sketch()}} geometry,
 a secondary axis whose transform is an R function, \code{sf} CRS objects,
 per-layer data) is \strong{refused} with a
 classed \code{vellumplot_unserializable} error naming the exact slot — it is

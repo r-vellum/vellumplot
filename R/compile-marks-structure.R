@@ -23,7 +23,7 @@ NULL
     py <- scales$y$map(c(top$y, rev(bot$y)))
     xy <- .xy_path(scales, px, py)
     fill <- if (gradient) {
-      vellum::linear_gradient(
+      vellum::vl_linear_gradient(
         c(rib$colour_src[i], rib$colour_tgt[i]),
         x1 = scales$x$map(rib$xl[i]),
         x2 = scales$x$map(rib$xr[i]),
@@ -35,7 +35,7 @@ NULL
     }
     scene <- .draw(
       scene,
-      vellum::polygon_grob(
+      vellum::vl_polygon_grob(
         xy$x,
         xy$y,
         gp = vellum::vl_gpar(
@@ -56,7 +56,7 @@ NULL
     r <- .rect_units(scales, xc, yc, w, h)
     scene <- .draw(
       scene,
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         x = r$x,
         y = r$y,
         width = r$width,
@@ -87,7 +87,7 @@ NULL
       pad <- vellum::vl_unit(if (left) -1 else 1, "mm")
       scene <- .draw(
         scene,
-        vellum::text_grob(
+        vellum::vl_text_grob(
           txt,
           x = xy$x + pad,
           y = xy$y,
@@ -151,7 +151,7 @@ NULL
   n <- nrow(lay)
   .draw(
     scene,
-    vellum::sector_grob(
+    vellum::vl_sector_grob(
       x = vellum::vl_unit(rep(0, n), "native"),
       y = vellum::vl_unit(rep(0, n), "native"),
       r0 = vellum::vl_unit(lay$r0, "native"),
@@ -172,7 +172,7 @@ NULL
     s <- lay[lay$colour == col, , drop = FALSE]
     scene <- .draw(
       scene,
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         x = vellum::vl_unit((s$x0 + s$x1) / 2, "native"),
         y = vellum::vl_unit((s$y0 + s$y1) / 2, "native"),
         width = vellum::vl_unit(s$x1 - s$x0, "native"),
@@ -195,7 +195,7 @@ NULL
     s <- lay[lay$colour == col, , drop = FALSE]
     scene <- .draw(
       scene,
-      vellum::circle_grob(
+      vellum::vl_circle_grob(
         x = vellum::vl_unit(s$cx, "native"),
         y = vellum::vl_unit(s$cy, "native"),
         r = vellum::vl_unit(s$cr, "native"),
@@ -274,7 +274,7 @@ NULL
     )
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         labels[i],
         vellum::vl_unit(rmid[i] * cos(thetamid[i]), "native"),
         vellum::vl_unit(rmid[i] * sin(thetamid[i]), "native"),
@@ -294,7 +294,7 @@ NULL
     }
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         txt,
         vellum::vl_unit(0, "native"),
         vellum::vl_unit(0, "native"),
@@ -337,7 +337,7 @@ NULL
     }
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         labels[i],
         vellum::vl_unit((lay$x0[i] + lay$x1[i]) / 2, "native"),
         vellum::vl_unit((lay$y0[i] + lay$y1[i]) / 2, "native"),
@@ -372,7 +372,7 @@ NULL
     }
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         labels[i],
         vellum::vl_unit(lay$cx[i], "native"),
         vellum::vl_unit(lay$cy[i], "native"),

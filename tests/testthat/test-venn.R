@@ -41,7 +41,7 @@ test_that("regions are drawn as solid geometry (paths), not translucent circles"
   # each disjoint region is a filled <path> from vl_path_op; a 3-set diagram has
   # up to 7 of them, well above the 3 circle outlines.
   p <- vvenn(list(A = 1:6, B = 3:9, C = c(2, 5, 8, 11)))
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   expect_gt(lengths(gregexpr("<path", svg)), 3L)
 })
 
@@ -63,8 +63,8 @@ test_that("long set names stay inside the panel", {
   ext <- function(g) {
     x <- as.numeric(vctrs::field(g@x, "value"))
     y <- as.numeric(vctrs::field(g@y, "value"))
-    w <- vellum::vl_convert(vellum::grobwidth(g), "mm") / box
-    h <- vellum::vl_convert(vellum::grobheight(g), "mm") / box
+    w <- vellum::vl_convert(vellum::vl_grob_width(g), "mm") / box
+    h <- vellum::vl_convert(vellum::vl_grob_height(g), "mm") / box
     c(l = x - w / 2, r = x + w / 2, b = y - h / 2, t = y + h / 2)
   }
   # a short name is the plain label at its anchor, as before
@@ -72,7 +72,7 @@ test_that("long set names stay inside the panel", {
   npc <- function(u) vellum::vl_unit(u, "npc")
   expect_identical(
     short,
-    vellum::text_grob("Coffee", npc(0.36), npc(0.76), gp = gp)
+    vellum::vl_text_grob("Coffee", npc(0.36), npc(0.76), gp = gp)
   )
   # a long name wraps; its box stays inside the panel
   long <- "A rather long set name that overflows the box"
@@ -107,7 +107,7 @@ test_that("set names fit the laid-out panel: margin, titles, cells", {
     v
   })
   panel_side <- function(x) {
-    sm <- vellum::scene_model(vellum::as_vellum_scene(x))
+    sm <- vellum::vl_scene_model(vellum::as_vellum_scene(x))
     pan <- sm$panels[grepl("panel-", sm$panels$name), , drop = FALSE]
     pmin(pan$px1 - pan$px0, pan$py1 - pan$py0) / x@dpi * 25.4
   }
@@ -150,9 +150,9 @@ test_that("wrapped names above the circles grow upward", {
   long <- "A rather long set name that overflows the box"
   g <- vellumplot:::.venn_name_grob(long, c(0.36, 0.76), 2L, gp, 116, up = 1)
   y <- as.numeric(vctrs::field(g@y, "value"))
-  h <- vellum::vl_convert(vellum::grobheight(g), "mm") / 116
+  h <- vellum::vl_convert(vellum::vl_grob_height(g), "mm") / 116
   h1 <- vellum::vl_convert(
-    vellum::grobheight(vellum::text_grob(long, gp = gp)),
+    vellum::vl_grob_height(vellum::vl_text_grob(long, gp = gp)),
     "mm"
   ) /
     116
@@ -161,7 +161,7 @@ test_that("wrapped names above the circles grow upward", {
   expect_equal(y - h / 2, 0.76 - h1 / 2, tolerance = 1e-3)
   # on a tiny panel the font shrinks so the name fits above the circles
   tiny <- vellumplot:::.venn_name_grob(long, c(0.36, 0.76), 2L, gp, 30, up = 1)
-  ht <- vellum::vl_convert(vellum::grobheight(tiny), "mm") / 30
+  ht <- vellum::vl_convert(vellum::vl_grob_height(tiny), "mm") / 30
   yt <- as.numeric(vctrs::field(tiny@y, "value"))
   expect_lt(tiny@gp@fontsize, 11)
   expect_lte(yt + ht / 2, 1)

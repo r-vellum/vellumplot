@@ -166,7 +166,7 @@ test_that("faceted plots render under a zoom, coord_flip() and coord_polar()", {
 })
 
 # coord_fixed()/coord_equal() + theme(aspect.ratio=): aspect lock via vellum's
-# grid_layout(respect=).
+# vl_grid_layout(respect=).
 
 # Numeric value of the i-th track in a vellum unit vector.
 trackval <- function(u, i) vctrs_field(u, "value")[i]
@@ -865,7 +865,7 @@ test_that("coord_trans errors clearly on unsupported marks and out-of-domain dat
 # coord_radial() (partial arc + donut) and scale_size_area() (area-proportional).
 
 sm_xy <- function(p) {
-  e <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  e <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   e[, c("x", "y")]
 }
 
@@ -1276,7 +1276,7 @@ test_that("descending coord limits reverse the axis domain", {
 # --- a degenerate (single-value) position domain does not collapse ----------
 
 panel_px_w <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p))
   pan <- m$panels[m$panels$name == "panel-1-1", ]
   pan$px1 - pan$px0
 }

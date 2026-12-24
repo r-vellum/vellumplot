@@ -4,7 +4,7 @@
 # The drawn bars of panel 1 as data-unit rectangles (xmin, xmax, ymin, ymax),
 # sorted, with the panel's x and y ranges.
 .hbar_rects <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p))
   pn <- m$panels[m$panels$name == "panel-1-1", ]
   el <- m$elements
   r <- el[el$mark == "rect" & el$panel == "panel-1-1", ]
@@ -266,7 +266,7 @@ test_that("coord_flip() of horizontal bars draws them vertical", {
 
 test_that("horizontal bars under coord_polar() draw radial bars", {
   sectors <- function(p) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
     el[el$panel == "panel-1-1" & el$mark == "sector", ]
   }
   # theta = "y": the categories go round, the same rose as vertical bars
@@ -309,7 +309,7 @@ test_that("coord_trans() checks the baseline on the bars' value axis", {
 
 test_that("legends and tooltips of horizontal bars", {
   p <- vplot(.hmt) |> mark_bar(y = cyl, fill = gear, tooltip = gear)
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   # one legend key per gear level, first on top
   keys <- el[el$panel == "legend" & el$mark == "rect", ]
   keys <- keys[keys$w < 50, ]
@@ -491,7 +491,7 @@ test_that("a horizontal frequency polygon runs through the bins in y order", {
     tolerance = 1e-6
   )
   # drawn as one line in y order, not in count order: its vertices climb
-  svg <- vellum::scene_svg(as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(as_vellum_scene(p))
   d <- regmatches(
     svg,
     regexpr('layer-1-line-g1"[^>]*><path d="[^"]+', svg)
@@ -552,7 +552,7 @@ test_that("a density of y is estimated along y and drawn from x = 0", {
   expect_true(all(s$xmin <= s$xmax))
   expect_gt(max(s$xmax), max(h$x))
   # and the drawn area spans x from 0, and y over the data's range
-  m <- vellum::scene_model(
+  m <- vellum::vl_scene_model(
     vellum::as_vellum_scene(
       vplot(mtcars) |> mark_density(y = hp, data_id = "d")
     )
@@ -630,7 +630,7 @@ test_that("a horizontal histogram titles x 'count' and starts it at zero", {
 test_that("a horizontal histogram under coord_polar() is a radial chart", {
   p <- vplot(mtcars) |> mark_histogram(y = hp, bins = 6) |> coord_polar()
   s <- as_vellum_scene(p)
-  el <- vellum::scene_model(s)$elements
+  el <- vellum::vl_scene_model(s)$elements
   expect_true(any(!is.na(el$id) & startsWith(el$id, "layer-1")))
   expect_identical(sum(el$mark == "sector", na.rm = TRUE), 6L)
   # as ggplot2: the counts sweep theta (the x scale), the bins set the rings
@@ -743,7 +743,7 @@ test_that("text, labels and points dodge along horizontal bars", {
       position = position_dodge(width = 0.9)
     ) |>
     mark_point(y = g, x = 0, data = data.frame(g = c("a", "b", "c")))
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(as_vellum_scene(p))$elements
   el <- el[!is.na(el$id), ]
   # device y grows downwards: "a", the first category, is the lowest
   ref <- sort(unique(el$y[startsWith(el$id, "layer-2")]), decreasing = TRUE)
@@ -768,7 +768,7 @@ test_that("text, labels and points dodge along horizontal bars", {
 # Device positions of layer `i`'s elements in category units along y, from a
 # reference point layer (`ref`) at the category centres a, b, c.
 hb_y_units <- function(p, i, ref) {
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(as_vellum_scene(p))$elements
   el <- el[!is.na(el$id), ]
   # device y grows downwards: "a", the first category, is the lowest
   r <- sort(unique(el$y[startsWith(el$id, paste0("layer-", ref))]), TRUE)
@@ -849,7 +849,7 @@ test_that("jitterdodge follows a discrete y, as ggplot2", {
       position = position_jitterdodge(seed = 1)
     ) |>
     mark_point(y = g, x = 0, data = data.frame(g = c("a", "b", "c")))
-  el <- vellum::scene_model(as_vellum_scene(q))$elements
+  el <- vellum::vl_scene_model(as_vellum_scene(q))$elements
   el <- el[!is.na(el$id), ]
   xs <- el$x[startsWith(el$id, "layer-1")]
   # equal values share a device x (no horizontal jitter): five values, five xs

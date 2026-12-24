@@ -131,8 +131,8 @@ NULL
   }
   ext <- function(g) {
     c(
-      w = vellum::vl_convert(vellum::grobwidth(g), "mm") / box_mm,
-      h = vellum::vl_convert(vellum::grobheight(g), "mm") / box_mm
+      w = vellum::vl_convert(vellum::vl_grob_width(g), "mm") / box_mm,
+      h = vellum::vl_convert(vellum::vl_grob_height(g), "mm") / box_mm
     )
   }
   make <- function(x, y, fs = NULL, wrap = FALSE) {
@@ -140,7 +140,7 @@ NULL
     if (!is.null(fs)) {
       g2@fontsize <- fs
     }
-    vellum::text_grob(
+    vellum::vl_text_grob(
       name,
       npc(x),
       npc(y),
@@ -151,7 +151,7 @@ NULL
   }
   x0 <- .venn_clamp(lab[1])
   y0 <- .venn_clamp(lab[2])
-  plain <- vellum::text_grob(name, npc(x0), npc(y0), gp = gp)
+  plain <- vellum::vl_text_grob(name, npc(x0), npc(y0), gp = gp)
   e <- ext(plain)
   if (
     x0 - e[["w"]] / 2 >= span[1] &&
@@ -169,7 +169,7 @@ NULL
     words <- strsplit(name, "[[:space:]]+")[[1]]
     wmax <- max(vapply(
       words,
-      function(w) ext(vellum::text_grob(w, gp = gp))[["w"]],
+      function(w) ext(vellum::vl_text_grob(w, gp = gp))[["w"]],
       numeric(1)
     ))
     # first shrink (to 60% at most) so it fits the room around the anchor,
@@ -222,7 +222,7 @@ NULL
     return(NULL)
   }
   nper <- g@nper %||% length(rx)
-  vellum::path_grob(
+  vellum::vl_path_grob(
     vellum::vl_unit(rx, "npc"),
     vellum::vl_unit(ry, "npc"),
     path_id = rep(seq_along(nper), nper),
@@ -289,7 +289,7 @@ NULL
     ct <- .venn_centroid(g)
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         as.character(cnt[i]),
         npc(ct[1]),
         npc(ct[2]),
@@ -302,7 +302,7 @@ NULL
   for (j in seq_along(circ)) {
     scene <- .draw(
       scene,
-      vellum::polygon_grob(
+      vellum::vl_polygon_grob(
         npc(circ[[j]]$x),
         npc(circ[[j]]$y),
         gp = vellum::vl_gpar(fill = NA, col = "grey30", lwd = 1.1)

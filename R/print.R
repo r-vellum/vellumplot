@@ -26,7 +26,7 @@ NULL
 }
 
 # A printable form of a title/label value. Plain strings print verbatim; a rich
-# md() / tex() label prints its text (see `.label_text()`), so `paste0()` does
+# vl_md() / vl_tex() label prints its text (see `.label_text()`), so `paste0()` does
 # not mangle it in summary output.
 .lab_str <- function(x) {
   if (is.character(x) || .is_rich(x)) .label_text(x) else "<rich text>"
@@ -52,7 +52,7 @@ NULL
 # A constant setting as summary text. A paint is a list of drawing fields
 # (or grobs, which have no format() method), so it is shown as the call that
 # builds it, with the arguments that differ from the defaults:
-# `pattern_hatch(angle = 30)`, `linear_gradient(c("red", "blue"))`.
+# `pattern_hatch(angle = 30)`, `vl_linear_gradient(c("red", "blue"))`.
 .format_param <- function(v) {
   rec <- attr(v, "vellumplot_pattern", exact = TRUE)
   if (!is.null(rec) && is.character(rec$type)) {
@@ -79,13 +79,13 @@ NULL
   paste(format(v), collapse = ", ")
 }
 
-# A gradient as the `linear_gradient()` / `radial_gradient()` call that builds
+# A gradient as the `vl_linear_gradient()` / `vl_radial_gradient()` call that builds
 # it: its colours, then every stored setting that differs from the
 # constructor's default. The object keeps the resolved values, so the
 # defaults that depend on other arguments (evenly spaced stops, a radial focus
 # at the centre) are worked out here the way vellum works them out.
 .format_gradient <- function(v) {
-  ctor <- paste0(v$kind, "_gradient")
+  ctor <- paste0("vl_", v$kind, "_gradient")
   radial <- identical(v$kind, "radial")
   coord_names <- if (radial) {
     c("cx", "cy", "r", "fx", "fy", "fr")
@@ -266,7 +266,7 @@ NULL
 
 # Printing a plot draws it into the active graphics device (the RStudio /
 # Positron Plots pane, or a knitr/Quarto chunk), like ggplot2 — via vellum's
-# display(), which no-ops when there is no device (so scripts / R CMD check
+# vl_display(), which no-ops when there is no device (so scripts / R CMD check
 # draw nothing). `summary()` shows the inspectable spec tree instead. (Methods
 # registered at load by S7::methods_register().)
 S7::method(print, PlotSpec) <- function(x, ...) {
@@ -281,7 +281,7 @@ S7::method(plot, PlotSpec) <- function(x, y, ...) {
 
 # Draw a plot or composition in the active device. The dimensions it was
 # given no value for (`.size_defaults()`) follow the device, as ggplot2 does:
-# display() compiles the plot again for each new size the device takes (a
+# vl_display() compiles the plot again for each new size the device takes (a
 # resized Plots pane), so text wrapping, break thinning, dropped titles and
 # legend columns are solved for the size it is shown at, not scaled from the
 # default page. A dimension the user set (`vplot(width = )`) keeps priority,
@@ -289,14 +289,14 @@ S7::method(plot, PlotSpec) <- function(x, y, ...) {
 # at that size, and the device redraws it at its own size as before.
 .display_plot <- function(x) {
   free <- .size_defaults(x)
-  # With no device to draw in (Rscript, R CMD check), display() draws
+  # With no device to draw in (Rscript, R CMD check), vl_display() draws
   # nothing; the plot is still compiled at its own size, so printing a plot
   # that cannot be drawn errors there as it does in the Plots pane.
   no_device <- !interactive() && grDevices::dev.cur() == 1L
   if (!any(free) || no_device) {
-    return(vellum::display(vellum::as_vellum_scene(x)))
+    return(vellum::vl_display(vellum::as_vellum_scene(x)))
   }
-  vellum::display(
+  vellum::vl_display(
     compile = function(width, height) {
       if (free[["width"]]) {
         x <- S7::set_props(x, width = as.double(width))

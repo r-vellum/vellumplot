@@ -54,7 +54,7 @@ plot_svg <- function(
 }
 
 # `plot_svg()` with its arguments checked. `id_prefix`, when given, names the
-# SVG's ids (see `vellum::describe()`) unless the scene already sets its own;
+# SVG's ids (see `vellum::vl_describe()`) unless the scene already sets its own;
 # NULL keeps the ids derived from the SVG's content.
 .plot_svg <- function(
   plot,
@@ -79,9 +79,9 @@ plot_svg <- function(
   }
   scene <- vellum::as_vellum_scene(plot)
   if (!is.null(id_prefix) && is.null(scene@a11y_prefix)) {
-    scene <- vellum::describe(scene, id_prefix = id_prefix)
+    scene <- vellum::vl_describe(scene, id_prefix = id_prefix)
   }
-  svg <- vellum::scene_svg(scene, text = text)
+  svg <- vellum::vl_scene_svg(scene, text = text)
   if (identical(scaling, "fit")) {
     # rewrite only the root <svg ...> element's fixed width/height to 100%,
     # keeping the viewBox so the aspect is preserved.
