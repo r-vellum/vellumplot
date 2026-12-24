@@ -2457,6 +2457,124 @@ NULL
   out
 }
 
+# The theme settings of `plot` that a Vega-Lite `config` block holds (the
+# ones the import reads, `.VL_CONFIG_THEME`), as that block, or NULL when it
+# sets none: each font size (points, written as px at 96 to the inch) and
+# colour that differs from the theme a read plot starts from. The axes are
+# written per axis (`axisX`, `axisY`), as the theme draws each axis with its
+# own elements (`axis.text.x`), never the shared `axis` block.
+.vl_theme_config <- function(plot) {
+  th <- plot@theme
+  if (is.null(th)) {
+    return(NULL)
+  }
+  rt <- .resolve_theme(.theme_of(plot))
+  base <- .resolve_theme(.vl_theme_start(th))
+  field_of <- function(res, el, field) {
+    e <- res[[el]]
+    if (S7::S7_inherits(e, .element_text)) S7::prop(e, field)
+  }
+  out <- list()
+  for (block in setdiff(names(.VL_CONFIG_THEME), "axis")) {
+    map <- .VL_CONFIG_THEME[[block]]
+    for (key in names(map)) {
+      el <- map[[key]][1]
+      field <- map[[key]][2]
+      v <- field_of(rt, el, field)
+      if (is.null(v) || identical(v, field_of(base, el, field))) {
+        next
+      }
+      val <- if (identical(field, "size")) {
+        if (is.numeric(v) && length(v) == 1L && is.finite(v)) {
+          as.numeric(v) * 96 / 72
+        }
+      } else if (is.character(v) && length(v) == 1L) {
+        .vl_css_colours(v)
+      }
+      if (!is.null(val)) {
+        out[[block]][[key]] <- val
+      }
+    }
+  }
+  if (length(out)) out
+}
+
+# The theme a plot read back from Vega-Lite starts from, which its `config`
+# block styles: the automatic default for deferred `theme()` tweaks, else the
+# preset the theme was built from.
+.vl_theme_start <- function(th) {
+  if (.is_theme_tweak(th)) {
+    return(.theme_auto())
+  }
+  .preset_theme(attr(th, "vp_preset") %||% "gray")
+}
+
+# Theme `th` without the text sizes and colours a Vega-Lite `config` block
+# carries (`.vl_theme_config()`), for the spec IR: what is left is what the
+# export reports as dropped. A deferred tweak loses those fields (and an
+# element left with none); a full theme takes them from its preset.
+.vl_theme_without_config <- function(th) {
+  if (is.null(th)) {
+    return(th)
+  }
+  covered <- unique(vapply(
+    unlist(.VL_CONFIG_THEME, recursive = FALSE),
+    `[[`,
+    character(1),
+    1L
+  ))
+  covered <- c(
+    covered,
+    sub("[.][xy]$", "", covered[grepl("[.][xy]$", covered)])
+  )
+  covered <- unique(covered)
+  fields <- c("size", "colour")
+  if (.is_theme_tweak(th)) {
+    tweaks <- attr(th, "vp_tweaks")
+    for (i in seq_along(tweaks)) {
+      args <- tweaks[[i]]$args
+      for (nm in intersect(names(args), covered)) {
+        e <- args[[nm]]
+        if (!S7::S7_inherits(e, .element_text)) {
+          next
+        }
+        for (f in fields) {
+          # (only a field that is set: some S7 versions drop the attribute
+          # of a field set to NULL, so the element would no longer compare
+          # identical to one that never set it)
+          if (!is.null(S7::prop(e, f))) {
+            S7::prop(e, f) <- NULL
+          }
+        }
+        if (all(vapply(S7::props(e), is.null, logical(1)))) {
+          args[[nm]] <- NULL
+        } else {
+          args[[nm]] <- e
+        }
+      }
+      tweaks[[i]]$args <- args
+    }
+    attr(th, "vp_tweaks") <- tweaks
+    return(th)
+  }
+  start <- .vl_theme_start(th)
+  for (nm in intersect(names(th), covered)) {
+    e <- th[[nm]]
+    if (!S7::S7_inherits(e, .element_text)) {
+      next
+    }
+    ref <- start[[nm]]
+    for (f in fields) {
+      v <- if (S7::S7_inherits(ref, .element_text)) S7::prop(ref, f)
+      if (!identical(S7::prop(e, f), v)) {
+        S7::prop(e, f) <- v
+      }
+    }
+    th[[nm]] <- e
+  }
+  th
+}
+
 # `ir_plot` with each position scale's `limits` function (which the spec IR
 # cannot hold) replaced by the limits it gives, as the plot `plot` draws
 # them: a continuous scale's over the trained range, a discrete scale's
@@ -3469,7 +3587,11 @@ NULL
 #' and titles (`axis`, `axisX`, `axisY`), the legend labels and title
 #' (`legend`) and the plot title and subtitle (`title`). The keys it does
 #' not read are reported in one note, less `view`, the view defaults Altair
-#' writes on every spec.
+#' writes on every spec. The export writes the same settings back as a
+#' `config` block where the theme's differ from the theme a read plot starts
+#' from (its preset, or the default for [theme()] tweaks on an unthemed
+#' plot): the axis text per axis (`axisX`, `axisY`), sizes in px at 96 to the
+#' inch. Other custom theme elements are reported as dropped.
 #'
 #' A position scale's `limits` given as a function export as the limits it
 #' gives over the trained range (on a discrete scale, the levels it gives,
@@ -3858,6 +3980,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
     }
     ir_plot <- .vl_function_limits(ir_plot, plot, notes)
+    # the theme's text sizes and colours go in the `config` block, so only
+    # the rest of a custom theme is reported as dropped
+    ir_plot@theme <- .vl_theme_without_config(ir_plot@theme)
     # a discrete scale trains from its levels, not from a function of them,
     # so the plot read below takes the levels the function gives
     for (i in seq_along(plot@scales)) {
@@ -4807,6 +4932,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   }
 
   out <- .vl_fields(out, .vl_escape_field)
+  if (S7::S7_inherits(plot, PlotSpec)) {
+    out$config <- .vl_theme_config(plot)
+  }
   if (length(notes$dropped)) {
     cli::cli_warn(c(
       "Vega-Lite export dropped {length(unique(notes$dropped))} unsupported feature{?s}:",

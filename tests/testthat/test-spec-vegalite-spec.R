@@ -782,3 +782,88 @@ test_that("the import reads the config's axis, legend and title text into the th
   vl$config <- list(axis = list(labelFontSize = "big"))
   expect_warning(spec_from_vegalite(vl), "config \\(axis.labelFontSize\\)")
 })
+
+test_that("the export writes the theme's axis, legend and title text as config, which reads back", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = 1, b = 2, c = "u"),
+        list(a = 2, b = 3, c = "v")
+      )
+    ),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative"),
+      color = list(field = "c", type = "nominal")
+    ),
+    title = "Hello",
+    config = list(
+      axis = list(labelFontSize = 16, titleColor = "steelblue"),
+      axisY = list(labelColor = "rgb(0, 128, 0)"),
+      legend = list(titleFontSize = 20, labelColor = "gray"),
+      title = list(fontSize = 24, color = "#f00", subtitleFontSize = 18)
+    )
+  )
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  out <- expect_no_warning(spec_to_vegalite(p))
+  # each axis on its own block, in px at 96 to the inch
+  expect_equal(out$config$axisX$labelFontSize, 16)
+  expect_equal(out$config$axisY$labelFontSize, 16)
+  expect_identical(out$config$axisX$titleColor, "#4682B4")
+  expect_identical(out$config$axisY$labelColor, "#008000")
+  expect_equal(out$config$legend$titleFontSize, 20)
+  expect_identical(out$config$title$color, "#FF0000")
+  expect_null(out$config$axis)
+  # import, export and import again: the same theme
+  text_of <- function(q) {
+    rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(q))
+    els <- c(
+      "axis.text.x",
+      "axis.text.y",
+      "axis.title.x",
+      "axis.title.y",
+      "legend.text",
+      "legend.title",
+      "plot.title",
+      "plot.subtitle"
+    )
+    lapply(stats::setNames(els, els), function(el) {
+      list(
+        size = rt[[el]]@size,
+        colour = vellumplot:::.vl_css_colours(rt[[el]]@colour)
+      )
+    })
+  }
+  back <- expect_no_warning(spec_from_vegalite(out))
+  expect_equal(text_of(back), text_of(p))
+  expect_identical(spec_to_vegalite(back)$config, out$config)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
+
+test_that("the export writes only the theme text that differs from the theme a read plot starts from", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_null(spec_to_vegalite(p)$config)
+  expect_null(spec_to_vegalite(p |> theme_minimal())$config)
+  q <- p |>
+    theme_minimal() |>
+    theme(plot.title = element_text(size = 21, colour = "grey30")) |>
+    labs(title = "T")
+  vl <- expect_no_warning(spec_to_vegalite(q))
+  expect_identical(
+    vl$config,
+    list(title = list(fontSize = 28, color = "#4D4D4D"))
+  )
+  # a text setting config has no key for is still reported, and the size
+  # set beside it goes in the config
+  expect_warning(
+    vl <- spec_to_vegalite(
+      p |> theme(axis.text = element_text(size = 12, family = "serif"))
+    ),
+    "Dropped custom theme elements (axis.text)",
+    fixed = TRUE
+  )
+  expect_equal(vl$config$axisX$labelFontSize, 16)
+  expect_equal(vl$config$axisY$labelFontSize, 16)
+})
