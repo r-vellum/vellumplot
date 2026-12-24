@@ -657,6 +657,53 @@ test_that("the end tick labels of facet panels side by side keep clear of each o
   }
 })
 
+test_that("facet panels with an axis or strip between them keep their end tick labels", {
+  # (`penguins` ships with R from 4.5.0)
+  skip_if(getRversion() < "4.5.0")
+  pen <- get("penguins", envir = asNamespace("datasets"))
+  pen <- pen[complete.cases(pen), ]
+  # a free y scale draws a y axis between the panels, so the last x label
+  # of one panel is far from the first of the next
+  p <- vplot(pen, width = 5, height = 4) |>
+    mark_point(x = flipper_len, y = body_mass) |>
+    facet_wrap(~island, scales = "free_y")
+  plan <- solved_plan(p)
+  labs <- plan$built$scales$x$labels
+  keep <- plan$lay$x_keep %||% rep(TRUE, length(labs))
+  expect_true(keep[labs == "230"])
+  # y labels at the ends of the panels: facet_wrap() rows have a strip (and
+  # with a free x scale an x axis) between them, facet_grid() rows only the
+  # panel spacing
+  rows <- function(f) {
+    q <- vplot(pen, width = 4, height = 5) |>
+      mark_point(x = body_mass, y = flipper_len) |>
+      scale_y_continuous(
+        limits = c(170, 230),
+        breaks = c(170, 200, 230),
+        expand = c(0, 0)
+      ) |>
+      f()
+    suppressWarnings(solved_plan(q))$lay$y_keep %||% rep(TRUE, 3)
+  }
+  expect_true(all(rows(function(q) {
+    facet_wrap(q, ~island, ncol = 1, scales = "free_x")
+  })))
+  expect_true(all(rows(function(q) facet_wrap(q, ~island, ncol = 1))))
+  expect_identical(
+    rows(function(q) facet_grid(q, island ~ .)),
+    c(TRUE, TRUE, FALSE)
+  )
+})
+
+test_that("thinning a very dense axis stays fast", {
+  centre <- seq(0, 100, length.out = 500)
+  for (s in c(3.5, 30, 60)) {
+    t <- system.time(keep <- .regular_keep(centre, rep(s, 500)))[["elapsed"]]
+    expect_lt(t, 0.5)
+    expect_length(unique(diff(which(keep))), 1L)
+  }
+})
+
 test_that("a secondary axis whose labels thin away keeps its title", {
   lab <- function(b) paste0("label_without_spaces_", b)
   p <- vplot(mtcars, width = 1.3, height = 3) |>

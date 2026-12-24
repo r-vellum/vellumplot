@@ -3650,19 +3650,50 @@ NULL
     if (length(i) < 2L) {
       return(TRUE)
     }
+    m <- length(i)
+    a <- i[-m]
+    b <- i[-1L]
+    # (labels in axis order only need checking against their neighbours)
+    if (!is.unsorted(centre[i])) {
+      return(all(lo[b] >= hi[a]))
+    }
+    if (!is.unsorted(rev(centre[i]))) {
+      return(all(lo[a] >= hi[b]))
+    }
     hit <- outer(lo[i], hi[i], "<") & outer(hi[i], lo[i], ">")
     diag(hit) <- FALSE
     !any(hit)
   }
+  # No two labels at a step k fit when no k breaks apart are as far apart
+  # as the smallest label is wide, so the search starts at the first step
+  # where some pair could.
+  c0 <- centre
+  c0[!ok] <- NA_real_
+  s_min <- min(size[ok])
+  k0 <- 1L
+  while (k0 < n) {
+    d <- abs(c0[-seq_len(k0)] - c0[seq_len(n - k0)])
+    if (any(d >= s_min, na.rm = TRUE)) {
+      break
+    }
+    k0 <- k0 + 1L
+  }
   first <- which(ok)[1L]
-  best <- integer(0)
-  best_first <- FALSE
-  for (k in seq_len(n)) {
-    # (no set at this step or any larger one can keep more)
-    if (ceiling(n / k) < length(best)) {
+  best <- first
+  best_first <- TRUE
+  for (k in seq.int(k0, n)) {
+    # (no set at this step or any larger one can keep more, or as many
+    # once the best holds the first label)
+    top <- ceiling(n / k)
+    if (top < length(best) || (best_first && top <= length(best))) {
       break
     }
     for (from in seq_len(min(k, n))) {
+      # (later starts keep no more)
+      cand <- (n - from) %/% k + 1L
+      if (cand < length(best) || (best_first && cand <= length(best))) {
+        break
+      }
       i <- seq(from, n, by = k)
       i <- i[ok[i]]
       has_first <- first %in% i

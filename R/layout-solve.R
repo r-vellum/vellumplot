@@ -496,7 +496,8 @@ NULL
 # in an aligned composition, a neighbouring cell. A shared scale draws one
 # mask in every panel, so it keeps inside the tightest of them, and the last
 # label of one panel keeps clear of the first label of the panel beside it
-# (`.axis_keep(pair = TRUE)`). Returns
+# (`.axis_keep(pair = TRUE)`) where only the panel spacing parts them.
+# Returns
 # `x_keep` / `y_keep` (shared scales) or `x_keep_panels` / `y_keep_panels`
 # (free ones, in `built$panels` order), and `x2_keep` / `y2_keep` (or
 # `x2_keep_panels` / `y2_keep_panels` for free ones); NULL
@@ -516,6 +517,14 @@ NULL
   R <- built$fa$R
   C <- built$fa$C
   half <- (rt[["panel.spacing"]] %||% 0) / 2
+  # Panels side by side are only the panel spacing apart when nothing is
+  # drawn between them: a facet_wrap() with a free y scale draws a y axis
+  # beside every panel, and facet_wrap() rows have each panel's strip (and,
+  # with a free x scale, its x axis) between them. There the end labels of
+  # neighbouring panels are not paired.
+  wrap <- identical(built$fa$type, "wrap")
+  pair_x <- C > 1L && !(wrap && isTRUE(built$free_y))
+  pair_y <- R > 1L && !wrap
   # the room of the panel at (`r`, `c`); NA for either: a shared scale's
   side_room <- function(r, c) {
     lo_x <- if (is.na(c)) {
@@ -585,14 +594,14 @@ NULL
       keep_x(panel_hv(p)$h, xrot, wrapped[["x"]], side_room(p$r, p$c))
     })
   } else {
-    out$x_keep <- keep_x(hv$h, xrot, wrapped[["x"]], shared, pair = C > 1L)
+    out$x_keep <- keep_x(hv$h, xrot, wrapped[["x"]], shared, pair = pair_x)
   }
   if (isTRUE(built$free_y)) {
     out$y_keep_panels <- lapply(built$panels, function(p) {
       keep_y(panel_hv(p)$v, yrot, side_room(p$r, p$c))
     })
   } else {
-    out$y_keep <- keep_y(hv$v, yrot, shared, pair = R > 1L)
+    out$y_keep <- keep_y(hv$v, yrot, shared, pair = pair_y)
   }
   # (a free facet_grid() scale draws a secondary axis per column or row:
   # each panel's mask, as for its primary axis)
@@ -605,7 +614,7 @@ NULL
         keep_x2(panel_hv(p)$h$sec, side_room(p$r, p$c))
       })
     } else {
-      out$x2_keep <- keep_x2(hv$h$sec, shared, pair = C > 1L)
+      out$x2_keep <- keep_x2(hv$h$sec, shared, pair = pair_x)
     }
   }
   if (!is.null(hv$v$sec)) {
@@ -617,7 +626,7 @@ NULL
         keep_y2(panel_hv(p)$v$sec, side_room(p$r, p$c))
       })
     } else {
-      out$y2_keep <- keep_y2(hv$v$sec, shared, pair = R > 1L)
+      out$y2_keep <- keep_y2(hv$v$sec, shared, pair = pair_y)
     }
   }
   out

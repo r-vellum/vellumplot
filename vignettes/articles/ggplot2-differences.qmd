@@ -222,11 +222,18 @@ read them there.
 ggplot2 draws every tick label and lets them overprint when the panel is too
 small for them, unless you ask for `guide_axis(check.overlap = TRUE)`.
 vellumplot leaves out the labels that collide on its own: it keeps every
-k-th label, from the first, for the smallest k that clears them. In facet
-panels side by side on one scale, the last label of a panel is also left out
-of every panel when it would collide with the first label of the next.
-`check.overlap = TRUE` keeps ggplot2's rule: the first and last labels, then
-the middle ones.
+k-th label, choosing the step and the starting label that keep the most
+labels clear of each other; among sets of the same size it prefers one that
+holds the first label, then the smaller step. `check.overlap = TRUE` keeps
+ggplot2's rule instead: the first and last labels, then the middle ones.
+
+In facet panels side by side on one scale, with only the panel spacing
+between them, the last label of a panel is also left out of every panel when
+it would collide with the first label of the next. This check applies with
+`check.overlap = TRUE` too: ggplot2 checks each panel's labels on their own
+and lets the end labels of neighbouring panels overprint. Panels with an
+axis or a strip between them (a `facet_wrap()` with a free y scale, or the
+rows of a `facet_wrap()`) are not checked against each other.
 
 Why: overprinted labels cannot be read, and labels at a regular step still
 read as a scale.
