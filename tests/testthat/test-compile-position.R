@@ -429,10 +429,14 @@ test_that("text stacks onto stacked bars, at position_stack(vjust =)", {
   )[[2]]
   expect_equal(mid$values$y, c(6.5, 2.5, 4, 1))
   # fill normalises the stack to 1, like the bars
-  fl <- vellumplot:::.resolve_layers(
-    vplot(summ) |>
-      mark_text(x = cat, y = m, label = m, fill = g, position = "fill")
-  )[[1]]
+  # a text does not draw fill; as in ggplot2 it warns, yet still groups
+  expect_warning(
+    fl <- vellumplot:::.resolve_layers(
+      vplot(summ) |>
+        mark_text(x = cat, y = m, label = m, fill = g, position = "fill")
+    )[[1]],
+    "Ignoring unknown aesthetics: fill"
+  )
   expect_equal(fl$values$y, c(1, 5 / 8, 1, 2 / 6))
 })
 
