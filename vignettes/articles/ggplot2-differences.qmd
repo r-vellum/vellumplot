@@ -206,6 +206,23 @@ Why: a log tick marks a power of ten on the axis it is drawn on.
 For ggplot2's ticks, set `guide_axis_logticks()` on the primary scale and
 read them there.
 
+### Tick labels that collide are thinned
+
+ggplot2 draws every tick label and lets them overprint when the panel is too
+small for them, unless you ask for `guide_axis(check.overlap = TRUE)`.
+vellumplot leaves out the labels that collide on its own: it keeps every
+k-th label, from the first, for the smallest k that clears them. In facet
+panels side by side on one scale, the last label of a panel is also left out
+of every panel when it would collide with the first label of the next.
+`check.overlap = TRUE` keeps ggplot2's rule: the first and last labels, then
+the middle ones.
+
+Why: overprinted labels cannot be read, and labels at a regular step still
+read as a scale.
+
+To keep every label, give fewer `breaks`, a larger figure or a smaller
+`axis.text` size.
+
 ## Positions
 
 ### `mark_boxplot(position = "identity")` still places groups side by side

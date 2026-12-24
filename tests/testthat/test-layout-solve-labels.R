@@ -586,6 +586,75 @@ test_that("kept x tick labels of a faceted scatter plot do not overlap", {
   }
 })
 
+test_that("thinned tick labels keep every k-th break, from the first", {
+  # 21 breaks: the old ends-then-middle rule kept 0 10 25 35 50 ... at
+  # uneven steps
+  b <- seq(0, 100, by = 5)
+  sc <- list(breaks = b, labels = as.character(b), domain = c(0, 100))
+  el <- .resolve_theme(.theme_default())[["axis.text.x"]]
+  for (w in c(20, 30, 40, 55)) {
+    keep <- .axis_keep(sc, el, 0, w, "x", short_mm = w)
+    if (is.null(keep)) {
+      next
+    }
+    k <- which(keep)
+    expect_gt(length(k), 1L)
+    expect_identical(k[1], 1L)
+    expect_length(unique(diff(k)), 1L)
+  }
+  # the most labels wins; a tie goes to the set holding the first label
+  expect_identical(
+    .regular_keep(0:6, c(1.5, 1.5, 1.5, 1.5, 3.5, 1.5, 1.5)),
+    c(TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE)
+  )
+  expect_identical(
+    .regular_keep(c(NA, 1, 2, 3, 4), rep(1.5, 5)),
+    c(FALSE, TRUE, FALSE, TRUE, FALSE)
+  )
+  # drawn: a dense x axis keeps labels at one step
+  d <- data.frame(x = c(0, 100), y = 1:2)
+  p <- vplot(d, width = 2, height = 2) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(breaks = b)
+  tx <- drawn_text(layout_scene(p))
+  kept <- sort(as.numeric(tx$label[tx$label %in% as.character(b)]))
+  kept <- kept[kept %in% b & !kept %in% c(1, 2)]
+  expect_gt(length(kept), 1L)
+  expect_length(unique(diff(kept)), 1L)
+})
+
+test_that("the end tick labels of facet panels side by side keep clear of each other", {
+  # (`penguins` ships with R from 4.5.0)
+  skip_if(getRversion() < "4.5.0")
+  pen <- get("penguins", envir = asNamespace("datasets"))
+  pen <- pen[complete.cases(pen), ]
+  el <- .resolve_theme(.theme_default())[["axis.text.x"]]
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  for (w in c(4, 5, 6, 7)) {
+    p <- vplot(pen, width = w, height = 4.5) |>
+      mark_point(x = flipper_len, y = body_mass, color = species) |>
+      facet_wrap(~island)
+    s <- layout_scene(p)
+    tx <- drawn_text(s)
+    pn <- scene_panels(s)
+    pn <- pn[startsWith(pn$name, "panel-"), ]
+    pn <- pn[order(pn$px0), ]
+    expect_identical(nrow(pn), 3L)
+    xlab <- tx[grepl("^[0-9]{3}$", tx$label) & tx$y0 >= max(pn$py1) - 1, ]
+    # every panel draws the same labels
+    per <- lapply(seq_len(3), function(i) {
+      mid <- (xlab$x0 + xlab$x1) / 2
+      xlab[mid >= pn$px0[i] & mid <= pn$px1[i], ]
+    })
+    expect_identical(sort(per[[1]]$label), sort(per[[2]]$label))
+    expect_identical(sort(per[[2]]$label), sort(per[[3]]$label))
+    for (i in 1:2) {
+      gap <- px_mm(min(per[[i + 1]]$x0) - max(per[[i]]$x1))
+      expect_gte(gap, .TICK_GAP_EM * em - 0.3)
+    }
+  }
+})
+
 test_that("a secondary axis whose labels thin away keeps its title", {
   lab <- function(b) paste0("label_without_spaces_", b)
   p <- vplot(mtcars, width = 1.3, height = 3) |>

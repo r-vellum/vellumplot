@@ -3473,8 +3473,8 @@ NULL
 # axis, 0 for a panel squeezed away; NA when unknown) thins the labels of a
 # panel squeezed far below what they need: when the panel is less
 # than `.THIN_SHARE` of the room a row of labels takes end to end, they pile
-# up, so the overlap rule drops the ones that collide (keeping the first, the
-# last, then the middle), and a panel less than half a label tall (or wide)
+# up, so the ones that collide are dropped (keeping every k-th label, the
+# smallest k that clears them, `.regular_keep()`), and a panel less than half a label tall (or wide)
 # keeps none. A y label's room is its glyphs' height, not its line box. An
 # ordinary dense axis (its labels needing up to four times the panel) thins
 # by the same overlap rule wherever two unturned labels collide, whatever
@@ -3490,7 +3490,42 @@ NULL
 # the layout keeps them on one line: too tall to wrap, or a box too short,
 # `.x_labels_collide()`) thins them by the overlap rule however dense they
 # are, rather than overprint them.
+#
+# `pair = TRUE` marks a mask that panels side by side along the axis share
+# (one scale, more than one panel column for x or row for y): the last label
+# of one panel then sits across the panel spacing from the first label of the
+# next, and when the two would collide (`.axis_end_pair()`) the last label
+# is left out of every panel.
 .axis_keep <- function(
+  sc,
+  el,
+  rot,
+  panel_mm,
+  axis,
+  short_mm = NA_real_,
+  room = c(Inf, Inf),
+  collide = FALSE,
+  pair = FALSE
+) {
+  keep <- .axis_keep_within(
+    sc,
+    el,
+    rot,
+    panel_mm,
+    axis,
+    short_mm,
+    room,
+    collide
+  )
+  if (!pair) {
+    return(keep)
+  }
+  .axis_end_pair(keep, sc, el, rot, panel_mm, axis, short_mm, room)
+}
+
+# The labels kept along one panel's axis (`.axis_keep()`, without the
+# neighbouring panels).
+.axis_keep_within <- function(
   sc,
   el,
   rot,
@@ -3580,9 +3615,12 @@ NULL
   }
   keep <- rep(FALSE, n)
   sz <- if (short) size + min_gap else size
+  # (`check.overlap` keeps ggplot2's ends-then-middle labels; thinning
+  # of its own keeps every k-th)
+  rule <- if (check) .overlap_keep else .regular_keep
   for (r in unique(row)) {
     i <- which(row == r)
-    keep[i] <- .overlap_keep(centre[i], sz[i])
+    keep[i] <- rule(centre[i], sz[i])
   }
   # (an axis whose labels all fit, only thinned by the overlap rule, is
   # drawn as before)
@@ -3590,4 +3628,120 @@ NULL
     return(NULL)
   }
   keep
+}
+
+# Which of `n` labels an axis thinned without `check.overlap` keeps so none
+# overlaps a kept one: every `k`-th label for the `k` and starting label
+# that keep the most, preferring a set that holds the first label, then the
+# smaller `k`. Evenly spaced survivors read as a scale, where the
+# ends-then-middle order of `.overlap_keep()` can leave uneven gaps. A label
+# at a non-finite `centre` is not drawn and does not count. `centre`/`size`
+# are each label's centre and extent along the axis (same units).
+.regular_keep <- function(centre, size) {
+  n <- length(centre)
+  keep <- rep(FALSE, n)
+  ok <- is.finite(centre)
+  if (!any(ok)) {
+    return(keep)
+  }
+  lo <- centre - size / 2
+  hi <- centre + size / 2
+  clear <- function(i) {
+    if (length(i) < 2L) {
+      return(TRUE)
+    }
+    hit <- outer(lo[i], hi[i], "<") & outer(hi[i], lo[i], ">")
+    diag(hit) <- FALSE
+    !any(hit)
+  }
+  first <- which(ok)[1L]
+  best <- integer(0)
+  best_first <- FALSE
+  for (k in seq_len(n)) {
+    # (no set at this step or any larger one can keep more)
+    if (ceiling(n / k) < length(best)) {
+      break
+    }
+    for (from in seq_len(min(k, n))) {
+      i <- seq(from, n, by = k)
+      i <- i[ok[i]]
+      has_first <- first %in% i
+      better <- length(i) > length(best) ||
+        (length(i) == length(best) && has_first && !best_first)
+      if (better && clear(i)) {
+        best <- i
+        best_first <- has_first
+      }
+    }
+  }
+  keep[best] <- TRUE
+  keep
+}
+
+# `keep` (a keep mask, or NULL for every label) less the last kept label
+# while it would collide with the first kept label of the neighbouring
+# panel: unturned, unstaggered labels centred on their ticks, the last one
+# reaching past the panel's high edge and the first past its low edge by
+# more, together, than the panel spacing (`room`, half of it on each side)
+# less the gap x labels keep (`.TICK_GAP_EM`). Every panel draws the same
+# mask, so the panel at the end of the row thins with the others.
+.axis_end_pair <- function(keep, sc, el, rot, panel_mm, axis, short_mm, room) {
+  g <- .axis_guide_of(sc)
+  b <- sc$breaks
+  n <- length(b)
+  spacing <- sum(room)
+  if (
+    n < 2L ||
+      !is.finite(spacing) ||
+      !isTRUE(rot == 0) ||
+      (g$n.dodge %||% 1L) > 1L ||
+      !is.null(g$angle) ||
+      .is_blank(el) ||
+      !.axis_shows_labels(sc)
+  ) {
+    return(keep)
+  }
+  len <- if (is.finite(short_mm)) max(short_mm, 0) else panel_mm
+  if (!is.finite(len) || len <= 0) {
+    return(keep)
+  }
+  dom <- range(sc$domain)
+  centre <- (as.numeric(b) - dom[1]) / diff(dom) * len
+  kept <- if (is.null(keep)) rep(TRUE, n) else keep
+  kept <- kept & is.finite(centre)
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  min_gap <- if (axis == "x") .TICK_GAP_EM * em else 0
+  extent <- function(i) {
+    l <- sc$labels[i]
+    t <- function() .axis_text_grob(l, el, c("centre", "centre"), rot = 0)
+    if (axis == "x") {
+      return(.measure_mm("keep-w", list(l, el, rot), function() {
+        vellum::vl_grob_width(t())
+      }))
+    }
+    # the glyphs of the last line, not its line box with the leading
+    h <- .measure_mm("keep-h", list(l, el, rot), function() {
+      vellum::vl_grob_height(t())
+    })
+    max(h - em + .GLYPH_EM * em, 0)
+  }
+  lo_of <- function(i) centre[i] - extent(i) / 2
+  hi_of <- function(i) centre[i] + extent(i) / 2
+  repeat {
+    k <- which(kept)
+    if (length(k) < 2L) {
+      break
+    }
+    first <- k[which.min(centre[k])]
+    last <- k[which.max(centre[k])]
+    over <- (hi_of(last) - len) + (0 - lo_of(first))
+    if (over + min_gap <= spacing + 1e-9) {
+      break
+    }
+    kept[last] <- FALSE
+  }
+  if (is.null(keep) && all(kept | !is.finite(centre))) {
+    return(NULL)
+  }
+  kept
 }
