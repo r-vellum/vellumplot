@@ -251,6 +251,10 @@ with the same value.
 host when the element is hovered / selected (a constant, or mapped from a
 column so different marks highlight differently). They override the widget-wide
 theme set by \code{vellumwidget::as_widget(hover_color=, selected_color=)}.
+\item \code{href} — a per-element link (a column expression or a constant). A JS
+host such as \code{vellumwidget} opens it in a new tab when the element is
+clicked (or Enter is pressed on it); it accepts \verb{http://}, \verb{https://} and
+relative URLs only and ignores any other scheme.
 }
 
 These are inert for PNG/PDF and for an SVG opened without a JS host: a plot
