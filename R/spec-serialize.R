@@ -564,6 +564,7 @@ NULL
       class = "vellumplot_bad_spec"
     )
   }
+  .check_layer_ir(rec, stat, i, trusted)
   enc <- list()
   for (nm in names(rec[["encoding"]])) {
     enc[[nm]] <- .channel_from_ir(rec[["encoding"]][[nm]], env)
@@ -594,6 +595,64 @@ NULL
       trusted
     )
   )
+}
+
+# The checks a layer constructor makes (`.add_layer()`), on layer record `rec`
+# (stat `stat`, known) of a spec: its mark is a registered one, its position
+# one the mark supports, and each stat parameter the stat's schema knows
+# passes the schema's check. A spec that fails one is refused here, with the
+# field it names, rather than when an emitter or a stat trips over it.
+.check_layer_ir <- function(rec, stat, i, trusted = TRUE) {
+  bad <- function(field, what) {
+    where <- paste0("layers[[", i, "]]$", field)
+    cli::cli_abort(
+      c("Cannot read {.field {where}}.", "x" = what),
+      class = "vellumplot_bad_spec",
+      field = where,
+      call = NULL
+    )
+  }
+  mark <- rec[["mark"]]
+  marks <- names(.mark_registry())
+  if (!.is_string(mark) || !mark %in% marks) {
+    bad(
+      "mark",
+      paste0(
+        "it must name a mark: ",
+        paste0("\"", marks, "\"", collapse = ", "),
+        "."
+      )
+    )
+  }
+  position <- rec[["position"]] %||% "identity"
+  if (!.is_string(position)) {
+    bad("position", "it must be a single string.")
+  }
+  tryCatch(
+    .check_position(mark, position, call = NULL),
+    error = function(e) bad("position", conditionMessage(e))
+  )
+  schema <- .stat_spec(stat)$params
+  sp <- .values_from_ir(rec[["stat_params"]] %||% list(), trusted)
+  for (nm in intersect(names(sp), names(schema))) {
+    check <- schema[[nm]]$check
+    if (is.null(check) || is.null(sp[[nm]])) {
+      next
+    }
+    tryCatch(
+      check(sp[[nm]], nm, NULL),
+      error = function(e) {
+        bad(
+          paste0("stat_params$", nm),
+          cli::ansi_strip(paste(
+            conditionMessage(e),
+            collapse = " "
+          ))
+        )
+      }
+    )
+  }
+  invisible()
 }
 
 # --- scales -----------------------------------------------------------------

@@ -75,6 +75,19 @@ NULL
   .check_positive(x, arg, null_ok = TRUE, call = call)
 }
 .param_prob <- function(x, arg, call) .check_prob(x, arg, call = call)
+# one or two positive numbers (a 2-D density's bandwidth, per axis)
+.param_positive_pair <- function(x, arg, call) {
+  if (!is.numeric(x) || !length(x) %in% 1:2 || any(!is.finite(x) | x <= 0)) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must be one or two positive numbers.",
+        x = .stat_arg_got(x)
+      ),
+      call = call
+    )
+  }
+  invisible(x)
+}
 .param_bw <- function(x, arg, call) .check_bw(x, call = call)
 .param_flag <- function(x, arg, call) {
   if (!rlang::is_bool(x)) {
@@ -237,8 +250,8 @@ NULL
       computed = c("x", "y", "level"),
       params = list(
         n = .stat_param_entry(100L, .param_count),
-        h = .stat_param_entry(NULL),
-        adjust = .stat_param_entry(1, .param_positive),
+        h = .stat_param_entry(NULL, .param_positive_pair),
+        adjust = .stat_param_entry(1, .param_positive_pair),
         contour_var = .stat_param_entry(
           "density",
           .param_choice(c("density", "ndensity", "count"))
