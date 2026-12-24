@@ -489,3 +489,30 @@ test_that("a composition built once draws as it did built in every pass", {
   )
   expect_identical(vellum::vl_scene_svg(vellum::as_vellum_scene(x)), once)
 })
+
+test_that("the track model records what overruns its room even wrapped", {
+  p <- vplot(mtcars, width = 3.72, height = 1.52) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(y = "Fuel economy in miles per US gallon")
+  plan <- .plan_solve(.plan_build(p, .scope_root(), NULL), provisional = TRUE)
+  tk <- plan$tracks
+  expect_identical(pp_track(plan, "axis-y-title")$overrun, "row")
+  expect_true(all(is.na(tk$overrun[tk$id != "axis-y-title"])))
+  # the solve reads it as the drop kind that leaves that track out
+  expect_identical(
+    .overrun_kinds(tk),
+    structure("y_title", dirs = c(y_title = "row"))
+  )
+  expect_identical(.overrun_kinds(tk, legends = TRUE), character())
+  # a plot that fits records nothing
+  fits <- pp_plan(pp_base())
+  expect_true(all(is.na(fits$tracks$overrun)))
+})
+
+test_that("a secondary y title overruns as its own drop kind", {
+  expect_identical(.overrun_kind("axis-y2-title"), "y_sec_title")
+  expect_identical(
+    .overrun_kind(c("axis-x-title", "legend-left", "legend-top", "gap-row")),
+    c("x_title", "legend_cols", "legend_rows", NA)
+  )
+})

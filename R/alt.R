@@ -19,11 +19,22 @@ NULL
 # of its own in a bare plot_alt(spec).
 # ---------------------------------------------------------------------------
 
-# Human-readable chart-type phrase of a mark: the mark registry's `phrase`.
-# Unknown marks and marks without one fall back to "<mark> plot" so a new mark
-# never produces a broken sentence.
-.mark_phrase <- function(mark) {
-  .mark_spec(mark)$phrase %||% paste0(mark, " plot")
+# `phrase` with its indefinite article: "an" before a vowel sound ("an area
+# chart", "an ECDF plot" -- an initialism whose first letter's name starts
+# with a vowel sound), "a" elsewhere ("a Q-Q plot", "a heatmap"), and none
+# for a plural ("significance brackets", "node labels").
+.with_article <- function(phrase) {
+  if (grepl("[^s]s$", phrase)) {
+    return(phrase)
+  }
+  first <- sub("[^A-Za-z].*$", "", phrase)
+  initialism <- nchar(first) > 1L && identical(first, toupper(first))
+  vowel <- if (initialism) {
+    grepl("^[AEFHILMNORSX]", first)
+  } else {
+    grepl("^[aeiouAEIOU]", phrase) && !grepl("^(uni|use|eu|one)", phrase)
+  }
+  paste(if (vowel) "an" else "a", phrase)
 }
 
 # "a", "a and b", "a, b, and c".
@@ -77,11 +88,10 @@ NULL
   }
   # a dot plot (`mark_dotplot()`) draws points, by its own stat
   dots <- vapply(spec@layers, function(L) identical(L@stat, "dotplot"), NA)
-  phrases <- vapply(marks, .mark_phrase, character(1))
-  phrases[dots] <- "dot plot"
-  phrases <- unique(phrases)
+  phrases <- unique(vapply(spec@layers, .layer_phrase, character(1)))
   s1 <- if (length(phrases) == 1L) {
-    paste0("A ", phrases, ".")
+    a <- .with_article(phrases)
+    paste0(toupper(substr(a, 1, 1)), substr(a, 2, nchar(a)), ".")
   } else {
     paste0("A plot combining ", .oxford(phrases), ".")
   }

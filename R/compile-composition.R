@@ -537,8 +537,8 @@ NULL
 # or column (`block`), id and number (`id`, `k`), with the per-track inputs
 # merged from the cells' track models (`.plan_tracks()`): the largest
 # `natural_mm`, the largest `min_mm`, the first `wrap` and whether any cell's
-# is `wrapped`, whether its labels `thin`, and the first (most urgent) `drop`
-# priority. The figure's own tracks have `block` 0: its bands are named
+# is `wrapped`, whether its labels `thin`, the first `overrun` and the first
+# (most urgent) `drop` priority. The figure's own tracks have `block` 0: its bands are named
 # `fig-title`, `fig-subtitle` and `fig-caption`, its collected legend
 # `fig-legend`, the rest (gaps, tag bands) have no id.
 .comp_track_model <- function(glo, plans, comp) {
@@ -582,6 +582,7 @@ NULL
           wrap = agg(tk$wrap, function(v) v[1], NA_character_),
           wrapped = agg(tk$wrapped, any, NA),
           thin = agg(tk$thin, any, NA),
+          overrun = agg(tk$overrun, function(v) v[1], NA_character_),
           drop = agg(tk$drop, min, NA_integer_),
           stringsAsFactors = FALSE
         )
@@ -608,6 +609,7 @@ NULL
       wrap = rep(NA_character_, length(idx)),
       wrapped = rep(NA, length(idx)),
       thin = rep(NA, length(idx)),
+      overrun = rep(NA_character_, length(idx)),
       drop = rep(NA_integer_, length(idx)),
       stringsAsFactors = FALSE
     )
@@ -1272,6 +1274,11 @@ NULL
 #   is left out of that cell (`legend_dropped`), rather than run
 #   into a neighbour's. First, so the titles wrap to the panels it
 #   leaves.
+# * "strip": long facet strip labels wrap to the width of the cell's
+#   panels, as a lone plot's do to its panels (`.strip_wrap_fit()`), the
+#   strips taking at most `.STRIP_WRAP_MAX_SHARE` of the height of the
+#   cell's row in the grid between them. Before the titles, whose room the
+#   strip rows take.
 # * "x": an x-axis title wider than its panel columns wraps to their width;
 #   one whose columns are narrower than three characters, or which
 #   wrapped would be taller than a panel row, is left out
@@ -1291,7 +1298,7 @@ NULL
   glo,
   m,
   page,
-  what = c("legend", "x", "y")
+  what = c("legend", "strip", "x", "y")
 ) {
   what <- match.arg(what)
   one <- .comp_null_mm(glo, m, page)
@@ -1314,7 +1321,13 @@ NULL
     rows_h <- sum(row_mm[gm$panel_row:gm$panel_row_last], na.rm = TRUE)
     cols_w <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
     before <- pl$wraps %||%
-      c(y = NA_real_, y2 = NA_real_, x = NA_real_, legend = NA_real_)
+      c(
+        y = NA_real_,
+        y2 = NA_real_,
+        x = NA_real_,
+        legend = NA_real_,
+        strip = NA_real_
+      )
     wraps <- before
     fit <- list()
     leg_drop <- FALSE
@@ -1341,7 +1354,7 @@ NULL
             wn <- vellum::vl_convert(.legend_width(g, pl$rt, avail), "mm")
             # (the panels lose what packing adds to the legend's width)
             tall(g, avail) <= avail + 0.01 &&
-              wn <= .LEGEND_SPLIT_MAX_SHARE * (cols_w + w1) + 0.01
+              !.legend_split_too_wide(wn, w1, cols_w + w1)
           },
           NA
         )
@@ -1351,6 +1364,20 @@ NULL
           leg_drop <- TRUE
         }
       }
+    }
+    # the facet strips above the panel columns
+    fa <- pl$built$fa
+    strip_labs <- c(fa$wrap_labels, fa$col_labels)
+    if (what == "strip" && length(strip_labs) && is.finite(one[["w"]])) {
+      cell_rows <- range(glo$merged$grow[[gm$cell$r]])
+      cell_h <- sum(row_mm[cell_rows[1]:cell_rows[2]], na.rm = TRUE)
+      strip_rows <- if (identical(fa$type, "wrap")) fa$R else 1L
+      fit$strip <- .strip_wrap_fit(
+        strip_labs,
+        pl$rt,
+        col_mm[gm$panel_col],
+        .STRIP_WRAP_MAX_SHARE * cell_h / strip_rows
+      )
     }
     # the x title under the panel columns
     xel <- pl$rt[["axis.title.x"]]
@@ -1363,20 +1390,9 @@ NULL
         !identical(xname, "") &&
         !is.na(pl$lay$xtitle_row %||% NA)
     ) {
-      xw <- .measure_mm("xtitle-w", list(xname, xel), function() {
-        vellum::vl_grob_width(.axis_title_grob(xname, xel, 0))
-      })
-      if (xw > cols_w + 0.01) {
-        min_room <- .measure_mm("xtitle-w", list("mmm", xel), function() {
-          vellum::vl_grob_width(.axis_title_grob("mmm", xel, 0))
-        })
-        h <- if (cols_w >= min_room) {
-          .measure_mm("xtitle-h", list(xname, xel, cols_w), function() {
-            vellum::vl_grob_height(.axis_title_grob(xname, xel, 0, cols_w))
-          })
-        } else {
-          Inf
-        }
+      xf <- .xtitle_fit(xname, xel, cols_w)
+      if (xf$overrun || is.finite(xf$wrap)) {
+        h <- if (xf$overrun) Inf else xf$h
         # (taller than a panel row, as a lone plot's)
         row1 <- row_mm[gm$panel_row]
         fit$x <- if (isTRUE(h > row1)) "drop" else cols_w
@@ -1396,27 +1412,16 @@ NULL
       ) {
         return(NULL)
       }
-      len <- .measure_mm("ytitle", list(name, el, NA_real_), function() {
-        vellum::vl_grob_height(.axis_title_grob(name, el, 90, NA_real_))
-      })
-      if (len <= room + 0.01 || room <= 0) {
+      # (on one line, as a lone plot first measures it)
+      if (
+        room <= 0 || .ytitle_verdict(.ytitle_extent(name, el), room) == "fits"
+      ) {
         return(NULL)
       }
-      across <- function(w) {
-        .measure_mm("ytitle-w", list(name, el, w), function() {
-          vellum::vl_grob_width(.axis_title_grob(name, el, 90, w))
-        })
-      }
-      wrapped <- .measure_mm("ytitle", list(name, el, room), function() {
-        vellum::vl_grob_height(.axis_title_grob(name, el, 90, room))
-      })
-      if (
-        wrapped > room + 0.01 ||
-          round(across(room) / across(NA_real_)) > .YTITLE_WRAP_MAX_LINES
-      ) {
-        "drop"
-      } else {
+      if (.ytitle_verdict(.ytitle_extent(name, el, room), room) == "fits") {
         room
+      } else {
+        "drop"
       }
     }
     if (what == "y") {
@@ -1475,7 +1480,8 @@ NULL
       ytitle_wrap_mm = wraps[["y"]],
       y2title_wrap_mm = wraps[["y2"]],
       xtitle_wrap_mm = wraps[["x"]],
-      legend_side_h = wraps[["legend"]]
+      legend_side_h = wraps[["legend"]],
+      strip_wrap_mm = wraps[["strip"]]
     )
     pl$wraps <- wraps
     plans[[i]] <- pl
@@ -1636,10 +1642,11 @@ NULL
     }
     rewrap(m0)
     # A cell's legend beside its panels packs into the room it has (or
-    # goes), then its x-axis title wraps to its panels' width
+    # goes), its facet strips wrap to its panels' width, then its x-axis
+    # title wraps to its panels' width
     # and its y-axis titles to their height: each
     # stage on the grid the one before left, its rows wrapped again.
-    for (what in c("legend", "x", "y")) {
+    for (what in c("legend", "strip", "x", "y")) {
       yw <- .comp_wrap_titles(plans, glo, m0, page, what)
       if (yw$changed) {
         plans <- yw$plans

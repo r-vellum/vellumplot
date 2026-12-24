@@ -44,3 +44,27 @@ test_that("scale_colour_continuous() declares a colour scale", {
     logical(1)
   )))
 })
+
+test_that("a mapped linewidth trains the linewidth scale on every mark but graph edges", {
+  d <- data.frame(x = 1:3, y = c(2, 4, 3), w = c(1, 2, 3))
+  p <- vplot(d) |>
+    mark_errorbar(x = x, ymin = y - 1, ymax = y + 1, linewidth = w) |>
+    scale_linewidth(range = c(5, 10), name = "My width")
+  sc <- .build_panels(p)$scales
+  expect_null(sc$edge_width)
+  expect_identical(sc$linewidth$name, "My width")
+  expect_equal(sc$linewidth$map(c(1, 3)), c(5, 10))
+  # an errorbar and a line mapping the same variable share one legend
+  both <- vplot(d) |>
+    mark_errorbar(x = x, ymin = y - 1, ymax = y + 1, linewidth = w) |>
+    mark_line(x = x, y = y, linewidth = w)
+  sc <- .build_panels(both)$scales
+  expect_null(sc$edge_width)
+  expect_false(is.null(sc$linewidth))
+  for (mark in c("rect", "polygon", "boxplot", "edges", "flow_map")) {
+    expect_identical(
+      .aes_scale_for_channel("linewidth", mark),
+      if (mark %in% c("edges", "flow_map")) "edge_width" else "linewidth"
+    )
+  }
+})

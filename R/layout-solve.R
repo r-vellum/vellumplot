@@ -164,6 +164,51 @@ NULL
   match(of[match(id, tracks)], kinds)
 }
 
+# The drop kind that leaves out a track `id` that overruns its room (the
+# track model's `overrun`): the kind of the drop table that frees that
+# track and the fewest others (a secondary y title is its own kind, not the
+# whole secondary axis), NA for none.
+.overrun_kind <- function(id) {
+  n <- vapply(.DROP_TABLE, function(d) length(d$tracks), 1L)
+  kinds <- names(.DROP_TABLE)[order(n)]
+  vapply(
+    id,
+    function(i) {
+      hit <- kinds[vapply(
+        .DROP_TABLE[kinds],
+        function(d) i %in% d$tracks,
+        NA
+      )]
+      if (length(hit)) hit[[1]] else NA_character_
+    },
+    "",
+    USE.NAMES = FALSE
+  )
+}
+
+# The drop kinds the tracks of track model `tk` ask to be left out for not
+# fitting (`overrun`), with the direction each ran short in (`dirs`
+# attribute), as `.give_back()` reads them; `legends = TRUE` only the
+# legends beside or above / below the panels, which go before the drop
+# step (`.solve_overrun()`'s `first`).
+.overrun_kinds <- function(tk, legends = FALSE) {
+  over <- !is.na(tk$overrun %||% rep(NA_character_, nrow(tk)))
+  kinds <- .overrun_kind(tk$id[over])
+  dirs <- tk$overrun[over]
+  keep <- !is.na(kinds)
+  if (legends) {
+    keep <- keep & kinds %in% c("legend_cols", "legend_rows")
+  }
+  kinds <- kinds[keep]
+  dirs <- dirs[keep]
+  first <- !duplicated(kinds)
+  out <- kinds[first]
+  if (!length(out)) {
+    return(character())
+  }
+  structure(out, dirs = stats::setNames(dirs[first], out))
+}
+
 # --- the room the panels get --------------------------------------------------
 
 # The extent (mm) of the smallest panel across (`w`) and down (`h`) a track
