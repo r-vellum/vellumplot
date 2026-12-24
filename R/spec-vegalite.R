@@ -3549,8 +3549,8 @@ NULL
 #' as DateTime objects in UTC), and read back as its breaks on import. A
 #' hidden legend (`guides(color = "none")`) is a null `legend`, which reads
 #' back as a hidden guide.
-#' Vega-Lite draws no minor gridlines, so a date or time axis's
-#' `date_minor_breaks` is reported and left out.
+#' Vega-Lite draws no minor gridlines, so a position scale's `minor_breaks`
+#' and a date or time axis's `date_minor_breaks` are reported and left out.
 #'
 #' The bridge covers a **documented subset** (see the "Specs, agents, and
 #' interoperability" article). Anything it cannot map — polar/flipped
@@ -3624,6 +3624,22 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           name = paste0("layer", i)
         )
         ir_plot@layers[[i]]@data <- NULL
+      }
+    }
+    # Vega-Lite draws no minor gridlines, so a scale's `minor_breaks` is
+    # reported and taken off before the spec IR is built, which refuses a
+    # function.
+    for (i in seq_along(ir_plot@scales)) {
+      if (!is.null(ir_plot@scales[[i]]@minor_breaks)) {
+        .vl_note(
+          notes,
+          paste0(
+            "minor_breaks (",
+            ir_plot@scales[[i]]@aesthetic,
+            ", no minor gridlines in Vega-Lite)"
+          )
+        )
+        ir_plot@scales[[i]]@minor_breaks <- NULL
       }
     }
   }
@@ -4094,6 +4110,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
       # Vega-Lite draws no minor gridlines (its axes have no minor ticks),
       # so the ones a date or time axis's `date_minor_breaks` steps are lost
+      # (a scale's `minor_breaks` is reported before the spec IR is built)
       if (vlc %in% c("x", "y") && !is.null(sc$date_minor_breaks)) {
         .vl_note(
           notes,
