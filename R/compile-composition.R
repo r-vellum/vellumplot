@@ -806,13 +806,6 @@ NULL
   # else the first themed sub-plot's (see `.comp_figure_theme()`). Sub-plots
   # resolve their own theme in `.plan_plot`.
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
-  # The collected legend keys its swatches (a hoverable element per series)
-  # when any cell is interactive, as a single plot's legend does.
-  rt0[[".interactive"]] <- any(vapply(
-    plans,
-    function(pl) .spec_interactive(pl$spec),
-    NA
-  ))
   # (a collected legend beside the cells wraps into columns that fit the
   # height its rows get of the figure's content height)
   m_fig <- .comp_apply_band_trim(
@@ -827,6 +820,8 @@ NULL
   # Default mark colours: each cell takes its own theme's; the collected
   # legend keys take the composition theme's, else the first sub-plot's, in
   # the figure level's own plot context, dropped afterwards.
+  # The collected legend keys its swatches (a hoverable element per series)
+  # when any cell is interactive, as a single plot's legend does.
   fig_ctx <- .plot_ctx(
     ctx,
     scope = scope,
@@ -834,7 +829,12 @@ NULL
       comp@theme
     } else {
       .theme_of(plans[[1]]$spec)
-    }
+    },
+    legend_interactive = any(vapply(
+      plans,
+      function(pl) .spec_interactive(pl$spec),
+      NA
+    ))
   )
   old_ctx <- .ctx_bind(fig_ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
@@ -1383,7 +1383,8 @@ NULL
         !.is_blank(xel) &&
         !is.null(xname) &&
         !identical(xname, "") &&
-        !is.na(pl$lay$xtitle_row %||% NA)
+        !is.na(pl$lay$xtitle_row %||% NA) &&
+        !.track_dropped(pl$dropped_tracks, "axis-x-title")
     ) {
       xf <- .xtitle_fit(xname, xel, cols_w)
       if (xf$overrun || is.finite(xf$wrap)) {
@@ -1400,6 +1401,7 @@ NULL
       if (
         !is.finite(room) ||
           .is_blank(el) ||
+          (!sec && .track_dropped(pl$dropped_tracks, "axis-y-title")) ||
           is.null(name) ||
           identical(name, "") ||
           length(col) != 1L ||
@@ -1424,7 +1426,7 @@ NULL
       if (!is.null(pl$vshared$sec)) {
         fit$y2 <- y_fit(
           pl$vshared$sec$name,
-          .axis_title_el(pl$rt, "y", TRUE),
+          pl$rt[["axis.title.y"]],
           TRUE
         )
       }
@@ -1452,11 +1454,11 @@ NULL
       }
     }
     if ("y" %in% drop) {
-      pl$rt <- .blank_axis_title(pl$rt, "y")
+      pl$dropped_tracks <- union(pl$dropped_tracks, "axis-y-title")
       pl$ytitle_dropped <- TRUE
     }
     if ("x" %in% drop) {
-      pl$rt <- .blank_axis_title(pl$rt, "x")
+      pl$dropped_tracks <- union(pl$dropped_tracks, "axis-x-title")
       pl$xtitle_dropped <- TRUE
     }
     if ("y2" %in% drop) {
@@ -1789,6 +1791,7 @@ NULL
             "rt",
             "guides"
           )]
+          pl["dropped_tracks"] <- list(d$dropped_tracks)
           st$plans[[i]] <- .plan_relayout(pl)
         }
         st

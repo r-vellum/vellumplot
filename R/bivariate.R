@@ -748,7 +748,7 @@ guide_bivariate <- function(
   # The swatch grid, bottom-left aligned in the body cell.
   scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 4))
   cols <- matrix(sc$colors, nrow = bi$dim)
-  interactive <- rt[[".interactive"]]
+  interactive <- .legend_interactive()
   for (j in seq_len(bi$dim)) {
     for (i in seq_len(bi$dim)) {
       sw <- vellum::vl_rect_grob(

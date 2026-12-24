@@ -898,7 +898,8 @@ NULL
   rt <- dp$rt
   vshared <- dp$vshared
   hshared <- dp$hshared
-  if (!dp$polar) {
+  # (a title the layout solve left out, `lay$dropped_tracks`, is not drawn)
+  if (!dp$polar && !.track_dropped(lay$dropped_tracks, "axis-y-title")) {
     scene <- .draw_y_title(
       scene,
       lay$panel_row[1],
@@ -908,6 +909,8 @@ NULL
       rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1,
       wrap_mm = lay$ytitle_wrap_mm %||% NA_real_
     )
+  }
+  if (!dp$polar && !.track_dropped(lay$dropped_tracks, "axis-x-title")) {
     scene <- .draw_x_title(
       scene,
       lay$xtitle_row,
@@ -917,6 +920,8 @@ NULL
       colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1,
       wrap_mm = lay$xtitle_wrap_mm %||% NA_real_
     )
+  }
+  if (!dp$polar) {
     if (!is.null(vshared$sec) && !is.na(lay$y2title_col)) {
       scene <- .draw_y_title_sec(
         scene,
