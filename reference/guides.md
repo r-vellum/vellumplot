@@ -8,11 +8,12 @@ legend (reverse the key order, override the title, restyle the keys with
 continuous colour bar, or `guide_coloursteps()` to style the segmented
 bar a **binned** colour scale draws by default, as in ggplot2
 (`guide_legend()` draws one key per break instead, as it does for a
-continuous colour scale);
+continuous colour scale); on a continuous colour scale it draws one step
+between each pair of breaks, as ggplot2 does.
 [`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md)
-draws any binned scale's keys with the bin boundaries on an axis.
-Applies to the non-position legends (`color`/`fill`, `size`, `shape`,
-`alpha`, `linetype`); for the position axes, pass
+draws a binned or continuous scale's keys with the bin boundaries on an
+axis. Applies to the non-position legends (`color`/`fill`, `size`,
+`shape`, `alpha`, `linetype`); for the position axes, pass
 [`guide_axis()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
 (or `"none"`) as `x` / `y`.
 
@@ -185,8 +186,9 @@ guide_colorsteps(
   There is deliberately no `nbin` argument (ggplot2's band count for the
   gradient). The bar is drawn as one real gradient fill, not a stack of
   rectangles approximating one, so it has no bands to count; the
-  segmented look is `guide_coloursteps()` on a binned scale, where the
-  segments are the scale's own bins.
+  segmented look is `guide_coloursteps()`: on a binned scale the
+  segments are the scale's own bins, on a continuous one the spans
+  between its breaks.
 
 - show.limits:
 
@@ -194,7 +196,8 @@ guide_colorsteps(
   only the boundaries between steps (`FALSE`). `NULL` (default) follows
   the scale's `show.limits` (default `FALSE`, as in ggplot2), for the
   ggplot2-style binning; the classic styles (quantile, jenks, ...) label
-  every boundary.
+  every boundary. A continuous scale has no `show.limits`, so `NULL`
+  labels only the boundaries between steps.
 
 ## Value
 

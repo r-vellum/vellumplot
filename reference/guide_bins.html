@@ -10,14 +10,16 @@ guide_bins() does: one key per bin, stacked edge to edge, with a small
 axis beside them whose ticks and labels mark the bin boundaries rather
 than naming each bin as an interval. Use it for scale_size_binned()
 and the binned colour scales (scale_color_binned(),
-scale_*_steps(), scale_*_fermenter(), ...). It follows the legend's
+scale_*_steps(), scale_*_fermenter(), ...), or for a continuous scale.
+It follows the legend's
 direction: keys run top to bottom (smallest first) in a left / right legend
 and left to right in a top / bottom one."><meta property="og:description" content="guide_bins() draws the legend of a binned scale the way ggplot2's
 guide_bins() does: one key per bin, stacked edge to edge, with a small
 axis beside them whose ticks and labels mark the bin boundaries rather
 than naming each bin as an interval. Use it for scale_size_binned()
 and the binned colour scales (scale_color_binned(),
-scale_*_steps(), scale_*_fermenter(), ...). It follows the legend's
+scale_*_steps(), scale_*_fermenter(), ...), or for a continuous scale.
+It follows the legend's
 direction: keys run top to bottom (smallest first) in a left / right legend
 and left to right in a top / bottom one."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -84,7 +86,8 @@ and left to right in a top / bottom one."><meta property="og:image" content="htt
 axis beside them whose ticks and labels mark the bin <strong>boundaries</strong> rather
 than naming each bin as an interval. Use it for <code><a href="scale_size.html">scale_size_binned()</a></code>
 and the binned colour scales (<code><a href="scale_fill_binned.html">scale_color_binned()</a></code>,
-<code>scale_*_steps()</code>, <code>scale_*_fermenter()</code>, ...). It follows the legend's
+<code>scale_*_steps()</code>, <code>scale_*_fermenter()</code>, ...), or for a continuous scale.
+It follows the legend's
 direction: keys run top to bottom (smallest first) in a left / right legend
 and left to right in a top / bottom one.</p>
     </div>
@@ -145,10 +148,13 @@ only merge when they share a position.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A bins legend is drawn on its own: it does not merge with another legend of
-the same variable, and it shows no key for missing values. On a scale that
-is not binned it is ignored, with a warning, and the scale keeps its usual
-legend.</p>
+    <p>On a continuous scale (colour, fill, size, alpha, ...) it bins the legend as
+ggplot2 does: the scale's limits and breaks bound the bins, and each key
+shows the value the scale maps at its bin's midpoint. The marks keep their
+continuous values.</p>
+<p>A bins legend is drawn on its own: it does not merge with another legend of
+the same variable, and it shows no key for missing values. On a discrete
+scale it is ignored, with a warning, and the scale keeps its usual legend.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

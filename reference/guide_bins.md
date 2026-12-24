@@ -7,9 +7,10 @@ rather than naming each bin as an interval. Use it for
 [`scale_size_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)
 and the binned colour scales
 ([`scale_color_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md),
-`scale_*_steps()`, `scale_*_fermenter()`, ...). It follows the legend's
-direction: keys run top to bottom (smallest first) in a left / right
-legend and left to right in a top / bottom one.
+`scale_*_steps()`, `scale_*_fermenter()`, ...), or for a continuous
+scale. It follows the legend's direction: keys run top to bottom
+(smallest first) in a left / right legend and left to right in a top /
+bottom one.
 
 ## Usage
 
@@ -71,10 +72,15 @@ or a scale's `guide`.
 
 ## Details
 
+On a continuous scale (colour, fill, size, alpha, ...) it bins the
+legend as ggplot2 does: the scale's limits and breaks bound the bins,
+and each key shows the value the scale maps at its bin's midpoint. The
+marks keep their continuous values.
+
 A bins legend is drawn on its own: it does not merge with another legend
-of the same variable, and it shows no key for missing values. On a scale
-that is not binned it is ignored, with a warning, and the scale keeps
-its usual legend.
+of the same variable, and it shows no key for missing values. On a
+discrete scale it is ignored, with a warning, and the scale keeps its
+usual legend.
 
 ## See also
 
