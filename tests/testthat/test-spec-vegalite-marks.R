@@ -149,6 +149,22 @@ test_that("a curved interpolation or points over a line are reported on import",
   )
 })
 
+test_that("an overlay set for a mark that draws none is not reported as one", {
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 5))),
+    mark = list(type = "point", point = TRUE),
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative")
+    ),
+    config = list(point = list(point = TRUE))
+  )
+  w <- tryCatch(spec_from_vegalite(vl), warning = conditionMessage)
+  expect_no_match(w, "drawn over")
+  # the config key is reported as one the import does not read
+  expect_match(w, "config \\(point\\)")
+})
+
 test_that("a mark exports the colour vellumplot draws it with by default", {
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "w"))
   # Vega-Lite draws every mark in its blue (#4c78a8); vellumplot draws

@@ -621,7 +621,13 @@ NULL
   ) {
     note(paste0("interpolate '", ip, "'"))
   }
-  for (part in c("point", "line")) {
+  # (Vega-Lite draws points over a line, trail or area, and a line over an
+  # area; on any other mark the properties draw nothing)
+  parts <- c(
+    if (mark %in% c("line", "trail", "area")) "point",
+    if (identical(mark, "area")) "line"
+  )
+  for (part in parts) {
     over <- if (part %in% names(m)) m[[part]] else defaults[[part]]
     # (an object, even an empty one, draws the overlay with its defaults;
     # transparent points only catch the pointer, and draw nothing)
@@ -1104,6 +1110,12 @@ NULL
 
 .vl_note <- function(env, what) {
   env$dropped <- c(env$dropped, what)
+}
+
+# Record a feature the export keeps but Vega-Lite draws differently from
+# vellumplot, reported apart from the dropped ones.
+.vl_note_differ <- function(env, what) {
+  env$differ <- c(env$differ, what)
 }
 
 .VL_FIELD_TYPES <- c("quantitative", "temporal", "ordinal", "nominal")
@@ -2350,6 +2362,201 @@ NULL
   out
 }
 
+# The `config` keys the import reads into the theme: the font size and
+# colour of the axis, legend and title text, by config block, as the theme
+# element and its field each sets.
+.VL_CONFIG_THEME <- list(
+  axis = list(
+    labelFontSize = c("axis.text", "size"),
+    labelColor = c("axis.text", "colour"),
+    titleFontSize = c("axis.title", "size"),
+    titleColor = c("axis.title", "colour")
+  ),
+  axisX = list(
+    labelFontSize = c("axis.text.x", "size"),
+    labelColor = c("axis.text.x", "colour"),
+    titleFontSize = c("axis.title.x", "size"),
+    titleColor = c("axis.title.x", "colour")
+  ),
+  axisY = list(
+    labelFontSize = c("axis.text.y", "size"),
+    labelColor = c("axis.text.y", "colour"),
+    titleFontSize = c("axis.title.y", "size"),
+    titleColor = c("axis.title.y", "colour")
+  ),
+  legend = list(
+    labelFontSize = c("legend.text", "size"),
+    labelColor = c("legend.text", "colour"),
+    titleFontSize = c("legend.title", "size"),
+    titleColor = c("legend.title", "colour")
+  ),
+  title = list(
+    fontSize = c("plot.title", "size"),
+    color = c("plot.title", "colour"),
+    subtitleFontSize = c("plot.subtitle", "size"),
+    subtitleColor = c("plot.subtitle", "colour")
+  )
+)
+
+# A Vega-Lite `config` block read as theme settings (`.VL_CONFIG_THEME`):
+# `elements`, the `element_text()` each theme element takes (a font size in
+# px, at 96 to the inch, as points; a CSS colour as R draws it), and
+# `ignored`, the keys it does not read ("axis.grid", "background", ...). The
+# overlays a mark's own block draws (`config$line$point`) are read, and
+# reported, with the mark.
+.vl_config_theme <- function(config) {
+  out <- list(elements = list(), ignored = character(0))
+  if (!is.list(config) || is.null(names(config))) {
+    return(out)
+  }
+  fields <- list()
+  ignore <- function(k) out$ignored <<- c(out$ignored, k)
+  overlay <- list(line = "point", trail = "point", area = c("point", "line"))
+  for (block in names(config)) {
+    # (Altair writes the view's default size and stroke on every spec; the
+    # import reads a view's size from the view itself)
+    if (identical(block, "view")) {
+      next
+    }
+    sub <- config[[block]]
+    map <- .VL_CONFIG_THEME[[block]]
+    if (
+      !is.list(sub) ||
+        is.null(names(sub)) ||
+        (is.null(map) && !block %in% names(overlay))
+    ) {
+      ignore(block)
+      next
+    }
+    for (key in names(sub)) {
+      if (key %in% overlay[[block]]) {
+        next
+      }
+      to <- map[[key]]
+      v <- sub[[key]]
+      val <- if (is.null(to)) {
+        NULL
+      } else if (identical(to[2], "size")) {
+        if (
+          is.numeric(v) && length(v) == 1L && is.finite(v) && v > 0 && v <= 1000
+        ) {
+          v * 72 / 96
+        }
+      } else {
+        col <- .vl_colour_from_css(v)
+        if (!is.na(col)) col
+      }
+      if (is.null(val)) {
+        ignore(paste0(block, ".", key))
+        next
+      }
+      fields[[to[1]]][[to[2]]] <- val
+    }
+  }
+  out$elements <- lapply(fields, function(f) do.call(element_text, f))
+  out
+}
+
+# `ir_plot` with each position scale's `limits` function (which the spec IR
+# cannot hold) replaced by the limits it gives, as the plot `plot` draws
+# them: a continuous scale's over the trained range, a discrete scale's
+# levels in the order it gives them. A function it cannot evaluate, or one whose
+# limits differ by panel (a free facet axis), is dropped and reported.
+.vl_function_limits <- function(ir_plot, plot, notes) {
+  fun <- which(vapply(
+    ir_plot@scales,
+    function(s) is.function(s@domain),
+    logical(1)
+  ))
+  if (!length(fun)) {
+    return(ir_plot)
+  }
+  trained <- tryCatch(.build_panels(plot)$scales, error = function(e) NULL)
+  for (i in fun) {
+    s <- ir_plot@scales[[i]]
+    aes <- s@aesthetic
+    free <- aes %in% c("x", "y") && .resolve_for(plot, aes) == "independent"
+    rng <- if (!free) trained[[aes]]$data_range
+    lim <- if (!free && identical(s@type, "discrete")) {
+      # a discrete scale's function limits as the levels it gives the
+      # levels the plot trains without them, in order
+      .vl_discrete_function_limits(plot, i, s@domain)
+    } else if (
+      is.numeric(rng) &&
+        length(rng) == 2L &&
+        all(is.finite(rng)) &&
+        !isTRUE(trained[[aes]]$discrete)
+    ) {
+      switch(
+        s@type,
+        date = structure(as.numeric(rng), class = "Date"),
+        datetime = .POSIXct(as.numeric(rng), tz = "UTC"),
+        time = NULL,
+        as.numeric(rng)
+      )
+    }
+    if (is.null(lim)) {
+      .vl_note(
+        notes,
+        paste0(
+          "limits function (",
+          aes,
+          if (free) ", limits differ by panel",
+          ")"
+        )
+      )
+    }
+    ir_plot@scales[[i]]@domain <- lim
+  }
+  ir_plot
+}
+
+# The levels the `limits` function `fun` of the discrete scale `plot@scales[[i]]`
+# gives the levels the plot's axis trains without it, or NULL when either
+# step fails.
+.vl_discrete_function_limits <- function(plot, i, fun) {
+  plot@scales[[i]]@domain <- NULL
+  aes <- plot@scales[[i]]@aesthetic
+  lv <- tryCatch(.build_panels(plot)$scales[[aes]]$levels, error = function(e) {
+    NULL
+  })
+  if (!length(lv)) {
+    return(NULL)
+  }
+  out <- tryCatch(as.character(fun(lv)), error = function(e) NULL)
+  if (length(out) && !anyNA(out)) out
+}
+
+# Band positions `v` on a discrete axis with levels `levels` (1 is the first
+# level), as the text Vega-Lite reads there: a whole band as its level.
+# Vega-Lite reads any other number as a category of its own, which it draws
+# in a band added for it; that is reported, naming the position `what`.
+.vl_band_datum <- function(v, levels, what, notes) {
+  n <- length(levels)
+  whole <- is.finite(v) & v == round(v) & v >= 1 & v <= n
+  out <- format(v, digits = 15, trim = TRUE)
+  out[whole] <- as.character(levels[v[whole]])
+  where <- if (any(v[!whole] > n)) {
+    "past the last band"
+  } else if (any(v[!whole] < 1)) {
+    "before the first band"
+  } else {
+    "between the bands"
+  }
+  if (!all(whole)) {
+    .vl_note_differ(
+      notes,
+      paste0(
+        what,
+        " ",
+        where,
+        " of a discrete axis (Vega-Lite draws it in a band of its own)"
+      )
+    )
+  }
+  out
+}
+
 # A rule's finite intercepts, as the values Vega-Lite reads on its axis: a
 # number on a date or date-time axis as the date or date-time it stands
 # for (days or seconds since 1970), so it exports as one. A missing one is
@@ -3254,7 +3461,20 @@ NULL
 #' aligns it with: `"group"`, the data area, for `"panel"` and `"bounds"`,
 #' the whole view with its axes, for `"plot"`. On import a title's `frame`
 #' sets `plot.title.position`; a title with none takes the frame Vega-Lite
-#' gives it (a single or layered view's group, a faceted view's bounds).
+#' gives it (a single or layered view's group, a faceted view's bounds). A
+#' blank title (`labs(title = NULL)` or `""`) exports no `title`.
+#'
+#' On import the `config` block sets the theme where it can: the font size
+#' (in px, read at 96 to the inch as points) and colour of the axis labels
+#' and titles (`axis`, `axisX`, `axisY`), the legend labels and title
+#' (`legend`) and the plot title and subtitle (`title`). The keys it does
+#' not read are reported in one note, less `view`, the view defaults Altair
+#' writes on every spec.
+#'
+#' A position scale's `limits` given as a function export as the limits it
+#' gives over the trained range (on a discrete scale, the levels it gives,
+#' in order); on a free facet axis, whose limits differ by panel, they are
+#' reported and left out.
 #'
 #' A time of day (`hms`) exports as a `temporal` field, its clock time on
 #' 1 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, an x or y axis
@@ -3407,7 +3627,12 @@ NULL
 #' rule's datum imports as its intercept: a number as it is, a date (a
 #' DateTime or date text) as the `as.Date()` call that makes it, a date-time
 #' as its seconds since 1970 (date-time text with no zone in local time, as
-#' Vega-Lite reads it); any other datum is reported. A rule at a datum
+#' Vega-Lite reads it), and text, on an axis another layer reads as
+#' categories, as a rule at that category; any other datum is reported. On a
+#' discrete axis an intercept is a band position (`xintercept = 2` is the
+#' second level) and exports as its level; one between or past the bands
+#' exports too, and is reported as drawn differently, as Vega-Lite draws it
+#' in a band of its own. A rule at a datum
 #' takes one empty row of data of its own, so Vega-Lite draws it once rather
 #' than once per row of the plot's data; a plot of that rule alone still
 #' writes its data at the top level and the rule as a one-view `layer`, so a
@@ -3624,6 +3849,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           name = paste0("layer", i)
         )
         ir_plot@layers[[i]]@data <- NULL
+      }
+    }
+    ir_plot <- .vl_function_limits(ir_plot, plot, notes)
+    # a discrete scale trains from its levels, not from a function of them,
+    # so the plot read below takes the levels the function gives
+    for (i in seq_along(plot@scales)) {
+      s <- plot@scales[[i]]
+      if (
+        is.function(s@domain) &&
+          identical(s@type, "discrete") &&
+          !is.null(ir_plot@scales[[i]]@domain)
+      ) {
+        plot@scales[[i]]@domain <- ir_plot@scales[[i]]@domain
       }
     }
     # Vega-Lite draws no minor gridlines, so a scale's `minor_breaks` is
@@ -3868,20 +4106,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
             .is_plain_number(RL$values[[aes]]) &&
             is.numeric(const$datum)
         ) {
-          band <- const$datum
-          if (
-            length(band) == 1L &&
-              band == round(band) &&
-              band >= 1 &&
-              band <= length(psc$levels)
-          ) {
-            const$datum <- psc$levels[[band]]
-          } else {
-            .vl_note(
-              notes,
-              paste0("constant ", aes, " between the bands of a discrete axis")
-            )
-          }
+          const$datum <- .vl_band_datum(
+            const$datum,
+            psc$levels,
+            paste("constant", aes),
+            notes
+          )
         }
         # vellumplot sorts a number's band on a discrete axis as its text,
         # among the others; Vega-Lite sorts a number apart from text
@@ -4237,6 +4467,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       pos <- substr(p, 1L, 1L)
       other <- setdiff(c("x", "y"), pos)
       val <- .vl_intercept_values(val, trained[[pos]])
+      # On an axis of categories an intercept is a band position (1 is the
+      # first level), which exports as its level, as a constant does.
+      band <- isTRUE(trained[[pos]]$discrete) &&
+        is.numeric(val) &&
+        !inherits(val, c("Date", "POSIXct"))
+      if (band) {
+        val <- .vl_band_datum(
+          val,
+          trained[[pos]]$levels,
+          paste0("rule '", p, "'"),
+          notes
+        )
+      }
       if (!is.null(enc[[pos]]) || !is.null(enc[[other]])) {
         .vl_note(
           notes,
@@ -4244,7 +4487,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         )
       } else if (length(val) == 1L) {
         enc[[pos]] <- list(
-          datum = if (is.numeric(val) && !inherits(val, c("Date", "POSIXct"))) {
+          datum = if (
+            band || (is.numeric(val) && !inherits(val, c("Date", "POSIXct")))
+          ) {
             val
           } else {
             .vl_datetime(val)
@@ -4258,7 +4503,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         )
         enc[[pos]] <- list(
           field = p,
-          type = if (temporal) "temporal" else "quantitative"
+          type = if (temporal) {
+            "temporal"
+          } else if (band) {
+            "nominal"
+          } else {
+            "quantitative"
+          }
         )
       } else {
         .vl_note(notes, paste0("rule '", p, "'"))
@@ -4435,13 +4686,16 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   } else if (!is.null(spec$data) && is.null(spec$data$values)) {
     out$data <- list(name = spec$data$name %||% "data")
   }
-  if (!is.null(spec$labels$title)) {
+  # A blank title (`labs(title = NULL)` or `""`) draws none, so it writes
+  # no `title` rather than an empty one.
+  title <- spec$labels$title
+  if (is.character(title) && length(title) == 1L && nzchar(trimws(title))) {
     # `plot.title.position` is the frame the title aligns with: "panel"
     # the plot's data area (Vega-Lite's group), "plot" the whole plot with
     # its axes (Vega-Lite's bounds, its default)
     position <- if (!is.null(theme)) theme[["plot.title.position"]]
     out$title <- list(
-      text = spec$labels$title,
+      text = title,
       frame = if (identical(position, "plot")) "bounds" else "group"
     )
   }
@@ -4547,6 +4801,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     cli::cli_warn(c(
       "Vega-Lite export dropped {length(unique(notes$dropped))} unsupported feature{?s}:",
       "x" = "{unique(notes$dropped)}"
+    ))
+  }
+  if (length(notes$differ)) {
+    cli::cli_warn(c(
+      "Vega-Lite draws {length(unique(notes$differ))} exported feature{?s} differently:",
+      "!" = "{unique(notes$differ)}"
     ))
   }
   if (isTRUE(json)) {
@@ -5028,9 +5288,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 }
 
 # Several intercepts from the rows of a rule layer's own data, the field
-# its channel reads: numbers as a `c()` of them, dates as the `as.Date()`
-# of their text, date-times as a `c()` of their seconds since 1970. NULL
-# when any is something else.
+# its channel reads: numbers as a `c()` of them, categories (a nominal or
+# ordinal field) as a `c()` of their text, dates as the `as.Date()` of their
+# text, date-times as a `c()` of their seconds since 1970. NULL when any is
+# something else.
 .vl_intercepts_from_vl <- function(rows, def) {
   vals <- lapply(rows, function(r) r[[def$field]])
   if (
@@ -5043,6 +5304,21 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     return(paste0(
       "c(",
       paste(format(unlist(vals), digits = 15, trim = TRUE), collapse = ", "),
+      ")"
+    ))
+  }
+  # categories (a discrete axis's levels) as a `c()` of their text
+  if (
+    isTRUE(def$type %in% c("nominal", "ordinal")) &&
+      all(vapply(
+        vals,
+        function(x) is.character(x) && length(x) == 1L && !is.na(x),
+        logical(1)
+      ))
+  ) {
+    return(paste0(
+      "c(",
+      paste(vapply(unlist(vals), deparse, character(1)), collapse = ", "),
       ")"
     ))
   }
@@ -5229,6 +5505,18 @@ spec_from_vegalite <- function(
   }
 
   views <- if (!is.null(view$layer)) view$layer else list(view)
+  # the position channels some layer reads as categories (a nominal or
+  # ordinal field), where a rule's text datum is a category
+  discrete_pos <- unique(unlist(lapply(c(list(view), views), function(v) {
+    enc <- if (is.list(v)) v$encoding
+    Filter(
+      function(ch) {
+        is.list(enc[[ch]]) &&
+          isTRUE(enc[[ch]]$type %in% c("nominal", "ordinal"))
+      },
+      intersect(c("x", "y"), names(enc))
+    )
+  })))
   # the view's size in pixels, where the spec gives it (an arc's radius is
   # half its shorter side)
   view_size <- .VL_VIEW_SIZE
@@ -5400,6 +5688,19 @@ spec_from_vegalite <- function(
           .vl_intercepts_from_vl(v$data$values, def)
         } else {
           FALSE
+        }
+        # text that is no date, on an axis of categories, is a category: a
+        # rule at its band
+        if (
+          is.null(icpt) &&
+            aes %in% discrete_pos &&
+            "datum" %in% names(def) &&
+            is.character(def$datum) &&
+            length(def$datum) == 1L &&
+            !is.na(def$datum)
+        ) {
+          params[[aes]] <- def$datum
+          next
         }
         if (is.null(icpt)) {
           note_dropped(paste0(
@@ -6185,6 +6486,10 @@ spec_from_vegalite <- function(
   if (!is.null(data)) {
     ir$data <- .data_to_ir(data)
   }
+  cfg <- .vl_config_theme(if (is.list(vl)) vl$config)
+  if (length(cfg$ignored)) {
+    note_dropped(paste0("config (", paste(cfg$ignored, collapse = ", "), ")"))
+  }
   if (length(dropped)) {
     cli::cli_warn(c(
       "Vega-Lite import dropped {length(unique(dropped))} unsupported feature{?s}:",
@@ -6233,6 +6538,9 @@ spec_from_vegalite <- function(
     if (identical(frame, "bounds")) {
       out <- theme(out, plot.title.position = "plot")
     }
+  }
+  if (length(cfg$elements)) {
+    out <- do.call(theme, c(list(out), cfg$elements))
   }
   if (!trusted) {
     env <- .spec_sandbox()
