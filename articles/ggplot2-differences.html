@@ -200,6 +200,12 @@
 <p>As a secondary axis’s guide, <code><a href="../reference/guide_axis.html">guide_axis_logticks()</a></code> puts its long ticks at the secondary axis’s own 1, 10, 100, … (and its mid and short ticks at their multiples), with <code>prescale.base</code> read in the secondary’s units too. ggplot2 places them at the primary axis’s values, so they do not line up with the secondary labels, and aborts with a log10 primary scale.</p>
 <p>Why: a log tick marks a power of ten on the axis it is drawn on.</p>
 <p>For ggplot2’s ticks, set <code><a href="../reference/guide_axis.html">guide_axis_logticks()</a></code> on the primary scale and read them there.</p>
+</section><section class="level3"><h3 id="tick-labels-that-collide-are-thinned">Tick labels that collide are thinned<a class="anchor" aria-label="anchor" href="#tick-labels-that-collide-are-thinned"></a>
+</h3>
+<p>ggplot2 draws every tick label and lets them overprint when the panel is too small for them, unless you ask for <code>guide_axis(check.overlap = TRUE)</code>. vellumplot leaves out the labels that collide on its own: it keeps every k-th label, choosing the step and the starting label that keep the most labels clear of each other; among sets of the same size it prefers one that holds the first label, then the smaller step. <code>check.overlap = TRUE</code> keeps ggplot2’s rule instead: the first and last labels, then the middle ones.</p>
+<p>In facet panels side by side on one scale, with only the panel spacing between them, the last label of a panel is also left out of every panel when it would collide with the first label of the next. This check applies with <code>check.overlap = TRUE</code> too: ggplot2 checks each panel’s labels on their own and lets the end labels of neighbouring panels overprint. Panels with an axis or a strip between them (a <code><a href="../reference/facet_wrap.html">facet_wrap()</a></code> with a free y scale, or the rows of a <code><a href="../reference/facet_wrap.html">facet_wrap()</a></code>) are not checked against each other.</p>
+<p>Why: overprinted labels cannot be read, and labels at a regular step still read as a scale.</p>
+<p>To keep every label, give fewer <code>breaks</code>, a larger figure or a smaller <code>axis.text</code> size.</p>
 </section></section><section class="level2"><h2 id="positions">Positions<a class="anchor" aria-label="anchor" href="#positions"></a>
 </h2>
 <section class="level3"><h3 id="mark_boxplotposition-identity-still-places-groups-side-by-side">
