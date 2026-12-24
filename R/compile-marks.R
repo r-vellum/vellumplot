@@ -538,6 +538,7 @@ NULL
   hg <- lc$hover_group
   hc <- lc$hover_color
   sc <- lc$selected_color
+  hr <- lc$href
   lg <- lc$legend
   fv <- lc$filter_value
   cond <- lc$conditions
@@ -590,6 +591,7 @@ NULL
       is.null(hg) &&
       is.null(hc) &&
       is.null(sc) &&
+      is.null(hr) &&
       is.null(lg) &&
       is.null(fv) &&
       is.null(cond_tags) &&
@@ -606,6 +608,7 @@ NULL
     hg = hg,
     hc = hc,
     sc = sc,
+    hr = hr,
     esrc = esrc,
     etgt = etgt,
     lg = lg,
@@ -624,7 +627,7 @@ NULL
 # of a list-column leaves its field out of that record). Built a field at a
 # time, so a big scatter never makes a record per point: vellum hands the
 # columns on to a host as they are (`vl_scene_model(meta = "columns")`). Field
-# order: tooltip, hover_group, hover_color, selected_color, source, target,
+# order: tooltip, hover_group, hover_color, selected_color, href, source, target,
 # legend, filter_value, cond, cond_value, filt, join, then the interval values.
 .elem_meta_df <- function(rows, ctx) {
   n <- length(rows)
@@ -656,6 +659,9 @@ NULL
   }
   if (!is.null(ctx$sc)) {
     cols$selected_color <- chr(ctx$sc)
+  }
+  if (!is.null(ctx$hr)) {
+    cols$href <- chr(ctx$hr)
   }
   if (!is.null(ctx$esrc)) {
     cols$source <- chr(ctx$esrc)
@@ -1243,6 +1249,7 @@ NULL
     hover_group = hover_group,
     hover_color = if (ok) L$meta$hover_color else NULL,
     selected_color = if (ok) L$meta$selected_color else NULL,
+    href = if (ok) L$meta$href else NULL,
     legend = legend,
     filter_value = filter_value,
     conditions = conditions,

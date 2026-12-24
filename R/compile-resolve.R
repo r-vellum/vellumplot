@@ -626,12 +626,14 @@ NULL
   hover_group <- ev("hover_group")
   hover_color <- ev("hover_color")
   selected_color <- ev("selected_color")
+  href <- ev("href")
   # Any declaration makes the element interactive; an interactive element needs
   # an addressable key, so default data_id to the row index when it is absent.
   present <- !is.null(tooltip) ||
     !is.null(hover_group) ||
     !is.null(hover_color) ||
-    !is.null(selected_color)
+    !is.null(selected_color) ||
+    !is.null(href)
   # The row positions are a placeholder: `.compile_marks()` replaces a default
   # key with the panel/layer/row key from `.default_keys()`.
   default_id <- is.null(data_id) && present
@@ -647,6 +649,7 @@ NULL
     hover_group = hover_group,
     hover_color = hover_color,
     selected_color = selected_color,
+    href = if (!is.null(href)) as.character(href),
     n = n0,
     # no `data_id` declared: the key is a default (see `.default_keys()`)
     default_id = default_id,
