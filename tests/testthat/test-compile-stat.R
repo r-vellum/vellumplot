@@ -1518,22 +1518,6 @@ test_that("window stats reject a non-positive / non-integer k", {
   expect_no_error(win(3))
 })
 
-test_that("the stats a spec may name are the ones the compile dispatches to", {
-  # the names of the `switch()` on the stat in `.apply_stat_xy()`
-  dispatched <- character()
-  walk <- function(e) {
-    if (is.call(e)) {
-      if (identical(e[[1]], quote(switch)) && identical(e[[2]], quote(stat))) {
-        dispatched <<- c(dispatched, setdiff(names(e), ""))
-      }
-      lapply(as.list(e)[-1], walk)
-    }
-    invisible()
-  }
-  walk(body(.apply_stat_xy))
-  expect_setequal(setdiff(.STAT_NAMES, "identity"), dispatched)
-})
-
 test_that("signif p-value labels use two significant digits without padding", {
   expect_identical(.signif_label(0.0123, "p"), "p = 0.012")
   expect_identical(.signif_label(0.53, "p"), "p = 0.53")

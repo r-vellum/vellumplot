@@ -132,6 +132,7 @@ Collate:
     'select.R'
     'sparkline.R'
     'spec-vegalite.R'
+    'stat-registry.R'
     'svg.R'
     'table.R'
     'trained-scale.R'

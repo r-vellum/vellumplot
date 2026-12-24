@@ -633,8 +633,8 @@ NULL
   yv <- rep_len(as.numeric(L$values[[va]]), L$n)
   pt <- .dist_paint(L, scales, "grey70")
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
-  adjust <- L$stat_params$adjust %||% 1
-  trim <- isTRUE(L$stat_params$trim)
+  adjust <- .density_param(L, "adjust")
+  trim <- isTRUE(.density_param(L, "trim"))
   w <- .stat_weights(L)
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
@@ -652,7 +652,7 @@ NULL
       .skip_group_warn(cl$label, TRUE, cause, "mark_violin")
       next
     }
-    d <- .density_of(vals, adjust, trim, L$stat_params$bw %||% "nrd0", wi)
+    d <- .density_of(vals, adjust, trim, .density_param(L, "bw"), wi)
     if (!is.null(d)) {
       dens[k] <- list(d)
       counts[k] <- sum(is.finite(vals))
@@ -743,7 +743,7 @@ NULL
 .emit_ridgeline <- function(scene, L, scales) {
   xv <- rep_len(as.numeric(L$values$x), L$n)
   pt <- .dist_paint(L, scales, "grey70")
-  adjust <- L$stat_params$adjust %||% 1
+  adjust <- .density_param(L, "adjust")
   band <- scales$y$band_width %||% 1
   scale_h <- (L$stat_params$height %||% .RIDGE_HEIGHT) * band
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
@@ -752,7 +752,7 @@ NULL
   # by outline, not set side by side).
   cells <- .by_category(L, scales, "y", dodge = FALSE)
   xn <- .native_values(scales$x, xv)
-  rule <- L$stat_params$bw %||% "nrd0"
+  rule <- .density_param(L, "bw")
   bw <- .ridge_bw(xn, L$values$y, .group_key(L), rule)
   if (is.character(rule) && is.numeric(bw)) {
     .inform_ridge_bw(bw)
@@ -861,7 +861,7 @@ NULL
     base@layers,
     function(l) {
       identical(l@mark, "ridgeline") &&
-        is.character(l@stat_params$bw %||% "nrd0")
+        is.character(l@stat_params$bw %||% .DENSITY_PARAMS$bw$default)
     },
     logical(1)
   ))
@@ -870,7 +870,7 @@ NULL
   }
   native <- .ridge_native(base)
   for (i in todo) {
-    rule <- base@layers[[i]]@stat_params$bw %||% "nrd0"
+    rule <- base@layers[[i]]@stat_params$bw %||% .DENSITY_PARAMS$bw$default
     pooled <- list()
     for (s in specs) {
       for (p in .facet_assign(s)$panels) {
@@ -958,7 +958,7 @@ NULL
   # point-interval, while a lone `color` still colours both
   slabv <- .fill_and_outline(L, scales, "grey30", L$n)$fill
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
-  adjust <- L$stat_params$adjust %||% 1
+  adjust <- .density_param(L, "adjust")
   hw0 <- (L$stat_params$scale %||% .SLAB_WIDTH) * band
   sk <- .mark_sketch(L, scales)
   mrk <- if (slab) "mark_halfeye" else "mark_interval"

@@ -18,6 +18,9 @@ ref_elem_meta_rows <- function(rows, ctx) {
     if (!is.null(ctx$sc)) {
       rec$selected_color <- as.character(ctx$sc[[i]])
     }
+    if (!is.null(ctx$hr)) {
+      rec$href <- as.character(ctx$hr[[i]])
+    }
     if (!is.null(ctx$esrc)) {
       rec$source <- as.character(ctx$esrc[[i]])
     }
@@ -88,6 +91,7 @@ test_that("column-wise element meta equals the per-row build", {
       tt = list("a", NULL, c("x", "y"), 4, "e"),
       hc = rep("red", 5),
       sc = rep("#00ff00", 5),
+      hr = paste0("https://example.org/", 1:5),
       esrc = letters[1:5],
       etgt = LETTERS[1:5],
       fv = list(1, NULL, 3, 4, NULL)
@@ -324,6 +328,23 @@ test_that("per-element hover_color / selected_color resolve into element meta", 
     function(m) identical(m$selected_color, "black"),
     logical(1)
   )))
+})
+
+test_that("href resolves into element meta, per row or as a constant", {
+  df <- data.frame(x = 1:3, y = 1:3, id = c("a", "b", "c"))
+  p <- vplot(df) |>
+    mark_point(x = x, y = y, href = paste0("https://example.org/", id))
+  el <- data_points_of(p)
+  expect_equal(
+    vapply(el$meta, function(m) m$href, character(1)),
+    paste0("https://example.org/", c("a", "b", "c"))
+  )
+  # an href alone makes the element interactive, with a default key
+  expect_true(all(nzchar(el$key)))
+  p2 <- vplot(df) |> mark_point(x = x, y = y, href = "/docs")
+  el2 <- data_points_of(p2)
+  expect_true(all(vapply(el2$meta, function(m) m$href == "/docs", logical(1))))
+  expect_false("href" %in% names(p@layers[[1]]@encoding))
 })
 
 test_that("British-spelled hover_colour / selected_colour are reserved, not aesthetics", {

@@ -432,3 +432,41 @@ test_that("chunk labels that are not ids as they stand keep apart in SVG ids", {
   expect_true(all(grepl("^[A-Za-z0-9_-]+$", odd)))
   expect_null(.knit_id_label(NULL))
 })
+
+test_that("summary() names each layer by the function that added it", {
+  out <- cli::cli_fmt(summary(
+    vplot(mtcars) |>
+      mark_density(x = mpg) |>
+      mark_qq(sample = mpg) |>
+      mark_ecdf(x = mpg) |>
+      mark_histogram(x = mpg)
+  ))
+  expect_true(any(grepl("mark_density(x = mpg)", out, fixed = TRUE)))
+  expect_true(any(grepl("mark_qq(sample = mpg)", out, fixed = TRUE)))
+  expect_true(any(grepl("mark_ecdf(x = mpg)", out, fixed = TRUE)))
+  expect_true(any(grepl("mark_histogram(x = mpg)", out, fixed = TRUE)))
+  pie <- vplot(data.frame(n = c(3, 5), part = c("a", "b"))) |>
+    mark_pie(value = n, fill = part)
+  expect_true(any(grepl("mark_pie(", cli::cli_fmt(summary(pie)), fixed = TRUE)))
+})
+
+test_that("a layer records only a layer constructor, and only the package's own", {
+  d <- data.frame(x = 1:3, y = c(2, 4, 3))
+  # a constructor passed in under another name inside another export
+  cc <- vconcat(
+    (function(f) f(vplot(d), x = x, y = y))(mark_line),
+    vplot(d) |> mark_point(x = x, y = y)
+  )
+  layer <- cc@plots[[1]]@layers[[1]]
+  expect_identical(layer@constructor, "mark_line")
+  # a user function named like an export
+  theme_minimal <- function(p) {
+    do.call(mark_point, list(p, x = quote(x), y = quote(y)))
+  }
+  expect_identical(
+    theme_minimal(vplot(d))@layers[[1]]@constructor,
+    "mark_point"
+  )
+  mark_line <- function(p) vellumplot::mark_area(p, x = x, y = y)
+  expect_identical(mark_line(vplot(d))@layers[[1]]@constructor, "mark_area")
+})
