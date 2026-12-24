@@ -836,45 +836,36 @@ NULL
   if (what == "labels" && !.axis_shows_labels(sc)) {
     return(NULL)
   }
-  rt <- if (what == "title") {
-    .blank_axis_title(rt, if (x) "x" else "y")
-  } else {
-    # the ticks go with the labels, so the axis gives back its whole track
-    # rather than keep the room of ticks that would point out into it
-    side <- if (x) "x.bottom" else "y.left"
-    rt[[el]] <- element_blank()
-    rt[[paste0("axis.ticks.", side)]] <- element_blank()
-    rt[[paste0("axis.minor.ticks.", side)]] <- element_blank()
-    rt
+  if (what == "title") {
+    # (kept in the plan's dropped tracks, which the layout measures as
+    # absent and the drawers skip: the theme is the user's, and the
+    # secondary axis's title keeps inheriting its element)
+    return(.drop_track(state, if (x) "axis-x-title" else "axis-y-title"))
   }
+  # the ticks go with the labels, so the axis gives back its whole track
+  # rather than keep the room of ticks that would point out into it
+  side <- if (x) "x.bottom" else "y.left"
+  rt[[el]] <- element_blank()
+  rt[[paste0("axis.ticks.", side)]] <- element_blank()
+  rt[[paste0("axis.minor.ticks.", side)]] <- element_blank()
   state$rt <- rt
   state
 }
 
-# Resolved theme `rt` with the primary `axis` ("x" / "y") title left out: its
-# element blanked, the secondary axis's title keeping the element it had
-# (`.axis_title_el()`), since both read `axis.title.<axis>`.
-.blank_axis_title <- function(rt, axis) {
-  el <- paste0("axis.title.", axis)
-  sec <- paste0(".", el, ".sec")
-  if (is.null(rt[[sec]])) {
-    rt[[sec]] <- rt[[el]]
+# The plot `state` with track `id` (`.plan_tracks()`) left out: added to its
+# dropped tracks (`state$dropped_tracks`), or NULL when it was left out
+# already.
+.drop_track <- function(state, id) {
+  if (id %in% state$dropped_tracks) {
+    return(NULL)
   }
-  rt[[el]] <- element_blank()
-  rt
+  state$dropped_tracks <- c(state$dropped_tracks, id)
+  state
 }
 
-# The element `axis` ("x" / "y") titles are drawn with: the secondary
-# axis's (`sec = TRUE`) keeps the primary's element from before the primary
-# title was left out (`.blank_axis_title()`).
-.axis_title_el <- function(rt, axis, sec = FALSE) {
-  el <- paste0("axis.title.", axis)
-  if (sec) {
-    rt[[paste0(".", el, ".sec")]] %||% rt[[el]]
-  } else {
-    rt[[el]]
-  }
-}
+# Is track `id` among the tracks the layout solve left out (`dropped`, the
+# plan's or the layout's `dropped_tracks`)?
+.track_dropped <- function(dropped, id) id %in% dropped
 
 # The drop steps a plot's `state` can still take (see `.solve_overrun()`),
 # in `.DROP_TABLE` order, each named for the box `box` it is drawn in
