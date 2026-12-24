@@ -896,3 +896,62 @@ test_that("a per-row nudge's hidden column stays out of provenance, summaries an
   expect_false(identical(bad, json))
   expect_error(spec_from_json(bad), "hidden nudge column")
 })
+
+test_that("an aesthetic a mark does not draw warns and trains no scale", {
+  d <- mtcars
+  cases <- list(
+    linetype = function() {
+      vplot(d) |> mark_point(x = wt, y = mpg, linetype = factor(cyl))
+    },
+    shape = function() {
+      vplot(d) |> mark_bar(x = factor(cyl), shape = factor(gear))
+    },
+    fill = function() {
+      vplot(d) |> mark_text(x = wt, y = mpg, label = cyl, fill = factor(cyl))
+    },
+    size = function() {
+      vplot(d) |> mark_tile(x = factor(cyl), y = factor(gear), size = hp)
+    }
+  )
+  for (aes in names(cases)) {
+    expect_warning(
+      p <- cases[[aes]](),
+      paste0("Ignoring unknown aesthetics: ", aes),
+      class = "vellumplot_unknown_args"
+    )
+    # kept in the layer, as ggplot2 keeps it, but trains no scale
+    expect_true(aes %in% names(p@layers[[1]]@encoding))
+    expect_null(.build_panels(p)$scales[[aes]])
+  }
+  # a constant one is an unknown parameter, as in ggplot2
+  expect_warning(
+    vplot(d) |> mark_text(x = wt, y = mpg, label = cyl, fill = "red"),
+    "Ignoring unknown parameters"
+  )
+})
+
+test_that("the aesthetics a mark draws, ggplot2's and vellumplot's own, are kept", {
+  d <- mtcars
+  expect_no_warning(
+    vplot(d) |>
+      mark_bar(x = factor(cyl), fill = factor(gear), pattern = factor(am))
+  )
+  expect_no_warning(
+    vplot(d) |> mark_boxplot(x = factor(cyl), y = mpg, size = 2, shape = 1)
+  )
+  expect_no_warning(
+    vplot(d) |> mark_label(x = wt, y = mpg, label = cyl, fill = factor(cyl))
+  )
+  expect_no_warning(
+    vplot(d) |> mark_line(x = wt, y = mpg, linetype = factor(am))
+  )
+})
+
+test_that("an aesthetic a mark does not draw still groups its rows, as in ggplot2", {
+  expect_warning(
+    p <- vplot(mtcars) |> mark_line(x = wt, y = mpg, shape = factor(cyl)),
+    "Ignoring unknown aesthetics: shape"
+  )
+  L <- .resolve_layers(p)[[1]]
+  expect_length(unique(.group_key(L)), 3L)
+})

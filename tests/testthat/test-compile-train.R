@@ -470,8 +470,10 @@ test_that("a named manual palette keeps only the levels it names in the legend",
     alpha = function(p) scale_alpha_manual(p, values = c(b = 0.4, a = 0.2))
   )
   for (aes in names(manual)) {
+    # a point does not draw a line type; a line does
+    mark <- if (identical(aes, "linetype")) mark_line else mark_point
     p <- vplot(d) |>
-      mark_point(x = x, y = y, !!rlang::sym(aes) := g) |>
+      mark(x = x, y = y, !!rlang::sym(aes) := g) |>
       manual[[aes]]()
     sc <- suppressWarnings(train_scales(p))[[aes]]
     # in the data's order, as ggplot2's limits are; c has no legend key

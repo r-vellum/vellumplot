@@ -773,7 +773,10 @@ after_stat <- function(x) x
 
 # Warn about, and leave out, the arguments of `...` (`dots`, already in the
 # American spelling) that no mark reads (`.MARK_ARGS`), in ggplot2's wording:
-# a mapped one is an unknown aesthetic, a constant an unknown parameter.
+# a mapped one is an unknown aesthetic, a constant an unknown parameter. A
+# scaled aesthetic `mark` does not draw (its `aes` in the mark registry) is
+# warned about the same way; a constant one is left out, a mapped one kept,
+# as ggplot2 keeps it, to group the rows (it trains no scale).
 # A ggplot2 `stat` that names what the mark does already is accepted without
 # a word: `"identity"`, the mark's own stat (`stat`, or its ggplot2 name in
 # the stat registry's `ggplot2`, or `.GGPLOT2_MARK_STATS`), and `"count"` on a bar given only one position, which it
@@ -787,6 +790,15 @@ after_stat <- function(x) x
 ) {
   # `effects` and `sketch` arriving here have errors of their own
   unknown <- setdiff(dots, c(.MARK_ARGS, .INTERACT_ARGS, "effects", "sketch"))
+  # a scaled aesthetic the mark does not draw (`linetype` on a point): warned
+  # about as unknown, as in ggplot2; mapped, it stays in the layer, where it
+  # still groups the rows and travels with them, but trains no scale and draws
+  # no legend (`.drop_undrawn_values()`)
+  drawn <- .mark_spec(mark)$aes
+  undrawn <- if (!is.null(drawn)) {
+    setdiff(intersect(dots, .SCALED_AES), drawn)
+  }
+  unknown <- union(unknown, undrawn)
   enc <- names(split$encoding)
   counts <- identical(mark, "bar") && sum(c("x", "y") %in% enc) == 1L
   own <- c(
@@ -831,7 +843,9 @@ after_stat <- function(x) x
       call = call
     )
   }
-  split$encoding <- split$encoding[setdiff(names(split$encoding), unknown)]
+  split$encoding <- split$encoding[
+    setdiff(names(split$encoding), setdiff(unknown, undrawn))
+  ]
   split$params <- split$params[setdiff(names(split$params), unknown)]
   split
 }
@@ -1087,9 +1101,10 @@ after_stat <- function(x) x
 #'   An argument no mark reads (a typo such as `colr = cyl`, or a ggplot2
 #'   aesthetic vellumplot does not draw, such as `stroke`) is left out with
 #'   ggplot2's "Ignoring unknown aesthetics" or "Ignoring unknown parameters"
-#'   warning. The check knows every mark's arguments at once, so a real
-#'   aesthetic on a mark that does not draw it (`linetype` on a point) is not
-#'   reported, unlike in ggplot2.
+#'   warning. So is an aesthetic the mark does not draw, as its ggplot2 geom
+#'   does not (`linetype` on a point, `fill` on text, `size` on a tile): it
+#'   trains no scale and draws no legend, but a mapped one still groups the
+#'   rows, as in ggplot2 (`mark_line(shape = cyl)` draws one line per `cyl`).
 #'
 #'   `mark_rule()` takes `yintercept` (horizontal lines) and `xintercept`
 #'   (vertical lines), a constant (`yintercept = 0`) or a mapped column (one
