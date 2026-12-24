@@ -2152,7 +2152,15 @@ NULL
     positions <- positions[is.finite(positions)]
     values <- values[!num & !missing]
   }
-  user_limits <- !is.null(scalespec) && !is.null(scalespec@domain)
+  # A function as `limits` (`limits = rev`) takes the trained levels and
+  # returns the ones to show, as in ggplot2: the levels are trained as without
+  # limits (dropping unused ones), then passed through it.
+  limits_fun <- if (!is.null(scalespec) && is.function(scalespec@domain)) {
+    scalespec@domain
+  }
+  user_limits <- !is.null(scalespec) &&
+    !is.null(scalespec@domain) &&
+    is.null(limits_fun)
   levs <- if (user_limits) {
     as.character(scalespec@domain)
   } else {
@@ -2167,6 +2175,16 @@ NULL
       use.names = FALSE
     )))
     levs <- levs[levs %in% seen]
+  }
+  if (!is.null(limits_fun)) {
+    # ggplot2 trains the missing values as a last level, so the function sees
+    # it and places it (`rev` puts the NA band first); the result then acts
+    # as explicit limits.
+    if (!anyNA(levs) && anyNA(unlist(values, use.names = FALSE))) {
+      levs <- c(levs, NA_character_)
+    }
+    levs <- .discrete_limits_from_function(limits_fun, levs, aesthetic)
+    user_limits <- TRUE
   }
   scalespec <- .with_discrete_breaks(scalespec, levs)
   na_pos <- NULL
@@ -2229,6 +2247,23 @@ NULL
     transform = "identity",
     time_unit = NULL
   )
+}
+
+# The levels a discrete scale's `limits` function keeps of the trained levels
+# `levs`: its result as text, or an error naming the scale when it returns
+# something that cannot name levels.
+.discrete_limits_from_function <- function(fun, levs, aesthetic) {
+  out <- fun(levs)
+  if (!is.null(out) && !is.atomic(out)) {
+    cli::cli_abort(
+      c(
+        "The {.arg limits} function of the {aesthetic} scale must return a vector of levels.",
+        i = "It returned {.obj_type_friendly {out}}."
+      ),
+      call = NULL
+    )
+  }
+  unique(as.character(out))
 }
 
 # The tick labels of a discrete axis, one per level: the levels themselves, or

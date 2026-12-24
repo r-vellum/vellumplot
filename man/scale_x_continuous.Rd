@@ -83,8 +83,10 @@ scale_y_discrete(
 trained range and returns new limits, as in ggplot2;
 for discrete scales a vector of levels, matched as text (sets order / subset;
 rows whose level is not listed are removed with a warning, before the
-other scales are trained; a line or area keeps such a row as a gap). \code{NULL}
-trains from the data.}
+other scales are trained; a line or area keeps such a row as a gap), or a
+function that takes the trained levels and returns those to show, such as
+\code{rev}, as in ggplot2 (a missing value reaches it as a last \code{NA} level).
+\code{NULL} trains from the data.}
 
 \item{trans}{Transformation: \code{"identity"} (default), \code{"log10"}, \code{"sqrt"},
 \code{"symlog"} (symmetric log --- linear through zero, logarithmic in the tails,
