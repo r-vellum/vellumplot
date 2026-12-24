@@ -1825,10 +1825,16 @@ render_plot <- function(plot, path, text = "native", dpi = NULL, cvd = "none") {
       "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition}, or {.cls VTable}."
     )
   }
-  scene <- vellum::as_vellum_scene(plot)
   if (!is.null(dpi)) {
     .check_dpi(dpi)
-    scene <- S7::set_props(scene, dpi = as.double(dpi))
   }
-  vellum::vl_render(scene, path, text = text, cvd = cvd)
+  # Compiling the plot and rendering it are one render: its warnings (a font
+  # that is not installed) show once, on every call.
+  vellum::vl_render_scope({
+    scene <- vellum::as_vellum_scene(plot)
+    if (!is.null(dpi)) {
+      scene <- S7::set_props(scene, dpi = as.double(dpi))
+    }
+    vellum::vl_render(scene, path, text = text, cvd = cvd)
+  })
 }

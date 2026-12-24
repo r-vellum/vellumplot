@@ -77,11 +77,15 @@ plot_svg <- function(
     .check_dim(height, "height")
     plot <- S7::set_props(plot, height = as.double(height))
   }
-  scene <- vellum::as_vellum_scene(plot)
-  if (!is.null(id_prefix) && is.null(scene@a11y_prefix)) {
-    scene <- vellum::vl_describe(scene, id_prefix = id_prefix)
-  }
-  svg <- vellum::vl_scene_svg(scene, text = text)
+  # Compiling the plot and rendering it are one render: its warnings (a font
+  # that is not installed) show once, on every call.
+  vellum::vl_render_scope({
+    scene <- vellum::as_vellum_scene(plot)
+    if (!is.null(id_prefix) && is.null(scene@a11y_prefix)) {
+      scene <- vellum::vl_describe(scene, id_prefix = id_prefix)
+    }
+    svg <- vellum::vl_scene_svg(scene, text = text)
+  })
   if (identical(scaling, "fit")) {
     # rewrite only the root <svg ...> element's fixed width/height to 100%,
     # keeping the viewBox so the aspect is preserved.
