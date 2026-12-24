@@ -390,7 +390,8 @@ A scale's explicit `breaks` are the `values` of its axis or legend
 (dates as DateTime objects in UTC), and read back as its breaks on
 import. A hidden legend (`guides(color = "none")`) is a null `legend`,
 which reads back as a hidden guide. Vega-Lite draws no minor gridlines,
-so a date or time axis's `date_minor_breaks` is reported and left out.
+so a position scale's `minor_breaks` and a date or time axis's
+`date_minor_breaks` are reported and left out.
 
 The bridge covers a **documented subset** (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped

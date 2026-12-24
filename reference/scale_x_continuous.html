@@ -119,7 +119,8 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 <span>  expand <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  minor_breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_y_continuous</span><span class="op">(</span></span>
@@ -132,7 +133,8 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 <span>  expand <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  minor_breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_x_log10</span><span class="op">(</span><span class="va">plot</span>, <span class="va">...</span><span class="op">)</span></span>
@@ -269,6 +271,16 @@ bounds: <code>x = Inf</code> sits on the panel edge.</p></dd>
 <dd><p>The axis guide: <code><a href="guide_axis.html">guide_axis()</a></code> to stagger, rotate or thin the
 labels (or the string <code>"axis"</code>), <code>"none"</code> for no labels or ticks, or <code>NULL</code>
 (default) for the plain axis. Same as <code>guides(x = )</code> / <code>guides(y = )</code>.</p></dd>
+
+
+<dt id="arg-minor-breaks">minor_breaks<a class="anchor" aria-label="anchor" href="#arg-minor-breaks"></a></dt>
+<dd><p>Where the minor gridlines (and the minor ticks of
+<code>guide_axis(minor.ticks = TRUE)</code>) go, as in ggplot2: <code><a href="waiver.html">waiver()</a></code> (the
+default) puts one midway between each pair of breaks, <code>NULL</code> draws
+none, a numeric vector places them at those values (data units), and a
+function is given the axis limits (in data units, padding included) and
+returns them; a function of two arguments is also given the breaks. A
+minor break outside the axis or on a break is not drawn.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

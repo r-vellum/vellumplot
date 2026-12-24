@@ -344,7 +344,9 @@ there is rarely a reason to.
 
 ## See also
 
-- vellum’s *The scene contract* vignette: the SVG/PDF a11y attributes
-  and the additivity invariant, from the emitter’s side.
+- vellum’s [*The scene
+  contract*](https://r-vellum.github.io/vellum/articles/scene-contract.html)
+  article: the SVG/PDF a11y attributes and the additivity invariant,
+  from the emitter’s side.
 - vellumwidget’s interactivity article: the widget’s full keyboard and
   screen-reader model.

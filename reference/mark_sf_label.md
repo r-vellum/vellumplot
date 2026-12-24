@@ -112,6 +112,6 @@ if (requireNamespace("sf", quietly = TRUE)) {
     mark_sf(fill = AREA) |>
     mark_sf_label(label = NAME, size = 5)
 }
-#> Warning: 17 repelled labels still overlap another label.
+#> Warning: 16 repelled labels still overlap another label.
 #> ℹ Give the plot more room or label fewer points.
 ```

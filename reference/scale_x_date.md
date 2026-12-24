@@ -22,7 +22,8 @@ scale_x_date(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_y_date(
@@ -35,7 +36,8 @@ scale_y_date(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_x_datetime(
@@ -48,7 +50,8 @@ scale_x_datetime(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_y_datetime(
@@ -61,7 +64,8 @@ scale_y_datetime(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_x_time(
@@ -74,7 +78,8 @@ scale_x_time(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_y_time(
@@ -87,7 +92,8 @@ scale_y_time(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 ```
 
@@ -172,6 +178,15 @@ scale_y_time(
   repeats the axis; a
   [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
   transform maps the dates to others (`~ . + 365`).
+
+- minor_breaks:
+
+  The minor breaks, as in ggplot2:
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) leaves them to `date_minor_breaks`, `NULL` draws none, a
+  vector of dates or times places them there, and a function is given
+  the axis limits (as dates or times, padding included) and returns
+  them. `date_minor_breaks` overrides it, as in ggplot2.
 
 ## Value
 

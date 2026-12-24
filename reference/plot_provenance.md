@@ -110,7 +110,8 @@ and `rows` is the whole layer (in a faceted plot, the panel's rows).
 ## See also
 
 [`vellum::vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.html)
-and the scene-contract vignette in vellum.
+and vellum's [scene contract
+article](https://r-vellum.github.io/vellum/articles/scene-contract.html).
 
 ## Examples
 

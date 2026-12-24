@@ -31,7 +31,8 @@ scale_x_continuous(
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
-  guide = NULL
+  guide = NULL,
+  minor_breaks = waiver()
 )
 
 scale_y_continuous(
@@ -44,7 +45,8 @@ scale_y_continuous(
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
-  guide = NULL
+  guide = NULL,
+  minor_breaks = waiver()
 )
 
 scale_x_log10(plot, ...)
@@ -198,6 +200,17 @@ scale_y_discrete(
   to stagger, rotate or thin the labels (or the string `"axis"`),
   `"none"` for no labels or ticks, or `NULL` (default) for the plain
   axis. Same as `guides(x = )` / `guides(y = )`.
+
+- minor_breaks:
+
+  Where the minor gridlines (and the minor ticks of
+  `guide_axis(minor.ticks = TRUE)`) go, as in ggplot2:
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) puts one midway between each pair of breaks, `NULL`
+  draws none, a numeric vector places them at those values (data units),
+  and a function is given the axis limits (in data units, padding
+  included) and returns them; a function of two arguments is also given
+  the breaks. A minor break outside the axis or on a break is not drawn.
 
 - ...:
 

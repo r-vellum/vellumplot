@@ -360,8 +360,8 @@ that are kept still reach them.
 
 How these flow into the vellum scene (the `vl_scene_model()` element
 table, the SVG `data-key` / `data-vellum-*` attributes, and the reserved
-`meta` key vocabulary) is described in vellum's "The scene contract"
-vignette (`vignette("scene-contract", package = "vellum")`).
+`meta` key vocabulary) is described in vellum's [scene contract
+article](https://r-vellum.github.io/vellum/articles/scene-contract.html).
 
 ## Examples
 
