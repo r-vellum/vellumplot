@@ -14,12 +14,12 @@ NULL
 #   id            the layer's mark id
 #   constructor   the user-facing function that adds the mark (one mark id
 #                 can come from several: `mark_histogram()` adds a "bar")
-#   emit          the emitter's name, `fn(scene, L, scales)`
-#   resolve       NULL, or the name of a per-mark resolve step,
+#   emit          the emitter, `fn(scene, L, scales)`
+#   resolve       NULL, or a per-mark resolve step,
 #                 `fn(r, layer, data)`, where `r` holds the resolved `values`,
 #                 `types` and `n`; it returns `r`, changed, and may add the
 #                 mark's own resolved fields (`sf`, `sankey`, `ds`, ...)
-#   footprint     NULL, or the name of the function giving the native extent
+#   footprint     NULL, or the function giving the native extent
 #                 the mark draws past its data along an axis,
 #                 `fn(L, aes, sc)` (see `.widen_for_footprints()`)
 #   key_glyph     the legend key it draws with: "point", "line", "label" or
@@ -98,7 +98,7 @@ NULL
 .mark_entry <- function(
   id,
   constructor = paste0("mark_", id),
-  emit = paste0(".emit_", id),
+  emit,
   resolve = NULL,
   footprint = NULL,
   key_glyph = "square",
@@ -108,7 +108,7 @@ NULL
   graph = NULL,
   flags = character()
 ) {
-  stopifnot(all(flags %in% .MARK_FLAGS))
+  stopifnot(is.function(emit), all(flags %in% .MARK_FLAGS))
   list(
     id = id,
     constructor = constructor,
@@ -138,10 +138,20 @@ NULL
 .POS_STACK_DODGE_JITTER <- c("stack", "fill", "dodge", "dodge2", "jitter")
 .POS_DODGE <- c("dodge", "dodge2")
 
-.MARK_REGISTRY <- local({
+# The registry is built on first use, when every emitter and hook it holds is
+# defined (they live in files collated after this one), and kept.
+.mark_registry_cache <- new.env(parent = emptyenv())
+
+.mark_registry <- function() {
+  .mark_registry_cache$marks %||%
+    (.mark_registry_cache$marks <- .build_mark_registry())
+}
+
+.build_mark_registry <- function() {
   marks <- list(
     .mark_entry(
       "point",
+      emit = .emit_point,
       key_glyph = "point",
       phrase = "scatter plot",
       positions = .MARK_POSITIONS,
@@ -157,6 +167,7 @@ NULL
     ),
     .mark_entry(
       "line",
+      emit = .emit_line,
       key_glyph = "line",
       phrase = "line chart",
       na = "gap",
@@ -170,6 +181,7 @@ NULL
     ),
     .mark_entry(
       "step",
+      emit = .emit_step,
       key_glyph = "line",
       phrase = "step chart",
       na = "gap",
@@ -183,14 +195,16 @@ NULL
     ),
     .mark_entry(
       "rule",
+      emit = .emit_rule,
       key_glyph = "line",
       phrase = "reference-line plot",
       flags = c("reference_line", "stroke_effects")
     ),
-    .mark_entry("abline", flags = "reference_line"),
-    .mark_entry("fun", constructor = "mark_function", emit = ".emit_function"),
+    .mark_entry("abline", emit = .emit_abline, flags = "reference_line"),
+    .mark_entry("fun", constructor = "mark_function", emit = .emit_function),
     .mark_entry(
       "smooth",
+      emit = .emit_smooth,
       key_glyph = "line",
       phrase = "smoothed-trend plot",
       na = "remove",
@@ -198,6 +212,7 @@ NULL
     ),
     .mark_entry(
       "segment",
+      emit = .emit_segment,
       key_glyph = "line",
       phrase = "segment plot",
       na = "remove",
@@ -210,6 +225,7 @@ NULL
     ),
     .mark_entry(
       "edges",
+      emit = .emit_edges,
       key_glyph = "line",
       phrase = "network graph",
       graph = "edges",
@@ -217,7 +233,7 @@ NULL
     ),
     .mark_entry(
       "nodes",
-      emit = ".emit_point",
+      emit = .emit_point,
       key_glyph = "point",
       phrase = "network graph",
       graph = "nodes",
@@ -225,34 +241,38 @@ NULL
     ),
     .mark_entry(
       "edge_bundle",
+      emit = .emit_edge_bundle,
       key_glyph = "line",
       flags = c("edge_table", "edge_alpha", "stroke_effects", "boundary")
     ),
     .mark_entry(
       "flow_map",
+      emit = .emit_flow_map,
       graph = "flow",
       flags = c("edge_table", "stroke_effects", "boundary")
     ),
     .mark_entry(
       "node_pie",
-      resolve = ".resolve_node_pie",
+      emit = .emit_node_pie,
+      resolve = .resolve_node_pie,
       graph = "nodes",
       flags = "boundary"
     ),
     .mark_entry(
       "node_text",
-      emit = ".emit_text",
+      emit = .emit_text,
       phrase = "node labels",
       graph = "nodes",
       flags = c("size_drop", "text_effects", "boundary", "trans")
     ),
     .mark_entry(
       "edge_text",
-      emit = ".emit_text",
+      emit = .emit_text,
       flags = c("size_drop", "edge_table", "text_effects", "boundary")
     ),
     .mark_entry(
       "bar",
+      emit = .emit_bar,
       phrase = "bar chart",
       positions = c("stack", "fill", "dodge", "dodge2"),
       na = "remove",
@@ -267,6 +287,7 @@ NULL
     ),
     .mark_entry(
       "area",
+      emit = .emit_area,
       phrase = "area chart",
       positions = c("stack", "fill"),
       na = "gap",
@@ -274,26 +295,35 @@ NULL
     ),
     .mark_entry(
       "ribbon",
+      emit = .emit_ribbon,
       phrase = "ribbon chart",
       na = "gap",
       flags = c("paint", "fill_outline", "series", "trans")
     ),
     .mark_entry(
       "rect",
+      emit = .emit_rect,
       phrase = "shaded rectangle",
       na = "remove",
       flags = c("paint", "element", "fill_outline", "trans")
     ),
     .mark_entry(
       "tile",
+      emit = .emit_tile,
       phrase = "heatmap",
       na = "remove",
       flags = c("paint", "element", "fill_outline", "trans")
     ),
-    .mark_entry("raster", phrase = "heatmap"),
-    .mark_entry("image", phrase = "pictograph", flags = "trans"),
+    .mark_entry("raster", emit = .emit_raster, phrase = "heatmap"),
+    .mark_entry(
+      "image",
+      emit = .emit_image,
+      phrase = "pictograph",
+      flags = "trans"
+    ),
     .mark_entry(
       "boxplot",
+      emit = .emit_boxplot,
       phrase = "box plot",
       positions = .POS_DODGE,
       na = "remove",
@@ -301,7 +331,8 @@ NULL
     ),
     .mark_entry(
       "violin",
-      footprint = ".footprint_violin",
+      emit = .emit_violin,
+      footprint = .footprint_violin,
       phrase = "violin plot",
       positions = .POS_DODGE,
       na = "remove",
@@ -316,7 +347,8 @@ NULL
     ),
     .mark_entry(
       "ridgeline",
-      footprint = ".footprint_ridgeline",
+      emit = .emit_ridgeline,
+      footprint = .footprint_ridgeline,
       na = "remove",
       flags = c(
         "paint",
@@ -329,39 +361,44 @@ NULL
     ),
     .mark_entry(
       "halfeye",
-      footprint = ".footprint_halfeye",
+      emit = .emit_halfeye,
+      footprint = .footprint_halfeye,
       positions = .POS_DODGE,
       na = "remove",
       flags = c("paint", "own_position", "nudge_map")
     ),
     .mark_entry(
       "interval",
+      emit = .emit_interval,
       positions = .POS_DODGE,
       na = "remove",
       flags = c("own_position", "nudge_map")
     ),
-    .mark_entry("hull", emit = ".emit_region", flags = "paint"),
-    .mark_entry("ellipse", emit = ".emit_region", flags = "paint"),
+    .mark_entry("hull", emit = .emit_region, flags = "paint"),
+    .mark_entry("ellipse", emit = .emit_region, flags = "paint"),
     .mark_entry(
       "polygon",
+      emit = .emit_polygon,
       flags = c("paint", "fill_outline", "series", "trans")
     ),
     .mark_entry(
       "sf",
-      resolve = ".resolve_sf",
+      emit = .emit_sf,
+      resolve = .resolve_sf,
       phrase = "map",
       flags = c("paint", "size_drop", "trans")
     ),
     .mark_entry(
       "sf_label",
-      emit = ".emit_text",
-      resolve = ".resolve_sf_label",
+      emit = .emit_text,
+      resolve = .resolve_sf_label,
       flags = "size_drop"
     ),
-    .mark_entry("scalebar"),
-    .mark_entry("compass"),
+    .mark_entry("scalebar", emit = .emit_scalebar),
+    .mark_entry("compass", emit = .emit_compass),
     .mark_entry(
       "text",
+      emit = .emit_text,
       phrase = "text-label plot",
       positions = .POS_STACK_DODGE_JITTER,
       na = "remove",
@@ -369,6 +406,7 @@ NULL
     ),
     .mark_entry(
       "label",
+      emit = .emit_label,
       key_glyph = "label",
       phrase = "text-label plot",
       positions = .POS_STACK_DODGE_JITTER,
@@ -382,9 +420,10 @@ NULL
         "trans"
       )
     ),
-    .mark_entry("text_path", flags = "size_drop"),
+    .mark_entry("text_path", emit = .emit_text_path, flags = "size_drop"),
     .mark_entry(
       "errorbar",
+      emit = .emit_errorbar,
       key_glyph = "line",
       phrase = "error-bar plot",
       positions = .POS_DODGE,
@@ -393,6 +432,7 @@ NULL
     ),
     .mark_entry(
       "linerange",
+      emit = .emit_linerange,
       key_glyph = "line",
       phrase = "line-range plot",
       positions = .POS_DODGE,
@@ -401,6 +441,7 @@ NULL
     ),
     .mark_entry(
       "pointrange",
+      emit = .emit_pointrange,
       phrase = "point-range plot",
       positions = .POS_DODGE,
       na = "remove",
@@ -408,57 +449,95 @@ NULL
     ),
     .mark_entry(
       "crossbar",
+      emit = .emit_crossbar,
       phrase = "crossbar plot",
       positions = .POS_DODGE,
       na = "remove",
       flags = c("element", "fill_outline")
     ),
-    .mark_entry("signif", flags = "nudge_map"),
+    .mark_entry("signif", emit = .emit_signif, flags = "nudge_map"),
     .mark_entry(
       "hex",
+      emit = .emit_hex,
       phrase = "hex-bin plot",
       na = "remove",
       flags = c("fill_outline", "trans")
     ),
-    .mark_entry("datashade", resolve = ".resolve_datashade"),
-    .mark_entry("rug", phrase = "rug plot", na = "remove"),
-    .mark_entry("contour", phrase = "contour plot", flags = "trans"),
-    .mark_entry("contour_filled", flags = c("fill_outline", "trans")),
-    .mark_entry("sankey", resolve = ".resolve_sankey", flags = "layout"),
+    .mark_entry(
+      "datashade",
+      emit = .emit_datashade,
+      resolve = .resolve_datashade
+    ),
+    .mark_entry("rug", emit = .emit_rug, phrase = "rug plot", na = "remove"),
+    .mark_entry(
+      "contour",
+      emit = .emit_contour,
+      phrase = "contour plot",
+      flags = "trans"
+    ),
+    .mark_entry(
+      "contour_filled",
+      emit = .emit_contour_filled,
+      flags = c("fill_outline", "trans")
+    ),
+    .mark_entry(
+      "sankey",
+      emit = .emit_sankey,
+      resolve = .resolve_sankey,
+      flags = "layout"
+    ),
     .mark_entry(
       "venn",
+      emit = .emit_venn,
       constructor = "vvenn",
-      resolve = ".resolve_venn",
+      resolve = .resolve_venn,
       flags = "layout"
     ),
-    .mark_entry("waffle", constructor = "vwaffle", resolve = ".resolve_waffle"),
-    .mark_entry("sparkline", constructor = "vsparkline", flags = "boundary"),
-    .mark_entry("grob", constructor = "annotate", flags = "boundary"),
+    .mark_entry(
+      "waffle",
+      emit = .emit_waffle,
+      constructor = "vwaffle",
+      resolve = .resolve_waffle
+    ),
+    .mark_entry(
+      "sparkline",
+      emit = .emit_sparkline,
+      constructor = "vsparkline",
+      flags = "boundary"
+    ),
+    .mark_entry(
+      "grob",
+      emit = .emit_grob,
+      constructor = "annotate",
+      flags = "boundary"
+    ),
     .mark_entry(
       "hierarchy",
-      resolve = ".resolve_hierarchy",
+      emit = .emit_hierarchy,
+      resolve = .resolve_hierarchy,
       flags = "layout"
     ),
-    .mark_entry("chord", resolve = ".resolve_chord", flags = "layout")
+    .mark_entry(
+      "chord",
+      emit = .emit_chord,
+      resolve = .resolve_chord,
+      flags = "layout"
+    )
   )
   stats::setNames(marks, vapply(marks, function(m) m$id, character(1)))
-})
+}
 
 # The registry record of mark `id`, or NULL for an unknown mark.
 .mark_spec <- function(id) {
   if (is.character(id) && length(id) == 1L && !is.na(id)) {
-    .MARK_REGISTRY[[id]]
+    .mark_registry()[[id]]
   }
 }
 
 # A registered function of a record (its `emit`, `resolve` or `footprint`),
-# or NULL when the record names none.
+# or NULL when the record has none.
 .mark_fn <- function(spec, field) {
-  nm <- spec[[field]]
-  if (is.null(nm)) {
-    return(NULL)
-  }
-  get(nm, mode = "function", envir = topenv(environment(.mark_entry)))
+  spec[[field]]
 }
 
 # Does each of `marks` carry `flag`? Unknown marks carry none.
@@ -473,7 +552,7 @@ NULL
 
 # The mark ids carrying `flag`, in registry order.
 .marks_with <- function(flag) {
-  names(Filter(function(e) flag %in% e$flags, .MARK_REGISTRY))
+  names(Filter(function(e) flag %in% e$flags, .mark_registry()))
 }
 
 # The missing-position policy of `mark` ("remove", "gap" or NULL).

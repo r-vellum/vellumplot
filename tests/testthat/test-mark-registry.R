@@ -1,5 +1,5 @@
 test_that("every mark record names functions that exist", {
-  for (spec in .MARK_REGISTRY) {
+  for (spec in .mark_registry()) {
     expect_true(is.function(.mark_fn(spec, "emit")), label = spec$id)
     for (field in c("resolve", "footprint")) {
       if (!is.null(spec[[field]])) {
@@ -14,7 +14,7 @@ test_that("every mark record names functions that exist", {
 })
 
 test_that("mark records carry only known flags, positions and policies", {
-  for (spec in .MARK_REGISTRY) {
+  for (spec in .mark_registry()) {
     expect_true(all(spec$flags %in% .MARK_FLAGS), label = spec$id)
     expect_true(all(spec$positions %in% .MARK_POSITIONS), label = spec$id)
     expect_true(
@@ -31,9 +31,9 @@ test_that("mark records carry only known flags, positions and policies", {
     )
   }
   expect_identical(
-    names(.MARK_REGISTRY),
+    names(.mark_registry()),
     unname(vapply(
-      .MARK_REGISTRY,
+      .mark_registry(),
       function(m) m$id,
       ""
     ))
@@ -57,5 +57,5 @@ test_that("the stat-backed constructors add registered marks", {
     vplot(mtcars) |> mark_ecdf(x = mpg)
   )
   marks <- vapply(layers, function(p) p@layers[[1]]@mark, "")
-  expect_true(all(marks %in% names(.MARK_REGISTRY)))
+  expect_true(all(marks %in% names(.mark_registry())))
 })
