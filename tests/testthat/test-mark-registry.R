@@ -45,7 +45,10 @@ test_that("registry queries answer for unknown marks without error", {
   expect_false(.mark_has("no_such_mark", "paint"))
   expect_identical(.mark_has(c("bar", "point"), "paint"), c(TRUE, FALSE))
   expect_identical(.key_glyph_for_mark("no_such_mark"), "square")
-  expect_identical(.layer_phrase(LayerSpec(mark = "no_such_mark")), "no_such_mark plot")
+  expect_identical(
+    .layer_phrase(LayerSpec(mark = "no_such_mark")),
+    "no_such_mark plot"
+  )
   expect_null(.mark_footprint(list(mark = "no_such_mark"), "x", NULL))
 })
 

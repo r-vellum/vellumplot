@@ -2138,6 +2138,17 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
   if (!is.null(spec[["coord"]])) {
     p@coord <- .coord_from_ir(spec[["coord"]], trusted)
   }
+  # a pie read without its constructor (a Vega-Lite arc) is a donut when its
+  # polar coordinate has a hole, as `mark_donut()` gives it
+  for (i in seq_along(p@layers)) {
+    if (
+      is.null(layers[[i]][["function"]]) &&
+        identical(p@layers[[i]]@constructor, "mark_pie") &&
+        isTRUE(p@coord@rmin > 0)
+    ) {
+      p@layers[[i]]@constructor <- "mark_donut"
+    }
+  }
   if (!is.null(spec[["facet"]])) {
     p@facet <- .facet_from_ir(
       spec[["facet"]],
