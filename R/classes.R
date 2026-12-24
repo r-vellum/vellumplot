@@ -124,7 +124,7 @@ LayerSpec <- S7::new_class(
     clip = S7::new_property(S7::class_any, default = NULL),
     # Interactivity declarations (host-agnostic; ignored by a static render). A
     # named list of quosures for the reserved args `tooltip`, `data_id`,
-    # `hover_group`, `hover_color`, `selected_color` — evaluated per data row at
+    # `hover_group`, `hover_color`, `selected_color`, `href` — evaluated per data row at
     # compile and threaded into the vellum scene as per-element keys/metadata.
     # Empty by default: a plot without them compiles and renders as if they
     # were absent.

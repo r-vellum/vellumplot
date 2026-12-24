@@ -139,7 +139,8 @@
             "data_id": { "$ref": "#/$defs/interactive_value" },
             "hover_group": { "$ref": "#/$defs/interactive_value" },
             "hover_color": { "$ref": "#/$defs/interactive_value" },
-            "selected_color": { "$ref": "#/$defs/interactive_value" }
+            "selected_color": { "$ref": "#/$defs/interactive_value" },
+            "href": { "$ref": "#/$defs/interactive_value" }
           }
         }
       }
