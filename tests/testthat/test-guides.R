@@ -686,7 +686,7 @@ test_that("guide_legend() keys a binned or continuous colour scale at its breaks
   }
 })
 
-test_that("guide_coloursteps() round-trips and is graceful off a binned scale", {
+test_that("guide_coloursteps() round-trips", {
   b <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned()
@@ -698,11 +698,38 @@ test_that("guide_coloursteps() round-trips and is graceful off a binned scale", 
   )[[1]]@guide
   expect_identical(gd$kind, "coloursteps")
   expect_true(gd$ticks)
-  # on a non-binned (continuous) scale it does not force a stepped bar -> no crash
+})
+
+test_that("guide_coloursteps() draws a continuous scale as steps between its breaks", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+  steps <- function(q) {
+    gl <- vellumplot:::.legend_guides(vellumplot:::.build_panels(q)$scales)
+    expect_length(gl, 1L)
+    expect_identical(gl[[1]]$kind, "color_steps")
+    gl[[1]]$sc
+  }
+  expect_no_warning(sc <- steps(p |> guides(color = guide_coloursteps())))
+  # as ggplot2: the limits 52 and 335 and the breaks bound the steps, each
+  # in the colour the scale maps at its midpoint
+  expect_identical(sc$breaks, c(52, 100, 150, 200, 250, 300, 335))
+  cont <- vellumplot:::.build_panels(p)$scales$color
+  expect_identical(
+    sc$colors,
+    unname(cont$map(c(76, 125, 175, 225, 275, 317.5)))
+  )
+  sl <- vellumplot:::.steps_labels(sc)
+  expect_identical(sl$labs[sl$shown], c("100", "150", "200", "250", "300"))
+  lim <- steps(p |> guides(color = guide_coloursteps(show.limits = TRUE)))
+  sl <- vellumplot:::.steps_labels(lim)
+  expect_identical(
+    sl$labs[sl$shown],
+    c("52", "100", "150", "200", "250", "300", "335")
+  )
+  # the marks keep their continuous colours
+  b <- vellumplot:::.build_panels(p |> guides(color = guide_coloursteps()))
+  expect_identical(b$scales$color$type, "continuous")
   expect_no_error(plot_svg(
-    vplot(mtcars) |>
-      mark_point(x = wt, y = mpg, color = hp) |>
-      guides(color = guide_coloursteps())
+    p |> guides(color = guide_coloursteps(reverse = TRUE))
   ))
 })
 

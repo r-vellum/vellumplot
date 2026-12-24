@@ -123,7 +123,7 @@ test_that("legend invariants: paired key vectors and flags", {
   )
 })
 
-test_that("nested is for size scales and stepped for binned ones", {
+test_that("nested is for size scales and stepped for binned or continuous ones", {
   shp <- trained_scale(
     "shape",
     "discrete",
@@ -152,7 +152,8 @@ test_that("nested is for size scales and stepped for binned ones", {
     )
   sc <- .build_panels(p)$scales
   expect_null(sc$shape$nested)
-  expect_null(sc$color$stepped)
+  # a continuous colour scale steps at its breaks
+  expect_true(sc$color$stepped)
 })
 
 test_that(".scale_set() sets, drops and re-checks fields", {

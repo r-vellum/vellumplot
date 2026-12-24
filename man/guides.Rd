@@ -141,14 +141,15 @@ so does \verb{labels =}, which is paired with those breaks.
 There is deliberately no \code{nbin} argument (ggplot2's band count for the
 gradient). The bar is drawn as one real gradient fill, not a stack of
 rectangles approximating one, so it has no bands to count; the segmented
-look is \code{\link[=guide_coloursteps]{guide_coloursteps()}} on a binned scale, where the segments are the
-scale's own bins.}
+look is \code{\link[=guide_coloursteps]{guide_coloursteps()}}: on a binned scale the segments are the
+scale's own bins, on a continuous one the spans between its breaks.}
 
 \item{show.limits}{For \code{guide_coloursteps()}, label the outer ends of the
 bar (\code{TRUE}) or only the boundaries between steps (\code{FALSE}). \code{NULL}
 (default) follows the scale's \code{show.limits} (default \code{FALSE}, as in
 ggplot2), for the ggplot2-style binning; the classic styles (quantile,
-jenks, ...) label every boundary.}
+jenks, ...) label every boundary. A continuous scale has no
+\code{show.limits}, so \code{NULL} labels only the boundaries between steps.}
 }
 \value{
 \code{guides()}: the modified \link{PlotSpec}. \code{guide_none()} / \code{guide_legend()}:
@@ -162,8 +163,9 @@ override the title, restyle the keys with \code{override.aes}), \code{guide_colo
 to size, tick and style a continuous colour bar, or \code{guide_coloursteps()} to style
 the segmented bar a \strong{binned} colour scale draws by default, as in ggplot2
 (\code{guide_legend()} draws one key per break instead, as it does for a continuous
-colour scale); \code{\link[=guide_bins]{guide_bins()}}
-draws any binned scale's keys with the bin boundaries on an axis. Applies to the
+colour scale); on a continuous colour scale it draws one step between each
+pair of breaks, as ggplot2 does. \code{\link[=guide_bins]{guide_bins()}}
+draws a binned or continuous scale's keys with the bin boundaries on an axis. Applies to the
 non-position legends (\code{color}/\code{fill}, \code{size}, \code{shape}, \code{alpha}, \code{linetype});
 for the position axes, pass \code{\link[=guide_axis]{guide_axis()}} (or \code{"none"}) as \code{x} / \code{y}.
 }

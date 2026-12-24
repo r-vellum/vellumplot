@@ -1635,6 +1635,9 @@ NULL
         add("color_discrete", .keyed_as_discrete(sc), k)
       } else if (identical(gk, "binned") && isTRUE(sc$stepped)) {
         add("color_steps", sc, k)
+      } else if (identical(gk, "continuous") && isTRUE(sc$stepped)) {
+        # guide_coloursteps() on a continuous scale: steps cut at its breaks
+        add("color_steps", .continuous_as_steps(sc), k)
       } else {
         add(paste0("color_", if (discrete) "discrete" else gk), sc, k)
       }

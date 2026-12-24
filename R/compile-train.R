@@ -2606,6 +2606,7 @@ NULL
       midpoint = midpoint,
       legend_breaks = keys$breaks,
       legend_labels = keys$labels,
+      limit_labels = keys$limit_labels,
       # Whether the breaks/labels above were *asked for* rather than derived.
       # `guide_colourbar(n.breaks =)` re-derives the tick positions, so it needs
       # to know when not to: an explicit `breaks =`/`labels =` on the scale is a
@@ -2722,7 +2723,22 @@ NULL
     } else {
       .label_number_default(lbrk)
     }
-  list(breaks = lbrk, labels = labels)
+  # The limits labelled as the scale labels values, for a bins legend or
+  # stepped bar that shows them (`show.limits`), as ggplot2's
+  # `get_labels(limits)`: by a labelling function, by the date or number
+  # format, and not at all (NA) when the labels are a fixed vector.
+  limit_labels <- if (is.function(user_labels)) {
+    lims <- if (!is.null(time_proto)) .as_like_time(rng, time_proto) else rng
+    out <- tryCatch(user_labels(lims), error = function(e) NULL)
+    if (is.character(out) && length(out) == 2L) out
+  } else if (isFALSE(user_labels) || !.labels_unset(user_labels)) {
+    c(NA_character_, NA_character_)
+  } else if (!is.null(time_proto)) {
+    .format_time(.as_like_time(rng, time_proto), dlabels)
+  } else {
+    .label_number_default(rng)
+  }
+  list(breaks = lbrk, labels = labels, limit_labels = limit_labels)
 }
 
 # The range a continuous colour, size or alpha scale maps: the scale's
@@ -3114,6 +3130,7 @@ NULL
     no_guide = if (.all_missing(v, scalespec)) TRUE,
     legend_breaks = lbrk,
     legend_labels = keys$labels,
+    limit_labels = keys$limit_labels,
     # days or seconds since 1970 for a date, date-time or time of day, and
     # the zone a date-time's labels are formatted in, as on a colour scale
     time_unit = .time_unit_of(time_proto),

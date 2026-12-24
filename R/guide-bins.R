@@ -8,14 +8,19 @@ NULL
 #' axis beside them whose ticks and labels mark the bin **boundaries** rather
 #' than naming each bin as an interval. Use it for [scale_size_binned()]
 #' and the binned colour scales ([scale_color_binned()],
-#' `scale_*_steps()`, `scale_*_fermenter()`, ...). It follows the legend's
+#' `scale_*_steps()`, `scale_*_fermenter()`, ...), or for a continuous scale.
+#' It follows the legend's
 #' direction: keys run top to bottom (smallest first) in a left / right legend
 #' and left to right in a top / bottom one.
 #'
+#' On a continuous scale (colour, fill, size, alpha, ...) it bins the legend as
+#' ggplot2 does: the scale's limits and breaks bound the bins, and each key
+#' shows the value the scale maps at its bin's midpoint. The marks keep their
+#' continuous values.
+#'
 #' A bins legend is drawn on its own: it does not merge with another legend of
-#' the same variable, and it shows no key for missing values. On a scale that
-#' is not binned it is ignored, with a warning, and the scale keeps its usual
-#' legend.
+#' the same variable, and it shows no key for missing values. On a discrete
+#' scale it is ignored, with a warning, and the scale keeps its usual legend.
 #'
 #' @param title The legend title, or `NULL` to keep the scale's.
 #' @param show.limits Also label the outer limits of the first and last bins.
@@ -70,14 +75,19 @@ guide_bins <- function(
 # Apply `guide_bins()` to a trained legend scale: flag it `bins` and record the
 # bin boundaries the drawer labels (`bin_breaks`, one more than the keys, in key
 # order -- `.reverse_guide()` has already flipped the keys when `reverse`). A
-# scale with no bins (not binned) keeps its usual legend, with a warning.
+# continuous scale is cut into bins at its breaks first (`.continuous_bins()`),
+# as ggplot2's guide draws it. A scale with no bins (a discrete one) keeps its
+# usual legend, with a warning.
 .apply_bins_guide <- function(trained, guide) {
+  if (identical(trained$type, "continuous")) {
+    trained <- .bins_from_continuous(trained, guide)
+  }
   brks <- trained$bin_breaks %||%
     (if (identical(trained$type, "binned")) trained$breaks)
   k <- .bins_n_keys(trained)
   if (is.null(brks) || length(brks) != k + 1L) {
     cli::cli_warn(c(
-      "{.fn guide_bins} needs a binned scale; the {.field {trained$aesthetic}} legend is drawn as usual.",
+      "{.fn guide_bins} needs a binned or continuous scale; the {.field {trained$aesthetic}} legend is drawn as usual.",
       i = "Use e.g. {.fn scale_size_binned} or {.fn scale_color_binned}."
     ))
     return(trained)
@@ -87,15 +97,20 @@ guide_bins <- function(
   labs <- if (length(trained$bin_labels) == length(brks)) {
     trained$bin_labels[ord]
   }
+  is_break <- if (length(trained[["bin_break"]]) == length(brks)) {
+    trained[["bin_break"]][ord]
+  }
   if (isTRUE(guide$reverse)) {
     brks <- rev(brks)
     labs <- rev(labs)
+    is_break <- rev(is_break)
   }
   .scale_set(
     trained,
     bins = TRUE,
     bin_breaks = brks,
     bin_labels = labs,
+    bins_break = is_break,
     bins_limits = isTRUE(guide$show.limits %||% trained$show_limits),
     bins_axis = !isFALSE(guide$axis)
   )
@@ -112,10 +127,20 @@ guide_bins <- function(
   .steps_break_labels(list(breaks = sc$bin_breaks, bin_labels = sc$bin_labels))
 }
 
-# Which boundaries (0-based, 0..k) carry a tick and a label.
+# Which boundaries (0-based, 0..k) carry a tick and a label: the inner ones,
+# the outer ones under `show.limits` or where they are breaks, as ggplot2's
+# guide labels them, and none whose label is missing (a limit of a scale
+# with fixed labels).
 .bins_shown <- function(sc) {
   k <- .bins_n_keys(sc)
-  if (isTRUE(sc$bins_limits)) 0:k else seq_len(max(k - 1L, 0L))
+  shown <- if (isTRUE(sc$bins_limits)) 0:k else seq_len(max(k - 1L, 0L))
+  if (length(sc[["bins_break"]]) == k + 1L) {
+    shown <- sort(union(shown, which(sc[["bins_break"]]) - 1L))
+  }
+  if (length(sc$bin_labels) == k + 1L && !.is_rich_list(sc$bin_labels)) {
+    shown <- setdiff(shown, which(is.na(sc$bin_labels)) - 1L)
+  }
+  shown
 }
 
 # The geometry (mm) of a bins legend, shared by its measurement and its
@@ -163,7 +188,8 @@ guide_bins <- function(
     )
   } else {
     pitch <- max(key_d, m$text_h)
-    end <- if (isTRUE(sc$bins_limits)) m$text_h / 2 else 0
+    # (headroom for a label on an outer boundary)
+    end <- if (any(c(0L, k) %in% shown)) m$text_h / 2 else 0
     width <- max(tw, m$pad + key_d + tick + gap + max(lw))
     height <- th + 2 * end + k * pitch
     list(
@@ -329,4 +355,100 @@ guide_bins <- function(
     )
   }
   scene
+}
+
+# The bins ggplot2's `guide_bins()` and `guide_coloursteps()` cut a continuous
+# scale `tr` into: its limits and the breaks inside them are the boundaries,
+# and each bin is drawn in the value the scale maps at its midpoint. Returns
+# `list(bounds, labels, is_break, mids, values, levels)`: `labels` labels
+# each boundary (the breaks' own labels, the limits as the scale labels them,
+# `limit_labels`, NA where it gives them none; NULL when the breaks' labels
+# are typeset), `is_break` flags the boundaries that are breaks (a break on a
+# limit is labelled whether or not the limits are), `levels` names each bin
+# by its interval.
+.continuous_bins <- function(tr) {
+  rng <- range(as.numeric(tr$range))
+  b <- as.numeric(tr$legend_breaks)
+  # (in ascending order: a reversed guide has flipped the breaks)
+  keep <- which(is.finite(b) & b >= rng[1] & b <= rng[2])
+  keep <- keep[order(b[keep])]
+  b <- b[keep]
+  blabs <- tr$legend_labels
+  rich <- .is_rich_list(blabs)
+  blabs <- if (!rich) as.character(blabs)[keep]
+  lim_labs <- tr$limit_labels
+  if (length(lim_labs) != 2L) {
+    lim_labs <- .steps_break_labels(list(breaks = rng))
+  }
+  bounds <- c(rng[1], b, rng[2])
+  labels <- if (!rich) c(lim_labs[1], blabs, lim_labs[2])
+  is_break <- c(FALSE, rep(TRUE, length(b)), FALSE)
+  # (a break on a limit stands for it, with its own label)
+  keep <- c(!rng[1] %in% b, rep(TRUE, length(b)), !rng[2] %in% b)
+  bounds <- bounds[keep]
+  labels <- labels[keep]
+  is_break <- is_break[keep]
+  mids <- (utils::head(bounds, -1) + utils::tail(bounds, -1)) / 2
+  shown <- .steps_break_labels(list(breaks = bounds))
+  if (!is.null(labels)) {
+    shown[!is.na(labels)] <- labels[!is.na(labels)]
+  }
+  levels <- paste0(
+    ifelse(seq_along(mids) == 1L, "[", "("),
+    utils::head(shown, -1),
+    ", ",
+    utils::tail(shown, -1),
+    "]"
+  )
+  list(
+    bounds = bounds,
+    labels = labels,
+    is_break = is_break,
+    mids = mids,
+    values = tr$map(mids),
+    levels = levels
+  )
+}
+
+# Continuous legend scale `tr` keyed by its bins (`.continuous_bins()`) for
+# `guide_bins()`: one key per bin, in key order (reversed under `reverse`),
+# with the bin boundaries ready for `.apply_bins_guide()`. A colour scale
+# draws its keys as swatches (`keyed`), any other aesthetic in its mapped
+# sizes, opacities or widths.
+.bins_from_continuous <- function(tr, guide) {
+  if (length(tr$range) != 2L || length(tr$legend_breaks) == 0L) {
+    return(tr)
+  }
+  cb <- .continuous_bins(tr)
+  if (length(cb$mids) < 1L) {
+    return(tr)
+  }
+  key <- function(x) if (isTRUE(guide$reverse)) rev(x) else x
+  tr <- .scale_set(
+    tr,
+    legend_breaks = key(cb$mids),
+    legend_labels = key(cb$levels),
+    bin_breaks = cb$bounds,
+    bin_labels = cb$labels,
+    bin_break = cb$is_break
+  )
+  if (identical(.AES_REGISTRY[[tr$aesthetic]]$guide, "color")) {
+    return(.scale_set(
+      tr,
+      keyed = list(
+        levels = key(cb$levels),
+        labels = key(cb$levels),
+        colors = key(unname(cb$values)),
+        at = key(cb$mids)
+      )
+    ))
+  }
+  field <- intersect(
+    c("legend_sizes", "legend_alphas", "legend_widths"),
+    names(tr)
+  )
+  for (f in field) {
+    tr[[f]] <- key(cb$values)
+  }
+  .validate_trained_scale(tr)
 }

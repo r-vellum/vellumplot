@@ -10,8 +10,9 @@ NULL
 #' to size, tick and style a continuous colour bar, or `guide_coloursteps()` to style
 #' the segmented bar a **binned** colour scale draws by default, as in ggplot2
 #' (`guide_legend()` draws one key per break instead, as it does for a continuous
-#' colour scale); [guide_bins()]
-#' draws any binned scale's keys with the bin boundaries on an axis. Applies to the
+#' colour scale); on a continuous colour scale it draws one step between each
+#' pair of breaks, as ggplot2 does. [guide_bins()]
+#' draws a binned or continuous scale's keys with the bin boundaries on an axis. Applies to the
 #' non-position legends (`color`/`fill`, `size`, `shape`, `alpha`, `linetype`);
 #' for the position axes, pass [guide_axis()] (or `"none"`) as `x` / `y`.
 #'
@@ -38,7 +39,8 @@ NULL
 #'   bar (`TRUE`) or only the boundaries between steps (`FALSE`). `NULL`
 #'   (default) follows the scale's `show.limits` (default `FALSE`, as in
 #'   ggplot2), for the ggplot2-style binning; the classic styles (quantile,
-#'   jenks, ...) label every boundary.
+#'   jenks, ...) label every boundary. A continuous scale has no
+#'   `show.limits`, so `NULL` labels only the boundaries between steps.
 #' @param label.position Which side of a **vertical** colour bar the labels sit,
 #'   `"right"` (default) or `"left"`.
 #' @param n.breaks Roughly how many ticks (and labels) to put on a **continuous**
@@ -52,8 +54,8 @@ NULL
 #'   There is deliberately no `nbin` argument (ggplot2's band count for the
 #'   gradient). The bar is drawn as one real gradient fill, not a stack of
 #'   rectangles approximating one, so it has no bands to count; the segmented
-#'   look is [guide_coloursteps()] on a binned scale, where the segments are the
-#'   scale's own bins.
+#'   look is [guide_coloursteps()]: on a binned scale the segments are the
+#'   scale's own bins, on a continuous one the spans between its breaks.
 #' @param nested For a **size** legend, draw the keys as concentric,
 #'   bottom-aligned circles (a proportional-symbol / "bubble" legend) with a
 #'   leader from each circle to its label, instead of stacked rows. Best with a
@@ -847,9 +849,21 @@ guide_axis_logticks <- function(
       )
       if (
         identical(guide$kind, "coloursteps") &&
+          identical(trained$type, "continuous")
+      ) {
+        # A continuous scale under guide_coloursteps() draws as steps cut at
+        # its breaks, as ggplot2's does (`.continuous_as_steps()`); the marks
+        # keep their continuous colours.
+        trained <- .scale_set(
+          trained,
+          stepped = TRUE,
+          show_limits = isTRUE(guide$show.limits)
+        )
+      }
+      if (
+        identical(guide$kind, "coloursteps") &&
           identical(trained$type, "binned")
       ) {
-        # A continuous scale under guide_coloursteps() keeps its bar.
         # `.reverse_guide()` above already flipped the bin colours (the `binned`
         # branch) but deliberately NOT `breaks` (they would desync a swatch
         # legend). The stepped bar pairs each break with a segment edge, so flip
@@ -970,6 +984,10 @@ guide_axis_logticks <- function(
     "bar_ticks_colour",
     "bar_label_pos"
   )
+  # (a bins legend labels its boundaries with the scale's labels)
+  if (isTRUE(sc$bins)) {
+    drop <- setdiff(drop, "bin_labels")
+  }
   sc[intersect(drop, names(sc))] <- NULL
   sc$type <- "discrete"
   sc$levels <- k$levels
@@ -979,6 +997,43 @@ guide_axis_logticks <- function(
   # alpha legend keyed at the same breaks, as ggplot2's does)
   sc$key_breaks <- k$at
   sc$na <- FALSE
+  .validate_trained_scale(sc)
+}
+
+# A continuous colour scale `sc` flagged `stepped` (`guide_coloursteps()`) as
+# the binned scale its stepped bar draws: one segment per bin of
+# `.continuous_bins()`, the outer boundaries labelled only under
+# `show.limits`. A local copy for the legend only; the marks keep `sc`.
+.continuous_as_steps <- function(sc) {
+  cb <- .continuous_bins(sc)
+  n <- length(cb$bounds)
+  drop <- c(
+    "range",
+    "pal256",
+    "midpoint",
+    "legend_breaks",
+    "legend_labels",
+    "breaks_asked",
+    "labels_asked",
+    "time_unit",
+    "time_zone"
+  )
+  sc[intersect(drop, names(sc))] <- NULL
+  sc$type <- "binned"
+  sc$levels <- cb$levels
+  sc$labels <- cb$levels
+  sc$colors <- unname(cb$values)
+  sc$breaks <- cb$bounds
+  sc$bin_labels <- cb$labels
+  # the outer boundaries under `show.limits` or where they are breaks, and
+  # none whose label is missing
+  limits <- isTRUE(sc$show_limits)
+  shown <- c(limits, rep(TRUE, max(n - 2L, 0L)), limits)[seq_len(n)]
+  shown <- shown | cb$is_break
+  if (!is.null(cb$labels)) {
+    shown <- shown & !is.na(cb$labels)
+  }
+  sc$bin_shown <- shown
   .validate_trained_scale(sc)
 }
 

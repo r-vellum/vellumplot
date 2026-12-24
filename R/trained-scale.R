@@ -50,6 +50,9 @@ NULL
 #   continuous colour         range, pal256, legend_breaks, legend_labels
 #   continuous size / alpha / widths
 #                             range, legend_breaks, legend_labels
+#   A continuous colour, size or alpha scale also has `limit_labels`, its
+#   limits labelled as it labels values (NA for fixed labels), which a bins
+#   legend or stepped bar shows under `show.limits`.
 #   discrete size / alpha     levels, legend_breaks (= levels), legend_labels,
 #                             and `na_key_value`, the NA key's size or opacity
 #   shape / linetype /pattern levels plus shapes / linetypes / patterns; a
@@ -62,7 +65,7 @@ NULL
 # Flags: `identity` (data values pass through verbatim; TRUE exactly for type
 #   "identity", and implies `no_guide`), and the guide flags `.apply_guide()`
 #   sets on a legend scale -- `no_guide`, `nested` (size only), `stepped`
-#   (binned colour only), `reverse_bar`, `bins` / `bins_limits` / `bins_axis`
+#   (binned or continuous colour only), `reverse_bar`, `bins` / `bins_limits` / `bins_axis`
 #   (guide_bins(), with the boundaries in `bin_breaks`), and `guide_position`
 #   (a guide's `position =`, a single string) -- plus `na`, `breaks_asked`,
 #   `labels_asked`. Every flag is a single TRUE/FALSE. Position scales carry no
@@ -271,8 +274,8 @@ trained_scale <- function(aesthetic, type, map, name = NULL, ...) {
   if (isTRUE(sc$nested) && !identical(sc$aesthetic, "size")) {
     bad("only a size scale can be `nested`")
   }
-  if (isTRUE(sc$stepped) && !identical(sc$type, "binned")) {
-    bad("only a binned scale can be `stepped`")
+  if (isTRUE(sc$stepped) && !sc$type %in% c("binned", "continuous")) {
+    bad("only a binned or continuous scale can be `stepped`")
   }
   if (isTRUE(sc$bins) && length(sc$bin_breaks) < 2L) {
     bad("a `bins` legend needs its `bin_breaks`")
