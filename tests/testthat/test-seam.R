@@ -18,6 +18,33 @@ test_that("render_plot() writes a PNG; vl_render() dispatches through the seam",
   expect_true(file.exists(f2) && file.info(f2)$size > 0)
 })
 
+test_that("each render_plot() and plot_svg() of a plot in a missing font warns once", {
+  fam <- "VellumplotNoSuchFamily"
+  p <- cars_pts() |>
+    labs(title = "Title") |>
+    theme(text = element_text(family = fam))
+  n_warnings <- function(expr) {
+    n <- 0L
+    withCallingHandlers(
+      expr,
+      warning = function(w) {
+        expect_match(conditionMessage(w), fam)
+        n <<- n + 1L
+        invokeRestart("muffleWarning")
+      }
+    )
+    n
+  }
+  f <- local_tempfile(fileext = ".png")
+  # the layout measures text in the font before vellum draws it: still one
+  # warning per render, the first included
+  for (i in 1:2) {
+    expect_identical(n_warnings(render_plot(p, f)), 1L)
+    expect_identical(n_warnings(plot_svg(p)), 1L)
+  }
+  expect_invisible(suppressWarnings(render_plot(p, f)))
+})
+
 test_that("an empty plot (no layers) errors clearly", {
   expect_error(vellum::as_vellum_scene(vplot(mtcars)), "Nothing to draw")
 })

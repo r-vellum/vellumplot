@@ -95,7 +95,13 @@ NULL
   # drawn one per series (an animation matches it by group, never by row)
   "series",
   # `coord_trans()` warps it
-  "trans"
+  "trans",
+  # computes its summary (quartiles, a density) while it draws, with no stat
+  # output for an `after_stat()` to read
+  "draw_stat",
+  # a density shape per group, one fill and outline each, so a style that
+  # varies within a group is dropped (`.drop_varying_shape_style()`)
+  "density_shape"
 )
 
 .mark_entry <- function(
@@ -367,7 +373,7 @@ NULL
       phrase = "box plot",
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("paint", "own_position", "nudge_map", "outline")
+      flags = c("paint", "own_position", "nudge_map", "outline", "draw_stat")
     ),
     .mark_entry(
       "violin",
@@ -382,7 +388,9 @@ NULL
         "nudge_map",
         "outline",
         "series",
-        "trans"
+        "trans",
+        "draw_stat",
+        "density_shape"
       )
     ),
     .mark_entry(
@@ -396,7 +404,9 @@ NULL
         "nudge_map",
         "outline",
         "series",
-        "trans"
+        "trans",
+        "draw_stat",
+        "density_shape"
       ),
       phrase = "ridgeline plot"
     ),
@@ -406,7 +416,13 @@ NULL
       footprint = .footprint_halfeye,
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("paint", "own_position", "nudge_map"),
+      flags = c(
+        "paint",
+        "own_position",
+        "nudge_map",
+        "draw_stat",
+        "density_shape"
+      ),
       phrase = "half-eye plot"
     ),
     .mark_entry(

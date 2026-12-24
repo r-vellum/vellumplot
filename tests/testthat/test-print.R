@@ -449,3 +449,24 @@ test_that("summary() names each layer by the function that added it", {
     mark_pie(value = n, fill = part)
   expect_true(any(grepl("mark_pie(", cli::cli_fmt(summary(pie)), fixed = TRUE)))
 })
+
+test_that("a layer records only a layer constructor, and only the package's own", {
+  d <- data.frame(x = 1:3, y = c(2, 4, 3))
+  # a constructor passed in under another name inside another export
+  cc <- vconcat(
+    (function(f) f(vplot(d), x = x, y = y))(mark_line),
+    vplot(d) |> mark_point(x = x, y = y)
+  )
+  layer <- cc@plots[[1]]@layers[[1]]
+  expect_identical(layer@constructor, "mark_line")
+  # a user function named like an export
+  theme_minimal <- function(p) {
+    do.call(mark_point, list(p, x = quote(x), y = quote(y)))
+  }
+  expect_identical(
+    theme_minimal(vplot(d))@layers[[1]]@constructor,
+    "mark_point"
+  )
+  mark_line <- function(p) vellumplot::mark_area(p, x = x, y = y)
+  expect_identical(mark_line(vplot(d))@layers[[1]]@constructor, "mark_area")
+})

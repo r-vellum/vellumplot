@@ -1473,3 +1473,13 @@ test_that("a spec naming an unknown layer constructor is refused", {
     class = "vellumplot_bad_spec"
   )
 })
+
+test_that("a spec's layer function must name a layer constructor", {
+  ir <- as_spec(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  ir$layers[[1]][["function"]] <- "vconcat"
+  expect_error(
+    from_spec(ir, data = mtcars, trusted = TRUE),
+    "layer constructor",
+    class = "vellumplot_bad_spec"
+  )
+})

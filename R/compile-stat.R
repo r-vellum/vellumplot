@@ -218,7 +218,7 @@ NULL
   if (identical(L$mark, "bar") && stat == "identity") {
     .check_bar_value_axis(L)
   }
-  if (L$mark %in% c("violin", "ridgeline", "halfeye")) {
+  if (.mark_has(L$mark, "density_shape")) {
     L <- .drop_varying_shape_style(L)
   }
   if (stat == "identity") {
@@ -226,7 +226,7 @@ NULL
     # stat output for an `after_stat()` to read (yet)
     if (
       (length(L$after) || length(L$meta$after)) &&
-        L$mark %in% c("boxplot", "violin", "ridgeline", "halfeye")
+        .mark_has(L$mark, "draw_stat")
     ) {
       fn <- .L_constructor(L)
       cli::cli_abort(
