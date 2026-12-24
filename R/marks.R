@@ -840,13 +840,15 @@ after_stat <- function(x) x
 # `data_id` = the join key (SVG `data-key`); `tooltip` = per-row tooltip text;
 # `hover_group` = a field that groups elements for linked emphasis (a JS host
 # such as vellumwidget emphasises every element of the hovered element's group).
-# They flow into the vellum scene as element key/metadata.
+# `href` = a per-row link a host opens when the element is clicked. They flow
+# into the vellum scene as element key/metadata.
 .INTERACT_ARGS <- c(
   "tooltip",
   "data_id",
   "hover_group",
   "hover_color",
-  "selected_color"
+  "selected_color",
+  "href"
 )
 
 # Parse a `condition(selection, if_true, if_false, empty)` call into a `channel`
@@ -1179,6 +1181,10 @@ after_stat <- function(x) x
 #'   host when the element is hovered / selected (a constant, or mapped from a
 #'   column so different marks highlight differently). They override the widget-wide
 #'   theme set by `vellumwidget::as_widget(hover_color=, selected_color=)`.
+#' * `href` — a per-element link (a column expression or a constant). A JS
+#'   host such as `vellumwidget` opens it in a new tab when the element is
+#'   clicked (or Enter is pressed on it); it accepts `http://`, `https://` and
+#'   relative URLs only and ignores any other scheme.
 #'
 #' These are inert for PNG/PDF and for an SVG opened without a JS host: a plot
 #' with none of them compiles and renders as if they were absent. Declaring any
