@@ -285,3 +285,16 @@ test_that("each animation keyframe is compiled in a context of its own", {
     expect_identical(ids, sprintf("layer-1-point-g%d", seq_along(ids)))
   }
 })
+
+test_that("the legend group carries the plot's sketch and legend keying", {
+  plain <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  g <- .ctx_legend(plain)
+  expect_null(g$sketch)
+  expect_false(g$interactive)
+  sk <- .ctx_legend(plain |> theme_sketch())
+  expect_s3_class(sk$sketch, "vellum_sketch")
+  # a figure level has no plot: it says itself whether its legend is keyed
+  expect_true(.ctx_legend(NULL, interactive = TRUE)$interactive)
+  expect_false(.ctx_legend(NULL)$interactive)
+  expect_identical(.plot_ctx(NULL, plain)$legend, g)
+})
