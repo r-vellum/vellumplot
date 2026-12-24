@@ -32,7 +32,7 @@ print_resized <- function(x, w1, h1, w2, h2) {
   scenes <- list()
   real <- vellum::vl_display
   testthat::local_mocked_bindings(
-    display = function(scene, ..., compile = NULL) {
+    vl_display = function(scene, ..., compile = NULL) {
       calls[[length(calls) + 1L]] <<- list(
         scene = !missing(scene),
         compile = !is.null(compile)

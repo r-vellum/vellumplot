@@ -85,7 +85,7 @@ NULL
 # defaults that depend on other arguments (evenly spaced stops, a radial focus
 # at the centre) are worked out here the way vellum works them out.
 .format_gradient <- function(v) {
-  ctor <- paste0(v$kind, "_gradient")
+  ctor <- paste0("vl_", v$kind, "_gradient")
   radial <- identical(v$kind, "radial")
   coord_names <- if (radial) {
     c("cx", "cy", "r", "fx", "fy", "fr")
