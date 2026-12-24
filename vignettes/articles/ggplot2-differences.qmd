@@ -193,6 +193,17 @@ every panel.
 
 Use `facet_grid()` for free scales with a secondary axis.
 
+### `dup_axis()` repeats the primary axis's breaks
+
+A plain `dup_axis()` draws the primary axis's breaks and labels again.
+ggplot2 computes the duplicate's breaks over its own range, which can
+differ: on `scale_y_sqrt()` over 4 to 9000 the primary axis breaks at 0,
+2500, 5000 and 7500 in both, and ggplot2's duplicate leaves out the 0.
+
+Why: a duplicate axis reads as a copy of the primary one.
+
+For other breaks, give `dup_axis(breaks = )` or use `sec_axis()`.
+
 ### `guide_axis_logticks()` on a secondary axis ticks the secondary's values
 
 As a secondary axis's guide, `guide_axis_logticks()` puts its long ticks at
