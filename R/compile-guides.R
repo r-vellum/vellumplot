@@ -1224,7 +1224,7 @@ NULL
   wrap_mm = NA_real_
 ) {
   is_y <- identical(axis, "y")
-  el <- .axis_title_el(rt, axis, sec)
+  el <- rt[[paste0("axis.title.", axis)]]
   if (.is_blank(el) || is.null(name)) {
     return(scene)
   }
@@ -3081,6 +3081,10 @@ NULL
   )
 }
 
+# Are the legend swatches of the plot being drawn keyed for a host (its
+# plot context's legend group, `.ctx_legend()`)?
+.legend_interactive <- function() isTRUE(.ctx_plot()$legend$interactive)
+
 # Draw a vertical guide into the current viewport (its exact measured mm height).
 # Is `spec` interactive: does any layer declare a `data_id`/`tooltip`/... arg
 # or a `condition()`, or the plot a selection, filter or scale bind (all of
@@ -3162,20 +3166,20 @@ NULL
 # the order of its `levels`) as that class's legend swatch, so a host drives
 # the series from the bar as from a keyed binned legend.
 .tag_steps_segment <- function(grob, g, i, rt) {
-  .tag_legend_swatch(grob, g, i, g$sc$levels[[i]], rt[[".interactive"]])
+  .tag_legend_swatch(grob, g, i, g$sc$levels[[i]], .legend_interactive())
 }
 
 # Draw legend key `i` of guide `g` into the current viewport, tagging each of
 # its grobs (a merged key may be a line and a point) for interactive highlight.
 .draw_key <- function(scene, g, i, m, rt, label) {
-  grobs <- .key_grob(g, i, m, rt[[".sketch"]])
+  grobs <- .key_grob(g, i, m, .ctx_plot()$legend$sketch)
   if (S7::S7_inherits(grobs)) {
     grobs <- list(grobs)
   }
   for (grob in grobs) {
     scene <- vellum::vl_draw(
       scene,
-      .tag_legend_swatch(grob, g, i, label, rt[[".interactive"]])
+      .tag_legend_swatch(grob, g, i, label, .legend_interactive())
     )
   }
   scene
