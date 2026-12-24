@@ -54,7 +54,11 @@ On import the \code{config} block sets the theme where it can: the font size
 and titles (\code{axis}, \code{axisX}, \code{axisY}), the legend labels and title
 (\code{legend}) and the plot title and subtitle (\code{title}). The keys it does
 not read are reported in one note, less \code{view}, the view defaults Altair
-writes on every spec.
+writes on every spec. The export writes the same settings back as a
+\code{config} block where the theme's differ from the theme a read plot starts
+from (its preset, or the default for \code{\link[=theme]{theme()}} tweaks on an unthemed
+plot): the axis text per axis (\code{axisX}, \code{axisY}), sizes in px at 96 to the
+inch. Other custom theme elements are reported as dropped.
 
 A position scale's \code{limits} given as a function export as the limits it
 gives over the trained range (on a discrete scale, the levels it gives,
