@@ -107,9 +107,13 @@ thousands of rows.
 [`mark_segment()`](https://r-vellum.github.io/vellumplot/reference/mark_segment.md)
 is already one element per row and takes one width per segment.
 
-For edges on a
-[`vgraph()`](https://r-vellum.github.io/vellumplot/reference/vgraph.md)
-plot, use
+A mapped `linewidth` on any mark trains this scale, except on the graph
+edges of
+[`mark_edges()`](https://r-vellum.github.io/vellumplot/reference/mark_graph.md),
+[`mark_edge_bundle()`](https://r-vellum.github.io/vellumplot/reference/mark_graph.md)
+and
+[`mark_flow_map()`](https://r-vellum.github.io/vellumplot/reference/mark_graph.md),
+which train
 [`scale_edge_width()`](https://r-vellum.github.io/vellumplot/reference/scale_edge_width.md)
 instead: an edge's width is trained and legended independently of the
 line-width scale. That also means `guides(linewidth = )` and

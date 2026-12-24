@@ -160,7 +160,9 @@ drawn with a sketch theme, or has a missing width. That fallback emits one
 path element per segment, worth knowing before combining those with tens of
 thousands of rows. <code><a href="mark_segment.html">mark_segment()</a></code> is already one element per row and takes
 one width per segment.</p>
-<p>For edges on a <code><a href="vgraph.html">vgraph()</a></code> plot, use <code><a href="scale_edge_width.html">scale_edge_width()</a></code> instead: an edge's
+<p>A mapped <code>linewidth</code> on any mark trains this scale, except on the graph edges
+of <code><a href="mark_graph.html">mark_edges()</a></code>, <code><a href="mark_graph.html">mark_edge_bundle()</a></code> and <code><a href="mark_graph.html">mark_flow_map()</a></code>, which train
+<code><a href="scale_edge_width.html">scale_edge_width()</a></code> instead: an edge's
 width is trained and legended independently of the line-width scale. That also
 means <code>guides(linewidth = )</code> and <code>lims(linewidth = )</code> address <em>this</em> scale;
 use <code>guides(edge_width = )</code> / <code>lims(edge_width = )</code> for a graph's edges.</p>
