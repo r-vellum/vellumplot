@@ -327,10 +327,22 @@ test_that("the alt text article follows the sound of the phrase", {
   expect_identical(.with_article("Q-Q plot"), "a Q-Q plot")
   expect_identical(.with_article("heatmap"), "a heatmap")
   expect_identical(.with_article("Sankey diagram"), "a Sankey diagram")
+  expect_identical(.with_article("compass"), "a compass")
+  expect_identical(
+    .with_article("significance brackets"),
+    "significance brackets"
+  )
 })
 
 test_that("every registered mark has an alt phrase", {
   for (spec in .mark_registry()) {
     expect_false(is.null(spec$phrase), label = spec$id)
   }
+})
+
+test_that("plot_alt() gives a plural phrase no article", {
+  d <- mtcars
+  d$g <- factor(d$cyl)
+  p <- vplot(d) |> mark_signif(x = g, y = mpg, comparisons = list(c("4", "6")))
+  expect_match(plot_alt(p), "^Significance brackets\\.")
 })

@@ -610,15 +610,15 @@ NULL
 }
 
 # A layer record's `function` (the layer's constructor; the key is not
-# `constructor`, which every JavaScript object already has): an exported
-# function's name, or "" when the record has none.
+# `constructor`, which every JavaScript object already has): a layer
+# constructor's name (`.layer_constructors()`), or "" when the record has none.
 .constructor_from_ir <- function(ctor, i, trusted = TRUE) {
   if (is.null(ctor)) {
     return("")
   }
-  if (!.is_string(ctor) || !ctor %in% getNamespaceExports("vellumplot")) {
+  if (!.is_string(ctor) || !ctor %in% .layer_constructors()) {
     where <- paste0("layers[[", i, "]]$function")
-    what <- "it must name an exported vellumplot function, e.g. \"mark_density\"."
+    what <- "it must name a vellumplot layer constructor, e.g. \"mark_density\"."
     if (!trusted) {
       .unsafe_spec(where, what)
     }

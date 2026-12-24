@@ -59,10 +59,7 @@ with_nested <- function(inner, code, got = new.env()) {
   orig <- vellumplot:::.emit_point
   busy <- FALSE
   got$scenes <- list()
-  # the mark registry holds the emitters it was built with: rebuild it with
-  # the mock, and again once the mock is gone
-  .mark_registry_cache$marks <- NULL
-  withr::defer(.mark_registry_cache$marks <- NULL)
+  local_fresh_registries()
   local_mocked_bindings(
     .emit_point = function(scene, L, scales) {
       if (!busy) {

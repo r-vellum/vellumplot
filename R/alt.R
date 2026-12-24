@@ -21,8 +21,12 @@ NULL
 
 # `phrase` with its indefinite article: "an" before a vowel sound ("an area
 # chart", "an ECDF plot" -- an initialism whose first letter's name starts
-# with a vowel sound), "a" elsewhere ("a Q-Q plot", "a heatmap").
+# with a vowel sound), "a" elsewhere ("a Q-Q plot", "a heatmap"), and none
+# for a plural ("significance brackets", "node labels").
 .with_article <- function(phrase) {
+  if (grepl("[^s]s$", phrase)) {
+    return(phrase)
+  }
   first <- sub("[^A-Za-z].*$", "", phrase)
   initialism <- nchar(first) > 1L && identical(first, toupper(first))
   vowel <- if (initialism) {
