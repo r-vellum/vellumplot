@@ -423,14 +423,14 @@ NULL
 
   # --- rows ----------------------------------------------------------------
   H <- .tracks()
-  band <- function(label, el, pad) {
+  band <- function(label, el) {
     if (is.null(label)) {
       return(NA_integer_)
     }
-    .tk_add(H, .track_h_band(rt0[[el]], label, pad, band_w))
+    .tk_add(H, .track_h_band(rt0[[el]], label, band_w))
   }
-  figtitle_row <- band(comp@labels$title, "plot.title", 2 * .PAD_MM)
-  figsubtitle_row <- band(comp@labels$subtitle, "plot.subtitle", .PAD_MM)
+  figtitle_row <- band(comp@labels$title, "plot.title")
+  figsubtitle_row <- band(comp@labels$subtitle, "plot.subtitle")
   figlegend_row <- NA_integer_
   if (has_fig && identical(figside, "top")) {
     figlegend_row <- .tk_add(H, .legend_height(figguides, rt0, leg_w))
@@ -443,7 +443,7 @@ NULL
       ctag_row[r] <- .tk_add(
         H,
         .umax(lapply(in_row(r), function(i) {
-          .track_h_band(rt0[["plot.tag"]], ctags[i], .PAD_MM, NA_real_)
+          .track_h_band(rt0[["plot.tag"]], ctags[i], NA_real_)
         }))
       )
     }
@@ -454,7 +454,7 @@ NULL
     .tk_add(H, gap)
     figlegend_row <- .tk_add(H, .legend_height(figguides, rt0, leg_w))
   }
-  figcaption_row <- band(comp@labels$caption, "plot.caption", .PAD_MM)
+  figcaption_row <- band(comp@labels$caption, "plot.caption")
 
   map <- lapply(seq_along(plans), function(i) {
     e <- cell[[i]]
@@ -1496,13 +1496,9 @@ NULL
   col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
   changed <- FALSE
   bands <- list(
-    title = list(row = "title_row", el = "plot.title", pad = 2 * .PAD_MM),
-    subtitle = list(
-      row = "subtitle_row",
-      el = "plot.subtitle",
-      pad = .PAD_MM
-    ),
-    caption = list(row = "caption_row", el = "plot.caption", pad = .PAD_MM)
+    title = list(row = "title_row", el = "plot.title"),
+    subtitle = list(row = "subtitle_row", el = "plot.subtitle"),
+    caption = list(row = "caption_row", el = "plot.caption")
   )
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
@@ -1528,7 +1524,6 @@ NULL
       h <- .track_h_band(
         pl$rt[[b$el]],
         pl$spec@labels[[sub("_row$", "", b$row)]],
-        b$pad,
         if (identical(b$el, "plot.caption")) cw else tw
       )
       old <- vellum::vl_convert(lay$heights[lay[[b$row]]], "mm")

@@ -62,7 +62,15 @@ NULL
 #' @param family,face,size,cex,colour,color,hjust,vjust,angle,lineheight,margin
 #'   Text properties. `color` is an alias for `colour`; `size` is in points and
 #'   `cex` is a relative multiplier on the inherited `size`; `margin` is a
-#'   numeric vector of millimetres (recycled to length 4).
+#'   numeric vector of millimetres (recycled to length 4: top, right, bottom,
+#'   left), the room around the text of `plot.title`, `plot.subtitle`,
+#'   `plot.caption`, `plot.tag`, `axis.title.x`, `axis.title.y` and
+#'   `strip.text`. Set it on those elements themselves: as in ggplot2, a
+#'   margin is not inherited from a parent element such as `axis.title`. A
+#'   secondary axis title mirrors its axis's margin (the top x title takes
+#'   the bottom one's top margin below it). Unset, each keeps the room
+#'   vellumplot has always given it (for example 1.4 mm above and below the
+#'   plot title). Tick labels and legend text do not take a margin.
 #' @param weight Font weight for text: a number from `100` to `900` in steps
 #'   of 100 (300 light, 400 regular, 600 semi-bold, 700 bold) or a CSS weight
 #'   name such as `"light"` or `"semi-bold"`, for families that ship more than

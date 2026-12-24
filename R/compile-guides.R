@@ -1137,10 +1137,25 @@ NULL
     if (clip) {
       scene <- vellum::vl_push(scene, vellum::vl_viewport(clip = TRUE))
     }
+    # (unequal margins move the text off the strip's centre)
+    shift <- .margin_shift(st)
+    moved <- any(shift != 0)
+    if (moved) {
+      scene <- vellum::vl_push(
+        scene,
+        vellum::vl_viewport(
+          x = vellum::vl_unit(0.5, "npc") + vellum::vl_unit(shift[1], "mm"),
+          y = vellum::vl_unit(0.5, "npc") + vellum::vl_unit(shift[2], "mm")
+        )
+      )
+    }
     scene <- vellum::vl_draw(
       scene,
       .strip_text_grob(label, rot, .el_gpar_text(st), st, wrap_mm)
     )
+    if (moved) {
+      scene <- vellum::vl_pop(scene)
+    }
     if (clip) {
       scene <- vellum::vl_pop(scene)
     }
@@ -1213,6 +1228,10 @@ NULL
   if (.is_blank(el) || is.null(name)) {
     return(scene)
   }
+  # (a secondary title mirrors its axis's margins: they face the panels)
+  if (sec) {
+    el <- .mirror_margin(el, if (is_y) "h" else "v")
+  }
   vp_name <- .scope_name(
     scope,
     paste0("axis-title-", axis, if (sec) "2" else "")
@@ -1240,8 +1259,12 @@ NULL
     )
   }
   scene <- vellum::vl_push(scene, vp)
-  # (`wrap_mm`: a y title wrapped to the panels' height)
-  scene <- vellum::vl_draw(scene, .axis_title_grob(name, el, rot, wrap_mm))
+  # (`wrap_mm`: a y title wrapped to the panels' height; its margins move
+  # it off the centre of its track)
+  scene <- vellum::vl_draw(
+    scene,
+    .axis_title_grob(name, el, rot, wrap_mm, shift = .margin_shift(el))
+  )
   vellum::vl_pop(scene)
 }
 
@@ -1429,6 +1452,33 @@ NULL
   hj <- el@hjust %||% default_hjust
   a <- .band_anchor(hj)
   rot <- .el_rot(el)
+  # The element's margins keep the text off the band's edges: its left and
+  # right ones narrow the width it wraps to and move its anchor in, its top
+  # and bottom ones move it up or down in its track (which they add to).
+  m <- .el_margin(el)
+  if (is.finite(band_w) && m[2] + m[4] != 0) {
+    band_w <- max(band_w - m[2] - m[4], 0)
+  }
+  dx <- switch(a$just, left = m[4], right = -m[2], (m[4] - m[2]) / 2)
+  dy <- (m[3] - m[1]) / 2
+  at_x <- function(off = 0) {
+    x <- vellum::vl_unit(a$x, "npc")
+    if (off + dx != 0) {
+      x <- x + vellum::vl_unit(off + dx, "mm")
+    }
+    x
+  }
+  # (moved only when a margin moves it, so the grob is otherwise as before)
+  text_grob <- function(...) {
+    if (dy != 0) {
+      vellum::vl_text_grob(
+        ...,
+        y = vellum::vl_unit(0.5, "npc") + vellum::vl_unit(dy, "mm")
+      )
+    } else {
+      vellum::vl_text_grob(...)
+    }
+  }
   # Wrap only for an unrotated band: a rotated box's width is along the rotated
   # axis, which is not the page-width wrapping the caller measured.
   wrap <- is.finite(band_w) && band_w > 0 && isTRUE(rot == 0)
@@ -1439,9 +1489,9 @@ NULL
     g <- vellum::vl_text_grob(text, rot = rot, gp = .el_gpar_text(el))
     half <- vellum::vl_convert(vellum::vl_grob_width(g), "mm") / 2
     off <- switch(a$just, left = half, right = -half, 0)
-    return(vellum::vl_text_grob(
+    return(text_grob(
       text,
-      x = vellum::vl_unit(a$x, "npc") + vellum::vl_unit(off, "mm"),
+      x = vellum::vl_unit(a$x, "npc") + vellum::vl_unit(off + dx, "mm"),
       just = c("centre", "centre"),
       rot = rot,
       gp = .el_gpar_text(el),
@@ -1452,9 +1502,9 @@ NULL
   if (wrap) {
     text <- .prewrap_label(text, el, band_w)
   }
-  vellum::vl_text_grob(
+  text_grob(
     text,
-    x = vellum::vl_unit(a$x, "npc"),
+    x = at_x(),
     just = c(a$just, "centre"),
     rot = rot,
     width = if (wrap) vellum::vl_unit(band_w, "mm") else NULL,

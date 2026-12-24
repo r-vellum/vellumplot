@@ -46,7 +46,15 @@ element_blank()
 \arguments{
 \item{family, face, size, cex, colour, color, hjust, vjust, angle, lineheight, margin}{Text properties. \code{color} is an alias for \code{colour}; \code{size} is in points and
 \code{cex} is a relative multiplier on the inherited \code{size}; \code{margin} is a
-numeric vector of millimetres (recycled to length 4).}
+numeric vector of millimetres (recycled to length 4: top, right, bottom,
+left), the room around the text of \code{plot.title}, \code{plot.subtitle},
+\code{plot.caption}, \code{plot.tag}, \code{axis.title.x}, \code{axis.title.y} and
+\code{strip.text}. Set it on those elements themselves: as in ggplot2, a
+margin is not inherited from a parent element such as \code{axis.title}. A
+secondary axis title mirrors its axis's margin (the top x title takes
+the bottom one's top margin below it). Unset, each keeps the room
+vellumplot has always given it (for example 1.4 mm above and below the
+plot title). Tick labels and legend text do not take a margin.}
 
 \item{weight}{Font weight for text: a number from \code{100} to \code{900} in steps
 of 100 (300 light, 400 regular, 600 semi-bold, 700 bold) or a CSS weight
