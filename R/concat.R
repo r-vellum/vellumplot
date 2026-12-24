@@ -1163,7 +1163,7 @@ compose_annotation <- function(
       # `.LEGEND_SPLIT_MAX_SHARE` of the width, as a lone plot's)
       .legend_tallest_mm(figguides, m, h) > h + 0.01 ||
         box_mm[1] - lw < .PANEL_MIN_MM ||
-        (lw > w1 + 0.01 && lw > .LEGEND_SPLIT_MAX_SHARE * box_mm[1])
+        .legend_split_too_wide(lw, w1, box_mm[1])
     } else {
       aw <- box_mm[1] - m$margin[2] - m$margin[4]
       g <- .legend_fit_h(figguides, m, aw)
