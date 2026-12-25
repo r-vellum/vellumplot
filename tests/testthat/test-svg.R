@@ -21,14 +21,21 @@ test_that('scaling = "fit" makes the root svg fluid but keeps the viewBox', {
   expect_no_match(froot, "100%")
 })
 
-test_that("plot_svg() checks that it is given a plot before sizing it", {
+test_that("plot_svg() takes anything vellum renders, and sizes only plots", {
+  sc <- vellum::vl_scene(2, 1) |> vellum::vl_draw(vellum::vl_rect_grob())
+  expect_match(plot_svg(sc), "<svg", fixed = TRUE)
+  g <- grid::rectGrob()
+  expect_match(plot_svg(g), "<svg", fixed = TRUE)
+  skip_if_not_installed("ggplot2")
+  gg <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+  expect_match(plot_svg(gg), "<svg", fixed = TRUE)
   for (u in c("px", "in")) {
     expect_error(
-      plot_svg(mtcars, width = 100, units = u),
-      "must be a <PlotSpec>, <PlotComposition> or <VTable>"
+      plot_svg(gg, width = 100, units = u),
+      "size a <PlotSpec>, <PlotComposition> or <VTable>.*as_vellum"
     )
   }
-  expect_error(plot_svg(mtcars), "must be a <PlotSpec>")
+  expect_error(plot_svg(sc, height = 2), "size a <PlotSpec>")
 })
 
 test_that("plot_svg() takes its size in units", {

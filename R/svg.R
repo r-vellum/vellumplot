@@ -9,9 +9,12 @@ NULL
 #' `DT` cell, a chart in a Quarto callout, or an inline glyph in a report. The
 #' string carries a `viewBox`, so it scales.
 #'
-#' @param plot A [PlotSpec], [vtable()], or composition.
+#' @param plot A [PlotSpec], [vtable()], or composition. Anything else vellum
+#'   renders also works: a ggplot or a grid grob (converted at 7 by 7 inches,
+#'   see [vellum::as_vellum()]) or a vellum scene.
 #' @param width,height Optional page-size override in `units` (defaults to the
-#'   object's own size).
+#'   object's own size). Only for a [PlotSpec], [vtable()] or composition; size
+#'   a ggplot or grob when converting it with [vellum::as_vellum()].
 #' @param scaling `"fixed"` (default) keeps the pixel size; `"fit"` sets the root
 #'   `<svg>` `width`/`height` to `100%` so it fills its container (the `viewBox`
 #'   preserves the aspect).
@@ -55,14 +58,20 @@ plot_svg <- function(
 ) {
   scaling <- match.arg(scaling)
   units <- rlang::arg_match(units)
+  # Sizing sets the plot's own size (and reads its dpi for pixels), which
+  # only vellumplot's objects carry; anything else vellum renders (a ggplot,
+  # a grid grob, a scene) is taken at its own size.
+  sized <- !is.null(width) || !is.null(height)
   if (
-    !S7::S7_inherits(plot, PlotSpec) &&
+    sized &&
+      !S7::S7_inherits(plot, PlotSpec) &&
       !S7::S7_inherits(plot, PlotComposition) &&
       !S7::S7_inherits(plot, VTable)
   ) {
-    cli::cli_abort(
-      "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition} or {.cls VTable}."
-    )
+    cli::cli_abort(c(
+      "{.arg width} and {.arg height} size a {.cls PlotSpec}, {.cls PlotComposition} or {.cls VTable}, not {.obj_type_friendly {plot}}.",
+      i = "Size a ggplot or a grid grob as you convert it, with {.code vellum::as_vellum(x, width, height)}, and pass the scene."
+    ))
   }
   plot <- .size_plot(plot, width, height, units, dpi = NULL)
   .plot_svg(plot, NULL, NULL, scaling, inline, recolor, text, manifest)

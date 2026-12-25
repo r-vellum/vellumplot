@@ -1870,7 +1870,7 @@ render_plot <- function(
     cli::cli_abort(c(
       "{.fn render_plot} cannot write {.val .webp} files.",
       x = "WebP is not supported: vellum has no WebP encoder.",
-      i = "Use {.val .png} (lossless) instead."
+      i = "Use {.val .png} (lossless) or {.val .jpg} instead."
     ))
   }
   # Video and animated WebP: no encoder, so the same advice `anim_save()`

@@ -6,7 +6,7 @@
       Error in `render_plot()`:
       ! `render_plot()` cannot write ".webp" files.
       x WebP is not supported: vellum has no WebP encoder.
-      i Use ".png" (lossless) instead.
+      i Use ".png" (lossless) or ".jpg" instead.
 
 # scatter with a discrete colour legend and a line overlay
 
