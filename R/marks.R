@@ -3703,6 +3703,11 @@ mark_qq_line <- function(
 #' first row. Where the trained scale moves a value (`oob = "squish"`, an
 #' infinite value on the panel edge), the variables are those of the violin
 #' drawn from the moved values.
+#' `mark_ridgeline()`'s stat likewise gives every row its ridge's `density`
+#' at the row's value, `scaled` (over the ridge's peak), `ndensity` (the same
+#' as `scaled`), `count` (density times `n`) and `n`; ggplot2's `wdensity` is
+#' not provided. Where the trained scale moves a value, the variables are
+#' those of the ridges drawn from the moved values.
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
@@ -3869,6 +3874,16 @@ mark_dotplot <- function(
 #'
 #' Intervals are equal-tailed quantile intervals at the `.width` probabilities
 #' (widest drawn thinnest). Supply many draws per `x` (e.g. posterior samples).
+#'
+#' `mark_halfeye()`'s stat estimates one density per slab and gives every row
+#' its slab's `density` at the row's own value, `scaled` (the density over
+#' the slab's peak), `ndensity` (the same as `scaled`), `count` (density
+#' times `n`) and `n` (the slab's number of values), which [after_stat()]
+#' reads. These are named as in ggplot2's `stat_density()`, whose `wdensity`
+#' is not provided. A density on a transformed axis is per transformed unit.
+#' A slab is drawn in the fill of its first row. Where the trained scale
+#' moves a value (`oob = "squish"`, an infinite value on the panel edge), the
+#' variables are those of the slab drawn from the moved values.
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): a categorical `x` and the sample `y`
