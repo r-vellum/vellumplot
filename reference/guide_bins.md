@@ -10,7 +10,7 @@ and the binned colour scales
 `scale_*_steps()`, `scale_*_fermenter()`, ...), or for a continuous
 scale. It follows the legend's direction: keys run top to bottom
 (smallest first) in a left / right legend and left to right in a top /
-bottom one.
+bottom one, or as `direction =` says.
 
 ## Usage
 
@@ -20,7 +20,8 @@ guide_bins(
   show.limits = NULL,
   reverse = FALSE,
   axis = TRUE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 )
 ```
 
@@ -60,9 +61,18 @@ guide_bins(
   scale). A guide's own position overrides the theme for that legend
   only, as in ggplot2 3.5, so legends can sit on different sides of one
   plot; legends at one position stack as usual. A legend at the top or
-  bottom is laid out horizontally. `theme(legend.position = "none")`
-  still hides every legend. Two legends that would merge (one variable,
-  one title) only merge when they share a position.
+  bottom is laid out horizontally by default.
+  `theme(legend.position = "none")` still hides every legend. Two
+  legends that would merge (one variable, one title) only merge when
+  they share a position.
+
+- direction:
+
+  The legend's own direction: `"vertical"` (keys stacked top to bottom,
+  a colour bar running up) or `"horizontal"` (keys in a row, a bar
+  running right). `NULL` (default) follows `theme(legend.direction = )`,
+  and without that the legend's place: horizontal above or below the
+  panels, vertical beside or inside them.
 
 ## Value
 

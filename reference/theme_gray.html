@@ -204,6 +204,11 @@ with a constant <code>size</code> is drawn at, default 1 – an unsized point's
 radius – so tiny points keep readable keys; a size legend keeps its
 mapped sizes), <code>legend.spacing</code> (gap between stacked guides, mm), and <code>legend.margin</code>
 (inset around the legend block, one or four millimetres, <code>t, r, b, l</code>).
+<code>legend.direction</code> (<code>"horizontal"</code> or <code>"vertical"</code>) lays every legend out
+in that direction, as in ggplot2; <code>NULL</code> (the default) follows each
+legend's place, horizontal above or below the panels and vertical beside
+or inside them. A guide's own <code>direction =</code> (<code><a href="guides.html">guide_legend()</a></code> and the
+other legend guides) outranks it.
 <code>panel.spacing</code> (mm, default 1.6) is the room between facet panels;
 as in ggplot2, <code>panel.spacing.x</code> sets it between the panel columns and
 <code>panel.spacing.y</code> between the rows (<code>NULL</code>: <code>panel.spacing</code>).

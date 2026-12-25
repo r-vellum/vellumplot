@@ -136,16 +136,22 @@ set_theme(
   point's radius – so tiny points keep readable keys; a size legend
   keeps its mapped sizes), `legend.spacing` (gap between stacked guides,
   mm), and `legend.margin` (inset around the legend block, one or four
-  millimetres, `t, r, b, l`). `panel.spacing` (mm, default 1.6) is the
-  room between facet panels; as in ggplot2, `panel.spacing.x` sets it
-  between the panel columns and `panel.spacing.y` between the rows
-  (`NULL`: `panel.spacing`). `strip.clip` sets whether facet strip text
-  is clipped to its strip, as in ggplot2: `"inherit"` (the default) and
-  `"on"` clip it at the strip's edge; `"off"` lets it run past the strip
-  (a neighbouring strip drawn after it still paints over it, as in
-  ggplot2). With clipping on, a plain label wider than its wrap or
-  column strip wraps to the strip's width, and the strip grows to fit it
-  (see "Long strip labels" in
+  millimetres, `t, r, b, l`). `legend.direction` (`"horizontal"` or
+  `"vertical"`) lays every legend out in that direction, as in ggplot2;
+  `NULL` (the default) follows each legend's place, horizontal above or
+  below the panels and vertical beside or inside them. A guide's own
+  `direction =`
+  ([`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  and the other legend guides) outranks it. `panel.spacing` (mm, default
+  1.6) is the room between facet panels; as in ggplot2,
+  `panel.spacing.x` sets it between the panel columns and
+  `panel.spacing.y` between the rows (`NULL`: `panel.spacing`).
+  `strip.clip` sets whether facet strip text is clipped to its strip, as
+  in ggplot2: `"inherit"` (the default) and `"on"` clip it at the
+  strip's edge; `"off"` lets it run past the strip (a neighbouring strip
+  drawn after it still paints over it, as in ggplot2). With clipping on,
+  a plain label wider than its wrap or column strip wraps to the strip's
+  width, and the strip grows to fit it (see "Long strip labels" in
   [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   for when it cannot); with `"off"` it stays on one line.
   `labeller = label_wrap_gen()` wraps by character count instead. As in

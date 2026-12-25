@@ -75,9 +75,10 @@ guide_bivariate(
   scale). A guide's own position overrides the theme for that legend
   only, as in ggplot2 3.5, so legends can sit on different sides of one
   plot; legends at one position stack as usual. A legend at the top or
-  bottom is laid out horizontally. `theme(legend.position = "none")`
-  still hides every legend. Two legends that would merge (one variable,
-  one title) only merge when they share a position.
+  bottom is laid out horizontally by default.
+  `theme(legend.position = "none")` still hides every legend. Two
+  legends that would merge (one variable, one title) only merge when
+  they share a position.
 
 ## Value
 

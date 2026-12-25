@@ -112,7 +112,8 @@ for the position axes, pass <code><a href="guide_axis.html">guide_axis()</a></co
 <span>  reverse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  override.aes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nested <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  position <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  position <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  direction <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">guide_colourbar</span><span class="op">(</span></span>
@@ -124,7 +125,8 @@ for the position axes, pass <code><a href="guide_axis.html">guide_axis()</a></co
 <span>  label.position <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n.breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reverse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  position <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  position <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  direction <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">guide_colorbar</span><span class="op">(</span></span>
@@ -136,7 +138,8 @@ for the position axes, pass <code><a href="guide_axis.html">guide_axis()</a></co
 <span>  label.position <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n.breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reverse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  position <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  position <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  direction <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">guide_coloursteps</span><span class="op">(</span></span>
@@ -148,7 +151,8 @@ for the position axes, pass <code><a href="guide_axis.html">guide_axis()</a></co
 <span>  label.position <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reverse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  position <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  show.limits <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  show.limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  direction <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">guide_colorsteps</span><span class="op">(</span></span>
@@ -160,7 +164,8 @@ for the position axes, pass <code><a href="guide_axis.html">guide_axis()</a></co
 <span>  label.position <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reverse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  position <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  show.limits <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  show.limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  direction <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -223,9 +228,16 @@ shared scale placed <code>"panel"</code> repeats its legend beside every panel. 
 independent scale). A guide's own position overrides the theme for
 that legend only, as in ggplot2 3.5, so legends can sit on different sides
 of one plot; legends at one position stack as usual. A legend at the top or
-bottom is laid out horizontally. <code>theme(legend.position = "none")</code> still
+bottom is laid out horizontally by default. <code>theme(legend.position = "none")</code> still
 hides every legend. Two legends that would merge (one variable, one title)
 only merge when they share a position.</p></dd>
+
+
+<dt id="arg-direction">direction<a class="anchor" aria-label="anchor" href="#arg-direction"></a></dt>
+<dd><p>The legend's own direction: <code>"vertical"</code> (keys stacked
+top to bottom, a colour bar running up) or <code>"horizontal"</code> (keys in a row,
+a bar running right). <code>NULL</code> (default) follows <code>theme(legend.direction = )</code>, and without that the legend's place: horizontal above or below the
+panels, vertical beside or inside them.</p></dd>
 
 
 <dt id="arg-barwidth-barheight">barwidth, barheight<a class="anchor" aria-label="anchor" href="#arg-barwidth-barheight"></a></dt>
@@ -248,8 +260,9 @@ thickness (and the bar length on a horizontal legend). <code>NULL</code> auto-si
 <dd><p>Which side of the colour bar the labels sit:
 <code>"right"</code> (default) or <code>"left"</code> of a vertical bar (a legend beside the
 panels), <code>"bottom"</code> (default) or <code>"top"</code> of a horizontal one (a legend
-above or below them). The break ticks reach in from the labels' side. A
-side that does not fit the bar's direction is an error, as in ggplot2.</p></dd>
+above or below them, or one given <code>direction = "horizontal"</code>). The break
+ticks reach in from the labels' side. A side that does not fit the bar's
+direction is an error, as in ggplot2.</p></dd>
 
 
 <dt id="arg-n-breaks">n.breaks<a class="anchor" aria-label="anchor" href="#arg-n-breaks"></a></dt>

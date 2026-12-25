@@ -29,7 +29,8 @@ guide_legend(
   reverse = FALSE,
   override.aes = NULL,
   nested = FALSE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 )
 
 guide_colourbar(
@@ -41,7 +42,8 @@ guide_colourbar(
   label.position = NULL,
   n.breaks = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 )
 
 guide_colorbar(
@@ -53,7 +55,8 @@ guide_colorbar(
   label.position = NULL,
   n.breaks = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 )
 
 guide_coloursteps(
@@ -65,7 +68,8 @@ guide_coloursteps(
   label.position = NULL,
   reverse = FALSE,
   position = NULL,
-  show.limits = NULL
+  show.limits = NULL,
+  direction = NULL
 )
 
 guide_colorsteps(
@@ -77,7 +81,8 @@ guide_colorsteps(
   label.position = NULL,
   reverse = FALSE,
   position = NULL,
-  show.limits = NULL
+  show.limits = NULL,
+  direction = NULL
 )
 ```
 
@@ -146,9 +151,18 @@ guide_colorsteps(
   scale). A guide's own position overrides the theme for that legend
   only, as in ggplot2 3.5, so legends can sit on different sides of one
   plot; legends at one position stack as usual. A legend at the top or
-  bottom is laid out horizontally. `theme(legend.position = "none")`
-  still hides every legend. Two legends that would merge (one variable,
-  one title) only merge when they share a position.
+  bottom is laid out horizontally by default.
+  `theme(legend.position = "none")` still hides every legend. Two
+  legends that would merge (one variable, one title) only merge when
+  they share a position.
+
+- direction:
+
+  The legend's own direction: `"vertical"` (keys stacked top to bottom,
+  a colour bar running up) or `"horizontal"` (keys in a row, a bar
+  running right). `NULL` (default) follows `theme(legend.direction = )`,
+  and without that the legend's place: horizontal above or below the
+  panels, vertical beside or inside them.
 
 - barwidth, barheight:
 
@@ -172,8 +186,9 @@ guide_colorsteps(
   Which side of the colour bar the labels sit: `"right"` (default) or
   `"left"` of a vertical bar (a legend beside the panels), `"bottom"`
   (default) or `"top"` of a horizontal one (a legend above or below
-  them). The break ticks reach in from the labels' side. A side that
-  does not fit the bar's direction is an error, as in ggplot2.
+  them, or one given `direction = "horizontal"`). The break ticks reach
+  in from the labels' side. A side that does not fit the bar's direction
+  is an error, as in ggplot2.
 
 - n.breaks:
 
