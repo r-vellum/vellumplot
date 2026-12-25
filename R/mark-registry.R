@@ -47,6 +47,10 @@ NULL
 #   graph         the graph identity its elements carry for an interactive
 #                 host: "nodes", "edges", "flow" or NULL
 #   flags         what else holds for it, from `.MARK_FLAGS`
+#   vl            NULL, or how `spec_to_vegalite()` draws it (`.vl_record()`):
+#                 the Vega-Lite mark type, its default stroke width in px,
+#                 its default paint and whether `spec_from_vegalite()` reads
+#                 that type back as this mark
 # ---------------------------------------------------------------------------
 
 # The flags a mark record may carry.
@@ -127,7 +131,8 @@ NULL
   positions = character(),
   na = NULL,
   graph = NULL,
-  flags = character()
+  flags = character(),
+  vl = NULL
 ) {
   stopifnot(is.function(emit), all(flags %in% .MARK_FLAGS))
   list(
@@ -143,8 +148,27 @@ NULL
     positions = positions,
     na = na,
     graph = graph,
-    flags = flags
+    flags = flags,
+    vl = vl
   )
+}
+
+# The Vega-Lite side of a mark record: `mark`, the Vega-Lite mark type it
+# exports as; `stroke_width`, the stroke width it draws with no `linewidth`,
+# in px (an R lwd is 1/96 inch, the size of a CSS px), or NULL to leave
+# Vega-Lite's; `paint`, the colour it draws with when neither `color` nor
+# `fill` is mapped or set and the role that colour plays (a light-theme
+# literal, the stroke of a line-like mark or the fill of a filled one, as the
+# emitter passes it to `.geom_paint()`), or NULL; and `import`, whether a
+# Vega-Lite `mark` reads back as this mark. Several marks export as one
+# Vega-Lite type (a segment is a rule); one of them reads it back.
+.vl_record <- function(
+  mark,
+  stroke_width = NULL,
+  paint = NULL,
+  import = FALSE
+) {
+  list(mark = mark, stroke_width = stroke_width, paint = paint, import = import)
 }
 
 # The aesthetics that train a non-positional scale, which a mark's `aes`
@@ -190,6 +214,12 @@ NULL
     .mark_entry(
       "point",
       emit = .emit_point,
+      vl = .vl_record(
+        "point",
+        stroke_width = 1,
+        paint = c("black", "colour"),
+        import = TRUE
+      ),
       key_glyph = "point",
       phrase = "scatter plot",
       positions = .MARK_POSITIONS,
@@ -213,6 +243,12 @@ NULL
     .mark_entry(
       "line",
       emit = .emit_line,
+      vl = .vl_record(
+        "line",
+        stroke_width = 1.5,
+        paint = c("black", "colour"),
+        import = TRUE
+      ),
       key_glyph = "line",
       phrase = "line chart",
       na = "gap",
@@ -233,6 +269,7 @@ NULL
     .mark_entry(
       "step",
       emit = .emit_step,
+      vl = .vl_record("line", stroke_width = 1.5, paint = c("black", "colour")),
       key_glyph = "line",
       phrase = "step chart",
       na = "gap",
@@ -248,6 +285,12 @@ NULL
     .mark_entry(
       "rule",
       emit = .emit_rule,
+      vl = .vl_record(
+        "rule",
+        stroke_width = 1,
+        paint = c("grey40", "colour"),
+        import = TRUE
+      ),
       key_glyph = "line",
       phrase = "reference-line plot",
       flags = c("reference_line", "stroke_effects"),
@@ -279,6 +322,7 @@ NULL
     .mark_entry(
       "segment",
       emit = .emit_segment,
+      vl = .vl_record("rule", stroke_width = 1, paint = c("black", "colour")),
       key_glyph = "line",
       phrase = "segment plot",
       na = "remove",
@@ -356,6 +400,12 @@ NULL
     .mark_entry(
       "bar",
       emit = .emit_bar,
+      vl = .vl_record(
+        "bar",
+        stroke_width = 0.5,
+        paint = c("grey35", "fill"),
+        import = TRUE
+      ),
       phrase = "bar chart",
       positions = c("stack", "fill", "dodge", "dodge2"),
       na = "remove",
@@ -377,6 +427,12 @@ NULL
     .mark_entry(
       "area",
       emit = .emit_area,
+      vl = .vl_record(
+        "area",
+        stroke_width = 0.5,
+        paint = c("grey20", "fill"),
+        import = TRUE
+      ),
       phrase = "area chart",
       positions = c("stack", "fill"),
       na = "gap",
@@ -403,6 +459,12 @@ NULL
     .mark_entry(
       "tile",
       emit = .emit_tile,
+      vl = .vl_record(
+        "rect",
+        stroke_width = 0.5,
+        paint = c("grey20", "fill"),
+        import = TRUE
+      ),
       phrase = "heatmap",
       na = "remove",
       flags = c("paint", "element", "fill_outline", "trans"),
@@ -412,6 +474,7 @@ NULL
     .mark_entry(
       "raster",
       emit = .emit_raster,
+      vl = .vl_record("rect", paint = c("grey20", "fill")),
       phrase = "heatmap",
       aes = c("color", "fill", "alpha")
     ),
@@ -424,6 +487,7 @@ NULL
     .mark_entry(
       "boxplot",
       emit = .emit_boxplot,
+      vl = .vl_record("boxplot", import = TRUE),
       phrase = "box plot",
       positions = .POS_DODGE,
       na = "remove",
@@ -530,6 +594,7 @@ NULL
     .mark_entry(
       "text",
       emit = .emit_text,
+      vl = .vl_record("text", paint = c("black", "colour"), import = TRUE),
       phrase = "text-label plot",
       positions = .POS_STACK_DODGE_JITTER,
       na = "remove",
@@ -543,6 +608,7 @@ NULL
     .mark_entry(
       "label",
       emit = .emit_label,
+      vl = .vl_record("text", paint = c("black", "colour")),
       key_glyph = "label",
       phrase = "text-label plot",
       positions = .POS_STACK_DODGE_JITTER,
@@ -565,6 +631,7 @@ NULL
     .mark_entry(
       "errorbar",
       emit = .emit_errorbar,
+      vl = .vl_record("errorbar", paint = c("black", "colour"), import = TRUE),
       key_glyph = "line",
       phrase = "error-bar plot",
       positions = .POS_DODGE,
@@ -624,6 +691,12 @@ NULL
     .mark_entry(
       "rug",
       emit = .emit_rug,
+      vl = .vl_record(
+        "tick",
+        stroke_width = 0.5,
+        paint = c("black", "colour"),
+        import = TRUE
+      ),
       phrase = "rug plot",
       na = "remove",
       aes = .STROKE_AES
@@ -768,6 +841,24 @@ NULL
     L$types[undrawn] <- NULL
   }
   L
+}
+
+# Field `field` of the Vega-Lite side of mark `mark`'s record, or NULL.
+.mark_vl <- function(mark, field) {
+  .mark_spec(mark)$vl[[field]]
+}
+
+# The mark that Vega-Lite mark type `type` reads back as, or NULL.
+.mark_from_vl <- function(type) {
+  if (!is.character(type) || length(type) != 1L || is.na(type)) {
+    return(NULL)
+  }
+  for (e in .mark_registry()) {
+    if (isTRUE(e$vl$import) && identical(e$vl$mark, type)) {
+      return(e$id)
+    }
+  }
+  NULL
 }
 
 # The missing-position policy of `mark` ("remove", "gap" or NULL).
