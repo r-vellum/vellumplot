@@ -486,15 +486,22 @@ NULL
   })
   panel_rows <- vapply(map, `[[`, 1, "panel_row")
   panel_cols <- vapply(map, `[[`, 1, "panel_col")
-  # A collected legend beside the cells spans their panel rows, so it wraps
-  # its guides into columns that fit the height those rows get: the figure's
-  # content height `avail_h` less the fixed rows above and below them (the
-  # figure bands, a row's own title, axis and strip rows) and the legend's
-  # own margins.
+  # The rows of the cells, from the first row's tag band to the last row:
+  # all but the figure's own bands (and a collected legend above or below).
+  cell_rows <- c(
+    min(c(ctag_row[1], grow[[1]]), na.rm = TRUE),
+    max(grow[[nr]])
+  )
+  # A collected legend beside the cells wraps its guides into columns that
+  # fit the height of the cells' rows, as an independent composition's
+  # does (`.comp_indep_leg_avail_h()`) and a lone plot's legend does beside
+  # its rows: the figure's content height `avail_h` less the figure bands
+  # and the legend's own margins. It is drawn centred on the cells' panel
+  # rows when it fits there, else on the cells' rows
+  # (`.draw_composition()`).
   leg_h <- avail_h
   if (!is.na(figlegend_col)) {
-    span <- range(panel_rows)
-    out <- setdiff(seq_along(H$u), span[1]:span[2])
+    out <- setdiff(seq_along(H$u), cell_rows[1]:cell_rows[2])
     hp <- .unit_parts(.tk_units(H))
     lm <- .legend_metrics(rt0)$margin
     leg_h <- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
@@ -518,6 +525,7 @@ NULL
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
     panel_row_span = range(panel_rows),
+    cell_row_span = cell_rows,
     panel_col_span = range(panel_cols),
     figtitle_row = figtitle_row,
     figsubtitle_row = figsubtitle_row,
@@ -913,6 +921,17 @@ NULL
   }
   if (collect && length(glo$figguides) && !is.na(glo$figlegend_col)) {
     span <- glo$panel_row_span
+    # (taller than the panel rows, it centres on the cells' rows, whose
+    # height it packed into, `.composition_grid()`)
+    if (!is.null(page)) {
+      one_h <- .comp_null_mm(glo, m, page)[["h"]]
+      hp <- .unit_parts(glo$heights)
+      row_mm <- ifelse(hp$weight > 0, hp$weight * one_h, hp$mm)
+      panel_h <- sum(row_mm[span[1]:span[2]], na.rm = TRUE)
+      if (isTRUE(glo$figlegend_pack$height > panel_h + 0.01)) {
+        span <- glo$cell_row_span
+      }
+    }
     scene <- .draw_legends(
       scene,
       list(

@@ -855,13 +855,21 @@ compose_annotation <- function(
 }
 
 # The height (mm) a collected legend beside an independent composition's
-# cells wraps its guides to: it sits in the cells' row, so the
-# box's height (`box_mm`, w / h) less the figure bands
-# (`.comp_indep_band_mm()`) and the legend's own margins.
+# cells wraps its guides to, by the rule of an aligned composition's
+# (`.composition_grid()`) and a lone plot's: it sits in the cells' row, so
+# the box's height (`box_mm`, w / h) inside the figure's plot margins less
+# the figure bands (`.comp_indep_bands()`, their margin rows aside) and the
+# legend's own margins.
 .comp_indep_leg_avail_h <- function(comp, figguides, side, rt0, trim, box_mm) {
   lm <- .legend_metrics(rt0)$margin
+  m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
+  b <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_mm[1])
+  bands <- c(b$top, b$bottom)
+  bands <- bands[names(bands) != "margin"]
   box_mm[2] -
-    .comp_indep_band_mm(comp, figguides, side, rt0, trim, box_mm[1]) -
+    m[1] -
+    m[3] -
+    sum(vapply(bands, function(u) vellum::vl_convert(u, "mm"), numeric(1))) -
     lm[1] -
     lm[3]
 }
