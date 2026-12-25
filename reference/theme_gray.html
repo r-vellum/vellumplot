@@ -7,13 +7,15 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Plot themes — theme_gray"><meta name="description" content="Control the non-data look of a plot. theme_gray() is the default (grey panel,
 white gridlines); theme_minimal() drops the panel fill for light gridlines on
-the page; theme_bw() is a white panel with light grey gridlines;
+the page; theme_bw() is a white panel with light grey gridlines in a
+dark grey frame (theme_light() and theme_linedraw() frame theirs too);
 theme_classic() has axis lines and no gridlines; theme_void() strips
 everything but the marks, legend, and titles, with no plot margin (as in
 ggplot2); theme_cyberpunk() is a dark
 neon theme (see Details)."><meta property="og:description" content="Control the non-data look of a plot. theme_gray() is the default (grey panel,
 white gridlines); theme_minimal() drops the panel fill for light gridlines on
-the page; theme_bw() is a white panel with light grey gridlines;
+the page; theme_bw() is a white panel with light grey gridlines in a
+dark grey frame (theme_light() and theme_linedraw() frame theirs too);
 theme_classic() has axis lines and no gridlines; theme_void() strips
 everything but the marks, legend, and titles, with no plot margin (as in
 ggplot2); theme_cyberpunk() is a dark
@@ -79,7 +81,8 @@ neon theme (see Details)."><meta property="og:image" content="https://r-vellum.g
     <div class="ref-description section level2">
     <p>Control the non-data look of a plot. <code>theme_gray()</code> is the default (grey panel,
 white gridlines); <code>theme_minimal()</code> drops the panel fill for light gridlines on
-the page; <code>theme_bw()</code> is a white panel with light grey gridlines;
+the page; <code>theme_bw()</code> is a white panel with light grey gridlines in a
+dark grey frame (<code>theme_light()</code> and <code>theme_linedraw()</code> frame theirs too);
 <code>theme_classic()</code> has axis lines and no gridlines; <code>theme_void()</code> strips
 everything but the marks, legend, and titles, with no plot margin (as in
 ggplot2); <code>theme_cyberpunk()</code> is a dark
@@ -150,6 +153,11 @@ position) on that spot. Legends drawn beside each facet panel
 (<code>guide_legend(position = "panel")</code>) sit on the side <code>legend.position</code>
 names, justified along the panel edge by <code>legend.justification</code> (e.g.
 <code>"top"</code> aligns a legend right of a panel with the panel's top).
+<code>panel.border</code> (an <code><a href="element.html">element_rect()</a></code>, blank by default) frames each
+panel, drawn over its marks; as in ggplot2 4.0 its fill is ignored.
+It is clipped to the panel, so half its stroke shows, and a
+<code><a href="clip.html">clip_to()</a></code> or <code><a href="clip.html">set_mask()</a></code> mask masks it along with the panel
+background.
 <code>geom = element_geom(ink, paper, accent)</code> sets the default colours of
 unmapped marks (see <code><a href="element_geom.html">element_geom()</a></code>).
 Axis ticks have an element per side, as in ggplot2: <code>axis.ticks.x.bottom</code>

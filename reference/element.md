@@ -55,7 +55,8 @@ element_blank()
   is a numeric vector of millimetres (recycled to length 4: top, right,
   bottom, left), the room around the text of `plot.title`,
   `plot.subtitle`, `plot.caption`, `plot.tag`, `axis.title.x`,
-  `axis.title.y` and `strip.text`. A
+  `axis.title.y`, `axis.text.x`, `axis.text.y`, `legend.title`,
+  `legend.text` and `strip.text`. A
   [`ggplot2::margin()`](https://ggplot2.tidyverse.org/reference/element.html)
   (or any absolute grid unit) is converted to millimetres, so
   `margin(t = 20)` is 20 pt, about 7.03 mm. An `NA` side, such as those
@@ -68,8 +69,14 @@ element_blank()
   axis's margin (vellumplot has no `axis.title.x.top`: the top x title
   takes the bottom one's top margin below it). Unset, each keeps the
   room vellumplot has always given it (for example 1.4 mm above and
-  below the plot title). Tick labels and legend text do not take a
-  margin.
+  below the plot title). A tick label's margin on the panel's side is
+  its gap from the ticks, and the far side its gap from the axis title
+  (a secondary axis's labels mirror it); a legend title's bottom margin
+  is its gap above the keys (the title is always on top, beside the
+  panels and above or below them alike), and a legend label's margin on
+  the side facing its key its gap from the key: the left for labels
+  right of their keys, the right for `label.position = "left"`, the top
+  for labels under a horizontal colour bar.
 
 - weight:
 

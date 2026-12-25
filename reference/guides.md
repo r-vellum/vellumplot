@@ -173,7 +173,7 @@ guide_colorsteps(
   `"left"` of a vertical bar (a legend beside the panels), `"bottom"`
   (default) or `"top"` of a horizontal one (a legend above or below
   them). The break ticks reach in from the labels' side. A side that
-  does not fit the bar's direction keeps its default side.
+  does not fit the bar's direction is an error, as in ggplot2.
 
 - n.breaks:
 

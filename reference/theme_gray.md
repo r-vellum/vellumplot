@@ -3,10 +3,11 @@
 Control the non-data look of a plot. `theme_gray()` is the default (grey
 panel, white gridlines); `theme_minimal()` drops the panel fill for
 light gridlines on the page; `theme_bw()` is a white panel with light
-grey gridlines; `theme_classic()` has axis lines and no gridlines;
-`theme_void()` strips everything but the marks, legend, and titles, with
-no plot margin (as in ggplot2); `theme_cyberpunk()` is a dark neon theme
-(see Details).
+grey gridlines in a dark grey frame (`theme_light()` and
+`theme_linedraw()` frame theirs too); `theme_classic()` has axis lines
+and no gridlines; `theme_void()` strips everything but the marks,
+legend, and titles, with no plot margin (as in ggplot2);
+`theme_cyberpunk()` is a dark neon theme (see Details).
 
 ## Usage
 
@@ -76,8 +77,17 @@ set_theme(
   drawn beside each facet panel (`guide_legend(position = "panel")`) sit
   on the side `legend.position` names, justified along the panel edge by
   `legend.justification` (e.g. `"top"` aligns a legend right of a panel
-  with the panel's top). `geom = element_geom(ink, paper, accent)` sets
-  the default colours of unmapped marks (see
+  with the panel's top). `panel.border` (an
+  [`element_rect()`](https://r-vellum.github.io/vellumplot/reference/element.md),
+  blank by default) frames each panel, drawn over its marks; as in
+  ggplot2 4.0 its fill is ignored. It is clipped to the panel, so half
+  its stroke shows, and a
+  [`clip_to()`](https://r-vellum.github.io/vellumplot/reference/clip.md)
+  or
+  [`set_mask()`](https://r-vellum.github.io/vellumplot/reference/clip.md)
+  mask masks it along with the panel background.
+  `geom = element_geom(ink, paper, accent)` sets the default colours of
+  unmapped marks (see
   [`element_geom()`](https://r-vellum.github.io/vellumplot/reference/element_geom.md)).
   Axis ticks have an element per side, as in ggplot2:
   `axis.ticks.x.bottom` and `axis.ticks.y.left` for the primary axes,
