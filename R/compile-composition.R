@@ -1312,6 +1312,12 @@ NULL
   # (where each row starts, mm from the grid's top)
   top_of <- c(0, cumsum(ifelse(is.na(row_mm), 0, row_mm)))
   changed <- FALSE
+  # (each cell's side legends as they enter the stage, to tell identical
+  # cells, and the cells whose side legend the stage leaves out)
+  side_key <- if (what == "legend") {
+    vapply(plans, .comp_side_legend_key, "")
+  }
+  leg_gone <- integer()
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (isTRUE(pl$polar)) {
@@ -1448,15 +1454,8 @@ NULL
       next
     }
     if (leg_drop) {
-      st <- .drop_kind(
-        list(spec = pl$spec, built = pl$built, rt = pl$rt, guides = pl$guides),
-        "legend_cols",
-        pl$flip
-      )
-      if (!is.null(st)) {
-        pl$guides <- st$guides
-        pl$legend_dropped <- TRUE
-      }
+      pl <- .comp_drop_side_legend(pl)
+      leg_gone <- c(leg_gone, i)
     }
     if ("y" %in% drop) {
       pl$dropped_tracks <- union(pl$dropped_tracks, "axis-y-title")
@@ -1489,7 +1488,64 @@ NULL
     plans[[i]] <- pl
     changed <- TRUE
   }
+  # Identical cells stacked in one column keep or leave out their side
+  # legends together: once one is left out, the room it frees would let a
+  # neighbour keep the same legend, and the column would look lopsided. So a
+  # cell whose side legend is identical to one left out in its column drops
+  # its own too (which only frees room).
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    if (i %in% leg_gone || !.comp_side_legend(pl)) {
+      next
+    }
+    alike <- leg_gone[
+      side_key[leg_gone] == side_key[[i]] &
+        vapply(leg_gone, function(j) as.numeric(glo$map[[j]]$cell$c), 0) ==
+          glo$map[[i]]$cell$c
+    ]
+    if (!length(alike)) {
+      next
+    }
+    pl <- .comp_drop_side_legend(pl)
+    w <- pl$wraps
+    plans[[i]] <- if (is.null(w)) {
+      .plan_relayout(pl)
+    } else {
+      .plan_relayout(
+        pl,
+        ytitle_wrap_mm = w[["y"]],
+        y2title_wrap_mm = w[["y2"]],
+        xtitle_wrap_mm = w[["x"]],
+        legend_side_h = w[["legend"]],
+        strip_wrap_mm = w[["strip"]]
+      )
+    }
+    changed <- TRUE
+  }
   list(plans = plans, changed = changed)
+}
+
+# A key for the legends beside cell plan `pl`'s panels (`.guide_key()`), so
+# cells whose side legends draw the same compare equal; "" for none.
+.comp_side_legend_key <- function(pl) {
+  g <- .legend_groups(pl$guides, pl$rt)
+  side <- c(g$left, g$right)
+  if (!length(side)) "" else rlang::hash(lapply(side, .guide_key_data))
+}
+
+# Cell plan `pl` with its legends beside the panels left out
+# (`legend_dropped`), before it is laid out again.
+.comp_drop_side_legend <- function(pl) {
+  st <- .drop_kind(
+    list(spec = pl$spec, built = pl$built, rt = pl$rt, guides = pl$guides),
+    "legend_cols",
+    pl$flip
+  )
+  if (!is.null(st)) {
+    pl$guides <- st$guides
+    pl$legend_dropped <- TRUE
+  }
+  pl
 }
 
 # An aligned composition's cells with their title, subtitle and caption
