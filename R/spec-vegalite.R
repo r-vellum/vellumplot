@@ -104,8 +104,8 @@ NULL
 # A mark's stroke width and opacity as Vega-Lite mark properties: the
 # layer's constant `linewidth`, else vellumplot's default (the mark record's
 # `stroke_width`; a rug's ticks take it as their `thickness`; Vega-Lite's own
-# defaults differ, 2 for a line or a hollow point); and, on a point or rug with no alpha, opacity 1,
-# where Vega-Lite would draw them at 0.7.
+# defaults differ, 2 for a line or a hollow point); and, on a point or rug
+# with no alpha, opacity 1, where Vega-Lite would draw them at 0.7.
 .vl_mark_style <- function(L) {
   out <- list()
   lw <- L$params$linewidth
