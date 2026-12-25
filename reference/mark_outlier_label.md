@@ -101,7 +101,10 @@ mark_outlier_label(
 
 - data:
 
-  Optional layer data frame; overrides the plot data for this layer.
+  Optional layer data frame; overrides the plot data for this layer. A
+  function, or a one-sided formula such as `~ subset(.x, cyl == 4)`, is
+  applied to the plot data, as in ggplot2: the layer draws the data
+  frame it returns.
 
 ## Value
 

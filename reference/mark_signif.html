@@ -168,7 +168,10 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>Optional layer data frame; overrides the plot data for this layer.</p></dd>
+<dd><p>Optional layer data frame; overrides the plot data for this
+layer. A function, or a one-sided formula such as
+<code>~ subset(.x, cyl == 4)</code>, is applied to the plot data, as in ggplot2: the
+layer draws the data frame it returns.</p></dd>
 
 </dl></div>
     <div class="section level2">
