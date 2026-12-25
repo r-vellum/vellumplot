@@ -102,6 +102,9 @@ with a constant \code{size} is drawn at, default 1 -- an unsized point's
 radius -- so tiny points keep readable keys; a size legend keeps its
 mapped sizes), \code{legend.spacing} (gap between stacked guides, mm), and \code{legend.margin}
 (inset around the legend block, one or four millimetres, \verb{t, r, b, l}).
+\code{panel.spacing} (mm, default 1.6) is the room between facet panels;
+as in ggplot2, \code{panel.spacing.x} sets it between the panel columns and
+\code{panel.spacing.y} between the rows (\code{NULL}: \code{panel.spacing}).
 \code{strip.clip} sets whether facet strip text is clipped to its strip, as
 in ggplot2: \code{"inherit"} (the default) and \code{"on"} clip it at the strip's
 edge; \code{"off"} lets it run past the strip (a neighbouring strip drawn

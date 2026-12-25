@@ -129,6 +129,10 @@ NULL
   legend.spacing = 3.5, # mm; gap between stacked guides
   legend.margin = c(2, 2, 2, 2), # mm (t, r, b, l) inset around the legend block
   panel.spacing = 1.6, # mm
+  # mm between the panel columns and between the rows; NULL is
+  # `panel.spacing`
+  panel.spacing.x = NULL,
+  panel.spacing.y = NULL,
   # mm (t, r, b, l) padding around the plot: ggplot2's 5.5 pt a side
   plot.margin = rep(5.5 * 25.4 / 72.27, 4),
   aspect.ratio = NULL, # carried for coord_fixed
@@ -463,6 +467,9 @@ NULL
   for (nm in .TICK_LENGTH_SIDES) {
     out[[nm]] <- .resolve_tick_length(nm, theme)
   }
+  for (nm in c("panel.spacing.x", "panel.spacing.y")) {
+    out[[nm]] <- out[[nm]] %||% out[["panel.spacing"]]
+  }
   out
 }
 
@@ -672,10 +679,17 @@ NULL
             "legend.key.size",
             "legend.key.point.min",
             "legend.spacing",
-            "panel.spacing"
+            "panel.spacing",
+            "panel.spacing.x",
+            "panel.spacing.y"
           )
       ) {
         val <- args[[nm]]
+        # (NULL unsets a per-direction spacing, which then takes
+        # `panel.spacing`)
+        if (is.null(val) && nm %in% c("panel.spacing.x", "panel.spacing.y")) {
+          next
+        }
         if (
           !is.numeric(val) ||
             .is_rel(val) ||

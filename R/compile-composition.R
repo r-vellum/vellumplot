@@ -1112,7 +1112,7 @@ NULL
     pl <- plans[[i]]
     gm <- glo$map[[i]]
     e <- .comp_cell(i, comp)
-    rt <- pl$rt
+    rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
     rt[["plot.margin"]] <- m # the figure's margin is the room at its edge
     hv <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)
     list(
@@ -1207,7 +1207,7 @@ NULL
   avail_h <- page[2] * 25.4 - m[1] - m[3]
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
-    rt <- pl$rt
+    rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
     el <- rt[["axis.text.x"]]
     hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
     gm <- glo$map[[i]]
@@ -2047,7 +2047,7 @@ NULL
         if (e$r > 1L) sum(hmm[grow[grow < gm$panel_row]]) + half_gap else Inf
       )
     )
-    rt <- pl$rt
+    rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
     hv <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)
     keeps <- .panel_keeps(
       pl$built,

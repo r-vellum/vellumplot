@@ -561,7 +561,11 @@ NULL
 ) {
   R <- built$fa$R
   C <- built$fa$C
-  half <- (rt[["panel.spacing"]] %||% 0) / 2
+  half <- c(
+    x = rt[["panel.spacing.x"]] %||% rt[["panel.spacing"]] %||% 0,
+    y = rt[["panel.spacing.y"]] %||% rt[["panel.spacing"]] %||% 0
+  ) /
+    2
   # Panels side by side are only the panel spacing apart when nothing is
   # drawn between them: a facet_wrap() with a free y scale draws a y axis
   # beside every panel, and facet_wrap() rows have each panel's strip (and,
@@ -573,30 +577,30 @@ NULL
   # the room of the panel at (`r`, `c`); NA for either: a shared scale's
   side_room <- function(r, c) {
     lo_x <- if (is.na(c)) {
-      if (C > 1L) half else Inf
+      if (C > 1L) half[["x"]] else Inf
     } else if (c > 1L) {
-      half
+      half[["x"]]
     } else {
       Inf
     }
     hi_x <- if (is.na(c)) {
-      if (C > 1L) half else Inf
+      if (C > 1L) half[["x"]] else Inf
     } else if (c < C) {
-      half
+      half[["x"]]
     } else {
       Inf
     }
     lo_y <- if (is.na(r)) {
-      if (R > 1L) half else Inf
+      if (R > 1L) half[["y"]] else Inf
     } else if (r < R) {
-      half
+      half[["y"]]
     } else {
       Inf
     }
     hi_y <- if (is.na(r)) {
-      if (R > 1L) half else Inf
+      if (R > 1L) half[["y"]] else Inf
     } else if (r > 1L) {
-      half
+      half[["y"]]
     } else {
       Inf
     }
@@ -746,8 +750,8 @@ NULL
 # `.build_layout()` and the drawers read) with the drop `kind` of
 # `.DROP_TABLE` left out, or NULL when it has nothing of that kind to drop.
 # A band goes from the labels, a secondary axis from the trained scales,
-# an axis title and tick labels by blanking their theme elements, and the
-# legends of a side from the guides. `flip` and `polar` are the plot's
+# an axis title and tick labels into the dropped tracks (`.drop_track()`),
+# and the legends of a side from the guides. `flip` and `polar` are the plot's
 # coordinate flags: polar panels carry their axes inside, so they have no
 # axis tracks to give up.
 .drop_kind <- function(state, kind, flip = FALSE, polar = FALSE) {
@@ -833,7 +837,7 @@ NULL
     if (what == "title") "axis.title." else "axis.text.",
     if (x) "x" else "y"
   )
-  if (.is_blank(rt[[el]])) {
+  if (.is_blank(.rt_dropping(rt, state$dropped_tracks)[[el]])) {
     return(NULL)
   }
   if (what == "title" && (is.null(sc$name) || identical(sc$name, ""))) {
@@ -848,14 +852,39 @@ NULL
     # secondary axis's title keeps inheriting its element)
     return(.drop_track(state, if (x) "axis-x-title" else "axis-y-title"))
   }
-  # the ticks go with the labels, so the axis gives back its whole track
-  # rather than keep the room of ticks that would point out into it
-  side <- if (x) "x.bottom" else "y.left"
-  rt[[el]] <- element_blank()
-  rt[[paste0("axis.ticks.", side)]] <- element_blank()
-  rt[[paste0("axis.minor.ticks.", side)]] <- element_blank()
-  state$rt <- rt
-  state
+  # (the ticks go with the labels, `.DROPPED_ELEMENTS`, so the axis gives
+  # back its whole track rather than keep the room of ticks that would
+  # point out into it)
+  .drop_track(state, if (x) "axis-x-labels" else "axis-y-labels")
+}
+
+# The theme elements a dropped track leaves out: tick labels go with their
+# ticks, and a polar panel too small for its angle labels leaves out its
+# radius labels too (`.plan_solve()`). The theme stays the user's; the layout
+# and the drawers read it through `.rt_dropping()`.
+.DROPPED_ELEMENTS <- list(
+  "axis-x-labels" = c(
+    "axis.text.x",
+    "axis.ticks.x.bottom",
+    "axis.minor.ticks.x.bottom"
+  ),
+  "axis-y-labels" = c(
+    "axis.text.y",
+    "axis.ticks.y.left",
+    "axis.minor.ticks.y.left"
+  ),
+  "polar-labels" = c("axis.text.x", "axis.text.y")
+)
+
+# Resolved theme `rt` as the layout and the drawers read it once the tracks
+# `dropped` are left out: the elements they draw (`.DROPPED_ELEMENTS`) blank.
+.rt_dropping <- function(rt, dropped) {
+  for (id in intersect(dropped, names(.DROPPED_ELEMENTS))) {
+    for (el in .DROPPED_ELEMENTS[[id]]) {
+      rt[[el]] <- element_blank()
+    }
+  }
+  rt
 }
 
 # The plot `state` with track `id` (`.plan_tracks()`) left out: added to its

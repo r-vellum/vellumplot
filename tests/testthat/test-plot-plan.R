@@ -515,3 +515,29 @@ test_that("a secondary y title overruns as its own drop kind", {
     c("x_title", "legend_cols", "legend_rows", NA)
   )
 })
+
+test_that("panel.spacing.x and panel.spacing.y space the columns and the rows", {
+  p <- pp_base() |> facet_grid(cyl ~ am)
+  gaps <- function(p) {
+    tk <- pp_plan(p)$tracks
+    list(
+      col = unique(tk$mm[tk$id == "gap-col"]),
+      row = unique(tk$mm[tk$id == "gap-row"])
+    )
+  }
+  expect_identical(gaps(p), list(col = 1.6, row = 1.6))
+  expect_identical(
+    gaps(p |> theme(panel.spacing.x = 6)),
+    list(col = 6, row = 1.6)
+  )
+  expect_identical(
+    gaps(p |> theme(panel.spacing = 4, panel.spacing.y = 0)),
+    list(col = 4, row = 0)
+  )
+  # NULL unsets one again, which then takes panel.spacing
+  expect_identical(
+    gaps(p |> theme(panel.spacing.x = 6) |> theme(panel.spacing.x = NULL)),
+    list(col = 1.6, row = 1.6)
+  )
+  expect_error(theme(p, panel.spacing.y = -1), "panel.spacing.y")
+})

@@ -467,6 +467,22 @@ Why: vellumplot's stats map their position outputs back to data units, so
 For the ggplot2 value, transform it yourself:
 `fill = after_stat(log10(middle))`.
 
+### A violin's `after_stat()` values belong to its data rows
+
+`mark_violin(fill = after_stat(density))` reads the violin's density at each
+data row's own value. ggplot2's `stat_ydensity()` returns a grid of 512
+points per violin instead, and `after_stat()` reads the density at those.
+A violin is drawn in the fill of its first row, as ggplot2 draws it in the
+fill of its first grid point. `n`, `width` and the shape are the same in
+both; `density`, `scaled`, `count` and `violinwidth` are the same curve,
+read at other points. ggplot2's `wdensity` and `quantile` are not provided.
+As in ggplot2, a density on a transformed axis is per transformed unit.
+
+Why: the violin stat keeps the layer's rows, so they stay the violin's
+tooltip and selection keys and train the axes as the data does.
+
+For a value that is the same over the whole violin, map `after_stat(n)`.
+
 ## Coordinates
 
 ### Polar bars fill the whole band
@@ -721,9 +737,14 @@ the panel side only) and 1.4 mm around strip text (ggplot2: 4.4 pt, about
 1.6 mm). Tick labels take 0.7 mm on either side (ggplot2: 2.2 pt, about
 0.8 mm, on the panel side only): the side facing the panel is their gap
 from the ticks, the far side their gap from the axis title. A legend
-title's bottom margin, 1.2 mm, is its gap above the keys, and a legend
-label's left margin, 1.6 mm, its gap from its key, whichever side of the
-key the label sits on; their other sides are not used.
+title's bottom margin, 1.2 mm, is its gap above the keys, in legends
+beside the panels and above or below them alike (vellumplot always puts
+the title on top). A legend label's margin on the side facing its key,
+1.6 mm on every side, is its gap from the key, as ggplot2 takes it by the
+label position: the left one for labels right of their keys, the right
+one for `label.position = "left"`, the top one for labels under a
+horizontal colour bar. The room between neighbouring labels along a
+colour bar stays 1.6 mm whatever the margin.
 
 Why: adopting ggplot2's defaults would move every plot's titles and panels
 by a fraction of a millimetre. To match a ggplot2 layout, set them, for
