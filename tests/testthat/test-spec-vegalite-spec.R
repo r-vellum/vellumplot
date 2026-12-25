@@ -479,6 +479,67 @@ test_that("a layer's href exports as Vega-Lite's href channel and reads back", {
   )))
 })
 
+test_that("a box plot's link is kept when constant per box and dropped when it varies within one", {
+  d <- data.frame(
+    cls = rep(c("a", "b"), each = 4),
+    y = c(1:4, 3:6),
+    url = paste0("https://x.org/", 1:8),
+    site = rep(c("https://a.org", "https://b.org"), each = 4)
+  )
+  # Vega-Lite's box plot aggregates: a varying field would draw a box per link
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_boxplot(x = cls, y = y, href = url)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = cls, y = y, href = site)
+  ))
+  expect_identical(vl$encoding$href$field, "site")
+  # the boxes of a group split by fill are their own boxes
+  d$g <- rep(c("u", "v"), 4)
+  d$link <- paste(d$cls, d$g)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = cls, y = y, fill = g, href = link)
+  ))
+  expect_identical(vl$encoding$href$field, "link")
+  # a violin exports as points, one per row, which keep their links
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_violin(x = cls, y = y, href = url)
+  ))
+  expect_identical(vl$encoding$href$field, "url")
+})
+
+test_that("a frequency polygon keeps a link constant per line through its aggregate", {
+  d <- data.frame(
+    v = c(1.2, 1.4, 2.3, 4.1, 4.6, 5.2),
+    k = rep(c("p", "q"), each = 3),
+    site = rep(c("https://p.org", "https://q.org"), each = 3),
+    url = paste0("https://x.org/", 1:6)
+  )
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_freqpoly(x = v, color = k, href = site, binwidth = 1)
+  ))
+  expect_identical(vl$encoding$href$field, "site")
+  expect_identical(
+    vl$transform[[2]]$groupby,
+    list("vellumplot_freqpoly_bin", "k", "site")
+  )
+  expect_identical(vl$transform[[4]]$groupby, list("k", "site"))
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, color = k, href = url, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  expect_identical(vl$transform[[4]]$groupby, list("k"))
+})
+
 test_that("an exported tooltip types its fields", {
   d <- data.frame(a = c(1, 2), g = c("u", "v"), b = c(3, 4))
   vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, tooltip = g))
