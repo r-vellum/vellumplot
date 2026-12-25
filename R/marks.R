@@ -2519,12 +2519,14 @@ mark_step <- function(
 #'   with leader lines to the points? Single cartesian panel only.
 #' @param box_padding Extra space (mm) kept around each label box during
 #'   repulsion.
-#' @param point_padding Retained for back-compatibility and currently ignored:
-#'   the repulsion solver is deterministic and pads uniformly.
+#' @param point_padding Ignored, with a warning when given: the repulsion
+#'   solver pads every label by `box_padding`. Kept so code ported from ggrepel
+#'   runs.
 #' @param min_segment_length Shortest leader line (mm) worth drawing; a label
 #'   that barely moved gets none.
-#' @param seed Retained for back-compatibility and currently a no-op: the repel
-#'   layout is deterministic, so there is nothing for a seed to vary.
+#' @param seed Ignored, with a warning when given: the repel layout is
+#'   deterministic, so there is nothing for a seed to vary. Kept so code ported
+#'   from ggrepel runs.
 #' @param parse If `TRUE`, each label is read as R's plotmath notation and
 #'   typeset as math (see [vl_plotmath()]), as in ggplot2. A `label` can also be a
 #'   rich label itself: one [vl_md()] or [vl_tex()] label for every row, or a list
@@ -2565,6 +2567,7 @@ mark_text <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_text", !missing(point_padding), !missing(seed))
   stat <- rlang::arg_match(stat)
   .add_layer(
     plot,
@@ -2658,6 +2661,7 @@ mark_label <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_label", !missing(point_padding), !missing(seed))
   stat <- rlang::arg_match(stat)
   .add_layer(
     plot,
@@ -5151,6 +5155,7 @@ mark_node_text <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_node_text", !missing(point_padding), !missing(seed))
   # `top_n`/`by`: label only the n vertices with the largest `by` (a per-layer
   # data filter -- the idiomatic "label the hubs" move made a one-liner). The
   # centroid for the radial offset stays the *full* layout, so kept labels still

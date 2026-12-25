@@ -553,7 +553,7 @@ test_that("graph pie borders and label leaders follow the theme", {
   expect_true(ck_paper %in% chrome_paints(theme_cyberpunk(pie)))
   rp <- vplot(head(mtcars, 12)) |>
     mark_point(x = wt, y = mpg) |>
-    mark_text(x = wt, y = mpg, label = cyl, repel = TRUE, seed = 1)
+    mark_text(x = wt, y = mpg, label = cyl, repel = TRUE)
   expect_true("grey50" %in% chrome_paints(rp))
   cp <- chrome_paints(theme_cyberpunk(rp))
   expect_true(ck_mix(0.5) %in% cp)
