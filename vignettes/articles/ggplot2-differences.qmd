@@ -623,8 +623,9 @@ as the layer's data.
 Why: a vellumplot spec holds its data, so a layer can be inspected,
 compiled and exported without calling user code again.
 
-A spec's plot data does not change after `vplot()`, so the result is the
-same.
+The result is the same wherever the layer is drawn: a facet panel, a page
+of `vl_render_all()` or an animation state takes the layer's rows that
+belong to it, as it takes the plot data's.
 
 ### Violins are 80% of the band wide
 

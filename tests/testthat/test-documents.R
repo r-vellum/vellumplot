@@ -37,6 +37,29 @@ test_that("a faceted plot splits into one page per facet cell", {
   expect_identical(pdf_page_count(vl_pdf_pages(faceted)), 3L)
 })
 
+test_that("facet pages filter a layer's own data by the facet variables", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_point(x = wt, y = mpg, color = "red", data = ~ subset(.x, cyl == 4)) |>
+    mark_rule(yintercept = 20, data = data.frame(z = 1)) |>
+    facet_wrap(~gear)
+  pages <- vellum::as_vellum_pages(p)
+  expect_named(pages, c("3", "4", "5"))
+  # the four-cylinder cars of each gear, as the facet panels draw them
+  expect_equal(
+    unname(vapply(pages, function(q) nrow(q@layers[[2]]@data), 0L)),
+    c(1L, 8L, 2L)
+  )
+  # a layer without the facet variable is drawn on every page
+  expect_equal(
+    unname(vapply(pages, function(q) nrow(q@layers[[3]]@data), 0L)),
+    c(1L, 1L, 1L)
+  )
+  d <- withr::local_tempdir()
+  vl_render_all(p, d, workers = 1L)
+  expect_true(all(file.exists(file.path(d, c("3.png", "4.png", "5.png")))))
+})
+
 test_that("an unfaceted plot is one page, and a faceted plot in a list too", {
   expect_identical(vellum::as_vellum_pages(p1), list(p1))
   faceted <- cars_pts() |> facet_wrap(~cyl)
