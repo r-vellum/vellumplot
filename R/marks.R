@@ -2516,7 +2516,8 @@ mark_step <- function(
 #'   `label_padding` sizes the box that is drawn; `box_padding` is extra room
 #'   kept around that box when `repel` moves labels apart, and draws nothing.
 #' @param repel Move overlapping labels apart (force-directed, ggrepel-style),
-#'   with leader lines to the points? Single cartesian panel only.
+#'   with leader lines to the points? Works under facets and any coord (not
+#'   inside a composition, whose plots are drawn without repel).
 #' @param box_padding Extra space (mm) kept around each label box during
 #'   repulsion.
 #' @param point_padding Ignored, with a warning when given: the repulsion
@@ -4856,8 +4857,12 @@ mark_path <- function(
 #'   idiomatic "label just the hubs" filter. `NULL` (default) labels every vertex.
 #' @param repel For `mark_node_text()`, `TRUE` to move overlapping labels apart
 #'   with a force-directed layout (ggrepel-style), drawing a thin leader line back
-#'   to each vertex. `box_padding`, `point_padding`, `min_segment_length`, and
-#'   `seed` tune it exactly as in [mark_text()].
+#'   to each vertex. Labels never end on a node glyph (a `mark_nodes()` marker
+#'   or a `mark_node_pie()` pie, their own node's included); a label that finds
+#'   no clear spot within reach stays where it is, with a warning. On a
+#'   Cartesian panel a fully transparent glyph is no obstacle.
+#'   `box_padding`, `point_padding`, `min_segment_length`, and `seed` tune it
+#'   exactly as in [mark_text()].
 #' @param box_padding,point_padding,min_segment_length,seed Repel
 #'   tuning for `mark_node_text(repel = TRUE)`; see [mark_text()].
 #' @param cols For `mark_node_pie()`, the compositional columns (a character
