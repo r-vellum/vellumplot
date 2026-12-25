@@ -415,11 +415,12 @@ column, and an array of fields (or `tooltip: true`) a "title: value"
 line per field. A layer's `href =` is Vega-Lite's `href` channel, which
 a Vega view opens on a click: a column exports as that field and a
 string as the one link; any other expression is reported. Both import
-back as the layer's `href`. A tooltip or link field that varies within
-the rows one aggregated element stands for (a counted bar, a bin, a
-frequency polygon's line, a box) is left out and reported, as vellumplot
-drops it; one constant within each element is kept. Other interactive
-arguments (`data_id`, `onclick`, ...) are reported.
+back as the layer's `href`; a conditional link imports as its default
+field or value, and its `condition` is reported. A tooltip or link field
+that varies within the rows one aggregated element stands for (a counted
+bar, a bin, a frequency polygon's line, a box) is left out and reported,
+as vellumplot drops it; one constant within each element is kept. Other
+interactive arguments (`data_id`, `onclick`, ...) are reported.
 
 A scale's explicit `breaks` are the `values` of its axis or legend
 (dates as DateTime objects in UTC), and read back as its breaks on
