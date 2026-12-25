@@ -343,7 +343,8 @@ inset(titled, mini, left = 0.5, bottom = 0.5, right = 1, top = 1, align_to = "fu
 Before vellumplot 0.22.0 every inset was placed in the whole cell; pass
 `align_to = "full"` to get that placement back. When the base is a
 composition of several plots there is no single panel to align to, and
-insets are placed in the whole figure.
+insets are placed in the whole figure; the plots’ panels stay aligned
+underneath.
 
 ### Sparklines
 

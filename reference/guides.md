@@ -169,8 +169,11 @@ guide_colorsteps(
 
 - label.position:
 
-  Which side of a **vertical** colour bar the labels sit, `"right"`
-  (default) or `"left"`.
+  Which side of the colour bar the labels sit: `"right"` (default) or
+  `"left"` of a vertical bar (a legend beside the panels), `"bottom"`
+  (default) or `"top"` of a horizontal one (a legend above or below
+  them). The break ticks reach in from the labels' side. A side that
+  does not fit the bar's direction keeps its default side.
 
 - n.breaks:
 
