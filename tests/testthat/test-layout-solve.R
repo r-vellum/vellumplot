@@ -1115,3 +1115,79 @@ test_that("aspect-locked cells that skip their drops warn once", {
   expect_match(scene_warnings(s), "almost no room")
   expect_match(scene_warnings(s), "would hardly grow them")
 })
+
+test_that("the overrun record turns what the layout measured into short directions", {
+  rec <- vellumplot:::.overrun_record
+  fit <- function(...) {
+    utils::modifyList(
+      list(
+        legends = structure(
+          c(left = FALSE, right = FALSE, top = FALSE, bottom = FALSE),
+          wide = character(),
+          cols = FALSE,
+          rows = FALSE
+        ),
+        panel_legends_squeeze = FALSE,
+        panel_legend_side = "right",
+        xtitle_overrun = FALSE,
+        xtitle_h = NA_real_,
+        panel_h = NA_real_,
+        ytitle_over = FALSE,
+        y2title_over = FALSE
+      ),
+      list(...)
+    )
+  }
+  legends <- function(over, wide = character()) {
+    x <- c(left = FALSE, right = FALSE, top = FALSE, bottom = FALSE)
+    x[over] <- TRUE
+    structure(
+      x,
+      wide = wide,
+      cols = any(x[c("left", "right")]),
+      rows = any(x[c("top", "bottom")])
+    )
+  }
+  expect_identical(rec(NULL), character())
+  expect_identical(rec(fit()), character())
+  # per-panel legends squeezing the panels, by the side they sit on
+  expect_identical(
+    rec(fit(panel_legends_squeeze = TRUE, panel_legend_side = "right")),
+    c("legend-panel-col" = "col")
+  )
+  expect_identical(
+    rec(fit(panel_legends_squeeze = TRUE, panel_legend_side = "bottom")),
+    c("legend-panel-row" = "row")
+  )
+  # an x title too long for its room, or too tall wrapped
+  expect_identical(
+    rec(fit(xtitle_overrun = TRUE)),
+    c("axis-x-title" = "col")
+  )
+  expect_identical(
+    rec(fit(xtitle_h = 30, panel_h = 20)),
+    c("axis-x-title" = "row")
+  )
+  expect_identical(rec(fit(xtitle_h = 10, panel_h = 20)), character())
+  expect_identical(rec(fit(xtitle_h = 30)), character())
+  # (too tall counts only once no side legend goes)
+  expect_identical(
+    rec(fit(xtitle_h = 30, panel_h = 20, legends = legends("left"))),
+    c("legend-left" = "row")
+  )
+  # legends beside the panels: short of height, or of width when they go
+  # for their width; above or below them: short of width
+  expect_identical(
+    rec(fit(legends = legends("right", wide = "right"))),
+    c("legend-right" = "col")
+  )
+  expect_identical(
+    rec(fit(legends = legends(c("top", "bottom")))),
+    c("legend-top" = "col", "legend-bottom" = "col")
+  )
+  # y titles too long for the panels' height
+  expect_identical(
+    rec(fit(ytitle_over = TRUE, y2title_over = TRUE)),
+    c("axis-y-title" = "row", "axis-y2-title" = "row")
+  )
+})
