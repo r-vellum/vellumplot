@@ -129,6 +129,7 @@ test_that("a margin is millimetres, or a ggplot2 margin() converted from points"
     element_text(margin = c(1, NA, 1, 1))
     element_text(margin = 1:3)
     element_text(margin = grid::unit(1, "npc"))
+    element_text(margin = grid::unit(-1, "pt"))
   })
 })
 

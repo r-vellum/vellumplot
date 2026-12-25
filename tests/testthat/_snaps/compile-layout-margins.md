@@ -29,4 +29,10 @@
     Condition
       Error in `element_text()`:
       ! `margin` must be in absolute units such as "pt" or "mm", not "npc".
+    Code
+      element_text(margin = grid::unit(-1, "pt"))
+    Condition
+      Error in `element_text()`:
+      ! `margin` must be 1, 2 or 4 non-negative numbers of millimetres (top, right, bottom, left), or a `ggplot2::margin()`.
+      x Got -0.35.
 

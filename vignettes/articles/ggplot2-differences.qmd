@@ -689,10 +689,9 @@ which keeps a large layer fast. Use `repel = TRUE` to keep labels apart.
 ### Text margins are millimetres, with vellumplot's own defaults
 
 `element_text(margin =)` takes a numeric vector of millimetres (top,
-right, bottom, left), not a `margin()` in points. It applies to the plot
-title, subtitle, caption and tag, the axis titles and the facet strip text
-(a `ggplot2::margin()` is converted from points), when set on the element
-itself. That matches ggplot2's complete themes, where each of these
+right, bottom, left), or a `ggplot2::margin()`, which is converted from
+points. It applies to the plot title, subtitle, caption and tag, the axis
+titles and the facet strip text, when set on the element itself. That matches ggplot2's complete themes, where each of these
 elements sets its own margin, so one set on a parent such as `axis.title`
 does not reach them. vellumplot has no `axis.title.x.top` or
 `axis.title.y.right`: a secondary axis title mirrors its axis's title
@@ -707,7 +706,7 @@ fixed.
 
 Why: adopting ggplot2's defaults would move every plot's titles and panels
 by a fraction of a millimetre. To match a ggplot2 layout, set them, for
-example `theme(plot.title = element_text(margin = c(0, 0, 1.94, 0)))`.
+example `theme(plot.title = element_text(margin = c(0, 0, 1.93, 0)))`.
 
 ### A plot given a size keeps it when printed
 

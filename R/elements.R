@@ -66,7 +66,7 @@ NULL
 #'   left), the room around the text of `plot.title`, `plot.subtitle`,
 #'   `plot.caption`, `plot.tag`, `axis.title.x`, `axis.title.y` and
 #'   `strip.text`. A [ggplot2::margin()] (or any absolute grid unit) is
-#'   converted to millimetres, so `margin(t = 20)` is 20 pt, about 7.06 mm.
+#'   converted to millimetres, so `margin(t = 20)` is 20 pt, about 7.03 mm.
 #'   Set it on those elements themselves: as in ggplot2's complete themes,
 #'   each of them sets its own margin, so one set on a parent element such
 #'   as `axis.title` does not reach them. A secondary axis title mirrors its
@@ -733,7 +733,9 @@ print.rel <- function(x, ...) {
     cli::cli_abort(
       c(
         "{.arg margin} must be 1, 2 or 4 non-negative numbers of millimetres (top, right, bottom, left), or a {.fn ggplot2::margin}.",
-        x = if (is.atomic(margin)) {
+        x = if (is.numeric(margin)) {
+          "Got {.val {round(margin, 2)}}."
+        } else if (is.atomic(margin)) {
           "Got {.val {margin}}."
         } else {
           "Got {.obj_type_friendly {margin}}."
