@@ -60,6 +60,53 @@ test_that("facet pages filter a layer's own data by the facet variables", {
   expect_true(all(file.exists(file.path(d, c("3.png", "4.png", "5.png")))))
 })
 
+test_that("facet pages keep a layer's rows as its facet panels do", {
+  # a layer carrying one of a grid's two variables is split by that one
+  own <- data.frame(am = c(0, 1, 1), wt = 2:4, mpg = 20:22)
+  grid <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_point(x = wt, y = mpg, data = own) |>
+    facet_grid(am ~ gear)
+  pages <- vellum::as_vellum_pages(grid)
+  expect_named(pages, c("0, 3", "0, 4", "1, 4", "1, 5"))
+  expect_equal(
+    unname(vapply(pages, function(q) nrow(q@layers[[2]]@data), 0L)),
+    c(1L, 1L, 2L, 2L)
+  )
+  # a variable outside the data, named like a facet variable, filters nothing
+  gear <- c(3, 4)
+  rule <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_rule(yintercept = 20, data = data.frame(z = 1:5)) |>
+    facet_wrap(~gear)
+  expect_equal(
+    unname(vapply(
+      vellum::as_vellum_pages(rule),
+      function(q) nrow(q@layers[[2]]@data),
+      0L
+    )),
+    c(5L, 5L, 5L)
+  )
+})
+
+test_that("the facet pages of a graph keep only each page's own edges", {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_ring(6)
+  igraph::V(g)$name <- paste0("v", 1:6)
+  igraph::V(g)$grp <- rep(c("a", "b"), each = 3)
+  p <- vgraph(g) |> mark_edges() |> mark_nodes() |> facet_wrap(~grp)
+  segs <- vapply(
+    vellum::as_vellum_pages(p),
+    function(q) {
+      el <- vellum::vl_scene_model(vellum::as_vellum_scene(q))$elements
+      sum(el$mark == "segment")
+    },
+    0L
+  )
+  # v3-v4 and v6-v1 cross the two groups, as on the faceted panels
+  expect_equal(unname(segs), c(2L, 2L))
+})
+
 test_that("an unfaceted plot is one page, and a faceted plot in a list too", {
   expect_identical(vellum::as_vellum_pages(p1), list(p1))
   faceted <- cars_pts() |> facet_wrap(~cyl)
