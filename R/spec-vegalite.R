@@ -5601,7 +5601,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # values, as `spec_to_vegalite()` writes them): its colour (or size) in the range
 # becomes the scale's na.value ("transparent" is `na.value = NA`), and the
 # domain, which becomes the scale's limits, keeps NA as its last entry, as
-# limits that include NA show the missing values' legend key.
+# limits that include NA show the missing values' legend key. A position
+# axis draws its levels in the domain's order, the missing values' band
+# included, so there NA keeps its place (`[null, "b", "a"]` puts the band
+# first).
 .vl_null_level_from_vl <- function(srec) {
   dom <- srec$domain
   if (is.null(dom) || !identical(srec$type, "discrete")) {
@@ -5622,6 +5625,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     na <- pal[which(miss)[1]]
     srec$na_value <- if (identical(na, "transparent")) NA_character_ else na
     srec$palette <- pal[!miss]
+  }
+  if (isTRUE(srec$aesthetic %in% c("x", "y"))) {
+    dom[miss] <- list(NA)
+    srec$domain <- unlist(dom, use.names = FALSE)
+    return(srec)
   }
   dom <- dom[!miss]
   dom <- if (is.list(dom)) unlist(dom, use.names = FALSE) else dom

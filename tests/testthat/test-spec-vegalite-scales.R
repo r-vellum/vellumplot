@@ -812,3 +812,36 @@ test_that("a discrete limits function exports the missing values' level as null"
   ))
   expect_identical(sum(grepl("^Removed", w)), 1L)
 })
+
+test_that("an imported position domain keeps the missing values' level where it stands", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(g = c("a", "b", NA), y = c(3, 5, 2))
+  p <- vplot(d) |> mark_bar(x = g, y = y) |> scale_x_discrete(limits = rev)
+  json <- spec_to_vegalite(p, json = TRUE)
+  back <- spec_from_vegalite(json)
+  x <- Filter(function(s) identical(s@aesthetic, "x"), back@scales)[[1]]
+  expect_identical(x@domain, c(NA, "b", "a"))
+  expect_identical(.build_panels(back)$scales$x$levels, c(NA, "b", "a"))
+  # and exports it there again
+  expect_identical(
+    spec_to_vegalite(back)$encoding$x$scale$domain,
+    c(NA, "b", "a")
+  )
+  # a colour domain's null stays the last level, its legend key last
+  vl <- list(
+    data = list(values = list(list(g = "a"), list(g = "b"), list(g = NULL))),
+    mark = "point",
+    encoding = list(
+      color = list(
+        field = "g",
+        type = "nominal",
+        scale = list(domain = list(NULL, "b", "a"))
+      )
+    )
+  )
+  col <- Filter(
+    function(s) identical(s@aesthetic, "color"),
+    spec_from_vegalite(vl)@scales
+  )[[1]]
+  expect_identical(col@domain, c("b", "a", NA))
+})
