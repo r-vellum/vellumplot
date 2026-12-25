@@ -27,12 +27,15 @@ NULL
 )
 
 # The margins (mm, t / r / b / l) of a resolved text element `el`; none for
-# a blank one.
+# a blank one, nor on a side left NA (`ggplot2::margin_part()`) where the
+# element has no default margin to fill it from.
 .el_margin <- function(el) {
   if (.is_blank(el) || is.null(el@margin)) {
     return(c(0, 0, 0, 0))
   }
-  rep_len(as.numeric(el@margin), 4L)
+  m <- rep_len(as.numeric(el@margin), 4L)
+  m[is.na(m)] <- 0
+  m
 }
 
 # The room a text element's margins add across its text: above and below
