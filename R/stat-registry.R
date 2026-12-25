@@ -427,7 +427,15 @@ NULL
       compute = .stat_ydensity,
       fn = "mark_violin",
       weighted = TRUE,
-      computed = c("density", "scaled", "count", "n", "violinwidth", "width"),
+      computed = c(
+        "density",
+        "scaled",
+        "ndensity",
+        "count",
+        "n",
+        "violinwidth",
+        "width"
+      ),
       mark = "violin",
       keeps_rows = TRUE
     ),
