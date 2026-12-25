@@ -130,7 +130,9 @@ panels, vertical beside or inside them.}
 \item{barwidth, barheight}{The colour bar's own width and height, in millimetres
 (\code{guide_colourbar()}). \code{barheight} sets the bar's \strong{length} on the default
 vertical bar (and its thickness on a horizontal one); \code{barwidth} its
-thickness (and the bar length on a horizontal legend). \code{NULL} auto-sizes.}
+thickness (and the bar length on a horizontal legend). \code{NULL} follows
+\code{theme(legend.key.width = , legend.key.height = )} where the theme sets
+them, and auto-sizes otherwise.}
 
 \item{ticks}{Draw the break ticks on the colour bar? (Default \code{TRUE} for
 \code{guide_colourbar()}, \code{FALSE} for the segmented \code{guide_coloursteps()}.)}

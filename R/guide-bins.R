@@ -146,14 +146,16 @@ guide_bins <- function(
 }
 
 # The geometry (mm) of a bins legend, shared by its measurement and its
-# drawer. Vertical: the keys stack `pitch` apart in a column `key_d` wide; the
+# drawer. `key_d` is the keys' extent across the run of keys, their width
+# in a column and their height in a row (`legend.key.width`,
+# `legend.key.height`). Vertical: the keys stack `pitch` apart in a column `key_d` wide; the
 # axis runs down their right edge, ticks `tick` long, labels `gap` beyond.
 # Horizontal: the keys sit `cell` apart (wide enough that neighbouring boundary
 # labels never touch), the axis under them, labels below the ticks.
 .bins_geom <- function(g, m, horizontal = FALSE) {
   sc <- g$sc
   k <- .bins_n_keys(sc)
-  key_d <- .guide_key_d(g, m)
+  key_d <- if (horizontal) .guide_key_h(g, m) else .guide_key_w(g, m)
   labs <- .bins_labels(sc)
   shown <- .bins_shown(sc)
   lw <- vapply(labs, .mm_tw, 0, fs = m$text_fs, el = m$text_el)
@@ -170,7 +172,7 @@ guide_bins <- function(
   if (horizontal) {
     # neighbouring boundary labels sit one cell apart, centred on their ticks
     pair <- if (k > 1L) (lw[-1L] + lw[-(k + 1L)]) / 2 else 0
-    cell <- max(key_d, max(pair) + m$lab_space)
+    cell <- max(.guide_key_w(g, m), max(pair) + m$lab_space)
     over_l <- unname(lw[1]) / 2
     over_r <- unname(lw[k + 1L]) / 2
     width <- max(tw, over_l + k * cell + over_r)
@@ -189,7 +191,7 @@ guide_bins <- function(
       height = height
     )
   } else {
-    pitch <- max(key_d, m$text_h)
+    pitch <- max(.guide_key_h(g, m), m$text_h)
     # (headroom for a label on an outer boundary)
     end <- if (any(c(0L, k) %in% shown)) m$text_h / 2 else 0
     width <- max(tw, m$pad + key_d + tick + gap + max(lw))

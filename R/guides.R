@@ -31,7 +31,9 @@ NULL
 #' @param barwidth,barheight The colour bar's own width and height, in millimetres
 #'   (`guide_colourbar()`). `barheight` sets the bar's **length** on the default
 #'   vertical bar (and its thickness on a horizontal one); `barwidth` its
-#'   thickness (and the bar length on a horizontal legend). `NULL` auto-sizes.
+#'   thickness (and the bar length on a horizontal legend). `NULL` follows
+#'   `theme(legend.key.width = , legend.key.height = )` where the theme sets
+#'   them, and auto-sizes otherwise.
 #' @param ticks Draw the break ticks on the colour bar? (Default `TRUE` for
 #'   `guide_colourbar()`, `FALSE` for the segmented `guide_coloursteps()`.)
 #' @param ticks.colour Colour of the break ticks (default `"white"`).

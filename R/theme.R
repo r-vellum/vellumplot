@@ -321,6 +321,12 @@ NULL
 #'   are blank or point inward takes none, and an axis whose labels are blank
 #'   keeps the room of its ticks.
 #'   Legend geometry is tunable via `legend.key.size` (key/swatch side, mm),
+#'   `legend.key.width` and `legend.key.height` (the keys' width and height,
+#'   mm, each `legend.key.size` unless set, as in ggplot2; a colour bar set
+#'   by them is `legend.key.width` thick and five `legend.key.height`s long
+#'   upright, `legend.key.height` thick and five `legend.key.width`s long
+#'   lying down, as in ggplot2 4, unless its guide sets `barwidth` or
+#'   `barheight`; a bar neither sets is sized to its labels),
 #'   `legend.key.point.min` (the smallest radius, mm, a point key of a layer
 #'   with a constant `size` is drawn at, default 1 -- an unsized point's
 #'   radius -- so tiny points keep readable keys; a size legend keeps its
