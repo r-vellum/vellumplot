@@ -807,6 +807,8 @@ Map data values to visual properties, with trained domains and guides.
   [`xlim()`](https://r-vellum.github.io/vellumplot/reference/lims.md)
   [`ylim()`](https://r-vellum.github.io/vellumplot/reference/lims.md) :
   Set scale limits with a shortcut
+- [`expand_limits()`](https://r-vellum.github.io/vellumplot/reference/expand_limits.md)
+  : Expand the limits of scales to include values
 - [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
   [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
   : Secondary axes
