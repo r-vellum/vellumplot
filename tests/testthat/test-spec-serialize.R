@@ -1440,6 +1440,46 @@ test_that("from_spec() with new data warns that per-row nudges are lost", {
   expect_no_warning(from_spec(as_spec(scalar), data = d))
 })
 
+test_that("a spec's layers pass the checks a layer constructor makes", {
+  ir <- as_spec(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  bad_position <- ir
+  bad_position$layers[[1]]$position <- "stack_bogus"
+  expect_error(
+    from_spec(bad_position, data = mtcars, trusted = TRUE),
+    "does not support",
+    class = "vellumplot_bad_spec"
+  )
+  bad_mark <- ir
+  bad_mark$layers[[1]]$mark <- "pointz"
+  expect_error(
+    from_spec(bad_mark, data = mtcars, trusted = TRUE),
+    "must name a mark",
+    class = "vellumplot_bad_spec"
+  )
+  hist <- as_spec(vplot(mtcars) |> mark_histogram(x = mpg))
+  hist$layers[[1]]$stat_params$bins <- -3
+  expect_error(
+    from_spec(hist, data = mtcars, trusted = TRUE),
+    "whole number",
+    class = "vellumplot_bad_spec"
+  )
+  smooth <- as_spec(vplot(mtcars) |> mark_smooth(x = wt, y = mpg))
+  smooth$layers[[1]]$stat_params$level <- 2
+  expect_error(
+    from_spec(smooth, data = mtcars, trusted = TRUE),
+    "between 0 and 1",
+    class = "vellumplot_bad_spec"
+  )
+})
+
+test_that("spec_diagnose() reports an invalid layer by its field", {
+  ir <- as_spec(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  ir$layers[[1]]$position <- "stack_bogus"
+  d <- spec_diagnose(ir, data = mtcars)
+  expect_false(d$ok)
+  expect_identical(d$diagnostics[[1]]$field, "layers[[1]]$position")
+})
+
 test_that("a layer's constructor round-trips, and is written only when implied by neither mark nor stat", {
   d <- data.frame(n = c(3, 5), part = c("a", "b"))
   spiral <- vplot(d) |> mark_spoke(x = n, y = n, angle = 1, radius = 1)
