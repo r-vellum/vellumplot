@@ -1533,6 +1533,7 @@ NULL
   strip_wrap_mm = NA_real_,
   dropped_tracks = character()
 ) {
+  rt <- .rt_dropping(rt, dropped_tracks)
   place <- function(wrap) {
     .build_layout_once(
       built,
