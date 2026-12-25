@@ -844,7 +844,7 @@ NULL
   lab <- labels[[kind]]
   !is.null(lab) &&
     !identical(lab, "") &&
-    !.is_blank(rt[[paste0("plot.", kind)]])
+    !.is_blank(.band_el(rt, kind))
 }
 
 # A plot's state `state` (`spec`, `built`, `rt`, `guides`: the pieces
