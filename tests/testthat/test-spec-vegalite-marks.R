@@ -1275,3 +1275,20 @@ test_that("a Vega-Lite arc's aggregate and radius import as a pie can draw them"
   holed$mark$innerRadius <- 100
   expect_warning(spec_from_vegalite(holed), "mark.innerRadius", fixed = TRUE)
 })
+
+test_that("a box plot's after_stat() channels are left out of Vega-Lite with a note", {
+  p <- vplot(mtcars) |>
+    mark_boxplot(
+      x = factor(cyl),
+      y = mpg,
+      fill = after_stat(middle),
+      tooltip = after_stat(n)
+    )
+  expect_warning(
+    v <- spec_to_vegalite(p),
+    "encoding 'fill' \\(after_stat\\(middle\\)\\).*tooltip \\(after_stat\\(n\\)\\)"
+  )
+  expect_null(v$encoding$color)
+  expect_null(v$encoding$fill)
+  expect_null(v$encoding$tooltip)
+})

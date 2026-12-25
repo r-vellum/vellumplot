@@ -4587,10 +4587,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
       # a histogram's computed variable other than its count (`after_stat(
       # density)`) has no Vega-Lite aggregate: the layer exports its counts
+      # nor does a box plot's summary (`after_stat(middle)`): Vega-Lite's
+      # boxplot computes its own, which no other channel can read
       if (
-        identical(L[["stat"]], "bin") &&
+        (identical(L[["stat"]], "bin") &&
           isTRUE(ch$after_stat) &&
-          !identical(ch$field, "count")
+          !identical(ch$field, "count")) ||
+          (identical(L[["mark"]], "boxplot") && isTRUE(ch$after_stat))
       ) {
         .vl_note(
           notes,
@@ -4879,6 +4882,17 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (!is.null(tip) && "tooltip" %in% dropped) {
       .vl_note(notes, "tooltip (varies within an aggregated element)")
       tip <- NULL
+    }
+    # a box plot's tooltip that reads its summary has no Vega-Lite field
+    if (!is.null(tip) && identical(L[["mark"]], "boxplot")) {
+      te <- rlang::quo_get_expr(tip)
+      if (is.call(te) && identical(rlang::call_name(te), "after_stat")) {
+        .vl_note(
+          notes,
+          paste0("tooltip (", rlang::expr_deparse(te, width = Inf), ")")
+        )
+        tip <- NULL
+      }
     }
     if (!is.null(href) && "href" %in% dropped) {
       .vl_note(notes, "href (varies within an aggregated element)")

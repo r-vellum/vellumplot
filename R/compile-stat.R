@@ -25,6 +25,11 @@ NULL
 # the key may come from, for a stat whose groups are a narrower notion than
 # the layer's (the outlier rule, `.OUTLIER_GROUP_AES`).
 .group_key <- function(L, aes = .GROUP_AES) {
+  # a layer whose stat kept its rows keeps the grouping it was computed with
+  # (`.merge_kept_rows()`)
+  if (!is.null(L$group_in) && identical(aes, .GROUP_AES)) {
+    return(L$group_in[[1]])
+  }
   g <- L$values$group
   if (is.null(g) && !is.null(L$params$group)) {
     g <- L$params$group
@@ -4438,9 +4443,8 @@ NULL
 # `outlier` says whether the row itself is one of its box's outliers. So the
 # layer's positions still train the axes and its rows stay its provenance
 # keys and its dodge input, as they were before any stat. The public columns
-# are named as ggplot2's `stat_boxplot()` names them (`xlower`, `xmin`, ...
-# for horizontal boxes) and are in data units, as the other stats' position
-# outputs are; `after_stat()` reads them.
+# (`.box_public()`) are named as ggplot2's `stat_boxplot()` names them
+# (`xlower`, `xmin`, ... for horizontal boxes); `after_stat()` reads them.
 #
 # The summary is computed in the value axis's native units, as the scale maps
 # them: through its transform, but a reversed axis unnegated, since it is
@@ -4448,7 +4452,8 @@ NULL
 # columns (`.box_q1`, ...; `.box_value` is the native value of each row the
 # summary used, NA for one it left out), so a box is drawn from what this stat
 # computed. Weights its quartiles cannot use are recorded per box as a cause
-# (`.box_skip`) for the emitter to warn about when it skips the box.
+# (`.box_skip`) for the emitter to warn about when it skips the box. The
+# transform rides along as attribute `value_trans`, for `.box_refit()`.
 .stat_boxplot <- function(L) {
   n <- L$n %||% max(0L, lengths(L$values))
   orient <- .dist_orient(L)
@@ -4466,59 +4471,149 @@ NULL
   if (!is.null(w)) {
     .need_pkg("quantreg", "a weighted {.fn mark_boxplot}")
   }
-  q1 <- med <- q3 <- lo <- hi <- rel <- nn <- rep(NA_real_, n)
-  out <- rep(FALSE, n)
-  skip <- rep(NA_character_, n)
-  for (cl in .dist_cells(L, ax[["cat"]])) {
+  na <- rep(NA_real_, n)
+  box <- list(
+    .box_value = native,
+    .box_q1 = na,
+    .box_med = na,
+    .box_q3 = na,
+    .box_lo = na,
+    .box_hi = na,
+    .box_n = na,
+    .box_out = rep(FALSE, n),
+    .box_rel = na,
+    .box_skip = rep(NA_character_, n)
+  )
+  box <- .box_summarise(box, .dist_cells(L, ax[["cat"]]), w)
+  sdf <- cbind(
+    .box_public(box, tr, orient, L$values[[ax[["val"]]]]),
+    as.data.frame(box, stringsAsFactors = FALSE)
+  )
+  attr(sdf, "value_trans") <- tr
+  sdf
+}
+
+# The native summary columns `box` (as `.stat_boxplot()` lays them out) with
+# the boxes of `cells` summarised from their native values `box$.box_value`,
+# with weights `w` (one per row, or NULL).
+.box_summarise <- function(box, cells, w) {
+  native <- box$.box_value
+  for (cl in cells) {
     sel <- cl$rows
     # (negative weights have no square root; their box is skipped below)
-    rel[sel] <- suppressWarnings(.box_relwidth(native[sel], w[sel]))
+    box$.box_rel[sel] <- suppressWarnings(.box_relwidth(native[sel], w[sel]))
     sel_fin <- sel[!is.na(native[sel])]
+    box$.box_out[sel] <- FALSE
+    box$.box_skip[sel] <- NA_character_
+    for (nm in c(".box_q1", ".box_med", ".box_q3", ".box_lo", ".box_hi")) {
+      box[[nm]][sel] <- NA_real_
+    }
+    box$.box_n[sel] <- NA_real_
     if (!length(sel_fin)) {
       next
     }
     wi <- if (!is.null(w)) w[sel_fin]
     bs <- .box_stats(native[sel_fin], wi)
     if (is.character(bs)) {
-      skip[sel] <- bs
+      box$.box_skip[sel] <- bs
       next
     }
-    q1[sel] <- bs$q[1]
-    med[sel] <- bs$q[2]
-    q3[sel] <- bs$q[3]
-    lo[sel] <- bs$lo
-    hi[sel] <- bs$hi
-    nn[sel] <- if (is.null(wi)) length(sel_fin) else sum(wi)
-    out[sel_fin[bs$out]] <- TRUE
+    box$.box_q1[sel] <- bs$q[1]
+    box$.box_med[sel] <- bs$q[2]
+    box$.box_q3[sel] <- bs$q[3]
+    box$.box_lo[sel] <- bs$lo
+    box$.box_hi[sel] <- bs$hi
+    box$.box_n[sel] <- if (is.null(wi)) length(sel_fin) else sum(wi)
+    box$.box_out[sel_fin[bs$out]] <- TRUE
   }
+  box
+}
+
+# The public columns of the box plot stat, which `after_stat()` reads, from
+# its native columns `box`: back in data units through the transform `tr`
+# (NULL for none; a value outside what it can map back is held at the edge of
+# its domain, `.stat_trans_inverse()`), and in the class of the value axis's
+# data `proto` on a date or time axis, as the other stats' position outputs
+# are. The five box values are named for x on a horizontal box plot
+# (`orient = "y"`), as ggplot2 names them.
+.box_public <- function(box, tr, orient, proto) {
   # ggplot2's notches: the median +/- 1.58 IQR / sqrt(n)
-  notch <- 1.58 * (q3 - q1) / sqrt(nn)
-  to_data <- function(v) if (is.null(tr)) v else tr$inverse(v)
-  sdf <- data.frame(
-    ymin = to_data(lo),
-    lower = to_data(q1),
-    middle = to_data(med),
-    upper = to_data(q3),
-    ymax = to_data(hi),
-    notchlower = to_data(med - notch),
-    notchupper = to_data(med + notch),
-    n = nn,
-    relvarwidth = rel,
-    outlier = out,
-    .box_value = native,
-    .box_q1 = q1,
-    .box_med = med,
-    .box_q3 = q3,
-    .box_lo = lo,
-    .box_hi = hi,
-    .box_out = out,
-    .box_rel = rel,
-    .box_skip = skip
+  notch <- 1.58 * (box$.box_q3 - box$.box_q1) / sqrt(box$.box_n)
+  to_data <- function(v) {
+    if (!is.null(tr)) {
+      v <- .stat_trans_inverse(v, tr)
+    }
+    if (inherits(proto, c("Date", "POSIXct", "hms"))) {
+      v <- .as_like_time(v, proto)
+    }
+    v
+  }
+  pub <- data.frame(
+    ymin = to_data(box$.box_lo),
+    lower = to_data(box$.box_q1),
+    middle = to_data(box$.box_med),
+    upper = to_data(box$.box_q3),
+    ymax = to_data(box$.box_hi),
+    notchlower = to_data(box$.box_med - notch),
+    notchupper = to_data(box$.box_med + notch),
+    n = box$.box_n,
+    relvarwidth = box$.box_rel,
+    outlier = box$.box_out
   )
   if (identical(orient, "y")) {
-    names(sdf)[1:5] <- c("xmin", "xlower", "xmiddle", "xupper", "xmax")
+    names(pub)[1:5] <- c("xmin", "xlower", "xmiddle", "xupper", "xmax")
   }
-  sdf
+  pub
+}
+
+# The box plot layer `L` once its value scale is trained (from `scales`):
+# where the scale maps a box's values to other ones than the stat summarised
+# -- a binned axis snaps them to its bin centres, `oob = "squish"` moves
+# those past a limit onto it, an infinite value sits on the panel edge -- the
+# box is summarised again from the mapped values, as it is drawn, and its
+# `after_stat()` channels and tooltip are evaluated again, so they read the
+# summary the viewer sees. A scale trained on a channel's first values keeps
+# its range. Every other layer is returned as it is.
+.box_refit <- function(L, scales) {
+  sv <- L$values$.box_value
+  if (!identical(L$mark, "boxplot") || is.null(sv) || !isTRUE(L$n > 0L)) {
+    return(L)
+  }
+  orient <- .dist_orient(L)
+  ax <- .dist_axes(orient)
+  sc <- scales[[ax[["val"]]]]
+  if (is.null(sc)) {
+    return(L)
+  }
+  yv <- as.numeric(.summary_values(sc, rep_len(L$values[[ax[["val"]]]], L$n)))
+  yv[!is.finite(yv)] <- NA_real_
+  cells <- Filter(
+    function(cl) !identical(yv[cl$rows], sv[cl$rows]),
+    .dist_cells(L, ax[["cat"]])
+  )
+  if (!length(cells)) {
+    return(L)
+  }
+  box <- L$values[startsWith(names(L$values), ".box_")]
+  for (cl in cells) {
+    box$.box_value[cl$rows] <- yv[cl$rows]
+  }
+  box <- .box_summarise(box, cells, .stat_weights(L))
+  L$values[names(box)] <- box
+  after <- L$box_after
+  if (!length(L$after) && !length(after$meta)) {
+    return(L)
+  }
+  pub <- .box_public(box, after$trans, orient, L$values[[ax[["val"]]]])
+  for (nm in names(L$after)) {
+    v <- rlang::eval_tidy(L$after[[nm]], data = pub)
+    L$values[[nm]] <- if (length(v) == 1L && L$n != 1L) rep(v, L$n) else v
+  }
+  if (length(after$meta)) {
+    L$meta$after <- after$meta
+    L <- .after_stat_meta(L, pub)
+  }
+  L
 }
 
 # Fold the output of a stat that keeps its input rows (`keeps_rows` in the
@@ -4526,10 +4621,15 @@ NULL
 # `after_stat()` channels are evaluated against the stat's public columns,
 # its internal (dot-named) columns join the layer's values for the emitter,
 # and everything else -- positions, aesthetics, the rows' provenance -- stays
-# as it was, as under the identity stat.
+# as it was, as under the identity stat. The layer keeps its grouping from
+# before the stat (`L$group_in`, read by `.group_key()`): an `after_stat()`
+# colour or fill does not split a box it was computed for. Its tooltip
+# expressions and the stat's `value_trans` are kept as `L$box_after`, for a
+# later look at the stat's output (`.box_refit()`).
 .merge_kept_rows <- function(L, sdf, stat) {
   pub <- sdf[!startsWith(names(sdf), ".")]
   n <- nrow(sdf)
+  g_in <- .group_key(L)
   for (nm in names(L$after)) {
     if (n) {
       .check_stat_variables(L$after[[nm]], pub, stat, nm)
@@ -4538,11 +4638,15 @@ NULL
     L$values[[nm]] <- if (length(v) == 1L && n != 1L) rep(v, n) else v
     L$types[[nm]] <- .infer_type(L$values[[nm]])
   }
+  if (any(names(L$after) %in% .GROUP_AES)) {
+    L$group_in <- list(g_in)
+  }
   for (nm in names(L$meta$after)) {
     if (n) {
       .check_stat_variables(L$meta$after[[nm]], pub, stat, nm)
     }
   }
+  L$box_after <- list(meta = L$meta$after, trans = attr(sdf, "value_trans"))
   L <- .after_stat_meta(L, pub)
   for (nm in names(sdf)[startsWith(names(sdf), ".")]) {
     L$values[[nm]] <- sdf[[nm]]

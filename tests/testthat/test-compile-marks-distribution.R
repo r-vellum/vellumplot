@@ -1569,3 +1569,22 @@ test_that("a mapped linewidth draws each group's outline at its width on the dis
     c(4, 1.5)
   )
 })
+
+test_that("a box plot is drawn from its stat's summary", {
+  used <- logical()
+  box_cell_stats <- .box_cell_stats
+  local_mocked_bindings(
+    .box_cell_stats = function(L, sel, sel_fin, yy, w, use_stat) {
+      used[[length(used) + 1L]] <<- use_stat
+      box_cell_stats(L, sel, sel_fin, yy, w, use_stat)
+    }
+  )
+  p <- vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg)
+  vellum::as_vellum_scene(p)
+  vellum::as_vellum_scene(p |> scale_y_log10())
+  vellum::as_vellum_scene(p |> scale_y_reverse())
+  # a binned axis snaps the values to its bin centres: the box is summarised
+  # again from them before it is drawn (`.box_refit()`)
+  vellum::as_vellum_scene(p |> scale_y_binned())
+  expect_identical(used, rep(TRUE, 12))
+})

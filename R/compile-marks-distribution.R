@@ -392,9 +392,11 @@ NULL
 # to their bin centres (`.summary_values()`), as ggplot2's binned scale maps
 # them before the stat, an `oob = "squish"` moves the values past a limit onto
 # it, and an infinite value sits on the panel edge. The stat cannot know
-# those trained scales, so where the values the scale maps differ from the
-# ones the stat summarised (`.box_value`) the box is summarised here instead,
-# from the mapped values (`.box_stats()`).
+# those trained scales, so `.box_refit()` summarises such a box again from the
+# mapped values before the layer is drawn. A layer drawn without that step
+# still gets the box of its mapped values: where they differ from the ones the
+# stat summarised (`.box_value`), the box is summarised here instead
+# (`.box_stats()`).
 .emit_boxplot <- function(scene, L, scales) {
   orient <- .dist_orient(L)
   ax <- .dist_axes(orient)

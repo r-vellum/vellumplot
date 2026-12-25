@@ -155,13 +155,17 @@ The modified \link{PlotSpec}.
 \code{mark_boxplot()} draws a box-and-whisker per \code{x} category from the raw \code{y}
 values (box = Q1-Q3, median line, 1.5*IQR whiskers, outlier points).
 Its stat gives every row the summary of its box, which \code{\link[=after_stat]{after_stat()}}
-reads, with ggplot2's \code{stat_boxplot()} names: \code{lower}, \code{middle}, \code{upper},
-\code{ymin} and \code{ymax} (the whisker ends), \code{notchlower} and \code{notchupper}, \code{n}
-(the number of values, or their total weight) and \code{relvarwidth} (its
-square root), plus \code{outlier}, \code{TRUE} for a row that is one of its box's
-outliers. A horizontal box plot names the first five \code{xlower}, \code{xmiddle},
-\code{xupper}, \code{xmin} and \code{xmax}. They are in data units on a transformed axis
-too, so \code{fill = after_stat(middle)} colours each box by its median.
+reads. These variables carry ggplot2's \code{stat_boxplot()} names: \code{lower},
+\code{middle}, \code{upper}, \code{ymin} and \code{ymax} (the whisker ends), \code{notchlower},
+\code{notchupper} and \code{relvarwidth} (the square root of the box's number of
+values). A horizontal box plot names the first five \code{xlower}, \code{xmiddle},
+\code{xupper}, \code{xmin} and \code{xmax}. vellumplot adds \code{n}, the number of values (or
+their total weight), and gives each row \code{outlier}, \code{TRUE} for a row that is
+one of its box's outliers, in place of ggplot2's list column \code{outliers}.
+ggplot2's \code{width} is not provided. The values are in data units on a
+transformed axis too, and dates on a date axis, so \code{fill = after_stat(middle)} colours each box by its median. On a binned axis they
+are the summary of the values snapped to their bin centres, as the box is
+drawn.
 \code{mark_errorbar()} draws vertical bars from \code{ymin} to \code{ymax} with horizontal
 caps; \code{mark_linerange()} omits the caps. \code{mark_summary()} aggregates \code{y} per
 \code{x} with \code{fun} (default mean) and draws the result as points; give it

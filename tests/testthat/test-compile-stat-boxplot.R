@@ -111,31 +111,88 @@ test_that("after_stat() cannot replace a box plot's positions", {
   )
 })
 
-test_that("a box plot draws the stat's summary unless its scale moves values", {
-  used <- logical()
-  box_cell_stats <- .box_cell_stats
-  local_mocked_bindings(
-    .box_cell_stats = function(L, sel, sel_fin, yy, w, use_stat) {
-      used[[length(used) + 1L]] <<- use_stat
-      box_cell_stats(L, sel, sel_fin, yy, w, use_stat)
-    }
-  )
-  p <- vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg)
-  vellum::as_vellum_scene(p)
-  vellum::as_vellum_scene(p |> scale_y_log10())
-  vellum::as_vellum_scene(p |> scale_y_reverse())
-  expect_identical(used, rep(TRUE, 9))
-  # a binned axis snaps the values to its bin centres, which the stat does
-  # not know: the box is of the snapped values
-  used <- logical()
-  vellum::as_vellum_scene(p |> scale_y_binned())
-  expect_identical(used, rep(FALSE, 3))
-})
-
 test_that("a box plot's after_stat() channel survives a JSON round trip", {
   p <- vplot(mtcars) |>
     mark_boxplot(x = factor(cyl), y = mpg, fill = after_stat(middle))
   p2 <- spec_from_json(spec_to_json(p), data = mtcars)
   expect_identical(p2@layers[[1]]@stat, "identity")
   expect_equal(layer_values(p2)$fill, layer_values(p)$fill)
+})
+
+# The summaries the boxes of `p` are drawn from (`.box_cell_stats()`), each
+# with the layer's tooltip and colour at the box's first row.
+drawn_box_summaries <- function(p) {
+  seen <- list()
+  box_cell_stats <- .box_cell_stats
+  local_mocked_bindings(
+    .box_cell_stats = function(L, sel, sel_fin, yy, w, use_stat) {
+      r <- box_cell_stats(L, sel, sel_fin, yy, w, use_stat)
+      seen[[length(seen) + 1L]] <<- list(
+        middle = r$q[2],
+        tooltip = L$meta$tooltip[sel[1]],
+        color = L$values$color[sel[1]],
+        use_stat = use_stat
+      )
+      r
+    }
+  )
+  suppressWarnings(vellum::as_vellum_scene(p))
+  seen
+}
+
+test_that("an after_stat() colour does not split a box", {
+  d <- data.frame(g = rep(c("a", "b"), each = 6), y = c(1:5, 40, 1:6))
+  boxes <- drawn_box_summaries(
+    vplot(d) |> mark_boxplot(x = g, y = y, color = after_stat(outlier))
+  )
+  # one box per category, as without the colour
+  expect_length(boxes, 2L)
+  expect_equal(vapply(boxes, `[[`, 1, "middle"), c(3.5, 3.5))
+})
+
+test_that("after_stat() reads the summary a binned box plot draws", {
+  set.seed(3)
+  d <- data.frame(x = stats::rlnorm(200, 2, 1), g = rep(c("a", "b"), 100))
+  p <- vplot(d) |>
+    mark_boxplot(
+      x = g,
+      y = x,
+      tooltip = after_stat(middle),
+      color = after_stat(middle)
+    ) |>
+    scale_y_binned()
+  boxes <- drawn_box_summaries(p)
+  expect_length(boxes, 2L)
+  for (b in boxes) {
+    # the box of the values snapped to their bin centres (the median of
+    # "a" is 5, a bin centre, where the data's own is 9.04)
+    expect_true(b$use_stat)
+    expect_equal(b$tooltip, b$middle)
+    expect_equal(b$color, b$middle)
+  }
+  expect_equal(boxes[[1]]$middle, 5)
+})
+
+test_that("box plot after_stat() values stay inside the transform's domain", {
+  d <- data.frame(g = "a", y = c(0, 0, 0.01, 1, 4, 9, 25))
+  v <- layer_values(
+    vplot(d) |>
+      mark_boxplot(x = g, y = y, color = after_stat(notchlower)) |>
+      scale_y_sqrt()
+  )
+  # the lower notch reaches below sqrt(0): it is held at 0, not squared back
+  # above the box
+  expect_equal(unique(v$color), 0)
+})
+
+test_that("box plot after_stat() values on a date axis are dates", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 5),
+    t = as.Date("2024-01-01") + c(1:5, 11:15)
+  )
+  v <- resolve1(
+    vplot(d) |> mark_boxplot(x = g, y = t, tooltip = after_stat(middle))
+  )
+  expect_s3_class(v$meta$tooltip, "Date")
+  expect_equal(unique(v$meta$tooltip), as.Date(c("2024-01-04", "2024-01-14")))
 })

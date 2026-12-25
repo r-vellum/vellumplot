@@ -1289,6 +1289,8 @@ NULL
     if (!L$n) {
       next
     } # empty facet panel
+    # a box plot summarised again where its trained scale moved the values
+    L <- .box_refit(L, scales)
     # The layer's stable index in the *original* layer list, so a partitioned
     # draw (clipped vs unclipped overlay, see `.dp_draw_panels`) keeps provenance
     # ids/layer numbers consistent with the un-partitioned order.
