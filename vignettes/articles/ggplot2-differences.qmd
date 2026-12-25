@@ -241,7 +241,7 @@ read as a scale.
 To keep every label, give fewer `breaks`, a larger figure or a smaller
 `axis.text` size.
 
-### Only colour and fill scales take `aesthetics`
+### Only colour and fill scales take `aesthetics`, and train each apart
 
 ggplot2's scales all take `aesthetics`, so one scale can set several
 aesthetics. vellumplot's colour and fill scales take it, for colour and fill:
@@ -250,10 +250,19 @@ both one palette, and one legend where they map the same variable. The other
 scales (size, alpha, line width, shape, line type) set their own aesthetic
 only.
 
-Why: one scale for colour and fill is the common use; a size scale that
-also sets line width mixes units (mm and lwd).
+Where colour and fill map different variables, vellumplot declares the same
+scale for each and trains each on its own variable: the palette starts over
+for each, and each draws its own legend. ggplot2 trains its one scale on all
+the values both map, so the levels of both share one palette and one
+legend.
 
-To give two other aesthetics the same mapping, declare a scale for each.
+Why: one scale for colour and fill is the common use; a size scale that
+also sets line width mixes units (mm and lwd). Training the two apart keeps
+each a scale of its own, as a spec stores it.
+
+To give two other aesthetics the same mapping, declare a scale for each. To
+share levels between colour and fill that map different variables, give the
+scale `limits` that hold them all.
 
 ## Positions
 

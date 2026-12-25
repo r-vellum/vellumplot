@@ -25,7 +25,7 @@ scale_color_viridis_c(
   limits = NULL,
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_viridis_d(
@@ -35,7 +35,7 @@ scale_color_viridis_d(
   labels = waiver(),
   name = waiver(),
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_viridis_c(
@@ -69,7 +69,7 @@ scale_color_brewer(
   type = "seq",
   direction = 1,
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_brewer(
@@ -95,7 +95,7 @@ scale_color_distiller(
   limits = NULL,
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_distiller(
@@ -121,7 +121,7 @@ scale_colour_viridis_c(
   limits = NULL,
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_viridis_d(
@@ -131,7 +131,7 @@ scale_colour_viridis_d(
   labels = waiver(),
   name = waiver(),
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_brewer(
@@ -143,7 +143,7 @@ scale_colour_brewer(
   type = "seq",
   direction = 1,
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_distiller(
@@ -157,7 +157,7 @@ scale_colour_distiller(
   limits = NULL,
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 }
 \arguments{
@@ -178,7 +178,9 @@ the default, censors) and the colour of missing values, as for
 
 \item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
 \code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
-fill one scale, as ggplot2's \code{aesthetics} does.}
+fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
+apart, each on the variable it maps (see the ggplot2 differences
+article).}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette

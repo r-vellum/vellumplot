@@ -830,6 +830,15 @@ test_that("aesthetics = on a colour scale may name fill alone", {
     mark_bar(x = factor(cyl), fill = factor(am)) |>
     scale_fill_gradient(low = "white", high = "red", aesthetics = "color")
   expect_identical(q@scales[[1]]@aesthetic, "color")
+  # an existing colour scale stays when the colour constructor sets fill only
+  kept <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl), fill = factor(cyl)) |>
+    scale_colour_manual(values = c("red", "green", "blue")) |>
+    scale_colour_viridis_d(aesthetics = "fill")
+  col <- Filter(function(s) identical(s@aesthetic, "color"), kept@scales)
+  expect_length(col, 1L)
+  expect_identical(col[[1]]@palette, c("red", "green", "blue"))
+  expect_true(any(vapply(kept@scales, function(s) s@aesthetic == "fill", NA)))
   expect_error(
     scale_fill_manual(vplot(mtcars), values = "red", aesthetics = "size"),
     "cannot set"
@@ -838,4 +847,36 @@ test_that("aesthetics = on a colour scale may name fill alone", {
     scale_fill_manual(vplot(mtcars), values = "red", aesthetics = 1),
     "character vector"
   )
+})
+
+test_that("a linked fill scale keeps the guide set for fill, not colour's", {
+  base <- vplot(mtcars) |>
+    mark_point(
+      x = wt,
+      y = mpg,
+      color = factor(cyl),
+      fill = factor(cyl),
+      shape = "circle filled"
+    )
+  p <- base |>
+    guides(colour = "none") |>
+    scale_colour_manual(
+      values = c("red", "green", "blue"),
+      aesthetics = c("colour", "fill")
+    )
+  guide_of <- function(p, a) {
+    Filter(function(s) identical(s@aesthetic, a), p@scales)[[1]]@guide
+  }
+  expect_identical(guide_of(p, "color"), "none")
+  expect_null(guide_of(p, "fill"))
+  # the fill legend is drawn
+  expect_length(vellumplot:::.legend_guides(train_scales(p)), 1L)
+  # a fill guide given before is kept by the fill copy
+  q <- base |>
+    guides(fill = "none") |>
+    scale_colour_manual(
+      values = c("red", "green", "blue"),
+      aesthetics = c("colour", "fill")
+    )
+  expect_identical(guide_of(q, "fill"), "none")
 })

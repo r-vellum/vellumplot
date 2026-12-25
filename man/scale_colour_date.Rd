@@ -25,7 +25,7 @@ scale_colour_date(
   high = "#56B1F7",
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_datetime(
@@ -40,7 +40,7 @@ scale_colour_datetime(
   high = "#56B1F7",
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_date(
@@ -55,7 +55,7 @@ scale_color_date(
   high = "#56B1F7",
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_datetime(
@@ -70,7 +70,7 @@ scale_color_datetime(
   high = "#56B1F7",
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_date(
@@ -188,7 +188,9 @@ ggplot2.}
 
 \item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
 \code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
-fill one scale, as ggplot2's \code{aesthetics} does.}
+fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
+apart, each on the variable it maps (see the ggplot2 differences
+article).}
 
 \item{range}{For the size and alpha forms, the numeric length-2 output
 range: point size in mm (default \code{c(1, 6)}) or opacity (default

@@ -185,28 +185,45 @@ derive <- function() structure(list(), class = "derived")
   plot
 }
 
+# The canonical names of a scale's `aesthetics` (`"colour"` is `"color"`).
+.scale_aes_names <- function(aesthetics) {
+  unique(sub("^colou?r$", "color", aesthetics))
+}
+
+# The plot a colour or fill scale constructor was given, kept when its
+# `aesthetics` name more than its own aesthetic `own` (`.with_aesthetics()`
+# then needs the scales the declaration replaced); NULL otherwise. `plot` is
+# evaluated only then.
+.scale_before <- function(plot, aesthetics, own) {
+  if (!identical(.scale_aes_names(aesthetics), .scale_aes_names(own))) plot
+}
+
 # The colour or fill scale just declared for `own`, declared for each of
 # `aesthetics` instead, as ggplot2's `aesthetics =` declares one scale for
 # several aesthetics: `scale_colour_manual(aesthetics = c("colour", "fill"))`
-# gives colour and fill the same palette, limits, breaks and title, and so one
-# legend where both map the same variable. `own` keeps its scale only when
-# `aesthetics` names it.
+# gives colour and fill the same palette, limits, breaks and title. `before`
+# is the plot as the constructor got it (`.scale_before()`). When
+# `aesthetics` leaves `own` out, `own` keeps the scale it had in `before`.
+# A copy keeps the guide its own aesthetic was given (`guides(fill = )`)
+# unless the declaration set one itself: a guide the declaration only
+# carried over from `guides(colour = )` stays with colour.
 .with_aesthetics <- function(
   plot,
   own,
   aesthetics,
+  before = NULL,
   call = rlang::caller_env()
 ) {
-  if (identical(aesthetics, own)) {
-    return(plot)
-  }
   if (!is.character(aesthetics) || !length(aesthetics) || anyNA(aesthetics)) {
     cli::cli_abort(
       "{.arg aesthetics} must be a character vector of aesthetic names.",
       call = call
     )
   }
-  aes <- unique(sub("^colou?r$", "color", aesthetics))
+  aes <- .scale_aes_names(aesthetics)
+  if (identical(aes, own)) {
+    return(plot)
+  }
   bad <- setdiff(aes, c("color", "fill"))
   if (length(bad)) {
     cli::cli_abort(
@@ -217,21 +234,26 @@ derive <- function() structure(list(), class = "derived")
       call = call
     )
   }
-  i <- which(vapply(
-    plot@scales,
-    function(s) identical(s@aesthetic, own),
-    logical(1)
-  ))
-  i <- i[length(i)]
-  sc <- plot@scales[[i]]
-  if (!own %in% aes) {
-    plot@scales <- plot@scales[-i]
+  last_for <- function(p, a) {
+    i <- which(vapply(p@scales, function(s) identical(s@aesthetic, a), NA))
+    if (length(i)) p@scales[[i[length(i)]]]
   }
+  sc <- last_for(plot, own)
+  old <- if (!is.null(before)) last_for(before, own)
+  carried <- !is.null(old) &&
+    identical(sc@guide, old@guide) &&
+    identical(sc@sec_guide, old@sec_guide)
+  out <- if (own %in% aes || is.null(before)) plot else before
   for (a in setdiff(aes, own)) {
-    sc@aesthetic <- a
-    plot <- .add_scale(plot, sc)
+    cp <- sc
+    cp@aesthetic <- a
+    if (carried) {
+      cp@guide <- NULL
+      cp@sec_guide <- NULL
+    }
+    out <- .add_scale(out, cp)
   }
-  plot
+  out
 }
 
 # Validate a continuous scale bound (`limits` or an output `range`). `NULL` means
@@ -1984,7 +2006,9 @@ ylim <- function(plot, ...) {
 #'   level. `limits` overrides it.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does.
+#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
+#'   apart, each on the variable it maps (see the ggplot2 differences
+#'   article).
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |>
@@ -2000,8 +2024,9 @@ scale_color_continuous <- function(
   name = waiver(),
   oob = NULL,
   na.value = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_continuous"))
   }
@@ -2021,7 +2046,7 @@ scale_color_continuous <- function(
     oob = .check_oob(oob),
     na.value = na.value
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2033,8 +2058,9 @@ scale_color_discrete <- function(
   labels = waiver(),
   name = waiver(),
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_discrete"))
   }
@@ -2048,7 +2074,7 @@ scale_color_discrete <- function(
     name
   )
   plot <- .with_drop(plot, "color", drop)
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 # Validate the `values` supplied to a manual colour/fill scale.
@@ -2071,8 +2097,9 @@ scale_color_manual <- function(
   limits = NULL,
   na.value = NULL,
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   .check_manual_values(values)
   plot <- .discrete_colour_scale(
     plot,
@@ -2085,7 +2112,7 @@ scale_color_manual <- function(
     na.value
   )
   plot <- .with_drop(plot, "color", drop)
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2100,8 +2127,9 @@ scale_color_gradient <- function(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   moved <- .title_given_first(low, name, .are_colours, "#132B43")
   low <- moved$x
   name <- moved$name
@@ -2117,7 +2145,7 @@ scale_color_gradient <- function(
     na.value,
     oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2134,8 +2162,9 @@ scale_color_gradient2 <- function(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   moved <- .title_given_first(low, name, .are_colours, "#832424")
   low <- moved$x
   name <- moved$name
@@ -2152,7 +2181,7 @@ scale_color_gradient2 <- function(
     oob,
     midpoint = midpoint
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2168,6 +2197,7 @@ scale_fill_continuous <- function(
   na.value = NULL,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_continuous"))
   }
@@ -2187,7 +2217,7 @@ scale_fill_continuous <- function(
     oob = .check_oob(oob),
     na.value = na.value
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2201,8 +2231,9 @@ scale_color_gradientn <- function(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   .check_manual_values(colours, "colours")
   plot <- .continuous_colour_scale(
     plot,
@@ -2215,7 +2246,7 @@ scale_color_gradientn <- function(
     na.value,
     oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2231,6 +2262,7 @@ scale_fill_gradientn <- function(
   oob = NULL,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   .check_manual_values(colours, "colours")
   plot <- .continuous_colour_scale(
     plot,
@@ -2243,7 +2275,7 @@ scale_fill_gradientn <- function(
     na.value,
     oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2261,12 +2293,13 @@ scale_fill_discrete <- function(
   drop = TRUE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_discrete"))
   }
   plot <- .colour_scale(plot, "fill", "discrete", palette, breaks, labels, name)
   plot <- .with_drop(plot, "fill", drop)
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2282,6 +2315,7 @@ scale_fill_manual <- function(
   drop = TRUE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   .check_manual_values(values)
   plot <- .discrete_colour_scale(
     plot,
@@ -2294,7 +2328,7 @@ scale_fill_manual <- function(
     na.value
   )
   plot <- .with_drop(plot, "fill", drop)
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2311,6 +2345,7 @@ scale_fill_gradient <- function(
   oob = NULL,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   moved <- .title_given_first(low, name, .are_colours, "#132B43")
   low <- moved$x
   name <- moved$name
@@ -2326,7 +2361,7 @@ scale_fill_gradient <- function(
     na.value,
     oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_color_continuous
@@ -2345,6 +2380,7 @@ scale_fill_gradient2 <- function(
   oob = NULL,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   moved <- .title_given_first(low, name, .are_colours, "#832424")
   low <- moved$x
   name <- moved$name
@@ -2361,7 +2397,7 @@ scale_fill_gradient2 <- function(
     oob,
     midpoint = midpoint
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' Hue, grey and ordinal colour scales
@@ -2402,7 +2438,9 @@ scale_fill_gradient2 <- function(
 #'   level. `limits` overrides it.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does.
+#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
+#'   apart, each on the variable it maps (see the ggplot2 differences
+#'   article).
 #' @return The modified [PlotSpec].
 #' @seealso [scale_color_discrete()], [scale_viridis]
 #' @examples
@@ -2547,8 +2585,9 @@ scale_color_hue <- function(
   limits = NULL,
   na.value = "grey50",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   plot <- .hue_scale(
     plot,
     "color",
@@ -2564,7 +2603,7 @@ scale_color_hue <- function(
     na.value
   )
   plot <- .with_drop(plot, "color", drop)
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_hue
@@ -2588,6 +2627,7 @@ scale_fill_hue <- function(
   drop = TRUE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   plot <- .hue_scale(
     plot,
     "fill",
@@ -2603,7 +2643,7 @@ scale_fill_hue <- function(
     na.value
   )
   plot <- .with_drop(plot, "fill", drop)
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 .grey_scale <- function(
@@ -2645,8 +2685,9 @@ scale_color_grey <- function(
   limits = NULL,
   na.value = "red",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   plot <- .grey_scale(
     plot,
     "color",
@@ -2659,7 +2700,7 @@ scale_color_grey <- function(
     na.value
   )
   plot <- .with_drop(plot, "color", drop)
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_hue
@@ -2680,6 +2721,7 @@ scale_fill_grey <- function(
   drop = TRUE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   plot <- .grey_scale(
     plot,
     "fill",
@@ -2692,7 +2734,7 @@ scale_fill_grey <- function(
     na.value
   )
   plot <- .with_drop(plot, "fill", drop)
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_hue
@@ -2706,8 +2748,9 @@ scale_color_ordinal <- function(
   limits = NULL,
   na.value = "grey50",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_ordinal"))
   }
@@ -2722,7 +2765,7 @@ scale_color_ordinal <- function(
     na.value
   )
   plot <- .with_drop(plot, "color", drop)
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_hue
@@ -2742,6 +2785,7 @@ scale_fill_ordinal <- function(
   drop = TRUE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_ordinal"))
   }
@@ -2756,7 +2800,7 @@ scale_fill_ordinal <- function(
     na.value
   )
   plot <- .with_drop(plot, "fill", drop)
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 # A viridis `option` (a name or ggplot2's A-H letter) as a palette token,
@@ -2851,7 +2895,9 @@ scale_fill_ordinal <- function(
 #'   level. `limits` overrides it.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does.
+#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
+#'   apart, each on the variable it maps (see the ggplot2 differences
+#'   article).
 #' @return The modified [PlotSpec].
 #' @seealso [scale_color_continuous()]
 #' @examples
@@ -2876,8 +2922,9 @@ scale_color_viridis_c <- function(
   limits = NULL,
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   moved <- .title_given_first(
     option,
     name,
@@ -2897,7 +2944,7 @@ scale_color_viridis_c <- function(
     na.value,
     oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_viridis
@@ -2909,8 +2956,9 @@ scale_color_viridis_d <- function(
   labels = waiver(),
   name = waiver(),
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   plot <- .colour_scale(
     plot,
     "color",
@@ -2921,7 +2969,7 @@ scale_color_viridis_d <- function(
     name
   )
   plot <- .with_drop(plot, "color", drop)
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_viridis
@@ -2937,6 +2985,7 @@ scale_fill_viridis_c <- function(
   oob = NULL,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   moved <- .title_given_first(
     option,
     name,
@@ -2956,7 +3005,7 @@ scale_fill_viridis_c <- function(
     na.value,
     oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_viridis
@@ -2970,6 +3019,7 @@ scale_fill_viridis_d <- function(
   drop = TRUE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   plot <- .colour_scale(
     plot,
     "fill",
@@ -2980,7 +3030,7 @@ scale_fill_viridis_d <- function(
     name
   )
   plot <- .with_drop(plot, "fill", drop)
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_viridis
@@ -2994,8 +3044,9 @@ scale_color_brewer <- function(
   type = "seq",
   direction = 1,
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   palette <- .brewer_scale_palette(palette, type, direction, "discrete")
   plot <- .colour_scale(
     plot,
@@ -3007,7 +3058,7 @@ scale_color_brewer <- function(
     name
   )
   plot <- .with_drop(plot, "color", drop)
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_viridis
@@ -3023,10 +3074,11 @@ scale_fill_brewer <- function(
   drop = TRUE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   palette <- .brewer_scale_palette(palette, type, direction, "discrete")
   plot <- .colour_scale(plot, "fill", "discrete", palette, breaks, labels, name)
   plot <- .with_drop(plot, "fill", drop)
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_viridis
@@ -3042,8 +3094,9 @@ scale_color_distiller <- function(
   limits = NULL,
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   moved <- .title_given_first(palette, name, .is_continuous_palette, "Blues")
   palette <- moved$x
   name <- moved$name
@@ -3059,7 +3112,7 @@ scale_color_distiller <- function(
     na.value,
     oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_viridis
@@ -3077,6 +3130,7 @@ scale_fill_distiller <- function(
   oob = NULL,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   moved <- .title_given_first(palette, name, .is_continuous_palette, "Blues")
   palette <- moved$x
   name <- moved$name
@@ -3092,7 +3146,7 @@ scale_fill_distiller <- function(
     na.value,
     oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 # ColorBrewer palettes by family, in the order scales::pal_brewer() indexes them
@@ -4483,30 +4537,34 @@ scale_pattern <- function(plot, values = NULL, name = waiver()) {
 #' @param plot A [PlotSpec].
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does.
+#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
+#'   apart, each on the variable it maps (see the ggplot2 differences
+#'   article).
 #' @return The modified [PlotSpec].
 #' @examples
 #' df <- data.frame(x = 1:3, y = 1:3, col = c("red", "green", "blue"))
 #' vplot(df) |> mark_point(x = x, y = y, color = col) |> scale_color_identity()
 #' @export
-scale_color_identity <- function(plot, aesthetics = "color") {
+scale_color_identity <- function(plot, aesthetics = "colour") {
+  before <- .scale_before(plot, aesthetics, "colour")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_identity"))
   }
   .check_plot(plot)
   plot <- .add_scale(plot, ScaleSpec(aesthetic = "color", type = "identity"))
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_color_identity
 #' @export
 scale_fill_identity <- function(plot, aesthetics = "fill") {
+  before <- .scale_before(plot, aesthetics, "fill")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_identity"))
   }
   .check_plot(plot)
   plot <- .add_scale(plot, ScaleSpec(aesthetic = "fill", type = "identity"))
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_color_identity

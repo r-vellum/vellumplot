@@ -26,7 +26,7 @@ scale_color_hue(
   limits = NULL,
   na.value = "grey50",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_hue(
@@ -42,7 +42,7 @@ scale_colour_hue(
   limits = NULL,
   na.value = "grey50",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_hue(
@@ -71,7 +71,7 @@ scale_color_grey(
   limits = NULL,
   na.value = "red",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_grey(
@@ -84,7 +84,7 @@ scale_colour_grey(
   limits = NULL,
   na.value = "red",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_grey(
@@ -109,7 +109,7 @@ scale_color_ordinal(
   limits = NULL,
   na.value = "grey50",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_ordinal(
@@ -121,7 +121,7 @@ scale_colour_ordinal(
   limits = NULL,
   na.value = "grey50",
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_ordinal(
@@ -168,7 +168,9 @@ level. \code{limits} overrides it.}
 
 \item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
 \code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
-fill one scale, as ggplot2's \code{aesthetics} does.}
+fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
+apart, each on the variable it maps (see the ggplot2 differences
+article).}
 
 \item{start, end}{Grey levels of the first and last colour, in \verb{[0, 1]}.}
 

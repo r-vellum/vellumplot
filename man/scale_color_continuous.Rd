@@ -30,7 +30,7 @@ scale_color_continuous(
   name = waiver(),
   oob = NULL,
   na.value = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_discrete(
@@ -40,7 +40,7 @@ scale_color_discrete(
   labels = waiver(),
   name = waiver(),
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_manual(
@@ -52,7 +52,7 @@ scale_color_manual(
   limits = NULL,
   na.value = NULL,
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_gradient(
@@ -65,7 +65,7 @@ scale_color_gradient(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_gradient2(
@@ -80,7 +80,7 @@ scale_color_gradient2(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_continuous(
@@ -104,7 +104,7 @@ scale_color_gradientn(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_gradientn(
@@ -128,7 +128,7 @@ scale_colour_gradientn(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_discrete(
@@ -190,7 +190,7 @@ scale_colour_continuous(
   name = waiver(),
   oob = NULL,
   na.value = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_discrete(
@@ -200,7 +200,7 @@ scale_colour_discrete(
   labels = waiver(),
   name = waiver(),
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_manual(
@@ -212,7 +212,7 @@ scale_colour_manual(
   limits = NULL,
   na.value = NULL,
   drop = TRUE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_gradient(
@@ -225,7 +225,7 @@ scale_colour_gradient(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_gradient2(
@@ -240,7 +240,7 @@ scale_colour_gradient2(
   labels = waiver(),
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 }
 \arguments{
@@ -288,7 +288,9 @@ simply draws nothing there.}
 
 \item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
 \code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
-fill one scale, as ggplot2's \code{aesthetics} does.}
+fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
+apart, each on the variable it maps (see the ggplot2 differences
+article).}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette

@@ -43,7 +43,7 @@ scale_color_binned(
   na_value = "grey80",
   name = waiver(),
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_steps(
@@ -58,7 +58,7 @@ scale_color_steps(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_steps(
@@ -73,7 +73,7 @@ scale_colour_steps(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_steps(
@@ -105,7 +105,7 @@ scale_color_steps2(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_stepsn(
@@ -120,7 +120,7 @@ scale_color_stepsn(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_fermenter(
@@ -136,7 +136,7 @@ scale_color_fermenter(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_color_viridis_b(
@@ -151,7 +151,7 @@ scale_color_viridis_b(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_fill_steps2(
@@ -231,7 +231,7 @@ scale_colour_steps2(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_stepsn(
@@ -246,7 +246,7 @@ scale_colour_stepsn(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_fermenter(
@@ -262,7 +262,7 @@ scale_colour_fermenter(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 
 scale_colour_viridis_b(
@@ -277,7 +277,7 @@ scale_colour_viridis_b(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 )
 }
 \arguments{
@@ -327,7 +327,9 @@ keys only the breaks, as in ggplot2, whatever \code{show.limits} says.}
 
 \item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
 \code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
-fill one scale, as ggplot2's \code{aesthetics} does.}
+fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
+apart, each on the variable it maps (see the ggplot2 differences
+article).}
 
 \item{low, mid, high, midpoint}{For \verb{scale_*_steps()}, the end colours \code{low}
 and \code{high}; for \verb{scale_*_steps2()}, the end and midpoint colours and the

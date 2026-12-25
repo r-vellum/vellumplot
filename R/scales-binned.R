@@ -557,7 +557,9 @@ NULL
 #'   encoding; `NULL` draws none.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does.
+#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
+#'   apart, each on the variable it maps (see the ggplot2 differences
+#'   article).
 #' @return The modified [PlotSpec].
 #' @seealso [mark_sf()], [scale_fill_continuous()]
 #' @examples
@@ -584,6 +586,7 @@ scale_fill_binned <- function(
   show.limits = FALSE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_binned"))
   }
@@ -599,7 +602,7 @@ scale_fill_binned <- function(
     name,
     show_limits = show.limits
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -614,8 +617,9 @@ scale_color_binned <- function(
   na_value = "grey80",
   name = waiver(),
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_binned"))
   }
@@ -631,7 +635,7 @@ scale_color_binned <- function(
     name,
     show_limits = show.limits
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -688,8 +692,9 @@ scale_color_steps <- function(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   plot <- .gg_binned_scale(
     plot,
     "color",
@@ -703,7 +708,7 @@ scale_color_steps <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -726,6 +731,7 @@ scale_fill_steps <- function(
   show.limits = FALSE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   plot <- .gg_binned_scale(
     plot,
     "fill",
@@ -739,7 +745,7 @@ scale_fill_steps <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -758,8 +764,9 @@ scale_color_steps2 <- function(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   plot <- .gg_binned_scale(
     plot,
     "color",
@@ -774,7 +781,7 @@ scale_color_steps2 <- function(
     oob = oob,
     midpoint = midpoint
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -791,8 +798,9 @@ scale_color_stepsn <- function(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   .check_manual_values(colours, "colours")
   plot <- .gg_binned_scale(
     plot,
@@ -807,7 +815,7 @@ scale_color_stepsn <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -825,8 +833,9 @@ scale_color_fermenter <- function(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   plot <- .gg_binned_scale(
     plot,
     "color",
@@ -840,7 +849,7 @@ scale_color_fermenter <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -857,8 +866,9 @@ scale_color_viridis_b <- function(
   na.value = "grey50",
   oob = NULL,
   show.limits = FALSE,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   plot <- .gg_binned_scale(
     plot,
     "color",
@@ -872,7 +882,7 @@ scale_color_viridis_b <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -893,6 +903,7 @@ scale_fill_steps2 <- function(
   show.limits = FALSE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   plot <- .gg_binned_scale(
     plot,
     "fill",
@@ -907,7 +918,7 @@ scale_fill_steps2 <- function(
     oob = oob,
     midpoint = midpoint
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -926,6 +937,7 @@ scale_fill_stepsn <- function(
   show.limits = FALSE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   .check_manual_values(colours, "colours")
   plot <- .gg_binned_scale(
     plot,
@@ -940,7 +952,7 @@ scale_fill_stepsn <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -960,6 +972,7 @@ scale_fill_fermenter <- function(
   show.limits = FALSE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   plot <- .gg_binned_scale(
     plot,
     "fill",
@@ -973,7 +986,7 @@ scale_fill_fermenter <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned
@@ -992,6 +1005,7 @@ scale_fill_viridis_b <- function(
   show.limits = FALSE,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   plot <- .gg_binned_scale(
     plot,
     "fill",
@@ -1005,7 +1019,7 @@ scale_fill_viridis_b <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_fill_binned

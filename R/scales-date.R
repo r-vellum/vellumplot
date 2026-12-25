@@ -54,7 +54,9 @@ NULL
 #'   ggplot2.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does.
+#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
+#'   apart, each on the variable it maps (see the ggplot2 differences
+#'   article).
 #' @return The modified [PlotSpec].
 #' @seealso [scale_x_date()] for date axes.
 #' @examples
@@ -84,8 +86,9 @@ scale_colour_date <- function(
   high = "#56B1F7",
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_colour_date"))
   }
@@ -103,7 +106,7 @@ scale_colour_date <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_colour_date
@@ -120,8 +123,9 @@ scale_colour_datetime <- function(
   high = "#56B1F7",
   na.value = NULL,
   oob = NULL,
-  aesthetics = "color"
+  aesthetics = "colour"
 ) {
+  before <- .scale_before(plot, aesthetics, "colour")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_colour_datetime"))
   }
@@ -139,7 +143,7 @@ scale_colour_datetime <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "color", aesthetics)
+  .with_aesthetics(plot, "color", aesthetics, before)
 }
 
 #' @rdname scale_colour_date
@@ -166,6 +170,7 @@ scale_fill_date <- function(
   oob = NULL,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_date"))
   }
@@ -183,7 +188,7 @@ scale_fill_date <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_colour_date
@@ -202,6 +207,7 @@ scale_fill_datetime <- function(
   oob = NULL,
   aesthetics = "fill"
 ) {
+  before <- .scale_before(plot, aesthetics, "fill")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_datetime"))
   }
@@ -219,7 +225,7 @@ scale_fill_datetime <- function(
     na.value = na.value,
     oob = oob
   )
-  .with_aesthetics(plot, "fill", aesthetics)
+  .with_aesthetics(plot, "fill", aesthetics, before)
 }
 
 #' @rdname scale_colour_date
