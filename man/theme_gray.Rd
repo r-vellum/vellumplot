@@ -108,7 +108,9 @@ mm, each \code{legend.key.size} unless set, as in ggplot2; a colour bar set
 by them is \code{legend.key.width} thick and five \code{legend.key.height}s long
 upright, \code{legend.key.height} thick and five \code{legend.key.width}s long
 lying down, as in ggplot2 4, unless its guide sets \code{barwidth} or
-\code{barheight}; a bar neither sets is sized to its labels),
+\code{barheight}; a bar neither sets is sized to its labels. A small
+\code{legend.key.height} makes an upright bar short, and its labels may then
+overlap: give the guide a \code{barheight}, or fewer breaks),
 \code{legend.key.point.min} (the smallest radius, mm, a point key of a layer
 with a constant \code{size} is drawn at, default 1 -- an unsized point's
 radius -- so tiny points keep readable keys; a size legend keeps its
