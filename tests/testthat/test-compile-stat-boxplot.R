@@ -131,3 +131,11 @@ test_that("a box plot draws the stat's summary unless its scale moves values", {
   vellum::as_vellum_scene(p |> scale_y_binned())
   expect_identical(used, rep(FALSE, 3))
 })
+
+test_that("a box plot's after_stat() channel survives a JSON round trip", {
+  p <- vplot(mtcars) |>
+    mark_boxplot(x = factor(cyl), y = mpg, fill = after_stat(middle))
+  p2 <- spec_from_json(spec_to_json(p), data = mtcars)
+  expect_identical(p2@layers[[1]]@stat, "identity")
+  expect_equal(layer_values(p2)$fill, layer_values(p)$fill)
+})
