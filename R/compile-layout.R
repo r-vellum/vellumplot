@@ -3536,6 +3536,12 @@ NULL
 # tracks overrun the page (`short`), the tick labels each axis keeps on it
 # (`keeps`, `.panel_keeps()`) and the legends that run off the page even
 # wrapped (`leg_over`, `.legend_overruns()`).
+#
+# The keeps say which tick labels survive, from the panel's laid-out mm
+# size (NULL keeps them all), as `guide_axis(check.overlap = TRUE)` asks
+# too. A shared axis gets one mask; a free one a mask per panel
+# (`*_keep_panels`, in `built$panels` order). Polar panels draw their
+# labels inside the panel, so they keep them all.
 .layout_checks <- function(
   pleg_h,
   respect,
@@ -3840,14 +3846,14 @@ NULL
     strip_wrap(per_panel_mm)
   }
   strip <- strip_track(strip_wrap_mm)
-  # (refreshed as the spacers narrow the panels, see `refresh_x()`, unless
-  # the width was given)
+  # (refreshed as the spacers narrow the panels, inside `.layout_spacers()`,
+  # unless the width was given)
   wrap_strips <- is.finite(strip_wrap_mm) && !is.finite(strip_wrap_in)
 
   # Per-panel legends beside the panels that would leave them narrower than
   # `.PANEL_LEGEND_MIN_MM`: the seam collects them instead. Legends
   # above / below the panels are checked against the panel height once the
-  # rows are laid out (below).
+  # rows are laid out (`.layout_checks()`).
   panel_legends_squeeze <- any(is.finite(pleg_w)) &&
     isTRUE(per_panel_mm < .PANEL_LEGEND_MIN_MM)
 
@@ -4018,10 +4024,6 @@ NULL
   title_w <- rbands$title_w
   caption_w <- rbands$caption_w
 
-  # `guide_axis(check.overlap = TRUE)`: which tick labels survive, from the
-  # panel's laid-out mm size (NULL keeps them all). A shared axis gets one mask;
-  # a free one a mask per panel (`*_keep_panels`, in `built$panels` order).
-  # Polar panels draw their labels inside the panel, so they keep them all.
   sp <- .layout_spacers(
     W,
     H,
