@@ -216,6 +216,11 @@ ScaleSpec <- S7::new_class(
     drop = S7::new_property(S7::class_any, default = NULL), # discrete scales: drop unused factor levels (NULL = TRUE)
     show_limits = S7::new_property(S7::class_any, default = NULL), # binned: label the limits framing user breaks (TRUE) or not (NULL/FALSE)
     oob = S7::new_property(S7::class_any, default = NULL), # continuous: out-of-limits handling ("censor"/"squish"/"keep" or a function); NULL = the scale's default
+    # the aesthetics one declaration set (`aesthetics = c("colour", "fill")`):
+    # each copy of the scale trains on the values of all of them
+    # (`.linked_channels()`), as ggplot2's one scale for both does; NULL for
+    # a scale of its own aesthetic only
+    aesthetics = S7::new_property(S7::class_any, default = NULL),
     # Set on the copy the trainers get of a scale with hidden breaks
     # (`.breaks_computed()`), whose `breaks` they compute as usual: its minor
     # breaks then give way to no major break (`.drawn_majors()`). Never set
@@ -227,6 +232,13 @@ ScaleSpec <- S7::new_class(
   # or by hand) refuses an interval it cannot step by when it is built, not
   # in a base R error at the render.
   validator = function(self) {
+    ae <- self@aesthetics
+    if (
+      !is.null(ae) &&
+        (!is.character(ae) || !length(ae) || !all(ae %in% c("color", "fill")))
+    ) {
+      return("`aesthetics` must be NULL or names among \"color\" and \"fill\".")
+    }
     mb <- self@minor_breaks
     if (
       !is.null(mb) &&

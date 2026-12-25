@@ -818,6 +818,62 @@ test_that("aesthetics = gives colour and fill one scale and one legend", {
   expect_equal(back@scales, p@scales)
 })
 
+test_that("colour and fill linked by aesthetics = train on the values of both", {
+  d <- data.frame(
+    x = 1:4,
+    y = 1:4,
+    a = c("a", "b", "a", "b"),
+    b = c("b", "c", "b", "c")
+  )
+  base <- vplot(d) |>
+    mark_point(x = x, y = y, colour = a, fill = b, shape = "circle filled")
+  p <- base |> scale_colour_hue(aesthetics = c("colour", "fill"))
+  expect_identical(p@scales[[1]]@aesthetics, c("color", "fill"))
+  sc <- train_scales(p)
+  expect_identical(sc$color$levels, c("a", "b", "c"))
+  expect_identical(sc$fill$levels, c("a", "b", "c"))
+  # level b has one colour in both
+  expect_identical(sc$color$map("b"), sc$fill$map("b"))
+  # two titles, two legends; one title, one legend
+  expect_length(vellumplot:::.legend_guides(sc), 2L)
+  sc <- train_scales(p |> labs(colour = "g", fill = "g"))
+  expect_length(vellumplot:::.legend_guides(sc), 1L)
+  # the link survives the JSON round trip and reaches Vega-Lite as one domain
+  back <- spec_from_json(spec_to_json(p), data = d)
+  expect_identical(back@scales[[1]]@aesthetics, c("color", "fill"))
+  expect_identical(spec_to_json(back), spec_to_json(p))
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$stroke$scale$domain, c("a", "b", "c"))
+  expect_identical(vl$encoding$fill$scale$domain, c("a", "b", "c"))
+  # a later fill scale unlinks fill: each trains on its own values again
+  q <- p |> scale_fill_viridis_d()
+  sc <- train_scales(q)
+  expect_identical(sc$color$levels, c("a", "b"))
+  expect_identical(sc$fill$levels, c("b", "c"))
+  # an unlinked plot trains each apart
+  sc <- train_scales(base)
+  expect_identical(sc$color$levels, c("a", "b"))
+})
+
+test_that("colour and fill linked by aesthetics = pool their continuous ranges", {
+  d <- data.frame(x = 1:4, y = 1:4, u = 1:4, w = c(10, 20, 30, 40))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, colour = u, fill = w, shape = "circle filled") |>
+    scale_colour_gradient(aesthetics = c("colour", "fill"))
+  sc <- train_scales(p)
+  expect_equal(sc$color$range, c(1, 40))
+  expect_equal(sc$fill$range, c(1, 40))
+  # a scale with no colour mapped draws no colour legend
+  only_fill <- vplot(d) |>
+    mark_point(x = x, y = y, fill = w, shape = "circle filled") |>
+    scale_colour_gradient(aesthetics = c("colour", "fill"))
+  expect_null(train_scales(only_fill)$color)
+  expect_error(
+    ScaleSpec(aesthetic = "color", aesthetics = c("color", "size")),
+    "aesthetics"
+  )
+})
+
 test_that("aesthetics = on a colour scale may name fill alone", {
   p <- vplot(mtcars) |>
     mark_bar(x = factor(cyl), fill = factor(am)) |>

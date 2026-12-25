@@ -54,9 +54,9 @@ NULL
 #'   ggplot2.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
-#'   apart, each on the variable it maps (see the ggplot2 differences
-#'   article).
+#'   fill one scale, as ggplot2's `aesthetics` does. Both are
+#'   trained on the values of both, so a level has one colour in either,
+#'   as in ggplot2.
 #' @return The modified [PlotSpec].
 #' @seealso [scale_x_date()] for date axes.
 #' @examples
