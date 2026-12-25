@@ -1417,7 +1417,9 @@ NULL
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
   leg <- ctx$legend %||% c(top = 0, right = 0, bottom = 0, left = 0)
   mm <- function(u) vellum::vl_convert(u, "mm")
-  gap <- rt[["panel.spacing"]] %||% 0
+  gap <- rt[[if (horiz) "panel.spacing.x" else "panel.spacing.y"]] %||%
+    rt[["panel.spacing"]] %||%
+    0
   if (horiz) {
     v <- ctx$vertical
     tick <- v$tick_room %||% .axis_tick_room(rt, "y.left", list())
