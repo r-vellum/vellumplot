@@ -522,6 +522,9 @@ animate <- function(
   base <- plot
   base@transition <- NULL
   base@ease <- NULL
+  # an auto legend is placed once, from the whole plot, and stays put
+  # through the frames
+  base <- .resolve_auto_legend(base)
   state_spec <- function(level) {
     s <- base
     if (length(tpl)) {
@@ -1223,6 +1226,9 @@ animate <- function(
   base <- plot
   base@transition <- NULL
   base@ease <- NULL
+  # an auto legend is placed once, from the whole plot, and stays put
+  # through the frames
+  base <- .resolve_auto_legend(base)
 
   # A faceted reveal's panels are laid out from the whole data
   # (`facet_datas`). Each frame is its own compile, sharing this
