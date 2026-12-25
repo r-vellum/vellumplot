@@ -1182,15 +1182,40 @@ test_that("a mapped linewidth splits per style group and keeps x order", {
 })
 
 test_that("the segment fallback keeps the endpoint-mean width per span", {
-  # A dashed line can't be a filled ribbon, so it keeps one segment per span,
-  # each at the mean of its two endpoint widths.
+  # A sketched line can't be a filled ribbon, so it keeps one segment per
+  # span, each at the mean of its two endpoint widths.
   p <- vplot(df) |>
-    mark_line(x = x, y = y, linewidth = w, linetype = "dashed")
+    mark_line(x = x, y = y, linewidth = w) |>
+    theme_sketch()
   expect_length(profiles(p), 0L)
   w <- mark_widths(p)
   expect_length(w, nrow(df) - 1L)
   mapped <- scales::rescale(df$w, to = c(0.5, 4))
   expect_equal(w, (mapped[-6] + mapped[-1]) / 2, tolerance = 1e-6)
+})
+
+test_that("a dashed line with a mapped linewidth is one tapered, dashed ribbon", {
+  p <- vplot(df) |>
+    mark_line(x = x, y = y, linewidth = w, color = grp, linetype = "dashed")
+  pr <- profiles(p)
+  expect_length(pr, 2L)
+  mapped <- scales::rescale(df$w, to = c(0.5, 4))
+  expect_equal(pr[[1]]$grob@lwd_profile, mapped[1:3], tolerance = 1e-6)
+  expect_identical(as.character(pr[[1]]$grob@gp@lty), "dashed")
+  # drawn as filled dashes, no stroked segments
+  expect_length(mark_widths(p), 0L)
+})
+
+test_that("a blank line with a mapped linewidth draws nothing", {
+  raster <- function(...) {
+    p <- vplot(df) |>
+      mark_line(x = x, y = y, linewidth = w, ...) |>
+      theme(legend.position = "none")
+    vellum::vl_scene_raster(vellum::as_vellum_scene(p))
+  }
+  # the same picture as the line drawn fully transparent
+  expect_identical(raster(linetype = "blank"), raster(alpha = 0))
+  expect_false(identical(raster(linetype = "solid"), raster(alpha = 0)))
 })
 
 test_that("a continuous colour keeps per-segment colour and width", {
