@@ -112,7 +112,7 @@ test_that("rows a transform cannot map are counted once", {
   # the stat outside the compile warns itself, naming its constructor
   p <- cases[[1]]
   expect_warning(
-    .apply_stat(.resolve_layer(p@layers[[1]], d), trans = .stat_trans(p)),
+    .apply_stat(.resolve_layer(p@layers[[1]], d, NULL), trans = .stat_trans(p)),
     "Removed 3 rows containing non-finite values .*mark_summary"
   )
 })
@@ -212,10 +212,10 @@ test_that("a horizontal bar's stat gets the axis transforms swapped", {
   d <- data.frame(g = c("a", "b", "b"))
   # categories on y: the stat reads the layer as vertical, so the y scale's
   # transform is the one it finds under `x`
-  h <- .resolve_layer((vplot(d) |> mark_bar(y = g))@layers[[1]], d)
+  h <- .resolve_layer((vplot(d) |> mark_bar(y = g))@layers[[1]], d, NULL)
   .apply_stat(h, trans = tr)
   expect_identical(seen[[1]], list(x = "y-trans", y = "x-trans"))
-  v <- .resolve_layer((vplot(d) |> mark_bar(x = g))@layers[[1]], d)
+  v <- .resolve_layer((vplot(d) |> mark_bar(x = g))@layers[[1]], d, NULL)
   .apply_stat(v, trans = tr)
   expect_identical(seen[[2]], tr)
 })
@@ -1206,7 +1206,7 @@ test_that("2-D density contours match ggplot2 on transformed axes", {
   d <- sts_data()
   # the stat's raw output, with its `level`s
   sdf <- function(p) {
-    L <- .resolve_layer(p@layers[[1]], d)
+    L <- .resolve_layer(p@layers[[1]], d, NULL)
     out <- NULL
     local_mocked_bindings(
       .stat_trans_out = function(sdf, applied, stat) {

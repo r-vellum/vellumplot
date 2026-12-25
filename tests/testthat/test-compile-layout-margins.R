@@ -1,0 +1,146 @@
+# Text margins (`element_text(margin =)`, mm, t / r / b / l) on the titles,
+# axis titles and strip text: the room around their text.
+
+mg_panel <- function(p) {
+  pn <- panels_of(p)
+  pn[pn$name == "panel-1-1", c("x0", "y0", "x1", "y1")]
+}
+mg_base <- function() {
+  vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(title = "A title", subtitle = "A subtitle", caption = "A caption")
+}
+
+test_that("the default text margins are the room the layout always gave", {
+  rt <- .resolve_theme(.theme_default())
+  for (nm in names(.TEXT_MARGINS)) {
+    expect_identical(rt[[nm]]@margin, .TEXT_MARGINS[[nm]])
+  }
+  expect_identical(.margin_v(rt[["plot.title"]]), 2 * .PAD_MM)
+  expect_identical(.margin_v(rt[["axis.title.x"]]), .PAD_MM)
+  expect_identical(.margin_h(rt[["axis.title.y"]]), .PAD_MM)
+  expect_identical(.margin_h(rt[["strip.text"]]), 2 * .PAD_MM)
+})
+
+test_that("title and axis title margins take room from the panel", {
+  p <- mg_base()
+  base <- mg_panel(p)
+  # (px at 96 dpi: 1 mm is 96 / 25.4 px)
+  px <- 96 / 25.4
+  # 10 mm more above and below the title: the panel starts 20 mm lower
+  tall <- mg_panel(
+    p |> theme(plot.title = element_text(margin = c(10 + 1.4, 0, 10 + 1.4, 0)))
+  )
+  expect_equal(tall$y0 - base$y0, 20 * px, tolerance = 1e-6)
+  expect_equal(tall$y1, base$y1, tolerance = 1e-6)
+  # 5 mm more above the x title: the panel ends 5 mm higher
+  xt <- mg_panel(
+    p |> theme(axis.title.x = element_text(margin = c(5.7, 0, 0.7, 0)))
+  )
+  expect_equal(base$y1 - xt$y1, 5 * px, tolerance = 1e-6)
+  # 6 mm more beside the y title: the panel starts 6 mm further right
+  yt <- mg_panel(
+    p |> theme(axis.title.y = element_text(margin = c(0, 6.7, 0, 0.7)))
+  )
+  expect_equal(yt$x0 - base$x0, 6 * px, tolerance = 1e-6)
+})
+
+test_that("unequal margins move a title off the centre of its track", {
+  p <- mg_base()
+  y_of <- function(p, label) {
+    tx <- drawn_text(vellum::as_vellum_scene(p))
+    tx$y0[tx$label == label][1]
+  }
+  px <- 96 / 25.4
+  # the same room (4 mm in all), the text 1.5 mm higher in it
+  up <- p |> theme(plot.caption = element_text(margin = c(0.5, 0, 3.5, 0)))
+  eq <- p |> theme(plot.caption = element_text(margin = c(2, 0, 2, 0)))
+  expect_equal(
+    y_of(eq, "A caption") - y_of(up, "A caption"),
+    1.5 * px,
+    tolerance = 1e-6
+  )
+  expect_equal(mg_panel(up), mg_panel(eq))
+})
+
+test_that("a margin set on a parent element does not reach the leaves, as in ggplot2", {
+  p <- mg_base()
+  expect_equal(
+    mg_panel(p |> theme(axis.title = element_text(margin = c(20, 20, 20, 20)))),
+    mg_panel(p)
+  )
+})
+
+test_that("strip text margins size the strips and the width labels wrap to", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~cyl)
+  strip_h <- function(p) {
+    tk <- .plan_plot(p, ctx = NULL)$tracks
+    tk$mm[tk$id == "strip-wrap"][1]
+  }
+  expect_equal(
+    strip_h(
+      p |> theme(strip.text = element_text(margin = c(4.4, 1.4, 4.4, 1.4)))
+    ) -
+      strip_h(p),
+    6
+  )
+})
+
+test_that("a secondary axis title mirrors its axis's margins", {
+  el <- element_text(margin = c(1, 2, 3, 4))
+  expect_identical(.mirror_margin(el, "v")@margin, c(3, 2, 1, 4))
+  expect_identical(.mirror_margin(el, "h")@margin, c(1, 4, 3, 2))
+  expect_identical(.margin_shift(el), c(1, 1))
+  expect_identical(.el_margin(element_blank()), c(0, 0, 0, 0))
+})
+
+test_that("a row strip's width takes its left and right margins", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(rows = vars(cyl))
+  strip_w <- function(p) {
+    tk <- .plan_plot(p, ctx = NULL)$tracks
+    tk$mm[tk$id == "strip-row"][1]
+  }
+  # 20 mm more left and right, none more above and below
+  wide <- p |>
+    theme(strip.text = element_text(margin = c(1.4, 11.4, 1.4, 11.4)))
+  expect_equal(strip_w(wide) - strip_w(p), 20)
+  tall <- p |>
+    theme(strip.text = element_text(margin = c(11.4, 1.4, 11.4, 1.4)))
+  expect_equal(strip_w(tall), strip_w(p))
+})
+
+test_that("a margin is millimetres, or a ggplot2 margin() converted from points", {
+  expect_identical(element_text(margin = 2)@margin, c(2, 2, 2, 2))
+  expect_identical(element_text(margin = c(1, 2))@margin, c(1, 2, 1, 2))
+  pt <- 25.4 / 72.27
+  u <- structure(
+    grid::unit(c(20, 0, 10, 0), "pt"),
+    class = c("margin", class(grid::unit(1, "pt")))
+  )
+  expect_equal(element_text(margin = u)@margin, c(20, 0, 10, 0) * pt)
+  expect_equal(element_text(margin = grid::unit(1, "cm"))@margin, rep(10, 4))
+  expect_snapshot(error = TRUE, {
+    element_text(margin = "a")
+    element_text(margin = -1)
+    element_text(margin = c(1, NA, 1, 1))
+    element_text(margin = 1:3)
+    element_text(margin = grid::unit(1, "npc"))
+    element_text(margin = grid::unit(-1, "pt"))
+  })
+})
+
+test_that("strip labels wrap to the panel width less the strip margins", {
+  labs <- "A rather long facet label that has to wrap"
+  rt <- .resolve_theme(.theme_default())
+  expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 30 - 2 * .PAD_MM)
+  rt[["strip.text"]]@margin <- c(1, 5, 1, 4)
+  expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 21)
+  # and the wrapped strip is as tall as its lines and its top and bottom
+  h1 <- .strip_wrapped_h(labs, rt[["strip.text"]], 21)
+  rt[["strip.text"]]@margin <- c(6, 5, 6, 4)
+  expect_equal(.strip_wrapped_h(labs, rt[["strip.text"]], 21) - h1, 10)
+})
