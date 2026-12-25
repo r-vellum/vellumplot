@@ -1864,6 +1864,16 @@ render_plot <- function(
     )
   }
   ext <- tolower(tools::file_ext(path))
+  animated <- S7::S7_inherits(plot, vellum_animation) ||
+    (S7::S7_inherits(plot, PlotSpec) && !is.null(plot@transition))
+  # A still plot as WebP: no WebP encoder, and the advice is for a still.
+  if (identical(ext, "webp") && !animated) {
+    cli::cli_abort(c(
+      "{.fn render_plot} cannot write {.val .webp} files.",
+      x = "WebP is not supported: vellum has no WebP encoder.",
+      i = "Use {.val .png} (lossless) or {.val .jpg} instead."
+    ))
+  }
   # Video and animated WebP: no encoder, so the same advice `anim_save()`
   # gives, whatever the plot.
   if (ext %in% c("mp4", "m4v", "mov", "webm", "mkv", "avi", "ogv", "webp")) {

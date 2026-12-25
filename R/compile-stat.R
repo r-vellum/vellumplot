@@ -1169,8 +1169,10 @@ NULL
 #     output row: every carried aesthetic is indexed by it.
 #   * A grouped stat returns `group`, the `.group_key()` level of each output
 #     row. The aesthetic that *is* the key takes that factor (keeping its level
-#     order for the scale); one constant within every group takes its group's
-#     value, so `group = id, color = treatment` keeps each fit's own treatment.
+#     order for the scale), unless it is numeric: a numeric key keeps its
+#     values, and so its continuous scale, through the next rule. One constant
+#     within every group takes its group's value, so `group = id, color =
+#     treatment` keeps each fit's own treatment.
 #   * An ungrouped stat keeps an aesthetic only if it is constant.
 #
 # An aesthetic that varies within a group has no single value for a summary row,
