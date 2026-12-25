@@ -755,3 +755,28 @@ test_that("the panel border lies outside the group a widget pans, clipped to the
     "<g clip-path=\"[^\"]*\"><path[^>]*fill=\"none\"[^>]*/></g>"
   )
 })
+
+test_that("a masked panel keeps its border inside the panel, masked with the marks", {
+  skip_if_not_installed("xml2")
+  tri <- data.frame(x = c(2, 5, 3.5), y = c(12, 12, 32))
+  b <- cars_pts() |> theme_bw()
+  for (p in list(
+    set_mask(b, feather = 0.5),
+    clip_to(b, tri),
+    clip_to(b, tri, invert = TRUE)
+  )) {
+    sc <- vellum::as_vellum_scene(p)
+    doc <- xml2::read_xml(vellum::vl_scene_svg(sc))
+    xml2::xml_ns_strip(doc)
+    frame <- "//path[@stroke='#333333' and @fill='none']"
+    # the frame is drawn in the masked panel viewport, as before the frame
+    # left the pan group, so the mask covers it as it covers the marks
+    expect_length(
+      xml2::xml_find_all(
+        doc,
+        paste0("//g[@data-vellum-panel='panel-1-1']", frame)
+      ),
+      1L
+    )
+  }
+})
