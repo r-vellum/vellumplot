@@ -1469,15 +1469,15 @@ NULL
         h <- if (xf$overrun) Inf else xf$h
         # (taller than a panel row, as a lone plot's)
         row1 <- row_mm[gm$panel_row]
-        fit$x <- if (isTRUE(h > row1)) "drop" else cols_w
+        fit$x <- if (isTRUE(h > row1)) "drop" else xf$wrap
       }
     }
     # a y title (`sec`: the secondary one) along the panel rows
     y_fit <- function(name, el, sec) {
       col <- if (sec) pl$lay$y2title_col else pl$lay$ytitle_col
-      room <- rows_h
       if (
-        !is.finite(room) ||
+        !is.finite(rows_h) ||
+          rows_h <= 0 ||
           .is_blank(el) ||
           (!sec && .track_dropped(pl$dropped_tracks, "axis-y-title")) ||
           is.null(name) ||
@@ -1487,10 +1487,14 @@ NULL
       ) {
         return(NULL)
       }
+      # (less its own top and bottom margins, as a lone plot's: margins that
+      # take all the rows leave the title no room, and it goes)
+      room <- rows_h - .margin_v(el)
+      if (room <= 0) {
+        return("drop")
+      }
       # (on one line, as a lone plot first measures it)
-      if (
-        room <= 0 || .ytitle_verdict(.ytitle_extent(name, el), room) == "fits"
-      ) {
+      if (.ytitle_verdict(.ytitle_extent(name, el), room) == "fits") {
         return(NULL)
       }
       if (.ytitle_verdict(.ytitle_extent(name, el, room), room) == "fits") {

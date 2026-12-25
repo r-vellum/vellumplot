@@ -3797,9 +3797,15 @@ NULL
 }
 
 # The density support of `vals` per category of `cats`, mapped to native, as
-# the violin, half-eye and ridgeline emitters estimate it.
+# the violin, half-eye and ridgeline emitters estimate it. A violin's are the
+# densities it draws (`.violin_dens()`).
 .footprint_support <- function(L, sc, vals, cats) {
   adjust <- .density_param(L, "adjust")
+  if (identical(L$mark, "violin")) {
+    ca <- .dist_axes(.dist_orient(L))[["cat"]]
+    dens <- .violin_dens(L, sc, .dist_cells(L, ca))$dens
+    return(.finite_range(unlist(lapply(dens, function(d) d$x))))
+  }
   nv <- .native_values(sc, vals)
   bw <- .density_param(L, "bw")
   # a ridgeline's ridges share one bandwidth and one range, as
@@ -3814,8 +3820,7 @@ NULL
     adjust,
     .group_key(L),
     trim = isTRUE(.density_param(L, "trim")),
-    bw = bw,
-    w = if (identical(L$mark, "violin")) .stat_weights(L)
+    bw = bw
   )
   .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
 }
