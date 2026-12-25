@@ -38,6 +38,9 @@ test_that("the date-break fit lays out the panel the plot draws", {
       )
   }
   plots <- list(
+    # (a legend beside the panels comes off the box)
+    vplot(two_months, width = 5, height = 3) |>
+      mark_line(x = d, y = v, color = h),
     base |> facet_grid(rows = vars(h)),
     sec(base),
     sec(base) |> facet_grid(rows = vars(h))

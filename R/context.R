@@ -109,7 +109,7 @@ NULL
 #'   `.geom_paint_visible()`, `.repel_name()`, `.chord_extent()`,
 #'   `.chord_fit()`, `.venn_box_mm()`, `.emit_sunburst_labels()`,
 #'   `.hier_nat2mm()`, `.emit_sf()`, `.flow_branch_ids()`,
-#'   `.note_label_templates()`, `.anim_keys()`, `.axis_fit_len_mm()`,
+#'   `.note_label_templates()`, `.anim_keys()`, `.axis_fit_panel_mm()`,
 #'   `.build_panels()` (which binds a copy with its own font and panel
 #'   grid), and `.plot_scope()` (the guide drawers' default `scope`,
 #'   `.draw_strip()`, `.draw_marginals()`);
