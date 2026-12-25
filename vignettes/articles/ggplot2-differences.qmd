@@ -715,6 +715,17 @@ which keeps a large layer fast. Use `repel = TRUE` to keep labels apart.
 
 ## Drawing
 
+### A legend shared with a point layer keys only the point
+
+When layers of different kinds share a legend, ggplot2 draws every
+layer's key on top of the others. vellumplot does so for a line layer over
+filled ones (bars, areas, box plots: their swatches with the line over
+them), but a point layer's key replaces the others: a legend shared by
+points and bars keys points.
+
+Why: a point drawn over a filled swatch of the same colour is lost in it,
+and a point key reads as the scatter it stands for.
+
 ### Text margins are millimetres, with vellumplot's own defaults
 
 `element_text(margin =)` takes a numeric vector of millimetres (top,

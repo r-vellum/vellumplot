@@ -114,3 +114,96 @@ test_that("a point or line layer keeps its line key beside a filled mark", {
     mark_bar(x = x, y = y, linewidth = w, stat = "identity")
   expect_null(.train_scales(p, .resolve_layers(p))$linewidth$key_fill)
 })
+
+# A legend shared by a line layer and filled ones overlays their keys.
+
+overlay_keys <- function(p) {
+  legend <- filled_legend_svg(p)
+  regmatches(legend, gregexpr("<path [^>]*>", legend))[[1]]
+}
+
+test_that("a legend shared by a line and a bar layer overlays both keys", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y, color = g, stat = "identity") |>
+    mark_line(x = x, y = y, color = g, group = 1)
+  sc <- .train_scales(p, .resolve_layers(p))$color
+  expect_identical(sc$key_glyph, "square+line")
+  keys <- overlay_keys(p)
+  # per key a swatch, then a line over it, in the key's colour
+  rect <- grepl("Z\"", keys)
+  expect_identical(rect, rep(c(TRUE, FALSE), 2))
+  expect_identical(
+    sub('.*fill="(#[0-9a-f]{6})".*', "\\1", keys[rect]),
+    sub('.*stroke="(#[0-9a-f]{6})".*', "\\1", keys[!rect])
+  )
+  # a bar outlined by its mapped colour keys an outlined box under the line
+  q <- vplot(d) |>
+    mark_bar(x = x, y = y, color = g, fill = "white", stat = "identity") |>
+    mark_line(x = x, y = y, color = g, group = 1)
+  expect_identical(
+    .train_scales(q, .resolve_layers(q))$color$key_glyph,
+    "outline+line"
+  )
+  # a point layer still wins: its key is the point
+  r <- p |> mark_point(x = x, y = y, color = g)
+  expect_identical(
+    .train_scales(r, .resolve_layers(r))$color$key_glyph,
+    "point"
+  )
+})
+
+test_that("each part of an overlaid key takes its own layer's opacity", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y, color = g, alpha = 0.3, stat = "identity") |>
+    mark_line(x = x, y = y, color = g, group = 1)
+  keys <- overlay_keys(p)
+  rect <- grepl("Z\"", keys)
+  expect_true(all(grepl('opacity="0.3', keys[rect])))
+  expect_false(any(grepl("opacity=", keys[!rect])))
+  # and the other way round
+  q <- vplot(d) |>
+    mark_bar(x = x, y = y, color = g, stat = "identity") |>
+    mark_line(x = x, y = y, color = g, group = 1, alpha = 0.5)
+  keys <- overlay_keys(q)
+  rect <- grepl("Z\"", keys)
+  expect_true(all(grepl('opacity="0.5', keys[!rect])))
+  expect_false(any(grepl("opacity=", keys[rect])))
+})
+
+test_that("an overlaid key merged with a line-type legend dashes the line and the outline", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  p <- vplot(d) |>
+    mark_bar(
+      x = x,
+      y = y,
+      color = g,
+      linetype = g,
+      fill = "white",
+      stat = "identity"
+    ) |>
+    mark_line(x = x, y = y, color = g, linetype = g, group = 1)
+  gl <- .legend_guides(.build_panels(p)$scales)
+  expect_length(gl, 1L)
+  expect_identical(gl[[1]]$sc$glyph, "outline+line")
+  keys <- overlay_keys(p)
+  # the second key: its outline and its line both dashed
+  dashed <- grepl("stroke-dasharray", keys)
+  expect_gte(sum(dashed), 2L)
+  expect_true(any(dashed & grepl("Z\"", keys)))
+  expect_true(any(dashed & !grepl("Z\"", keys)))
+})
+
+test_that("a line over two kinds of filled layers keys both swatches", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y, color = g, stat = "identity") |>
+    mark_boxplot(x = x, y = y, color = g) |>
+    mark_line(x = x, y = y, color = g, group = 1)
+  sc <- .train_scales(p, .resolve_layers(p))$color
+  expect_identical(sc$key_glyph, "square+outline+line")
+  keys <- overlay_keys(p)
+  # per key: the square, the outlined box, the line
+  expect_identical(grepl("Z\"", keys), rep(c(TRUE, TRUE, FALSE), 2))
+})

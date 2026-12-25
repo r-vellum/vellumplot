@@ -1913,9 +1913,12 @@ NULL
     }
   }
   glyphs <- c(colour_glyph, fill_glyph)
+  # a colour key that draws a line over filled layers' swatches
+  overlay <- Filter(.is_overlay_glyph, glyphs)
   has_line <- !is.null(style$linetypes) ||
     !is.null(style$linewidths) ||
-    "line" %in% glyphs
+    "line" %in% glyphs ||
+    length(overlay) > 0L
   has_point <- !is.null(style$shapes) ||
     !is.null(style$sizes_mm) ||
     any(glyphs %in% c("point", "circle")) ||
@@ -1924,6 +1927,10 @@ NULL
   swatch <- fill_glyph %||% colour_glyph
   glyph <- if (has_line && has_point) {
     "line+point"
+  } else if (length(overlay)) {
+    # (the line takes the line-type and line-width members' styles, and an
+    # outlined swatch the line type too)
+    overlay[[1]]
   } else if (has_line && identical(fill_glyph, "square")) {
     "square+line"
   } else if (has_line) {
@@ -2779,7 +2786,7 @@ NULL
         NA_character_
     )
   }
-  line <- function() {
+  line <- function(a = alpha) {
     vellum::vl_segments_grob(
       vellum::vl_unit(0.12, "npc"),
       vellum::vl_unit(0.5, "npc"),
@@ -2790,14 +2797,18 @@ NULL
         col = col,
         lwd = ov$linewidth %||% pick(sc$linewidths, 1.5),
         lty = ov$linetype %||% pick(sc$linetypes, "solid"),
-        alpha = alpha
+        alpha = a
       )
     )
   }
   # the colour scales' own swatch: an outlined box keeps its stroke colour
-  # (and a fill of its own), any other glyph is filled and maybe outlined
+  # (and a fill of its own) and the line type, any other glyph is filled and
+  # maybe outlined
   swatch <- function(glyph) {
     ova <- utils::modifyList(ov, list(alpha = alpha))
+    if (identical(glyph, "outline")) {
+      ova$linetype <- ov$linetype %||% pick(sc$linetypes, NULL)
+    }
     if (identical(glyph, "outline")) {
       ks <- if (isTRUE(sc$filled)) list(fill = sc$fills[i])
       .colour_key_grob(glyph, sc$cols[i], m, sk, ova, ks, sc$key_alpha)
@@ -2806,13 +2817,30 @@ NULL
       .colour_key_grob(glyph, sc$fills[i], m, sk, ova, ks, sc$key_alpha)
     }
   }
+  glyph <- sc$glyph %||% "point"
+  if (.is_overlay_glyph(glyph)) {
+    # each filled swatch, then the line over them; the line in its own
+    # layer's opacity when the colour member keys a line over filled layers
+    # (`.key_alpha_overlay()`)
+    parts <- strsplit(glyph, "+", fixed = TRUE)[[1]]
+    line_alpha <- if (!is.null(sc$key_alpha$line) || is.null(alpha)) {
+      ov$alpha %||% pick(sc$alphas, NULL) %||% sc$key_alpha$line$alpha
+    } else {
+      alpha
+    }
+    return(unlist(
+      lapply(parts, function(part) {
+        if (part == "line") list(line(line_alpha)) else .grob_list(swatch(part))
+      }),
+      recursive = FALSE
+    ))
+  }
   switch(
-    sc$glyph %||% "point",
+    glyph,
     point = point(),
     line = line(),
     `line+point` = c(list(line()), .grob_list(point())),
-    `square+line` = c(.grob_list(swatch("square")), list(line())),
-    swatch(sc$glyph)
+    swatch(glyph)
   )
 }
 
@@ -2847,6 +2875,29 @@ NULL
   edge <- ov$color %||% ks$col %||% (if (!is.null(ks$fill)) col)
   alpha <- ov$alpha %||% ka$alpha
   glyph <- if (!is.null(ov$shape)) "point" else (glyph %||% "square")
+  # filled layers and a line layer sharing the legend: each filled layer's
+  # swatch, then the line over them, each in its own layer's opacity
+  # (`.key_alpha_overlay()`)
+  if (.is_overlay_glyph(glyph)) {
+    parts <- strsplit(glyph, "+", fixed = TRUE)[[1]]
+    ka_line <- ka$line
+    ka$line <- NULL
+    return(unlist(
+      lapply(parts, function(part) {
+        .grob_list(.colour_key_grob(
+          part,
+          col,
+          m,
+          sketch,
+          ov,
+          ks,
+          if (part == "line") ka_line else ka,
+          kp
+        ))
+      }),
+      recursive = FALSE
+    ))
+  }
   sp <- .shape_parts(.pch_to_shape(
     ov$shape %||% (if (identical(glyph, "point")) kp$shape) %||% "circle"
   ))
@@ -2887,6 +2938,7 @@ NULL
       gp = vellum::vl_gpar(
         col = line_col,
         lwd = ov$linewidth %||% 2,
+        lty = ov$linetype,
         alpha = alpha
       )
     ),
@@ -2899,7 +2951,8 @@ NULL
       ov$linewidth %||% 1.5,
       sketch,
       ov$alpha %||% ka$alpha %||% ka$fill_alpha,
-      ov$alpha %||% ka$alpha
+      ov$alpha %||% ka$alpha,
+      lty = ov$linetype
     ),
     if (is.null(ks$col)) {
       vellum::vl_rect_grob(
@@ -2920,7 +2973,8 @@ NULL
         1,
         sketch,
         ov$alpha %||% ka$alpha %||% ka$fill_alpha,
-        ov$alpha %||% ka$alpha
+        ov$alpha %||% ka$alpha,
+        lty = ov$linetype
       )
     }
   )
@@ -3077,7 +3131,8 @@ NULL
   lwd,
   sketch,
   fill_alpha,
-  col_alpha
+  col_alpha,
+  lty = NULL
 ) {
   rect <- function(gp) {
     vellum::vl_rect_grob(
@@ -3092,12 +3147,19 @@ NULL
       fill = fill,
       col = col,
       lwd = lwd,
+      lty = lty,
       alpha = fill_alpha
     )))
   }
   list(
     rect(vellum::vl_gpar(fill = fill, col = NA, alpha = fill_alpha)),
-    rect(vellum::vl_gpar(fill = NA, col = col, lwd = lwd, alpha = col_alpha))
+    rect(vellum::vl_gpar(
+      fill = NA,
+      col = col,
+      lwd = lwd,
+      lty = lty,
+      alpha = col_alpha
+    ))
   )
 }
 
