@@ -1112,7 +1112,7 @@ NULL
     pl <- plans[[i]]
     gm <- glo$map[[i]]
     e <- .comp_cell(i, comp)
-    rt <- pl$rt
+    rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
     rt[["plot.margin"]] <- m # the figure's margin is the room at its edge
     hv <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)
     list(
@@ -1207,7 +1207,7 @@ NULL
   avail_h <- page[2] * 25.4 - m[1] - m[3]
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
-    rt <- pl$rt
+    rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
     el <- rt[["axis.text.x"]]
     hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
     gm <- glo$map[[i]]
@@ -1469,15 +1469,15 @@ NULL
         h <- if (xf$overrun) Inf else xf$h
         # (taller than a panel row, as a lone plot's)
         row1 <- row_mm[gm$panel_row]
-        fit$x <- if (isTRUE(h > row1)) "drop" else cols_w
+        fit$x <- if (isTRUE(h > row1)) "drop" else xf$wrap
       }
     }
     # a y title (`sec`: the secondary one) along the panel rows
     y_fit <- function(name, el, sec) {
       col <- if (sec) pl$lay$y2title_col else pl$lay$ytitle_col
-      room <- rows_h
       if (
-        !is.finite(room) ||
+        !is.finite(rows_h) ||
+          rows_h <= 0 ||
           .is_blank(el) ||
           (!sec && .track_dropped(pl$dropped_tracks, "axis-y-title")) ||
           is.null(name) ||
@@ -1487,10 +1487,14 @@ NULL
       ) {
         return(NULL)
       }
+      # (less its own top and bottom margins, as a lone plot's: margins that
+      # take all the rows leave the title no room, and it goes)
+      room <- rows_h - .margin_v(el)
+      if (room <= 0) {
+        return("drop")
+      }
       # (on one line, as a lone plot first measures it)
-      if (
-        room <= 0 || .ytitle_verdict(.ytitle_extent(name, el), room) == "fits"
-      ) {
+      if (.ytitle_verdict(.ytitle_extent(name, el), room) == "fits") {
         return(NULL)
       }
       if (.ytitle_verdict(.ytitle_extent(name, el, room), room) == "fits") {
@@ -2038,7 +2042,7 @@ NULL
         if (e$r > 1L) sum(hmm[grow[grow < gm$panel_row]]) + half_gap else Inf
       )
     )
-    rt <- pl$rt
+    rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
     hv <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)
     keeps <- .panel_keeps(
       pl$built,

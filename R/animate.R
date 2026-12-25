@@ -1140,14 +1140,14 @@ animate <- function(
 }
 
 # The scales every keyframe of an animation draws, trained over the pooled
-# resolved layers of its states (or frames). A box plot is refitted against
-# the pooled position scales (`.box_refit_all()`), as each keyframe refits it
-# against them, and the legend scales its `after_stat()` channels feed are
-# trained again from the refitted values, so every keyframe's boxes take
-# colours the legend keys.
+# resolved layers of its states (or frames). A box plot or density mark is
+# refitted against the pooled position scales (`.stat_refit_all()`), as each
+# keyframe refits it against them, and the legend scales its `after_stat()`
+# channels feed are trained again from the refitted values, so every
+# keyframe's shapes take colours the legend keys.
 .freeze_scales <- function(spec, pooled) {
   frozen <- .train_scales(spec, pooled)
-  rf <- .box_refit_all(pooled, frozen)
+  rf <- .stat_refit_all(pooled, frozen)
   if (length(rf$changed)) {
     frozen <- .retrain_legend_scales(
       frozen,
@@ -1166,15 +1166,20 @@ animate <- function(
 # levels a state happens to contain).
 .anim_group <- function(L, aes) {
   n <- L$n
-  g <- L$values$group %||% L$params$group
+  # an `after_stat()` channel of a stat that kept its rows does not regroup
+  # them (`.merge_kept_rows()`): a box keeps its identity when a colour of
+  # its summary changes between states
+  kept <- !is.null(L$group_in)
+  g <- if (kept && "group" %in% names(L$after)) {
+    L$params$group
+  } else {
+    L$values$group %||% L$params$group
+  }
   if (!is.null(g)) {
     return(rep_len(as.character(g), n))
   }
   parts <- list()
-  # an `after_stat()` channel of a stat that kept its rows does not regroup
-  # them (`.merge_kept_rows()`): a box keeps its identity when a colour of
-  # its summary changes between states
-  if (!is.null(L$group_in)) {
+  if (kept) {
     aes <- setdiff(aes, names(L$after))
   }
   for (a in aes) {
