@@ -203,8 +203,8 @@ as Vega-Lite bins. A frequency polygon (\code{\link[=mark_freqpoly]{mark_freqpol
 same bins as explicit \code{bin}, \code{aggregate}, \code{impute} and \code{calculate}
 transforms, which count a bin with no data, and the empty bin its padding
 adds at each end, as 0, so Vega-Lite draws its line down to zero there as
-vellumplot does; these import as the frequency polygon (a weighted one
-imports unweighted). One over dates
+vellumplot does; these import as the frequency polygon, a weighted one
+with its \code{weight}. One over dates
 keeps the channel's \code{bin}, and Vega-Lite, which draws no point for an empty
 bin, joins the bins on either side of one: reported. Uneven \code{breaks}, bins on a transformed axis
 and bins of free facet panels have no such form and export \code{bin: true},
