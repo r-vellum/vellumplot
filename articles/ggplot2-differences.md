@@ -528,6 +528,24 @@ reads the values the axis labels show.
 For the ggplot2 value, transform it yourself:
 `fill = after_stat(log10(middle))`.
 
+### A violin’s `after_stat()` values belong to its data rows
+
+`mark_violin(fill = after_stat(density))` reads the violin’s density at
+each data row’s own value. ggplot2’s `stat_ydensity()` returns a grid of
+512 points per violin instead, and
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+reads the density at those. A violin is drawn in the fill of its first
+row, as ggplot2 draws it in the fill of its first grid point. `n`,
+`width` and the shape are the same in both; `density`, `scaled`, `count`
+and `violinwidth` are the same curve, read at other points. ggplot2’s
+`wdensity` and `quantile` are not provided. As in ggplot2, a density on
+a transformed axis is per transformed unit.
+
+Why: the violin stat keeps the layer’s rows, so they stay the violin’s
+tooltip and selection keys and train the axes as the data does.
+
+For a value that is the same over the whole violin, map `after_stat(n)`.
+
 ## Coordinates
 
 ### Polar bars fill the whole band

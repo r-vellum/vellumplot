@@ -324,6 +324,11 @@
 <p>On a transformed axis, <code>mark_boxplot(fill = after_stat(middle))</code> reads each box’s median in data units: 26 for the four-cylinder cars of <code>mtcars</code> on <code><a href="../reference/scale_x_continuous.html">scale_y_log10()</a></code>. ggplot2 gives it in the transformed units, 1.41 there. The box itself is the same in both, computed from the log values.</p>
 <p>Why: vellumplot’s stats map their position outputs back to data units, so <code><a href="../reference/after_stat.html">after_stat()</a></code> reads the values the axis labels show.</p>
 <p>For the ggplot2 value, transform it yourself: <code>fill = after_stat(log10(middle))</code>.</p>
+</section><section class="level3"><h3 id="a-violins-after_stat-values-belong-to-its-data-rows">A violin’s <code>after_stat()</code> values belong to its data rows<a class="anchor" aria-label="anchor" href="#a-violins-after_stat-values-belong-to-its-data-rows"></a>
+</h3>
+<p><code>mark_violin(fill = after_stat(density))</code> reads the violin’s density at each data row’s own value. ggplot2’s <code>stat_ydensity()</code> returns a grid of 512 points per violin instead, and <code><a href="../reference/after_stat.html">after_stat()</a></code> reads the density at those. A violin is drawn in the fill of its first row, as ggplot2 draws it in the fill of its first grid point. <code>n</code>, <code>width</code> and the shape are the same in both; <code>density</code>, <code>scaled</code>, <code>count</code> and <code>violinwidth</code> are the same curve, read at other points. ggplot2’s <code>wdensity</code> and <code>quantile</code> are not provided. As in ggplot2, a density on a transformed axis is per transformed unit.</p>
+<p>Why: the violin stat keeps the layer’s rows, so they stay the violin’s tooltip and selection keys and train the axes as the data does.</p>
+<p>For a value that is the same over the whole violin, map <code>after_stat(n)</code>.</p>
 </section></section><section class="level2"><h2 id="coordinates">Coordinates<a class="anchor" aria-label="anchor" href="#coordinates"></a>
 </h2>
 <section class="level3"><h3 id="polar-bars-fill-the-whole-band">Polar bars fill the whole band<a class="anchor" aria-label="anchor" href="#polar-bars-fill-the-whole-band"></a>

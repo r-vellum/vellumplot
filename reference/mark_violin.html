@@ -240,6 +240,18 @@ across fixed facets) or the scale's <code>limits</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>mark_violin()</code> draws a violin at most 0.8 of the band wide, where
 ggplot2 uses 0.9; see <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p>
+<p><code>mark_violin()</code>'s stat estimates one density per violin and gives every
+row these variables of ggplot2's <code>stat_ydensity()</code> at the row's own value,
+which <code><a href="after_stat.html">after_stat()</a></code> reads: <code>density</code>, <code>scaled</code> (the density over the
+violin's peak), <code>ndensity</code> (the same as <code>scaled</code>), <code>count</code> (density times
+<code>n</code>), <code>n</code> (the violin's number of values), <code>violinwidth</code> (the violin's
+width there, by <code>scale</code>, as a fraction of the widest) and <code>width</code> (the
+share of the band a violin may take, 0.8). ggplot2's <code>wdensity</code> and
+<code>quantile</code> are not provided. A density on a transformed axis is per
+transformed unit, as in ggplot2. A violin is drawn in the fill of its
+first row. Where the trained scale moves a value (<code>oob = "squish"</code>, an
+infinite value on the panel edge), the variables are those of the violin
+drawn from the moved values.</p>
     </div>
 
     <div class="section level2">

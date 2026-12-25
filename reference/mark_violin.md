@@ -151,6 +151,21 @@ The modified
 ggplot2 uses 0.9; see [Differences from
 ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 
+`mark_violin()`'s stat estimates one density per violin and gives every
+row these variables of ggplot2's `stat_ydensity()` at the row's own
+value, which
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+reads: `density`, `scaled` (the density over the violin's peak),
+`ndensity` (the same as `scaled`), `count` (density times `n`), `n` (the
+violin's number of values), `violinwidth` (the violin's width there, by
+`scale`, as a fraction of the widest) and `width` (the share of the band
+a violin may take, 0.8). ggplot2's `wdensity` and `quantile` are not
+provided. A density on a transformed axis is per transformed unit, as in
+ggplot2. A violin is drawn in the fill of its first row. Where the
+trained scale moves a value (`oob = "squish"`, an infinite value on the
+panel edge), the variables are those of the violin drawn from the moved
+values.
+
 ## Examples
 
 ``` r
