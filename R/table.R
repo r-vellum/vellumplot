@@ -17,7 +17,10 @@ VTable <- S7::new_class(
     cell_pad = S7::new_property(S7::class_double, default = 1.5),
     width = S7::new_property(S7::class_double, default = 6),
     height = S7::new_property(S7::class_double, default = 4),
-    dpi = S7::new_property(S7::class_double, default = 96)
+    dpi = S7::new_property(S7::class_double, default = 96),
+    # the theme its colours and font come from (a plot's `@theme`), NULL for
+    # the automatic default (the brand's under `options(vellumplot.brand)`)
+    theme = S7::new_property(S7::class_any, default = NULL)
   )
 )
 
@@ -94,12 +97,22 @@ VTable <- S7::new_class(
 #' @param units Length unit for the sizes above: `"mm"` (default), `"cm"`, `"in"`,
 #'   `"pt"`.
 #' @param dpi Resolution for raster output.
+#' @param theme The theme the table takes its colours and font from: a theme
+#'   function such as [theme_cyberpunk()] or [theme_brand()] (called on a plot
+#'   of its own), or a plot whose theme to use. The background is the theme's
+#'   `plot.background` fill, the text its `text` colour mixed a little towards
+#'   that background, and the header rule its `axis.line` colour where the
+#'   theme draws an axis line, else the text colour mixed further towards the
+#'   background. Sparklines that set no mark colours of their own draw in the
+#'   theme's ([element_geom()]). `NULL` (the default) is the default theme,
+#'   the brand's under `options(vellumplot.brand)`.
 #' @return A `VTable` (renders via [render_plot()]).
 #' @seealso [vsparkline()]
 #' @examples
 #' df <- data.frame(name = c("A", "B", "C"), mean = c(3.1, 5.4, 2.2))
 #' df$trend <- list(cumsum(rnorm(20)), cumsum(rnorm(20)), cumsum(rnorm(20)))
 #' vtable(df, spark = list(trend = "line"))
+#' vtable(df, spark = list(trend = "line"), theme = theme_cyberpunk)
 #' @export
 vtable <- function(
   data,
@@ -112,11 +125,13 @@ vtable <- function(
   row_height = 7,
   cell_pad = 1.5,
   units = "mm",
-  dpi = 96
+  dpi = 96,
+  theme = NULL
 ) {
   if (!is.data.frame(data)) {
     cli::cli_abort("{.arg data} must be a data frame.")
   }
+  table_theme <- .vtable_theme_arg(theme)
   cols <- cols %||% names(data)
   bad <- setdiff(cols, names(data))
   if (length(bad)) {
@@ -177,7 +192,89 @@ vtable <- function(
     cell_pad = pad_mm,
     width = sum(col_widths) / 25.4,
     height = sum(row_heights) / 25.4,
-    dpi = dpi
+    dpi = dpi,
+    theme = table_theme
+  )
+}
+
+# The theme `vtable(theme = )` stores: a theme function's, called on a plot of
+# its own, or a plot's; NULL for none.
+.vtable_theme_arg <- function(theme, call = rlang::caller_env()) {
+  if (is.null(theme)) {
+    return(NULL)
+  }
+  if (is.function(theme)) {
+    theme <- theme(vplot(data.frame()))
+  }
+  if (!S7::S7_inherits(theme, PlotSpec)) {
+    cli::cli_abort(
+      "{.arg theme} must be a theme function such as {.fn theme_dark} or a plot.",
+      call = call
+    )
+  }
+  theme@theme
+}
+
+# The complete theme a table draws with: its own (a deferred `theme()` tweak
+# replayed onto the automatic default), else the automatic default.
+.vtable_full_theme <- function(vt) {
+  th <- vt@theme
+  if (is.null(th)) {
+    .theme_auto()
+  } else if (.is_theme_tweak(th)) {
+    .theme_replay(.theme_auto(), th)
+  } else {
+    th
+  }
+}
+
+# Does theme `th` (complete, or deferred `theme()` tweaks) set the mark
+# colours (`geom = element_geom()`)?
+.theme_sets_geom <- function(th) {
+  !is.null(th[["geom"]]) ||
+    any(vapply(
+      attr(th, "vp_tweaks"),
+      function(t) "geom" %in% names(t$args),
+      logical(1)
+    ))
+}
+
+# The colours a table draws in, from its theme `th`: `bg`, the
+# `plot.background` fill (white where the theme draws none, NA for a
+# transparent page under a blank one); `text`, the `text` colour mixed 15% of
+# the way to the background (grey15 on the default theme); `rule`, the header
+# underline: the `axis.line` colour where the theme draws one, else the text
+# colour mixed 60% of the way (grey60); and `geom`, the mark colours
+# (`element_geom()`) its sparklines take: the theme's own, or its text on its
+# background when those are not the default black on white, else NULL.
+.vtable_colours <- function(th) {
+  rt <- .resolve_theme(th)
+  pb <- rt[["plot.background"]]
+  paper <- if (S7::S7_inherits(pb, .element_rect)) pb@fill %||% "white"
+  if (length(paper) != 1L || is.na(paper)) {
+    paper <- NULL
+  }
+  # (`text` is the root of the text elements: the theme's own)
+  txt <- th[["text"]]
+  ink <- (if (S7::S7_inherits(txt, .element_text)) txt@colour) %||% "black"
+  ground <- paper %||% "white"
+  al <- rt[["axis.line.x"]]
+  rule <- if (S7::S7_inherits(al, .element_line) && .is_colour1(al@colour)) {
+    al@colour
+  }
+  geom <- th[["geom"]]
+  plain <- identical(
+    unname(grDevices::col2rgb(c(ink, ground))),
+    unname(grDevices::col2rgb(c("black", "white")))
+  )
+  if (is.null(geom) && !plain) {
+    geom <- element_geom(ink = ink, paper = ground)
+  }
+  list(
+    bg = paper %||% NA,
+    text = if (plain) "grey15" else .col_mix(ink, ground, 0.15),
+    rule = rule %||% if (plain) "grey60" else .col_mix(ink, ground, 0.6),
+    geom = geom
   )
 }
 
@@ -205,7 +302,7 @@ vtable <- function(
   max(hw, cw, na.rm = TRUE) + 2 * pad_mm
 }
 
-# Draw a text cell at grid (row, col), aligned within it.
+# Draw a text cell at grid (row, col), aligned within it, in colour `ink`.
 .vtable_text <- function(
   scene,
   row,
@@ -214,7 +311,8 @@ vtable <- function(
   align,
   fontsize,
   bold,
-  font = NULL
+  font = NULL,
+  ink = "grey15"
 ) {
   x <- switch(align, left = 0.06, right = 0.94, 0.5)
   just <- switch(align, left = "left", right = "right", "centre")
@@ -229,7 +327,7 @@ vtable <- function(
       gp = vellum::vl_gpar(
         fontsize = fontsize,
         fontface = if (bold) "bold" else font$face %||% "plain",
-        col = "grey15",
+        col = ink,
         fontfamily = font$family,
         fontweight = if (bold && !is.null(font$weight)) {
           max(font$weight, 700L)
@@ -242,14 +340,15 @@ vtable <- function(
   vellum::vl_pop(scene)
 }
 
-# The font a table's cells draw in, and the column widths it needs: the
-# default theme's base text font (the brand's under `options(vellumplot.brand)`),
+# The font a table's cells draw in, and the column widths it needs: its
+# theme's base text font (`.vtable_full_theme()`: the default theme's, the
+# brand's under `options(vellumplot.brand)`, without a theme of its own),
 # resolved when the table is drawn, as an unthemed plot's theme is.
 # `vtable()` lays the text columns out in the default family; with a theme
 # font they are re-measured in it and the page widens or narrows by the
 # difference. No theme font: the table as laid out.
-.vtable_font <- function(vt) {
-  font <- .text_font_of(.theme_auto())
+.vtable_font <- function(vt, th = .vtable_full_theme(vt)) {
+  font <- .text_font_of(th)
   if (is.null(font)) {
     return(list(font = NULL, vt = vt))
   }
@@ -277,7 +376,9 @@ vtable <- function(
 # with it. Its overrun collector gathers the rows its sparklines drop (each
 # planned on its cell) into one warning, as a composition's does.
 .compile_vtable <- function(vt, ctx = .compile_ctx(overrun = .ctx_overrun())) {
-  rv <- .vtable_font(vt)
+  th <- .vtable_full_theme(vt)
+  pal <- .vtable_colours(th)
+  rv <- .vtable_font(vt, th)
   vt <- rv$vt
   font <- rv$font
   old_ctx <- .ctx_bind(ctx)
@@ -293,7 +394,7 @@ vtable <- function(
     width = vt@width,
     height = vt@height,
     dpi = vt@dpi,
-    bg = "white"
+    bg = pal$bg
   )
   scene <- vellum::vl_push(
     scene,
@@ -317,7 +418,8 @@ vtable <- function(
         d$align,
         vt@font_size,
         TRUE,
-        font
+        font,
+        pal$text
       )
     }
     # header underline: a rule spanning all columns at the header row's baseline.
@@ -332,7 +434,7 @@ vtable <- function(
         vellum::vl_unit(0.02, "npc"),
         vellum::vl_unit(1, "npc"),
         vellum::vl_unit(0.02, "npc"),
-        gp = vellum::vl_gpar(col = "grey60", lwd = 1)
+        gp = vellum::vl_gpar(col = pal$rule, lwd = 1)
       )
     )
     scene <- vellum::vl_pop(scene)
@@ -356,10 +458,15 @@ vtable <- function(
           )
         )
         k <- k + 1L
+        cell <- d$cells[[r]]
+        # a sparkline without mark colours of its own draws in the table's
+        if (!is.null(pal$geom) && !.theme_sets_geom(cell@theme)) {
+          cell <- theme(cell, geom = pal$geom)
+        }
         # planned on that box, as an inset is
         scene <- .draw_plot(
           scene,
-          d$cells[[r]],
+          cell,
           page = c(vt@col_widths[c] * 0.94, vt@row_heights[grow] * 0.78) / 25.4,
           scope = .scope_cell(root, k),
           ctx = ctx,
@@ -376,7 +483,8 @@ vtable <- function(
           d$align,
           vt@font_size,
           FALSE,
-          font
+          font,
+          pal$text
         )
       }
     }

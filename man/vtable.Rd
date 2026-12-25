@@ -15,7 +15,8 @@ vtable(
   row_height = 7,
   cell_pad = 1.5,
   units = "mm",
-  dpi = 96
+  dpi = 96,
+  theme = NULL
 )
 }
 \arguments{
@@ -45,6 +46,16 @@ cells are numeric vectors.}
 \code{"pt"}.}
 
 \item{dpi}{Resolution for raster output.}
+
+\item{theme}{The theme the table takes its colours and font from: a theme
+function such as \code{\link[=theme_cyberpunk]{theme_cyberpunk()}} or \code{\link[=theme_brand]{theme_brand()}} (called on a plot
+of its own), or a plot whose theme to use. The background is the theme's
+\code{plot.background} fill, the text its \code{text} colour mixed a little towards
+that background, and the header rule its \code{axis.line} colour where the
+theme draws an axis line, else the text colour mixed further towards the
+background. Sparklines that set no mark colours of their own draw in the
+theme's (\code{\link[=element_geom]{element_geom()}}). \code{NULL} (the default) is the default theme,
+the brand's under \code{options(vellumplot.brand)}.}
 }
 \value{
 A \code{VTable} (renders via \code{\link[=render_plot]{render_plot()}}).
@@ -62,6 +73,7 @@ composition cell or an inset: \code{\link[=hconcat]{hconcat()}}, \code{\link[=vc
 df <- data.frame(name = c("A", "B", "C"), mean = c(3.1, 5.4, 2.2))
 df$trend <- list(cumsum(rnorm(20)), cumsum(rnorm(20)), cumsum(rnorm(20)))
 vtable(df, spark = list(trend = "line"))
+vtable(df, spark = list(trend = "line"), theme = theme_cyberpunk)
 }
 \seealso{
 \code{\link[=vsparkline]{vsparkline()}}
