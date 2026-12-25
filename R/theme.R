@@ -281,6 +281,9 @@ NULL
 #'   `"top"` aligns a legend right of a panel with the panel's top).
 #'   `panel.border` (an [element_rect()], blank by default) frames each
 #'   panel, drawn over its marks; as in ggplot2 4.0 its fill is ignored.
+#'   It is clipped to the panel, so half its stroke shows, and a
+#'   [clip_to()] or [set_mask()] mask masks it along with the panel
+#'   background.
 #'   `geom = element_geom(ink, paper, accent)` sets the default colours of
 #'   unmapped marks (see [element_geom()]).
 #'   Axis ticks have an element per side, as in ggplot2: `axis.ticks.x.bottom`

@@ -645,6 +645,9 @@ NULL
         panel = mkey,
         layer_index = which(!boundary)
       )
+      # (the frame in the clipped panel viewport, under the boundary marks,
+      # so its stroke is cut at the panel's edge as everywhere else)
+      scene <- .draw_panel_border(scene, rt)
       scene <- vellum::vl_pop(scene) # leave the clipped panel viewport
       scene <- vellum::vl_push(
         scene,
@@ -664,11 +667,11 @@ NULL
         panel = mkey,
         layer_index = which(boundary)
       )
-      scene <- .draw_panel_border(scene, rt)
       scene <- vellum::vl_pop(scene) # leave the overlay
     } else {
       scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
-      scene <- .draw_panel_border(scene, rt)
+      # (an unclipped panel, a graph plot's, clips its frame alone)
+      scene <- .draw_panel_border(scene, rt, clip = !this_clip)
       scene <- vellum::vl_pop(scene)
     }
   }

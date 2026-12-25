@@ -117,14 +117,21 @@ NULL
 }
 
 # The panel's border (`panel.border`), drawn over its marks in the panel
-# viewport, as ggplot2 draws it in the panel's foreground. Its fill is
-# ignored, as in ggplot2 4.0: a border that filled would hide the marks.
-.draw_panel_border <- function(scene, rt) {
+# viewport, as ggplot2 draws it in the panel's foreground, clipped to the
+# panel so half its stroke shows, as in ggplot2; `clip` clips it in a
+# viewport of its own, for a panel that does not clip. Its fill is ignored,
+# as in ggplot2 4.0: a border that filled would hide the marks.
+.draw_panel_border <- function(scene, rt, clip = FALSE) {
   pb <- rt[["panel.border"]]
   if (is.null(pb) || .is_blank(pb)) {
     return(scene)
   }
   pb@fill <- NA_character_
+  if (clip) {
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(clip = TRUE))
+    scene <- .draw_panel_border(scene, rt)
+    return(vellum::vl_pop(scene))
+  }
   vellum::vl_draw(
     scene,
     vellum::vl_rect_grob(

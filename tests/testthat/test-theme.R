@@ -428,3 +428,33 @@ test_that("panel.border draws over the marks, its fill ignored", {
     0L
   )
 })
+
+test_that("panel.border is clipped to the panel with boundary marks too", {
+  inset <- vplot(mtcars) |> mark_point(x = hp, y = qsec)
+  base <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
+  mixed <- base |>
+    annotate("grob", x = 3, y = 25, grob = inset, width = 30, height = 30) |>
+    theme_bw()
+  graph_only <- vplot(mtcars, width = 4, height = 3) |>
+    annotate("grob", x = 3, y = 25, grob = inset, width = 30, height = 30) |>
+    theme_bw()
+  for (p in list(theme_bw(base), mixed, graph_only)) {
+    s <- vellum::as_vellum_scene(p)
+    svg <- vellum::vl_scene_svg(s)
+    b <- border_paths(p)
+    expect_gte(length(b), 1L)
+    # the frame's group is clipped (its stroke cut at the panel's edge)
+    at <- regexpr(b[[1]], svg, fixed = TRUE)
+    before <- substr(svg, 1, at)
+    opened <- regmatches(before, gregexpr("<g[^>]*>|</g>", before))[[1]]
+    stack <- character()
+    for (tag in opened) {
+      if (tag == "</g>") {
+        stack <- utils::head(stack, -1)
+      } else {
+        stack <- c(stack, tag)
+      }
+    }
+    expect_true(any(grepl("clip-path", stack)))
+  }
+})

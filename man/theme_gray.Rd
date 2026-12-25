@@ -66,6 +66,9 @@ names, justified along the panel edge by \code{legend.justification} (e.g.
 \code{"top"} aligns a legend right of a panel with the panel's top).
 \code{panel.border} (an \code{\link[=element_rect]{element_rect()}}, blank by default) frames each
 panel, drawn over its marks; as in ggplot2 4.0 its fill is ignored.
+It is clipped to the panel, so half its stroke shows, and a
+\code{\link[=clip_to]{clip_to()}} or \code{\link[=set_mask]{set_mask()}} mask masks it along with the panel
+background.
 \code{geom = element_geom(ink, paper, accent)} sets the default colours of
 unmapped marks (see \code{\link[=element_geom]{element_geom()}}).
 Axis ticks have an element per side, as in ggplot2: \code{axis.ticks.x.bottom}
