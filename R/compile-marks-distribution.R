@@ -613,7 +613,7 @@ NULL
     function(d) if (is.null(d)) NA_real_ else max(d$y),
     numeric(1)
   )
-  top <- function(p) if (any(!is.na(p))) max(p, na.rm = TRUE) else NA_real_
+  top <- function(p) if (all(is.na(p))) NA_real_ else max(p, na.rm = TRUE)
   switch(
     normalize,
     all = rep(layer_peak %||% top(peak), length(peak)),
