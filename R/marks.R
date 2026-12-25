@@ -515,6 +515,38 @@ after_stat <- function(x) x
   NULL
 }
 
+# A layer's `data`: a data frame, NULL for the plot's, or a function or
+# one-sided formula (`~ subset(.x, cyl == 4)`) of the plot data, as ggplot2's
+# layer `data` takes one. The function runs on the plot data when the layer
+# is added, so the spec holds the rows it returns, which compile, animate and
+# serialise as any layer data does.
+.layer_data_arg <- function(plot, data, call = rlang::caller_env()) {
+  if (is.null(data) || is.data.frame(data)) {
+    return(data)
+  }
+  .check_plot(plot, call = call)
+  if (!is.function(data) && !rlang::is_formula(data, lhs = FALSE)) {
+    cli::cli_abort(
+      c(
+        "Layer {.arg data} must be a data frame, a function or a one-sided
+          formula, not {.obj_type_friendly {data}}.",
+        i = "A function or formula is applied to the plot data,
+          e.g. {.code data = ~ subset(.x, cyl == 4)}."
+      ),
+      call = call
+    )
+  }
+  out <- rlang::as_function(data)(plot@data)
+  if (!is.data.frame(out)) {
+    cli::cli_abort(
+      "The layer {.arg data} function must return a data frame, not
+        {.obj_type_friendly {out}}.",
+      call = call
+    )
+  }
+  out
+}
+
 .add_layer <- function(
   plot,
   mark,
@@ -536,11 +568,7 @@ after_stat <- function(x) x
   # when there is none (a constructor called anonymously), the layer's mark
   # and stat point to it below
   constructor <- constructor %||% .calling_constructor()
-  if (!is.null(data) && !is.data.frame(data)) {
-    cli::cli_abort(
-      "Layer {.arg data} must be a data frame, not {.obj_type_friendly {data}}."
-    )
-  }
+  data <- .layer_data_arg(plot, data, call = rlang::caller_env())
   .check_dots_named(dots, call = rlang::caller_env())
   quos <- c(dots, extra)
   # Normalise British spelling up front (`colour` -> `color`, incl. compounds
@@ -1174,7 +1202,10 @@ after_stat <- function(x) x
 #'   outlines, hachure fills), `NA`/`FALSE` to force it crisp (overriding a
 #'   plot-wide [theme_sketch()]), or `NULL` (default) to inherit. Geometry marks
 #'   accept it; text, raster, hex and datashade marks do not.
-#' @param data Optional layer data frame; overrides the plot data for this layer.
+#' @param data Optional layer data frame; overrides the plot data for this
+#'   layer. A function, or a one-sided formula such as
+#'   `~ subset(.x, cyl == 4)`, is applied to the plot data, as in ggplot2: the
+#'   layer draws the data frame it returns.
 #' @section Interactivity:
 #' Any mark accepts reserved, per-row arguments (captured like encodings, via tidy
 #' evaluation) that make its elements addressable — and stylable — by an

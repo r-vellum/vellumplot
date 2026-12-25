@@ -596,6 +596,20 @@ vplot(mtcars) |>
     linewidth = 1.42) # ggplot2's 0.5 mm
 ```
 
+### A layer's data function runs when the layer is added
+
+A layer's `data` may be a function or a one-sided formula of the plot data,
+as in ggplot2 (`mark_point(data = ~ subset(.x, cyl == 4))`). ggplot2 calls it
+each time the plot is built, on the plot data of that moment; vellumplot
+calls it once, when the layer is added, and keeps the data frame it returns
+as the layer's data.
+
+Why: a vellumplot spec holds its data, so a layer can be inspected,
+compiled and exported without calling user code again.
+
+A spec's plot data does not change after `vplot()`, so the result is the
+same.
+
 ### Violins are 80% of the band wide
 
 `mark_violin()` draws a violin at most 0.8 of the band wide. ggplot2's default

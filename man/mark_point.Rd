@@ -142,7 +142,10 @@ outlines, hachure fills), \code{NA}/\code{FALSE} to force it crisp (overriding a
 plot-wide \code{\link[=theme_sketch]{theme_sketch()}}), or \code{NULL} (default) to inherit. Geometry marks
 accept it; text, raster, hex and datashade marks do not.}
 
-\item{data}{Optional layer data frame; overrides the plot data for this layer.}
+\item{data}{Optional layer data frame; overrides the plot data for this
+layer. A function, or a one-sided formula such as
+\code{~ subset(.x, cyl == 4)}, is applied to the plot data, as in ggplot2: the
+layer draws the data frame it returns.}
 
 \item{window}{For \code{mark_line()}, an optional window (rolling / cumulative /
 offset) transform of \code{y} computed per group over rows ordered by \code{x}, before
