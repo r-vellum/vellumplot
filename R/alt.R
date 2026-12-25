@@ -148,7 +148,24 @@ NULL
   binned <- titles$text[["x"]]
   main <- !vapply(spec@layers, function(L) isTRUE(L@annotation), NA)
   dot_main <- any(dots) && (dots[1] || all(dots[main]))
-  axis <- if (dot_main && !is.null(binned)) {
+  # A pie's or donut's axes are internal (its value stacked on y against the
+  # single band `factor(1)`): it reads as the shares its slices show, named
+  # by the fill (or colour) that tells them apart.
+  pies <- vapply(spec@layers, function(L) isTRUE(L@stat_params$pie), NA)
+  pie_main <- any(main) && all(pies[main])
+  if (pie_main) {
+    slice <- fill %||% col
+    extras <- extras[extras != paste0("colour shows ", slice)]
+    extras <- extras[extras != paste0("fill shows ", slice)]
+  }
+  axis <- if (pie_main) {
+    value <- titles$text[["y"]]
+    paste0(
+      "Its slices show ",
+      if (!is.null(value)) paste0("the share of ", value) else "shares",
+      if (!is.null(slice)) paste0(" for each ", slice)
+    )
+  } else if (dot_main && !is.null(binned)) {
     side <- if (identical(titles$h, "x")) "horizontal" else "vertical"
     .alt_dotplot_axis(spec, binned, side, built)
   } else if (!is.null(h) && !is.null(v)) {

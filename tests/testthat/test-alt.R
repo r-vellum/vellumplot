@@ -323,6 +323,36 @@ test_that("plot_alt() names each mark by its constructor, with the right article
   }
 })
 
+test_that("a pie's or donut's alt text describes its value and slices, not its axes", {
+  d <- data.frame(n = c(3, 5, 2), part = c("a", "b", "c"))
+  expect_identical(
+    plot_alt(vplot(d) |> mark_pie(value = n, fill = part)),
+    "A pie chart. Its slices show the share of n for each part. Based on 3 observations."
+  )
+  donut <- plot_alt(
+    vplot(d) |>
+      mark_donut(value = n, fill = part) |>
+      labs(y = "Count", fill = "Part")
+  )
+  expect_match(
+    donut,
+    "Its slices show the share of Count for each Part.",
+    fixed = TRUE
+  )
+  expect_no_match(donut, "axis|factor\\(1\\)")
+  expect_match(
+    plot_alt(vplot(d) |> mark_pie(value = n)),
+    "Its slices show the share of n.",
+    fixed = TRUE
+  )
+  # a colour beside the fill that splits the slices is still named
+  expect_match(
+    plot_alt(vplot(d) |> mark_pie(value = n, fill = part, color = n)),
+    "for each part, where colour shows n.",
+    fixed = TRUE
+  )
+})
+
 test_that("the alt text article follows the sound of the phrase", {
   expect_identical(.with_article("area chart"), "an area chart")
   expect_identical(.with_article("ECDF plot"), "an ECDF plot")
