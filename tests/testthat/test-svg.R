@@ -21,6 +21,30 @@ test_that('scaling = "fit" makes the root svg fluid but keeps the viewBox', {
   expect_no_match(froot, "100%")
 })
 
+test_that("plot_svg() takes its size in units", {
+  p <- cars_pts()
+  inches <- plot_svg(p, width = 3, height = 2)
+  expect_identical(
+    plot_svg(p, width = 7.62, height = 5.08, units = "cm"),
+    inches
+  )
+  expect_identical(
+    plot_svg(p, width = 76.2, height = 50.8, units = "mm"),
+    inches
+  )
+  # pixels count at the plot's dpi
+  expect_identical(
+    plot_svg(p, width = 288, height = 192, units = "px"),
+    inches
+  )
+  expect_identical(
+    plot_svg(cars_pts(dpi = 50), width = 150, height = 100, units = "px"),
+    plot_svg(cars_pts(dpi = 50), width = 3, height = 2)
+  )
+  expect_error(plot_svg(p, width = 3, units = "pt"), "units")
+  expect_error(plot_svg(p, width = -1), "width")
+})
+
 test_that("plot_svg() coerces a vtable and a composition too", {
   df <- data.frame(a = c("x", "y"))
   df$v <- list(1:5, 6:10)
