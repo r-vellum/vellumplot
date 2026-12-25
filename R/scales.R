@@ -3725,6 +3725,130 @@ scale_linewidth <- function(
 #' @export
 scale_linewidth_continuous <- scale_linewidth
 
+#' @rdname scale_linewidth
+#'
+#' @description
+#' A factor, character or logical mapped to `linewidth` trains a discrete
+#' scale, as in ggplot2. `scale_linewidth_manual()` sets the width of each
+#' level directly via `values` (named values match levels by name).
+#' `scale_linewidth_discrete()` / `scale_linewidth_ordinal()` spread the levels
+#' evenly over `range` (default `c(1, 4)`); the discrete form, also
+#' the default for categorical data, warns that a line width is not advised
+#' for an unordered variable, the ordinal form does not.
+#' `scale_linewidth_identity()` draws the data values as the widths, with no
+#' legend.
+#'
+#' @param values For `scale_linewidth_manual()`, the widths, one per level (or
+#'   named by level: a level with no width gets no legend key, as in ggplot2).
+#'   Unnamed widths given with explicit `breaks` pair with the breaks in order.
+#' @param na.value For the discrete forms, the width drawn for missing values,
+#'   or `NULL` to draw none.
+#' @param drop For the discrete forms, drop factor levels that no row uses
+#'   (default `TRUE`, as in ggplot2): they get no legend key and no width, so
+#'   the range is spread over the levels that remain. `FALSE` keeps every
+#'   level. `limits` overrides it.
+#' @examples
+#' df <- data.frame(x = rep(1:5, 3), y = c(1:5, 2:6, 3:7), g = rep(c("a", "b", "c"), each = 5))
+#' vplot(df) |>
+#'   mark_line(x = x, y = y, linewidth = g) |>
+#'   scale_linewidth_manual(values = c(a = 0.5, b = 1.5, c = 3))
+#' @export
+scale_linewidth_manual <- function(
+  plot,
+  values,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+) {
+  .check_manual_present(values)
+  plot <- .discrete_range_scale(
+    plot,
+    "linewidth",
+    "discrete",
+    values = .name_values_by_breaks(
+      .check_manual_numbers(values, lower = 0),
+      breaks
+    ),
+    breaks = breaks,
+    labels = labels,
+    name = name,
+    limits = limits,
+    na_value = na.value
+  )
+  .with_drop(plot, "linewidth", drop)
+}
+
+#' @rdname scale_linewidth
+#' @export
+scale_linewidth_discrete <- function(
+  plot,
+  range = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+) {
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_linewidth_discrete"))
+  }
+  plot <- .discrete_range_scale(
+    plot,
+    "linewidth",
+    "discrete",
+    range = range,
+    breaks = breaks,
+    labels = labels,
+    name = name,
+    limits = limits,
+    na_value = na.value
+  )
+  .with_drop(plot, "linewidth", drop)
+}
+
+#' @rdname scale_linewidth
+#' @export
+scale_linewidth_ordinal <- function(
+  plot,
+  range = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+) {
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_linewidth_ordinal"))
+  }
+  plot <- .discrete_range_scale(
+    plot,
+    "linewidth",
+    "ordinal",
+    range = range,
+    breaks = breaks,
+    labels = labels,
+    name = name,
+    limits = limits,
+    na_value = na.value
+  )
+  .with_drop(plot, "linewidth", drop)
+}
+
+#' @rdname scale_linewidth
+#' @export
+scale_linewidth_identity <- function(plot) {
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_linewidth_identity"))
+  }
+  .check_plot(plot)
+  .add_scale(plot, ScaleSpec(aesthetic = "linewidth", type = "identity"))
+}
+
 #' Edge-width scale
 #'
 #' Declare the scale for a mapped edge `linewidth` aesthetic (e.g.
