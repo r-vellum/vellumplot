@@ -9,7 +9,8 @@ guide_bins(
   show.limits = NULL,
   reverse = FALSE,
   axis = TRUE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 )
 }
 \arguments{
@@ -34,9 +35,14 @@ shared scale placed \code{"panel"} repeats its legend beside every panel. \code{
 independent scale). A guide's own position overrides the theme for
 that legend only, as in ggplot2 3.5, so legends can sit on different sides
 of one plot; legends at one position stack as usual. A legend at the top or
-bottom is laid out horizontally. \code{theme(legend.position = "none")} still
+bottom is laid out horizontally by default. \code{theme(legend.position = "none")} still
 hides every legend. Two legends that would merge (one variable, one title)
 only merge when they share a position.}
+
+\item{direction}{The legend's own direction: \code{"vertical"} (keys stacked
+top to bottom, a colour bar running up) or \code{"horizontal"} (keys in a row,
+a bar running right). \code{NULL} (default) follows \code{theme(legend.direction = )}, and without that the legend's place: horizontal above or below the
+panels, vertical beside or inside them.}
 }
 \value{
 A guide specification for \code{\link[=guides]{guides()}} or a scale's \code{guide}.
@@ -50,7 +56,7 @@ and the binned colour scales (\code{\link[=scale_color_binned]{scale_color_binne
 \verb{scale_*_steps()}, \verb{scale_*_fermenter()}, ...), or for a continuous scale.
 It follows the legend's
 direction: keys run top to bottom (smallest first) in a left / right legend
-and left to right in a top / bottom one.
+and left to right in a top / bottom one, or as \verb{direction =} says.
 }
 \details{
 On a continuous scale (colour, fill, size, alpha, ...) it bins the legend as

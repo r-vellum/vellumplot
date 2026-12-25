@@ -1185,8 +1185,9 @@ compose_annotation <- function(
         .legend_split_too_wide(lw, w1, box_mm[1])
     } else {
       aw <- box_mm[1] - m$margin[2] - m$margin[4]
-      g <- .legend_fit(figguides, m, aw, horizontal = TRUE)
-      max(vapply(g, .guide_width_mm, 0, m = m)) > aw + 0.01 ||
+      g <- .guides_directed(figguides, m, "horizontal")
+      g <- .legend_fit(g, m, aw, horizontal = TRUE)
+      max(vapply(g, .guide_w_mm, 0, m = m)) > aw + 0.01 ||
         box_mm[2] -
           .comp_indep_band_mm(
             comp,

@@ -11,7 +11,7 @@ NULL
 #' `scale_*_steps()`, `scale_*_fermenter()`, ...), or for a continuous scale.
 #' It follows the legend's
 #' direction: keys run top to bottom (smallest first) in a left / right legend
-#' and left to right in a top / bottom one.
+#' and left to right in a top / bottom one, or as `direction =` says.
 #'
 #' On a continuous scale (colour, fill, size, alpha, ...) it bins the legend as
 #' ggplot2 does: the scale's limits and breaks bound the bins, and each key
@@ -49,7 +49,8 @@ guide_bins <- function(
   show.limits = NULL,
   reverse = FALSE,
   axis = TRUE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("guide_bins"))
@@ -66,7 +67,8 @@ guide_bins <- function(
     title = title,
     reverse = reverse,
     axis = axis,
-    position = .check_guide_position(position)
+    position = .check_guide_position(position),
+    direction = .check_guide_direction(direction)
   )
   g$show.limits <- show.limits
   g

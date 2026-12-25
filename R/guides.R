@@ -44,8 +44,9 @@ NULL
 #' @param label.position Which side of the colour bar the labels sit:
 #'   `"right"` (default) or `"left"` of a vertical bar (a legend beside the
 #'   panels), `"bottom"` (default) or `"top"` of a horizontal one (a legend
-#'   above or below them). The break ticks reach in from the labels' side. A
-#'   side that does not fit the bar's direction is an error, as in ggplot2.
+#'   above or below them, or one given `direction = "horizontal"`). The break
+#'   ticks reach in from the labels' side. A side that does not fit the bar's
+#'   direction is an error, as in ggplot2.
 #' @param n.breaks Roughly how many ticks (and labels) to put on a **continuous**
 #'   colour bar --- a target, not a promise: the break algorithm prefers round
 #'   numbers over the bar's range and returns whatever count reads best near the
@@ -84,9 +85,14 @@ NULL
 #'   independent scale). A guide's own position overrides the theme for
 #'   that legend only, as in ggplot2 3.5, so legends can sit on different sides
 #'   of one plot; legends at one position stack as usual. A legend at the top or
-#'   bottom is laid out horizontally. `theme(legend.position = "none")` still
+#'   bottom is laid out horizontally by default. `theme(legend.position = "none")` still
 #'   hides every legend. Two legends that would merge (one variable, one title)
 #'   only merge when they share a position.
+#' @param direction The legend's own direction: `"vertical"` (keys stacked
+#'   top to bottom, a colour bar running up) or `"horizontal"` (keys in a row,
+#'   a bar running right). `NULL` (default) follows `theme(legend.direction =
+#'   )`, and without that the legend's place: horizontal above or below the
+#'   panels, vertical beside or inside them.
 #' @return `guides()`: the modified [PlotSpec]. `guide_none()` / `guide_legend()`:
 #'   a guide specification for use inside `guides()`.
 #' @examples
@@ -169,7 +175,8 @@ guide_legend <- function(
   reverse = FALSE,
   override.aes = NULL,
   nested = FALSE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("guide_legend"))
@@ -180,7 +187,8 @@ guide_legend <- function(
     reverse = isTRUE(reverse),
     override.aes = .check_override_aes(override.aes),
     nested = isTRUE(nested),
-    position = .check_guide_position(position)
+    position = .check_guide_position(position),
+    direction = .check_guide_direction(direction)
   )
 }
 
@@ -195,7 +203,8 @@ guide_colourbar <- function(
   label.position = NULL,
   n.breaks = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("guide_colourbar"))
@@ -210,7 +219,8 @@ guide_colourbar <- function(
     label.position,
     reverse,
     n.breaks,
-    position
+    position,
+    direction
   )
 }
 
@@ -229,7 +239,8 @@ guide_coloursteps <- function(
   label.position = NULL,
   reverse = FALSE,
   position = NULL,
-  show.limits = NULL
+  show.limits = NULL,
+  direction = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("guide_coloursteps"))
@@ -244,7 +255,8 @@ guide_coloursteps <- function(
     ticks.colour,
     label.position,
     reverse,
-    position = position
+    position = position,
+    direction = direction
   )
   g$show.limits <- show.limits
   g
@@ -498,7 +510,8 @@ guide_axis_logticks <- function(
   label.position,
   reverse,
   n.breaks = NULL,
-  position = NULL
+  position = NULL,
+  direction = NULL
 ) {
   # (NULL: the default side of the bar's direction, which the legend's
   # place decides; `.check_bar_label_position()` checks a side given)
@@ -521,8 +534,23 @@ guide_axis_logticks <- function(
     label_position = pos,
     n_breaks = .check_n_breaks(n.breaks),
     reverse = isTRUE(reverse),
-    position = .check_guide_position(position)
+    position = .check_guide_position(position),
+    direction = .check_guide_direction(direction)
   )
+}
+
+# A guide's `direction =`: NULL, "horizontal" or "vertical".
+.check_guide_direction <- function(direction, arg = "direction") {
+  if (is.null(direction)) {
+    return(NULL)
+  }
+  if (!.is_string(direction) || !direction %in% c("horizontal", "vertical")) {
+    cli::cli_abort(
+      "{.arg {arg}} must be {.val horizontal}, {.val vertical} or {.code NULL}.",
+      call = rlang::caller_env()
+    )
+  }
+  direction
 }
 
 # The positions a legend guide's `position =` accepts (`NULL` follows the
@@ -813,6 +841,11 @@ guide_axis_logticks <- function(
     # (`.legend_groups()`, R/compile-layout.R).
     if (!is.null(guide$position)) {
       trained <- .scale_set(trained, guide_position = guide$position)
+    }
+    # `direction =`: the guide's own direction, read by the legend packing
+    # (`.guide_direction()`, R/compile-layout.R).
+    if (!is.null(guide$direction)) {
+      trained <- .scale_set(trained, guide_direction = guide$direction)
     }
     # guide_legend() on a binned or continuous colour scale: one key per
     # break, as ggplot2 draws it (`.keyed_colour_keys()`)
