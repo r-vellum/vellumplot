@@ -327,7 +327,20 @@
 <td>⚠ dropped (reported)</td>
 </tr>
 <tr class="even">
-<td>statistical stats (<code>smooth</code>, <code>density</code>, …)</td>
+<td>the density stat (<code><a href="../reference/mark_tile.html">mark_density()</a></code>, <code>mark_line(stat = "density")</code>)</td>
+<td>
+<code>density</code> transform (grouped by the discrete channels; a numeric <code>bw</code> as <code>bandwidth</code>, else Vega-Lite’s own bandwidth)</td>
+<td>✅ export</td>
+</tr>
+<tr class="odd">
+<td>summaries (<code>mark_summary(fun = "mean")</code>, <code>stat = "summary"</code> with <code>fun = "median"</code> and the like), counts (<code>stat = "count"</code>)</td>
+<td>
+<code>aggregate</code> of the value axis (<code>mean</code>, <code>median</code>, <code>min</code>, <code>max</code>, <code>sum</code>, <code>variance</code>, <code>stdev</code>, <code>count</code>); <code>fun.data = "mean_se"</code> on an error bar as <code>extent: "stderr"</code>
+</td>
+<td>✅ export</td>
+</tr>
+<tr class="even">
+<td>other stats (<code>smooth</code>, <code>quantile</code>, <code>ellipse</code>, …), summaries with other functions</td>
 <td>—</td>
 <td>⚠ dropped (reported)</td>
 </tr>

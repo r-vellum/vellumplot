@@ -224,7 +224,9 @@ reported (a warning), never silently diverged.
 | inline data, plot title | `data.values`, `title` | ✅ |
 | layer effects, patterns, sketch | — | ⚠ dropped (reported) |
 | polar / flipped coordinates | — | ⚠ dropped (reported) |
-| statistical stats (`smooth`, `density`, …) | — | ⚠ dropped (reported) |
+| the density stat ([`mark_density()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md), `mark_line(stat = "density")`) | `density` transform (grouped by the discrete channels; a numeric `bw` as `bandwidth`, else Vega-Lite’s own bandwidth) | ✅ export |
+| summaries (`mark_summary(fun = "mean")`, `stat = "summary"` with `fun = "median"` and the like), counts (`stat = "count"`) | `aggregate` of the value axis (`mean`, `median`, `min`, `max`, `sum`, `variance`, `stdev`, `count`); `fun.data = "mean_se"` on an error bar as `extent: "stderr"` | ✅ export |
+| other stats (`smooth`, `quantile`, `ellipse`, …), summaries with other functions | — | ⚠ dropped (reported) |
 | date-times in a named time zone (`tz = "America/New_York"`) on an axis or legend | `scale.type: "utc"` | ⚠ labelled in UTC (reported) |
 
 Vega-Lite knows two time zones: UTC and the viewer’s own. Dates and

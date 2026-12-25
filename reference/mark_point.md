@@ -313,6 +313,62 @@ Unlike ggplot2, a constant `color = NA` on a filled shape (`shape = 21`
 to `25`) draws the point without an outline; see [Differences from
 ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 
+## Stats
+
+A mark that draws its rows as they are takes `stat =` in `...`, as a
+ggplot2 geom does, and draws what the stat computes:
+`mark_line(x = mpg, stat = "density")` draws a density curve,
+`mark_area(x = mpg, stat = "bin")` a histogram's outline filled,
+`mark_errorbar(x = cyl, y = mpg, stat = "summary")` each group's mean
+and standard error,
+`mark_tile(x = wt, y = mpg, stat = "bin_2d", fill = after_stat(count))`
+a 2-D histogram, and
+`mark_text(x = cyl, stat = "count", label = after_stat(count))` each
+category's count. The stat's parameters go in `...` too (`bw = 2`,
+`bins = 20`, `fun = "median"`), and
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+reads what it computes. The summary stat takes `fun`, `fun.data`,
+`fun.min`, `fun.max` and `fun.args` as
+[`mark_summary()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+does, and with none of them draws the mean and its standard error
+(`fun.data = "mean_se"`), as ggplot2's `stat_summary()`; a range mark
+given only `fun` is an error, as it would draw no range. The summary
+stats summarise `y` per `x` whatever the `orientation`, as
+[`mark_summary()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+does. With only `x` or only `y` mapped, the bin, count and density stats
+work along the mapped axis, and the other axis is titled `"count"` or
+`"density"`. An
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+position (`y = after_stat(prop)`) maps no data, so
+`mark_bar(x = cyl, y = after_stat(prop), stat = "count")` counts along
+x.
+
+The stats are those of the statistical marks, by their vellumplot or
+ggplot2 names: `"count"`, `"sum"`, `"bin"`, `"bin_2d"`, `"density_2d"`,
+`"hexbin"`, `"density"`, `"aggregate"`, `"summary"`, `"smooth"`,
+`"quantile"`, `"ecdf"`, `"qq"`, `"qq_line"`, `"dotplot"`, `"ellipse"`
+and `"hull"`. The cartesian marks take them: `mark_point()`,
+`mark_line()`,
+[`mark_step()`](https://r-vellum.github.io/vellumplot/reference/mark_area.md),
+[`mark_area()`](https://r-vellum.github.io/vellumplot/reference/mark_area.md),
+`mark_bar()`,
+[`mark_tile()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md),
+[`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md),
+[`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md),
+[`mark_ribbon()`](https://r-vellum.github.io/vellumplot/reference/mark_area.md),
+[`mark_errorbar()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md),
+[`mark_linerange()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md),
+[`mark_pointrange()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+and
+[`mark_crossbar()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md).
+A mark that computes a stat of its own
+([`mark_histogram()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md),
+[`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md),
+...), a stat the mark cannot draw (`mark_errorbar(stat = "aggregate")`
+has no `ymin` and `ymax`), and the stats of the box plot, violin,
+ridgeline and half-eye, which only their own marks draw, are errors of
+class `vellumplot_stat_mark` that say what is missing.
+
 ## Interactivity
 
 Any mark accepts reserved, per-row arguments (captured like encodings,
@@ -382,4 +438,13 @@ vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
 # Declare interactivity (inert on a static render):
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
 vplot(df) |> mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
+
+
+# A stat drawn by another mark: a density curve as a line, and group means
+# with their standard errors
+vplot(mtcars) |> mark_line(x = mpg, stat = "density")
+
+vplot(mtcars) |>
+  mark_point(x = factor(cyl), y = mpg, alpha = 0.3) |>
+  mark_errorbar(x = factor(cyl), y = mpg, stat = "summary", width = 0.2)
 ```

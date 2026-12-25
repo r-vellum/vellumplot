@@ -442,6 +442,15 @@ coordinates, layer effects, patterns, statistical marks without a
 Vega-Lite equivalent, a jittered or sina position — is **reported** via
 a warning listing the dropped features, never silently diverged.
 
+A stat exports where Vega-Lite computes it: the bin stat as `bin`, the
+count stat as a `count` aggregate, the density stat as a `density`
+transform (with Vega-Lite's own bandwidth unless `bw` is a number), and
+a summary by a named function (`fun = "mean"`, `"median"`, `"min"`,
+`"max"`, `"sum"`, `"var"`, `"sd"`) as an aggregate of the value axis,
+its mean and standard error (`fun.data = "mean_se"`) on an error bar as
+the `"stderr"` extent. This holds for a stat drawn by another mark
+(`mark_line(stat = "density")`) too. Other stats are reported.
+
 A layer's own data (a layer's `data =`) exports as that layer's `data`:
 its rows inline as `values`, up to the size the plot's data is written
 inline at, else by name (`"layer2"`), as the plot's data is. A faceted

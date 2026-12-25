@@ -12,7 +12,7 @@ mark_text(
   plot,
   ...,
   position = "identity",
-  stat = c("identity", "count"),
+  stat = "identity",
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -36,7 +36,7 @@ mark_label(
   plot,
   ...,
   position = "identity",
-  stat = c("identity", "count"),
+  stat = "identity",
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -100,8 +100,11 @@ mark_label(
 
 - stat:
 
-  `"identity"` (default) to place each label at its row's position, or
-  `"count"` to count rows per category first (see Details).
+  `"identity"` (default) to place each label at its row's position,
+  `"count"` to count rows per category first (see Details), or another
+  stat to label what it computes, as for
+  [`mark_point()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)'s
+  `stat`.
 
 - size:
 

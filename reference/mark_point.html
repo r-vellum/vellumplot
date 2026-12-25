@@ -324,6 +324,41 @@ interactivity arguments (<code>tooltip</code>, <code>data_id</code>, ...) keep t
 to <code>25</code>) draws the point without an outline; see <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p>
     </div>
     <div class="section level2">
+    <h2 id="stats">Stats<a class="anchor" aria-label="anchor" href="#stats"></a></h2>
+
+
+<p>A mark that draws its rows as they are takes <code>stat =</code> in <code>...</code>, as a
+ggplot2 geom does, and draws what the stat computes:
+<code>mark_line(x = mpg, stat = "density")</code> draws a density curve,
+<code>mark_area(x = mpg, stat = "bin")</code> a histogram's outline filled,
+<code>mark_errorbar(x = cyl, y = mpg, stat = "summary")</code> each group's mean and
+standard error, <code>mark_tile(x = wt, y = mpg, stat = "bin_2d", fill = after_stat(count))</code> a 2-D histogram, and <code>mark_text(x = cyl, stat = "count", label = after_stat(count))</code> each category's count. The stat's
+parameters go in <code>...</code> too (<code>bw = 2</code>, <code>bins = 20</code>, <code>fun = "median"</code>), and
+<code><a href="after_stat.html">after_stat()</a></code> reads what it computes. The summary stat takes
+<code>fun</code>, <code>fun.data</code>, <code>fun.min</code>, <code>fun.max</code> and <code>fun.args</code> as
+<code><a href="mark_boxplot.html">mark_summary()</a></code> does, and with none of them draws the mean and its
+standard error (<code>fun.data = "mean_se"</code>), as ggplot2's <code>stat_summary()</code>;
+a range mark given only <code>fun</code> is an error, as it would draw no range. The
+summary stats summarise <code>y</code> per <code>x</code> whatever the <code>orientation</code>, as
+<code><a href="mark_boxplot.html">mark_summary()</a></code> does. With only <code>x</code> or only <code>y</code> mapped, the bin, count
+and density stats work along the mapped axis, and the other axis is
+titled <code>"count"</code> or <code>"density"</code>. An <code><a href="after_stat.html">after_stat()</a></code> position
+(<code>y = after_stat(prop)</code>) maps no data, so <code>mark_bar(x = cyl, y = after_stat(prop), stat = "count")</code> counts along x.</p>
+<p>The stats are those of the statistical marks, by their vellumplot or
+ggplot2 names: <code>"count"</code>, <code>"sum"</code>, <code>"bin"</code>, <code>"bin_2d"</code>, <code>"density_2d"</code>,
+<code>"hexbin"</code>, <code>"density"</code>, <code>"aggregate"</code>, <code>"summary"</code>, <code>"smooth"</code>,
+<code>"quantile"</code>, <code>"ecdf"</code>, <code>"qq"</code>, <code>"qq_line"</code>, <code>"dotplot"</code>, <code>"ellipse"</code> and
+<code>"hull"</code>. The cartesian marks take them: <code>mark_point()</code>, <code>mark_line()</code>,
+<code><a href="mark_area.html">mark_step()</a></code>, <code><a href="mark_area.html">mark_area()</a></code>, <code>mark_bar()</code>, <code><a href="mark_tile.html">mark_tile()</a></code>, <code><a href="mark_text.html">mark_text()</a></code>,
+<code><a href="mark_text.html">mark_label()</a></code>, <code><a href="mark_area.html">mark_ribbon()</a></code>, <code><a href="mark_boxplot.html">mark_errorbar()</a></code>, <code><a href="mark_boxplot.html">mark_linerange()</a></code>,
+<code><a href="mark_boxplot.html">mark_pointrange()</a></code> and <code><a href="mark_boxplot.html">mark_crossbar()</a></code>. A mark that computes a stat of
+its own (<code><a href="mark_histogram.html">mark_histogram()</a></code>, <code><a href="mark_boxplot.html">mark_boxplot()</a></code>, ...), a stat the mark
+cannot draw (<code>mark_errorbar(stat = "aggregate")</code> has no <code>ymin</code> and
+<code>ymax</code>), and the stats of the box plot, violin, ridgeline and half-eye,
+which only their own marks draw, are errors of class
+<code>vellumplot_stat_mark</code> that say what is missing.</p>
+    </div>
+    <div class="section level2">
     <h2 id="interactivity">Interactivity<a class="anchor" aria-label="anchor" href="#interactivity"></a></h2>
 
 
@@ -379,6 +414,15 @@ vocabulary) is described in vellum's
 <span class="r-in"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>wt <span class="op">=</span> <span class="va">mtcars</span><span class="op">$</span><span class="va">wt</span>, mpg <span class="op">=</span> <span class="va">mtcars</span><span class="op">$</span><span class="va">mpg</span>, model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_point</span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span>, tooltip <span class="op">=</span> <span class="va">model</span>, data_id <span class="op">=</span> <span class="va">model</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mark_point-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A stat drawn by another mark: a density curve as a line, and group means</span></span></span>
+<span class="r-in"><span><span class="co"># with their standard errors</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_line</span><span class="op">(</span>x <span class="op">=</span> <span class="va">mpg</span>, stat <span class="op">=</span> <span class="st">"density"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="mark_point-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">mark_point</span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">mpg</span>, alpha <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="mark_boxplot.html">mark_errorbar</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">mpg</span>, stat <span class="op">=</span> <span class="st">"summary"</span>, width <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="mark_point-4.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
