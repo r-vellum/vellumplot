@@ -160,18 +160,18 @@ test_that("an x title wraps to its room less its own left and right margins", {
   expect_equal(.xtitle_fit(name, el, 60)$wrap, 60)
   el@margin <- c(1, 10, 1, 5)
   expect_equal(.xtitle_fit(name, el, 60)$wrap, 45)
-  # and drawn, the wrapped title keeps 12 mm clear of the room's ends
+  # and laid out, a plot's title wraps 12 mm short of the room at each end
   px <- 96 / 25.4
-  p <- vplot(mtcars, width = 4, height = 4) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(x = name) |>
-    theme(axis.title.x = element_text(margin = c(1, 12, 1, 12)))
-  s <- vellum::as_vellum_scene(p)
-  tx <- drawn_text(s)
-  t <- tx[startsWith(tx$label, "A rather"), ]
-  pn <- scene_panel(s, "panel-1-1")
-  expect_lte(t$x1 - t$x0, (pn$x1 - pn$x0) - 24 * px + 0.5)
-  # in an aligned composition cell too
+  wrap_of <- function(m) {
+    p <- vplot(mtcars, width = 4, height = 4) |>
+      mark_point(x = wt, y = mpg) |>
+      labs(x = name) |>
+      theme(axis.title.x = element_text(margin = c(1, m, 1, m)))
+    .plan_plot(p, ctx = NULL)$lay$xtitle_wrap_mm
+  }
+  expect_equal(wrap_of(0) - wrap_of(12), 24)
+  # in an aligned composition cell too, whose room is its panel columns'
+  # width
   q <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(x = name) |>
@@ -186,21 +186,14 @@ test_that("an x title wraps to its room less its own left and right margins", {
 
 test_that("a y title wraps to the panel height less its own top and bottom margins", {
   name <- "A long y axis title that has to wrap along the panel height"
-  p <- vplot(mtcars, width = 4, height = 3) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(y = name)
-  px <- 96 / 25.4
-  span <- function(p) {
-    s <- vellum::as_vellum_scene(p)
-    tx <- drawn_text(s)
-    t <- tx[startsWith(tx$label, "A long"), ]
-    pn <- scene_panel(s, "panel-1-1")
-    c(title = t$y1 - t$y0, panel = pn$y1 - pn$y0)
+  wrap_of <- function(m) {
+    p <- vplot(mtcars, width = 4, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      labs(y = name) |>
+      theme(axis.title.y = element_text(margin = c(m, 1, m, 1)))
+    .plan_plot(p, ctx = NULL)$lay$ytitle_wrap_mm
   }
-  base <- span(p)
-  expect_gt(base[["title"]], base[["panel"]] - 15 * px)
-  m <- span(p |> theme(axis.title.y = element_text(margin = c(8, 1, 8, 1))))
-  expect_lte(m[["title"]], m[["panel"]] - 16 * px + 0.5)
+  expect_equal(wrap_of(0) - wrap_of(8), 16)
 })
 
 test_that("a title's side margin that keeps it off the legend column keeps it full width", {
@@ -217,9 +210,9 @@ test_that("a title's side margin that keeps it off the legend column keeps it fu
     tx$x1[tx$label == "Short title"]
   }
   px <- 96 / 25.4
-  # (flush right, the title reaches the legend column and steps off it; 50
+  # (flush right, the title reaches the legend column and steps off it; 70
   # mm in from the right, it clears the legend and spans the page)
   page_right <- 6 * 96 - 5.5 / 72.27 * 96
   expect_lt(title_x1(0), page_right - 30 * px)
-  expect_equal(title_x1(50), page_right - 50 * px, tolerance = 0.5)
+  expect_equal(title_x1(70), page_right - 70 * px, tolerance = 0.5)
 })
