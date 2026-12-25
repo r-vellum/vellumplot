@@ -1084,10 +1084,8 @@ NULL
     scene <- .draw_legends(
       scene,
       list(row = rows[1], col = col, rowspan = rows[2] - rows[1] + 1L),
-      groups[[side]],
+      lay$legend_packs[[side]],
       rt,
-      orient = "vertical",
-      avail_h = lay$legend_side_avail_h[[side]] %||% lay$legend_avail_h,
       name = vp_name(side),
       just = just,
       shift_mm = if (isTRUE(all.equal(just, 0.5))) {
@@ -1109,10 +1107,8 @@ NULL
         col = lay$panel_col[1],
         colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1
       ),
-      groups[[side]],
+      lay$legend_packs[[side]],
       rt,
-      orient = "horizontal",
-      avail_w = lay$legend_row_avail_w %||% Inf,
       name = vp_name(side),
       just = lay$legend_row_just %||% 0.5
     )
@@ -1161,9 +1157,8 @@ NULL
       scene <- .draw_legends(
         scene,
         list(row = lay$panel_row[r], col = pl$cols[c]),
-        g,
+        pl$packs[[i]],
         rt,
-        orient = "vertical",
         name = name,
         just = pl$just[2]
       )
@@ -1171,9 +1166,8 @@ NULL
       scene <- .draw_legends(
         scene,
         list(row = pl$rows[r], col = lay$panel_col[c]),
-        g,
+        pl$packs[[i]],
         rt,
-        orient = "horizontal",
         name = name,
         just = pl$just[1]
       )
@@ -1657,12 +1651,12 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   scene
 }
 
-# The size (mm, w / h) of an inside legend's box holding `guides`.
+# The size (mm, w / h) of an inside legend's box holding `guides`, and
+# their packing (`pack`, one column, `.legend_pack()`), which the drawer
+# draws.
 .legend_inside_box <- function(guides, rt) {
-  list(
-    vellum::vl_convert(.legend_width(guides, rt), "mm"),
-    .legend_stack_height(guides, rt)
-  )
+  pack <- .legend_pack(guides, rt)
+  list(pack$width, pack$height, pack = pack)
 }
 
 # An inside legend (theme(legend.position = "inside" / c(x, y))): a vertical
@@ -1724,9 +1718,8 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   scene <- .draw_legends(
     scene,
     list(row = 1, col = 1),
-    guides,
+    box$pack %||% .legend_pack(guides, rt),
     rt,
-    orient = "vertical",
     name = name,
     scope = scope
   )

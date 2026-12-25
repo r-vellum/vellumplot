@@ -787,7 +787,8 @@ compose_annotation <- function(
 # `trim` (`.comp_place()`). `box_w` is the figure's width (mm; NA when
 # unknown): the bands and a top / bottom legend span it inside the margins,
 # so the bands wrap to that width as a lone plot's do and the legend's
-# guides wrap into rows.
+# guides wrap into rows. Its `legend_pack` attribute is that legend's
+# packing (`.legend_pack()`, NULL for none), which the drawer draws.
 .comp_indep_bands <- function(
   comp,
   figguides,
@@ -806,6 +807,12 @@ compose_annotation <- function(
     if (has(label)) .track_h_band(rt0[[el]], label, pad, inner_w)
   }
   leg_w <- if (is.finite(inner_w)) inner_w else Inf
+  # (a collected legend above or below the cells packed once: its row's
+  # height and what the drawer draws, `.legend_pack()`)
+  pack <- if (leg && side %in% c("top", "bottom")) {
+    .legend_pack(figguides, rt0, "horizontal", leg_w)
+  }
+  leg_h <- if (!is.null(pack)) vellum::vl_unit(pack$height, "mm")
   top <- has(lab$title) || has(lab$subtitle) || (leg && side == "top")
   bottom <- has(lab$caption) || (leg && side == "bottom")
   out <- list(
@@ -813,19 +820,20 @@ compose_annotation <- function(
       margin = if (top) vellum::vl_unit(m[1], "mm"),
       title = band(lab$title, "plot.title", 2 * .PAD_MM),
       subtitle = band(lab$subtitle, "plot.subtitle", .PAD_MM),
-      legend = if (leg && side == "top") .legend_height(figguides, rt0, leg_w),
+      legend = if (leg && side == "top") leg_h,
       legend_gap = if (leg && side == "top") gap
     ),
     bottom = list(
       legend_gap = if (leg && side == "bottom") gap,
-      legend = if (leg && side == "bottom") {
-        .legend_height(figguides, rt0, leg_w)
-      },
+      legend = if (leg && side == "bottom") leg_h,
       caption = band(lab$caption, "plot.caption", .PAD_MM),
       margin = if (bottom) vellum::vl_unit(m[3], "mm")
     )
   )
-  lapply(out, function(x) Filter(Negate(is.null), x))
+  out <- lapply(out, function(x) Filter(Negate(is.null), x))
+  # (the packed legend, for the drawer)
+  attr(out, "legend_pack") <- pack
+  out
 }
 
 # The fixed height (mm) the figure bands of an independent composition take
@@ -1344,14 +1352,19 @@ compose_annotation <- function(
   H <- .tracks()
   .tk_add(W, vellum::vl_unit(m[4], "mm"))
   leg_col <- leg_row <- NA_integer_
+  # (the collected legend beside the cells packed once: its column's width
+  # and what the drawer draws, `.legend_pack()`)
+  leg_pack_v <- if (leg_left || leg_right) {
+    .legend_pack(figguides, rt0, "vertical", leg_avail_h)
+  }
   if (leg_left) {
-    leg_col <- .tk_add(W, .legend_width(figguides, rt0, leg_avail_h))
+    leg_col <- .tk_add(W, vellum::vl_unit(leg_pack_v$width, "mm"))
     .tk_add(W, gap)
   }
   cells_col <- .tk_add(W, vellum::vl_unit(1, "null"))
   if (leg_right) {
     .tk_add(W, gap)
-    leg_col <- .tk_add(W, .legend_width(figguides, rt0, leg_avail_h))
+    leg_col <- .tk_add(W, vellum::vl_unit(leg_pack_v$width, "mm"))
   }
   .tk_add(W, vellum::vl_unit(m[2], "mm"))
   at <- function(rows) {
@@ -1446,10 +1459,8 @@ compose_annotation <- function(
     scene <- .draw_legends(
       scene,
       list(row = leg_row, col = cells_col),
-      figguides,
+      attr(bands, "legend_pack"),
       rt0,
-      orient = "horizontal",
-      avail_w = leg_avail_w,
       just = .legend_row_just(rt0),
       scope = scope
     )
@@ -1502,10 +1513,8 @@ compose_annotation <- function(
     scene <- .draw_legends(
       scene,
       list(row = cells_row, col = leg_col),
-      figguides,
+      leg_pack_v,
       rt0,
-      orient = "vertical",
-      avail_h = leg_avail_h,
       scope = scope
     )
   }
