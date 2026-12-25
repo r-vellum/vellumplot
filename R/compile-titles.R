@@ -114,7 +114,8 @@ NULL
     ))
 }
 
-# Does `mark_density()` put its density on the unmapped position axis `aes`?
+# Does a density stat (`mark_density()`, `mark_line(stat = "density")`)
+# put its density on the unmapped position axis `aes`?
 # y for a vertical density, x for one along y (an `orientation = "y"`, or a
 # `y` with no `x`), as ggplot2 titles that axis "density".
 .density_on <- function(spec, aes = "y") {
@@ -134,7 +135,9 @@ NULL
 # The axis a spec layer's density stat puts its density on, or NULL for any
 # other layer.
 .stat_density_axis <- function(layer) {
-  if (!identical(layer@stat, "density") || !identical(layer@mark, "area")) {
+  if (
+    !identical(layer@stat, "density") || !layer@mark %in% .STAT_ORIENT_MARKS
+  ) {
     return(NULL)
   }
   o <- layer@stat_params$orientation
@@ -211,7 +214,7 @@ NULL
   }
   bin <- identical(layer@stat, "bin")
   count <- identical(layer@stat, "count") &&
-    layer@mark %in% c("text", "label")
+    layer@mark %in% setdiff(.STAT_ORIENT_MARKS, "bar")
   if (!bin && !count) {
     return(NULL)
   }

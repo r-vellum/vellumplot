@@ -476,6 +476,30 @@ d$id <- match(d$x, unique(d$x))
 vplot(d) |> mark_summary(x = x, y = y, group = id)
 ```
 
+### `stat =` works on the cartesian marks only
+
+A ggplot2 geom takes any stat whose output it can draw. vellumplot's
+cartesian marks take one the same way (`mark_line(x = mpg, stat =
+"density")`, `mark_errorbar(stat = "summary")`; see the Stats section of
+`?mark_point`), but the marks that compute a stat of their own
+(`mark_histogram()`, `mark_smooth()`, ...) and the graph, spatial and layout
+marks take none, and the box plot, violin, ridgeline and half-eye stats draw
+only through their own marks: `mark_point(stat = "boxplot")` is an error,
+where ggplot2 tries it. A stat whose output lacks an aesthetic the mark
+needs (`mark_errorbar(stat = "aggregate")`) is an error naming it, where
+ggplot2 reports the missing aesthetic when it draws.
+
+The summary stats (`stat = "summary"`, `"aggregate"`) summarise `y` per
+`x` on every mark, as `mark_summary()` does: `orientation = "y"` does not
+turn them to summarise `x` per `y`, as ggplot2's `stat_summary()` does.
+
+Why: the marks that compute their own stat, and the box plot and violin
+stats, which keep the layer's rows, have no other output a second mark
+could draw.
+
+For a box plot's numbers on another mark, compute them with your own summary
+and draw them with an identity mark.
+
 ### `mark_signif()` shows more digits near a star threshold
 
 `mark_signif(label = "p")` writes a p-value to two significant digits, as

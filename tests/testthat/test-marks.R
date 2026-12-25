@@ -786,15 +786,11 @@ test_that("an argument no mark reads is ignored with ggplot2's warning", {
   )
   expect_match(w, "unknown parameters: `na.rm`", fixed = TRUE)
   expect_match(w, "reports missing values itself", fixed = TRUE)
-  expect_warning(
+  # a count of a bar given both positions has nothing to count along
+  expect_error(
     vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, stat = "count"),
-    "unknown parameters: `stat`",
-    fixed = TRUE
-  )
-  expect_warning(
-    vplot(mtcars) |> mark_bar(x = factor(cyl), stat = "bin"),
-    "unknown parameters: `stat`",
-    fixed = TRUE
+    "counts rows along one position",
+    class = "vellumplot_stat_mark"
   )
 })
 
