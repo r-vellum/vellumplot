@@ -127,7 +127,8 @@ NULL
 #' of pure functions of their key, so a value cached in one compile is right
 #' in any other: `.font_cache` and `.brand_cache` (R/brand.R: resolved fonts
 #' and brands), `.pal_cache` (R/compile-train.R: palettes by name),
-#' `.theme_cache` (R/theme-tree.R: the default theme and resolved themes). The
+#' `.theme_cache` (R/theme-tree.R: the default theme and resolved themes),
+#' `.coord_default` (R/coord.R: the default cartesian coord). The
 #' environments made inside a function (`new.env()` in R/brand.R,
 #' R/theme.R, R/theme-tree.R, R/compile-layout.R, R/compile-marks-spatial.R,
 #' R/spec-vegalite.R, R/scope.R) are local to that call.
