@@ -68,15 +68,10 @@ test_that("facet pages keep a layer's rows as its facet panels do", {
     mark_point(x = wt, y = mpg, data = own) |>
     facet_grid(am ~ gear)
   pages <- vellum::as_vellum_pages(grid)
-  # every cell of the grid is a page, the two no car reaches included
-  expect_named(pages, c("0, 3", "0, 4", "0, 5", "1, 3", "1, 4", "1, 5"))
-  expect_equal(
-    unname(vapply(pages, function(q) nrow(q@data), 0L)),
-    c(15L, 4L, 0L, 0L, 8L, 5L)
-  )
+  expect_named(pages, c("0, 3", "0, 4", "1, 4", "1, 5"))
   expect_equal(
     unname(vapply(pages, function(q) nrow(q@layers[[2]]@data), 0L)),
-    c(1L, 1L, 1L, 2L, 2L, 2L)
+    c(1L, 1L, 2L, 2L)
   )
   # a variable outside the data, named like a facet variable, filters nothing
   gear <- c(3, 4)
@@ -116,6 +111,32 @@ test_that("a facet cell that only a layer's data reaches is a page", {
   d <- withr::local_tempdir()
   vl_render_all(p, d, workers = 1L)
   expect_true(all(file.exists(file.path(d, paste0(3:6, ".png")))))
+})
+
+test_that("a grid cell empty in every layer is no page", {
+  # no car has am = 0 and gear = 5, or am = 1 and gear = 3; the faceted plot
+  # draws those cells empty, and a reference line without the facet
+  # variables reaches every cell without making one a page
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_rule(yintercept = 20, data = data.frame(z = 1)) |>
+    facet_grid(am ~ gear)
+  expect_length(.facet_assign(p)$panels, 6L)
+  pages <- vellum::as_vellum_pages(p)
+  expect_named(pages, c("0, 3", "0, 4", "1, 4", "1, 5"))
+  # a layer's own row in an otherwise empty cell makes it a page
+  q <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_point(
+      x = wt,
+      y = mpg,
+      data = data.frame(am = 0, gear = 5, wt = 3, mpg = 20)
+    ) |>
+    facet_grid(am ~ gear)
+  expect_named(
+    vellum::as_vellum_pages(q),
+    c("0, 3", "0, 4", "0, 5", "1, 4", "1, 5")
+  )
 })
 
 test_that("the facet pages of a graph keep only each page's own edges", {

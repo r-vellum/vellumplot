@@ -20,15 +20,19 @@ NULL
 # Split a faceted PlotSpec into one plot per facet panel: the facet is
 # removed, the plot data filtered to that panel's rows, and the panel's label
 # used as the title (unless one is already set). The pages are the panels
-# the faceted plot draws (`.facet_assign()`), named after their labels, so a
-# cell that only a layer's own data reaches, or an empty cell of a grid, is a
-# page too. A layer with its own data keeps the rows its facet panel would
-# draw (`.layer_panel_idx()`, `.graph_panel_edges()`): those matching the
-# facet variables its data carries, all of them when it carries none (a
-# reference line). Each page trains its own scales.
+# the faceted plot draws (`.facet_assign()`) that hold data in at least one
+# layer, named after their labels: a cell that only a layer's own data
+# reaches is a page, an empty cell of a grid is not. A layer with its own
+# data keeps the rows its facet panel would draw (`.layer_panel_idx()`,
+# `.graph_panel_edges()`): those matching the facet variables its data
+# carries, all of them when it carries none (a reference line). Only a layer
+# whose data carries every facet variable places rows in one cell, so only
+# its rows (or the plot data's) make a cell a page; a layer repeated across
+# cells is drawn on the pages but makes none. Each page trains its own scales.
 .facet_split <- function(spec) {
   facet <- spec@facet
   data <- spec@data
+  facet_vars <- unique(unlist(lapply(c(facet@rows, facet@cols), .quo_vars)))
   panels <- .facet_assign(spec)$panels
   labels <- vapply(
     panels,
@@ -42,6 +46,7 @@ NULL
     panel <- panels[[k]]
     sub <- spec
     sub@data <- data[panel$idx, , drop = FALSE]
+    held <- length(panel$idx) > 0L
     for (i in seq_along(sub@layers)) {
       L <- sub@layers[[i]]
       if (is.null(L@data)) {
@@ -50,6 +55,10 @@ NULL
       idx <- .layer_panel_idx(facet, L@data, panel)
       idx <- .graph_panel_edges(spec, L, panel, idx)
       sub@layers[[i]]@data <- L@data[idx, , drop = FALSE]
+      held <- held || (length(idx) > 0L && all(facet_vars %in% names(L@data)))
+    }
+    if (!held) {
+      return(NULL)
     }
     sub@facet <- NULL
     if (is.null(sub@labels$title) && is.null(sub@labels$subtitle)) {
@@ -57,5 +66,6 @@ NULL
     }
     sub
   })
-  stats::setNames(pages, labels)
+  keep <- !vapply(pages, is.null, NA)
+  stats::setNames(pages[keep], labels[keep])
 }
