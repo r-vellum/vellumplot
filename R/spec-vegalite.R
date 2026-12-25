@@ -2464,9 +2464,16 @@ NULL
 # written per axis (`axisX`, `axisY`), as the theme draws each axis with its
 # own elements (`axis.text.x`), never the shared `axis` block.
 .vl_theme_config <- function(plot) {
+  .vl_theme_config_parts(plot)$config
+}
+
+# The `config` block of `.vl_theme_config()` and whether it is `complete`:
+# every covered setting the plot's theme changes was written (a size that is
+# not one finite number, or a colour that is not one string, is not).
+.vl_theme_config_parts <- function(plot) {
   th <- plot@theme
   if (is.null(th)) {
-    return(NULL)
+    return(list(config = NULL, complete = TRUE))
   }
   rt <- .resolve_theme(.theme_of(plot))
   base <- .resolve_theme(.vl_theme_start(th))
@@ -2475,6 +2482,7 @@ NULL
     if (S7::S7_inherits(e, .element_text)) S7::prop(e, field)
   }
   out <- list()
+  complete <- TRUE
   for (block in setdiff(names(.VL_CONFIG_THEME), "axis")) {
     map <- .VL_CONFIG_THEME[[block]]
     for (key in names(map)) {
@@ -2491,12 +2499,14 @@ NULL
       } else if (is.character(v) && length(v) == 1L) {
         .vl_css_colours(v)
       }
-      if (!is.null(val)) {
+      if (is.null(val)) {
+        complete <- FALSE
+      } else {
         out[[block]][[key]] <- val
       }
     }
   }
-  if (length(out)) out
+  list(config = if (length(out)) out, complete = complete)
 }
 
 # The theme a plot read back from Vega-Lite starts from, which its `config`
@@ -2512,8 +2522,11 @@ NULL
 # Theme `th` without the text sizes and colours a Vega-Lite `config` block
 # carries (`.vl_theme_config()`), for the spec IR: what is left is what the
 # export reports as dropped. A deferred tweak loses those fields (and an
-# element left with none); a full theme takes them from its preset.
-.vl_theme_without_config <- function(th) {
+# element left with none); a full theme takes them from its preset. When the
+# `config` block is `complete`, the root `text` element's size and colour
+# count as carried too: they reach Vega-Lite through the elements that
+# inherit them (`theme_minimal(base_size = 16)` writes every size).
+.vl_theme_without_config <- function(th, complete = FALSE) {
   if (is.null(th)) {
     return(th)
   }
@@ -2527,7 +2540,7 @@ NULL
     covered,
     sub("[.][xy]$", "", covered[grepl("[.][xy]$", covered)])
   )
-  covered <- unique(covered)
+  covered <- unique(c(covered, if (complete) "text"))
   fields <- c("size", "colour")
   if (.is_theme_tweak(th)) {
     tweaks <- attr(th, "vp_tweaks")
@@ -3982,7 +3995,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     ir_plot <- .vl_function_limits(ir_plot, plot, notes)
     # the theme's text sizes and colours go in the `config` block, so only
     # the rest of a custom theme is reported as dropped
-    ir_plot@theme <- .vl_theme_without_config(ir_plot@theme)
+    ir_plot@theme <- .vl_theme_without_config(
+      ir_plot@theme,
+      complete = .vl_theme_config_parts(plot)$complete
+    )
     # a discrete scale trains from its levels, not from a function of them,
     # so the plot read below takes the levels the function gives
     for (i in seq_along(plot@scales)) {

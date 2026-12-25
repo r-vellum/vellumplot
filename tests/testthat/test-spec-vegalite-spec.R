@@ -867,3 +867,20 @@ test_that("the export writes only the theme text that differs from the theme a r
   expect_equal(vl$config$axisX$labelFontSize, 16)
   expect_equal(vl$config$axisY$labelFontSize, 16)
 })
+
+test_that("a base text size or colour the config carries is not reported as dropped", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  vl <- expect_no_warning(spec_to_vegalite(p |> theme_minimal(base_size = 16)))
+  # every text size the config has a key for is written
+  expect_named(vl$config, c("axisX", "axisY", "legend", "title"))
+  expect_gt(vl$config$axisX$labelFontSize, 16)
+  expect_no_warning(spec_to_vegalite(
+    p |> theme(text = element_text(size = 16, colour = "red"))
+  ))
+  # a base font family has no config key, so it is still reported
+  expect_warning(
+    spec_to_vegalite(p |> theme_minimal(base_size = 16, base_family = "serif")),
+    "Dropped custom theme elements (text)",
+    fixed = TRUE
+  )
+})
