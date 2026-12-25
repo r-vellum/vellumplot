@@ -2208,7 +2208,7 @@ NULL
 # overhangs `over_l` / `over_r` past the bar ends. Each label is centred on its
 # boundary, the end ones on the bar ends, as on the vertical bar. The
 # bar is long enough that no two drawn labels touch, up to `g$max_len` (the
-# room the legend has, `.legend_fit_h()`); a fixed `barwidth` or that cap too
+# room the legend has, `.legend_fit()`); a fixed `barwidth` or that cap too
 # short for them thins them instead, keeping the ends first.
 .steps_h_geom <- function(g, m) {
   sl <- .steps_labels(g$sc)
@@ -2304,7 +2304,7 @@ NULL
   } else {
     k <- length(.guide_labels(g))
     pitch <- max(.guide_key_d(g, m), m$text_h) + m$row_gap
-    # (keys split into columns, `.legend_fit_v()`, take their longest column)
+    # (keys split into columns, `.legend_fit()`, take their longest column)
     th + .key_grid(k, g)$nr * pitch
   }
 }
@@ -2340,7 +2340,7 @@ NULL
         )
     )
   } else if (!is.null(g$key_rows)) {
-    # keys split into rows (`.legend_fit_h()`): the aligned key columns
+    # keys split into rows (`.legend_fit()`): the aligned key columns
     body <- sum(.key_cell_cols(g, m))
   } else {
     key_d <- .guide_key_d(g, m)
@@ -3196,10 +3196,10 @@ NULL
     return(.draw_guide_bins_v(scene, g, m, rt))
   }
   if (g$kind == "color_continuous") {
-    return(.draw_guide_continuous_v(scene, g, m, rt, txt, th))
+    return(.draw_guide_continuous(scene, g, m, rt, txt, th, FALSE))
   }
   if (g$kind == "color_steps") {
-    return(.draw_guide_steps_v(scene, g, m, rt, txt, th))
+    return(.draw_guide_steps(scene, g, m, rt, txt, th, FALSE))
   }
   if (g$kind == "size_nested") {
     return(.draw_guide_bubbles_v(scene, g, m, rt, txt, th))
@@ -3212,7 +3212,7 @@ NULL
   key_d <- .guide_key_d(g, m)
   pitch <- max(key_d, m$text_h) + m$row_gap
   key_w <- m$pad + key_d + m$lab_gap
-  # keys split into columns (`.legend_fit_v()`): a key and a label
+  # keys split into columns (`.legend_fit()`): a key and a label
   # track per column, the columns `legend.spacing` apart
   kg <- .key_grid(k, g)
   widths <- if (kg$nc == 1L) {
@@ -3287,92 +3287,252 @@ NULL
   list(list(colorbar = desc))
 }
 
-.draw_guide_continuous_v <- function(scene, g, m, rt, txt, th) {
-  cl <- g$sc
-  pad <- vellum::vl_unit(.bar_end_pad_mm(m), "mm")
-  heights <- .c_units(
-    if (m$show_title) vellum::vl_unit(th, "mm"),
-    pad,
-    vellum::vl_unit(1, "null"),
-    pad
-  )
+# --- colour bar drawers -----------------------------------------------------
+# A colour bar (`guide_colourbar()`) and a stepped one (`guide_coloursteps()`)
+# each have one drawer for both orientations: `horizontal` FALSE for a legend
+# beside the panels (the bar runs up, its labels beside it), TRUE for one
+# above or below them (the bar runs right, its labels in a row of their own).
+# Along the bar: a vertical bar keeps half a text line of room at each end
+# (`.bar_end_pad_mm()`) for the labels centred on its ends; a horizontal
+# one justifies its end labels inward (a smooth bar) or lets them overhang
+# into room of their own (a stepped bar, `.steps_h_geom()`). Across it: the
+# thickness is `barwidth` on a vertical bar and `barheight` on a horizontal
+# one, and `label.position` puts the labels before the bar (`"left"` of a
+# vertical one, `"top"` of a horizontal one) or after it (the default), the
+# break ticks on the labels' side.
+
+# Whether colour bar `cl`'s labels sit before the bar across its axis.
+.bar_labels_before <- function(cl, horizontal) {
+  identical(cl$bar_label_pos, if (horizontal) "top" else "left")
+}
+
+# Push a colour bar's frame: its title band (when `m$show_title`, `th` mm
+# tall, spanning every column) and its tracks. A vertical bar's are its end
+# pads around the bar, one column holding bar and labels; a horizontal
+# bar's are the bar row (`thick` mm) and the label row, ordered by
+# `before`, in columns `widths` (the bar's column is the middle one of
+# three). Returns the scene and the cells of the bar and of the labels
+# (`row`, `col`).
+.push_bar_frame <- function(
+  scene,
+  name,
+  m,
+  rt,
+  th,
+  horizontal,
+  before = FALSE,
+  thick = NULL,
+  widths = vellum::vl_unit(1, "null")
+) {
+  title <- if (m$show_title) vellum::vl_unit(th, "mm")
+  off <- if (m$show_title) 1L else 0L
+  if (horizontal) {
+    bar <- vellum::vl_unit(thick, "mm")
+    lab <- vellum::vl_unit(m$text_h + m$lab_gap, "mm")
+    heights <- if (before) {
+      .c_units(title, lab, bar)
+    } else {
+      .c_units(title, bar, lab)
+    }
+    bar_row <- off + if (before) 2L else 1L
+    lab_row <- off + if (before) 1L else 2L
+  } else {
+    pad <- vellum::vl_unit(.bar_end_pad_mm(m), "mm")
+    heights <- .c_units(title, pad, vellum::vl_unit(1, "null"), pad)
+    bar_row <- off + 2L
+    lab_row <- bar_row
+  }
+  nc <- length(widths)
+  col <- if (nc == 3L) 2L else 1L
   scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::vl_grid_layout(
-        heights = heights,
-        widths = vellum::vl_unit(1, "null")
-      )
+      layout = vellum::vl_grid_layout(heights = heights, widths = widths)
     )
   )
-  row_bar <- if (m$show_title) 3L else 2L
   if (m$show_title) {
-    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
-    scene <- .draw_guide_title(scene, cl$name, rt)
+    scene <- vellum::vl_push(
+      scene,
+      if (nc > 1L) {
+        vellum::vl_viewport(row = 1, col = 1, colspan = nc)
+      } else {
+        vellum::vl_viewport(row = 1, col = 1)
+      }
+    )
+    scene <- .draw_guide_title(scene, name, rt)
     scene <- vellum::vl_pop(scene)
   }
-  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = row_bar, col = 1))
-  # guide_colourbar() tunables: bar thickness, whether/what-colour the break ticks
-  # are, and which side the labels sit. `%||% <default>` so a bar with no explicit
-  # guide_colourbar() takes the defaults.
-  bw <- cl$bar_width %||% m$bar_w
+  list(
+    scene = scene,
+    bar = c(row = bar_row, col = col),
+    lab = c(row = lab_row, col = col)
+  )
+}
+
+# The across geometry of a vertical colour bar (mm from its cell's left):
+# its left edge `x0` past the labels when they sit `before` it (`lw` mm
+# wide), the labels' anchor `lab_x` and justification `lab_just`.
+.vbar_across <- function(m, bw, before, lw) {
+  x0 <- m$pad + if (before) lw + m$lab_gap else 0
+  list(
+    x0 = x0,
+    lab_x = if (before) x0 - m$lab_gap else x0 + bw + m$lab_gap,
+    lab_just = c(if (before) "right" else "left", "centre")
+  )
+}
+
+# A break tick at `frac` along a colour bar, reaching in from the bar's
+# labels' edge: on a vertical bar from its edge at `x0` (labels `before`)
+# or `x0 + bw` (mm); on a horizontal one from its top or bottom edge.
+.bar_tick_grob <- function(frac, horizontal, before, tick_col, x0 = 0, bw = 0) {
+  gp <- vellum::vl_gpar(col = tick_col, lwd = 0.8)
+  if (horizontal) {
+    edge <- vellum::vl_unit(if (before) 1 else 0, "npc")
+    inner <- if (before) {
+      vellum::vl_unit(1, "npc") - vellum::vl_unit(.LEGEND_TICK_MM, "mm")
+    } else {
+      vellum::vl_unit(.LEGEND_TICK_MM, "mm")
+    }
+    return(vellum::vl_segments_grob(
+      vellum::vl_unit(frac, "npc"),
+      edge,
+      vellum::vl_unit(frac, "npc"),
+      inner,
+      gp = gp
+    ))
+  }
+  tx <- if (before) {
+    c(x0, x0 + .LEGEND_TICK_MM)
+  } else {
+    c(x0 + bw - .LEGEND_TICK_MM, x0 + bw)
+  }
+  vellum::vl_segments_grob(
+    vellum::vl_unit(tx[1], "mm"),
+    vellum::vl_unit(frac, "npc"),
+    vellum::vl_unit(tx[2], "mm"),
+    vellum::vl_unit(frac, "npc"),
+    gp = gp
+  )
+}
+
+# A smooth colour bar (`guide_colourbar()`): one gradient fill, the breaks
+# ticked and labelled along it.
+.draw_guide_continuous <- function(scene, g, m, rt, txt, th, horizontal) {
+  cl <- g$sc
   ticks_on <- cl$bar_ticks %||% TRUE
   tick_col <- cl$bar_ticks_colour %||% "white"
-  left_lab <- identical(cl$bar_label_pos, "left")
-  lw <- if (left_lab) .mm_tw(cl$legend_labels, m$text_fs, m$text_el) else 0
-  x0 <- m$pad + if (left_lab) lw + m$lab_gap else 0 # bar's left edge (mm)
-  lab_x <- if (left_lab) x0 - m$lab_gap else x0 + bw + m$lab_gap
-  lab_just <- c(if (left_lab) "right" else "left", "centre")
-  # guide_legend(reverse = TRUE) flips a continuous bar by reversing the gradient
-  # and mirroring every value position, keeping each value paired with its label.
+  before <- .bar_labels_before(cl, horizontal)
+  thick <- (if (horizontal) cl$bar_height else cl$bar_width) %||% m$bar_w
+  fr <- .push_bar_frame(scene, cl$name, m, rt, th, horizontal, before, thick)
+  scene <- fr$scene
+  scene <- vellum::vl_push(
+    scene,
+    vellum::vl_viewport(row = fr$bar[["row"]], col = fr$bar[["col"]])
+  )
+  # guide_legend(reverse = TRUE) flips a continuous bar by reversing the
+  # gradient and mirroring every value position, keeping each value paired
+  # with its label.
   revb <- isTRUE(cl$reverse_bar)
   pal <- if (revb) rev(cl$pal256) else cl$pal256
-  grad <- vellum::vl_linear_gradient(pal, x1 = 0, y1 = 0, x2 = 0, y2 = 1)
-  bar <- vellum::vl_rect_grob(
-    x = vellum::vl_unit(x0 + bw / 2, "mm"),
-    y = vellum::vl_unit(0.5, "npc"),
-    width = vellum::vl_unit(bw, "mm"),
-    height = vellum::vl_unit(1, "npc"),
-    gp = vellum::vl_gpar(
+  fracs <- scales::rescale(cl$legend_breaks, from = cl$range)
+  if (revb) {
+    fracs <- 1 - fracs
+  }
+  gp_bar <- function(grad) {
+    vellum::vl_gpar(
       fill = grad,
       col = .geom_paint("grey50", "neutral"),
       lwd = 0.5
     )
-  )
+  }
+  if (horizontal) {
+    bar <- vellum::vl_rect_grob(
+      x = vellum::vl_unit(0.5, "npc"),
+      y = vellum::vl_unit(0.5, "npc"),
+      width = vellum::vl_unit(1, "npc"),
+      height = vellum::vl_unit(1, "npc"),
+      gp = gp_bar(vellum::vl_linear_gradient(
+        pal,
+        x1 = 0,
+        y1 = 0,
+        x2 = 1,
+        y2 = 0
+      ))
+    )
+  } else {
+    lw <- if (before) .mm_tw(cl$legend_labels, m$text_fs, m$text_el) else 0
+    ac <- .vbar_across(m, thick, before, lw)
+    bar <- vellum::vl_rect_grob(
+      x = vellum::vl_unit(ac$x0 + thick / 2, "mm"),
+      y = vellum::vl_unit(0.5, "npc"),
+      width = vellum::vl_unit(thick, "mm"),
+      height = vellum::vl_unit(1, "npc"),
+      gp = gp_bar(vellum::vl_linear_gradient(
+        pal,
+        x1 = 0,
+        y1 = 0,
+        x2 = 0,
+        y2 = 1
+      ))
+    )
+  }
   # Carry the colorbar descriptor so a host can overlay an interactive value
   # filter; it surfaces (with the bar's device-px bbox) via vl_scene_model().
-  bar@meta <- .colorbar_meta(cl, revb, "v")
+  bar@meta <- .colorbar_meta(cl, revb, if (horizontal) "h" else "v")
   scene <- vellum::vl_draw(scene, bar)
-  for (i in seq_along(cl$legend_breaks)) {
-    frac <- scales::rescale(cl$legend_breaks[i], from = cl$range)
-    if (revb) {
-      frac <- 1 - frac
-    }
-    # A break tick reaching in from the bar's label-side edge.
-    if (ticks_on) {
-      tx <- if (left_lab) {
-        c(x0, x0 + .LEGEND_TICK_MM)
-      } else {
-        c(x0 + bw - .LEGEND_TICK_MM, x0 + bw)
+  if (!horizontal) {
+    # each break's tick and its label, beside the bar in its cell
+    for (i in seq_along(cl$legend_breaks)) {
+      if (ticks_on) {
+        scene <- vellum::vl_draw(
+          scene,
+          .bar_tick_grob(fracs[i], FALSE, before, tick_col, ac$x0, thick)
+        )
       }
       scene <- vellum::vl_draw(
         scene,
-        vellum::vl_segments_grob(
-          vellum::vl_unit(tx[1], "mm"),
-          vellum::vl_unit(frac, "npc"),
-          vellum::vl_unit(tx[2], "mm"),
-          vellum::vl_unit(frac, "npc"),
-          gp = vellum::vl_gpar(col = tick_col, lwd = 0.8)
+        vellum::vl_text_grob(
+          cl$legend_labels[i],
+          x = vellum::vl_unit(ac$lab_x, "mm"),
+          y = vellum::vl_unit(fracs[i], "npc"),
+          just = ac$lab_just,
+          gp = txt
         )
       )
+    }
+    scene <- vellum::vl_pop(scene)
+    return(vellum::vl_pop(scene))
+  }
+  if (ticks_on) {
+    for (frac in fracs) {
+      scene <- vellum::vl_draw(
+        scene,
+        .bar_tick_grob(frac, TRUE, before, tick_col)
+      )
+    }
+  }
+  scene <- vellum::vl_pop(scene)
+  scene <- vellum::vl_push(
+    scene,
+    vellum::vl_viewport(row = fr$lab[["row"]], col = fr$lab[["col"]])
+  )
+  for (i in seq_along(cl$legend_breaks)) {
+    frac <- fracs[i]
+    # Justify the end labels inward so they never spill past the bar ends.
+    hjust <- if (frac <= 0.01) {
+      "left"
+    } else if (frac >= 0.99) {
+      "right"
+    } else {
+      "centre"
     }
     scene <- vellum::vl_draw(
       scene,
       vellum::vl_text_grob(
         cl$legend_labels[i],
-        x = vellum::vl_unit(lab_x, "mm"),
-        y = vellum::vl_unit(frac, "npc"),
-        just = lab_just,
+        x = vellum::vl_unit(frac, "npc"),
+        y = vellum::vl_unit(0.5, "npc"),
+        just = c(hjust, "centre"),
         gp = txt
       )
     )
@@ -3381,102 +3541,148 @@ NULL
   vellum::vl_pop(scene)
 }
 
-# A stepped (segmented) colour bar for a binned scale under guide_coloursteps():
-# N equal segments in the bin colours, the N+1 bin boundaries labelled at the
-# segment edges. Honours the same barwidth / barheight / ticks / label.position
-# tunables as the smooth bar (ticks default off for a stepped bar).
-.draw_guide_steps_v <- function(scene, g, m, rt, txt, th) {
+# A stepped (segmented) colour bar for a binned scale under
+# guide_coloursteps(): N equal segments in the bin colours, the N+1 bin
+# boundaries labelled at the segment edges (ticks default off). A
+# horizontal bar's end labels, centred on the bar ends, overhang them into
+# columns of their own (`.steps_h_geom()`), which its title spans.
+.draw_guide_steps <- function(scene, g, m, rt, txt, th, horizontal) {
   cl <- g$sc
   revb <- isTRUE(cl$reverse_bar)
   cols <- if (revb) rev(cl$colors) else cl$colors
-  sl <- .steps_labels(cl, revb)
-  blabs <- sl$labs
   n <- length(cols)
-  pad <- vellum::vl_unit(.bar_end_pad_mm(m), "mm")
-  heights <- .c_units(
-    if (m$show_title) vellum::vl_unit(th, "mm"),
-    pad,
-    vellum::vl_unit(1, "null"),
-    pad
-  )
-  scene <- vellum::vl_push(
-    scene,
-    vellum::vl_viewport(
-      layout = vellum::vl_grid_layout(
-        heights = heights,
-        widths = vellum::vl_unit(1, "null")
-      )
-    )
-  )
-  row_bar <- if (m$show_title) 3L else 2L
-  if (m$show_title) {
-    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
-    scene <- .draw_guide_title(scene, cl$name, rt)
-    scene <- vellum::vl_pop(scene)
-  }
-  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = row_bar, col = 1))
-  bw <- cl$bar_width %||% m$bar_w
   ticks_on <- cl$bar_ticks %||% FALSE
   tick_col <- cl$bar_ticks_colour %||% "white"
-  left_lab <- identical(cl$bar_label_pos, "left")
-  lw <- if (left_lab) {
+  before <- .bar_labels_before(cl, horizontal)
+  thick <- (if (horizontal) cl$bar_height else cl$bar_width) %||% m$bar_w
+  if (horizontal) {
+    geo <- .steps_h_geom(g, m)
+    blabs <- geo$labs
+    shown <- geo$show
+    # [ left overhang | bar | right overhang ]
+    widths <- .c_units(
+      vellum::vl_unit(geo$over_l, "mm"),
+      vellum::vl_unit(1, "null"),
+      vellum::vl_unit(geo$over_r, "mm")
+    )
+  } else {
+    sl <- .steps_labels(cl, revb)
+    blabs <- sl$labs
+    shown <- sl$shown
+    widths <- vellum::vl_unit(1, "null")
+  }
+  fr <- .push_bar_frame(
+    scene,
+    cl$name,
+    m,
+    rt,
+    th,
+    horizontal,
+    before,
+    thick,
+    widths
+  )
+  scene <- fr$scene
+  scene <- vellum::vl_push(
+    scene,
+    vellum::vl_viewport(row = fr$bar[["row"]], col = fr$bar[["col"]])
+  )
+  segment <- function(i, x, y, width, height) {
+    .tag_steps_segment(
+      vellum::vl_rect_grob(
+        x = x,
+        y = y,
+        width = width,
+        height = height,
+        gp = vellum::vl_gpar(
+          fill = cols[i],
+          col = .geom_paint("grey50", "neutral"),
+          lwd = 0.5
+        )
+      ),
+      g,
+      if (revb) n + 1L - i else i,
+      rt
+    )
+  }
+  if (horizontal) {
+    for (i in seq_len(n)) {
+      scene <- vellum::vl_draw(
+        scene,
+        segment(
+          i,
+          vellum::vl_unit((i - 0.5) / n, "npc"),
+          vellum::vl_unit(0.5, "npc"),
+          vellum::vl_unit(1 / n, "npc"),
+          vellum::vl_unit(1, "npc")
+        )
+      )
+      if (ticks_on && i < n) {
+        scene <- vellum::vl_draw(
+          scene,
+          .bar_tick_grob(i / n, TRUE, before, tick_col)
+        )
+      }
+    }
+    scene <- vellum::vl_pop(scene)
+    scene <- vellum::vl_push(
+      scene,
+      vellum::vl_viewport(row = fr$lab[["row"]], col = fr$lab[["col"]])
+    )
+    for (j in 0:n) {
+      if (!isTRUE(shown[j + 1L])) {
+        next
+      }
+      scene <- vellum::vl_draw(
+        scene,
+        vellum::vl_text_grob(
+          blabs[[j + 1L]],
+          x = vellum::vl_unit(j / n, "npc"),
+          y = vellum::vl_unit(0.5, "npc"),
+          just = c("centre", "centre"),
+          gp = txt
+        )
+      )
+    }
+    scene <- vellum::vl_pop(scene)
+    return(vellum::vl_pop(scene))
+  }
+  lw <- if (before) {
     .mm_tw(.steps_drawn_labels(cl), m$text_fs, m$text_el)
   } else {
     0
   }
-  x0 <- m$pad + if (left_lab) lw + m$lab_gap else 0
-  lab_x <- if (left_lab) x0 - m$lab_gap else x0 + bw + m$lab_gap
-  lab_just <- c(if (left_lab) "right" else "left", "centre")
+  ac <- .vbar_across(m, thick, before, lw)
   for (i in seq_len(n)) {
     scene <- vellum::vl_draw(
       scene,
-      .tag_steps_segment(
-        vellum::vl_rect_grob(
-          x = vellum::vl_unit(x0 + bw / 2, "mm"),
-          y = vellum::vl_unit((i - 0.5) / n, "npc"),
-          width = vellum::vl_unit(bw, "mm"),
-          height = vellum::vl_unit(1 / n, "npc"),
-          gp = vellum::vl_gpar(
-            fill = cols[i],
-            col = .geom_paint("grey50", "neutral"),
-            lwd = 0.5
-          )
-        ),
-        g,
-        if (revb) n + 1L - i else i,
-        rt
+      segment(
+        i,
+        vellum::vl_unit(ac$x0 + thick / 2, "mm"),
+        vellum::vl_unit((i - 0.5) / n, "npc"),
+        vellum::vl_unit(thick, "mm"),
+        vellum::vl_unit(1 / n, "npc")
       )
     )
   }
   for (j in 0:n) {
     frac <- j / n
     if (ticks_on && j > 0L && j < n) {
-      tx <- if (left_lab) {
-        c(x0, x0 + .LEGEND_TICK_MM)
-      } else {
-        c(x0 + bw - .LEGEND_TICK_MM, x0 + bw)
-      }
       scene <- vellum::vl_draw(
         scene,
-        vellum::vl_segments_grob(
-          vellum::vl_unit(tx[1], "mm"),
-          vellum::vl_unit(frac, "npc"),
-          vellum::vl_unit(tx[2], "mm"),
-          vellum::vl_unit(frac, "npc"),
-          gp = vellum::vl_gpar(col = tick_col, lwd = 0.8)
-        )
+        .bar_tick_grob(frac, FALSE, before, tick_col, ac$x0, thick)
       )
     }
-    if (!sl$shown[j + 1L]) {
+    if (!shown[j + 1L]) {
       next
     }
     scene <- vellum::vl_draw(
       scene,
       vellum::vl_text_grob(
         blabs[[j + 1L]],
-        x = vellum::vl_unit(lab_x, "mm"),
+        x = vellum::vl_unit(ac$lab_x, "mm"),
         y = vellum::vl_unit(frac, "npc"),
-        just = lab_just,
+        just = ac$lab_just,
         gp = txt
       )
     )
@@ -3573,10 +3779,10 @@ NULL
     return(.draw_guide_bins_h(scene, g, m, rt))
   }
   if (g$kind == "color_continuous") {
-    return(.draw_guide_continuous_h(scene, g, m, rt, txt, th))
+    return(.draw_guide_continuous(scene, g, m, rt, txt, th, TRUE))
   }
   if (g$kind == "color_steps") {
-    return(.draw_guide_steps_h(scene, g, m, rt, txt, th))
+    return(.draw_guide_steps(scene, g, m, rt, txt, th, TRUE))
   }
   if (g$kind == "color_bivariate") {
     return(.draw_guide_bivariate(scene, g, m, rt))
@@ -3608,7 +3814,7 @@ NULL
     scene <- .draw_guide_title(scene, g$sc$name, rt)
     scene <- vellum::vl_pop(scene)
   }
-  # keys split into rows (`.legend_fit_h()`): aligned key columns
+  # keys split into rows (`.legend_fit()`): aligned key columns
   kg <- .key_grid(k, g, horizontal = TRUE)
   if (kg$nr > 1L) {
     cellw <- .key_cell_cols(g, m)
@@ -3649,197 +3855,6 @@ NULL
       )
     )
     scene <- vellum::vl_pop(scene)
-  }
-  scene <- vellum::vl_pop(scene)
-  vellum::vl_pop(scene)
-}
-
-.draw_guide_continuous_h <- function(scene, g, m, rt, txt, th) {
-  cl <- g$sc
-  # A horizontal bar's thickness is its vertical extent, so guide_colourbar()'s
-  # `barheight` sets it (mirroring `barwidth` on the vertical bar). Ticks honour
-  # the guide's on/off + colour. `barwidth` (the bar length) and top/bottom label
-  # repositioning are honoured on the default vertical colourbar.
-  bar_thick <- cl$bar_height %||% m$bar_w
-  ticks_on <- cl$bar_ticks %||% TRUE
-  tick_col <- cl$bar_ticks_colour %||% "white"
-  heights <- .c_units(
-    if (m$show_title) vellum::vl_unit(th, "mm"),
-    vellum::vl_unit(bar_thick, "mm"),
-    vellum::vl_unit(m$text_h + m$lab_gap, "mm")
-  )
-  widths <- vellum::vl_unit(1, "null")
-  scene <- vellum::vl_push(
-    scene,
-    vellum::vl_viewport(
-      layout = vellum::vl_grid_layout(heights = heights, widths = widths)
-    )
-  )
-  off <- if (m$show_title) 1L else 0L
-  if (m$show_title) {
-    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
-    scene <- .draw_guide_title(scene, cl$name, rt)
-    scene <- vellum::vl_pop(scene)
-  }
-  revb <- isTRUE(cl$reverse_bar)
-  pal <- if (revb) rev(cl$pal256) else cl$pal256
-  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 1L, col = 1))
-  grad <- vellum::vl_linear_gradient(pal, x1 = 0, y1 = 0, x2 = 1, y2 = 0)
-  bar <- vellum::vl_rect_grob(
-    x = vellum::vl_unit(0.5, "npc"),
-    y = vellum::vl_unit(0.5, "npc"),
-    width = vellum::vl_unit(1, "npc"),
-    height = vellum::vl_unit(1, "npc"),
-    gp = vellum::vl_gpar(
-      fill = grad,
-      col = .geom_paint("grey50", "neutral"),
-      lwd = 0.5
-    )
-  )
-  bar@meta <- .colorbar_meta(cl, revb, "h")
-  scene <- vellum::vl_draw(scene, bar)
-  # Break positions along the bar (0..1), shared by the tick and label loops.
-  fracs <- scales::rescale(cl$legend_breaks, from = cl$range)
-  if (revb) {
-    fracs <- 1 - fracs
-  }
-  # Break ticks reaching up from the bar's bottom (label-side) edge.
-  for (i in seq_along(cl$legend_breaks)) {
-    frac <- fracs[i]
-    if (ticks_on) {
-      scene <- vellum::vl_draw(
-        scene,
-        vellum::vl_segments_grob(
-          vellum::vl_unit(frac, "npc"),
-          vellum::vl_unit(0, "npc"),
-          vellum::vl_unit(frac, "npc"),
-          vellum::vl_unit(.LEGEND_TICK_MM, "mm"),
-          gp = vellum::vl_gpar(col = tick_col, lwd = 0.8)
-        )
-      )
-    }
-  }
-  scene <- vellum::vl_pop(scene)
-  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 2L, col = 1))
-  for (i in seq_along(cl$legend_breaks)) {
-    frac <- fracs[i]
-    # Justify the end labels inward so they never spill past the bar ends.
-    hjust <- if (frac <= 0.01) {
-      "left"
-    } else if (frac >= 0.99) {
-      "right"
-    } else {
-      "centre"
-    }
-    scene <- vellum::vl_draw(
-      scene,
-      vellum::vl_text_grob(
-        cl$legend_labels[i],
-        x = vellum::vl_unit(frac, "npc"),
-        y = vellum::vl_unit(0.5, "npc"),
-        just = c(hjust, "centre"),
-        gp = txt
-      )
-    )
-  }
-  scene <- vellum::vl_pop(scene)
-  vellum::vl_pop(scene)
-}
-
-# A horizontal stepped colour bar (guide_coloursteps() under a top/bottom legend):
-# N equal segments left-to-right, the N+1 boundaries labelled below, each label
-# centred on its boundary (the end ones on the bar ends, overhanging them as
-# `.steps_h_geom()` measured).
-.draw_guide_steps_h <- function(scene, g, m, rt, txt, th) {
-  cl <- g$sc
-  revb <- isTRUE(cl$reverse_bar)
-  cols <- if (revb) rev(cl$colors) else cl$colors
-  geo <- .steps_h_geom(g, m)
-  blabs <- geo$labs
-  n <- length(cols)
-  bar_thick <- cl$bar_height %||% m$bar_w
-  ticks_on <- cl$bar_ticks %||% FALSE
-  tick_col <- cl$bar_ticks_colour %||% "white"
-  heights <- .c_units(
-    if (m$show_title) vellum::vl_unit(th, "mm"),
-    vellum::vl_unit(bar_thick, "mm"),
-    vellum::vl_unit(m$text_h + m$lab_gap, "mm")
-  )
-  # [ left overhang | bar | right overhang ]
-  widths <- .c_units(
-    vellum::vl_unit(geo$over_l, "mm"),
-    vellum::vl_unit(1, "null"),
-    vellum::vl_unit(geo$over_r, "mm")
-  )
-  scene <- vellum::vl_push(
-    scene,
-    vellum::vl_viewport(
-      layout = vellum::vl_grid_layout(
-        heights = heights,
-        widths = widths
-      )
-    )
-  )
-  off <- if (m$show_title) 1L else 0L
-  if (m$show_title) {
-    # the title spans the whole guide, overhangs included
-    scene <- vellum::vl_push(
-      scene,
-      vellum::vl_viewport(row = 1, col = 1, colspan = 3L)
-    )
-    scene <- .draw_guide_title(scene, cl$name, rt)
-    scene <- vellum::vl_pop(scene)
-  }
-  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 1L, col = 2))
-  for (i in seq_len(n)) {
-    scene <- vellum::vl_draw(
-      scene,
-      .tag_steps_segment(
-        vellum::vl_rect_grob(
-          x = vellum::vl_unit((i - 0.5) / n, "npc"),
-          y = vellum::vl_unit(0.5, "npc"),
-          width = vellum::vl_unit(1 / n, "npc"),
-          height = vellum::vl_unit(1, "npc"),
-          gp = vellum::vl_gpar(
-            fill = cols[i],
-            col = .geom_paint("grey50", "neutral"),
-            lwd = 0.5
-          )
-        ),
-        g,
-        if (revb) n + 1L - i else i,
-        rt
-      )
-    )
-    if (ticks_on && i < n) {
-      scene <- vellum::vl_draw(
-        scene,
-        vellum::vl_segments_grob(
-          vellum::vl_unit(i / n, "npc"),
-          vellum::vl_unit(0, "npc"),
-          vellum::vl_unit(i / n, "npc"),
-          vellum::vl_unit(.LEGEND_TICK_MM, "mm"),
-          gp = vellum::vl_gpar(col = tick_col, lwd = 0.8)
-        )
-      )
-    }
-  }
-  scene <- vellum::vl_pop(scene)
-  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 2L, col = 2))
-  for (j in 0:n) {
-    if (!isTRUE(geo$show[j + 1L])) {
-      next
-    }
-    scene <- vellum::vl_draw(
-      scene,
-      vellum::vl_text_grob(
-        blabs[[j + 1L]],
-        x = vellum::vl_unit(j / n, "npc"),
-        y = vellum::vl_unit(0.5, "npc"),
-        just = c("centre", "centre"),
-        gp = txt
-      )
-    )
   }
   scene <- vellum::vl_pop(scene)
   vellum::vl_pop(scene)
