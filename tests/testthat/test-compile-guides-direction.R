@@ -163,3 +163,49 @@ test_that("a long horizontal legend beside the panels wraps rather than drops", 
   expect_lte(panels_of(p)[1, ]$px1, 6 * 96 + 0.01)
   expect_gte(panels_of(p)[1, ]$px0, max(tx$x1[grepl("category", tx$label)]))
 })
+
+# `p` at `w` x `h` inches: its first panel's box (px) and whether a legend
+# was drawn, with the layout's warnings.
+laid_out <- function(p, w, h) {
+  p@width <- w
+  p@height <- h
+  s <- layout_scene(p)
+  pn <- vellum::vl_scene_model(s)$panels
+  list(
+    panel = pn[pn$name == "panel-1-1", ],
+    legend = any(pn$name == "legend"),
+    warnings = scene_warnings(s)
+  )
+}
+
+test_that("a wide horizontal legend beside the panels squeezes them, and goes when they have no room", {
+  big <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, size = hp) |>
+    scale_size(range = c(1, 8)) |>
+    theme(legend.position = "left", legend.direction = "horizontal")
+  r <- laid_out(big, 6, 4)
+  expect_true(r$legend)
+  expect_lte(r$panel$px1, 6 * 96 + 0.01)
+  for (side in c("left", "right")) {
+    small <- vplot(mtcars) |>
+      mark_point(x = wt, y = mpg, size = hp) |>
+      theme(legend.position = side, legend.direction = "horizontal")
+    r <- laid_out(small, 3, 2)
+    expect_false(r$legend)
+    expect_match(r$warnings, "Not enough width", all = FALSE)
+    expect_lte(r$panel$px1, 3 * 96 + 0.01)
+  }
+})
+
+test_that("a tall vertical legend above or below the panels goes when its key columns do not fit", {
+  d <- data.frame(x = 1:32, y = 1:32, k = factor(1:32))
+  for (side in c("top", "bottom")) {
+    p <- vplot(d) |>
+      mark_point(x = x, y = y, color = k) |>
+      theme(legend.position = side, legend.direction = "vertical")
+    r <- laid_out(p, 3, 2)
+    expect_false(r$legend)
+    expect_gte(r$panel$py0, 0)
+    expect_lte(r$panel$py1, 2 * 96 + 0.01)
+  }
+})

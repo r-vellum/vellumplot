@@ -1065,6 +1065,8 @@ NULL
   across = c(side = Inf, row = Inf)
 ) {
   m <- .legend_metrics(rt)
+  # (the sides whose legend goes for its width, not its height)
+  wide_sides <- character()
   cols <- vapply(
     c(left = "left", right = "right"),
     function(sd) {
@@ -1082,7 +1084,20 @@ NULL
       }
       w <- vellum::vl_convert(.legend_width(g, rt, h, a), "mm")
       w1 <- vellum::vl_convert(.legend_width(g, rt, across = a), "mm")
-      .legend_split_too_wide(w, w1, panels_w + w)
+      # (a horizontal guide here, wrapped to the width it may take, still
+      # goes when the legend leaves the panels too little of the width or
+      # takes more than its share of it)
+      wide <- any(vapply(
+        .guides_directed(g, m, "vertical"),
+        .guide_horizontal,
+        NA
+      )) &&
+        (panels_w < .PANEL_MIN_MM ||
+          w > .LEGEND_SPLIT_MAX_SHARE * (panels_w + w) + 0.01)
+      if (wide) {
+        wide_sides <<- c(wide_sides, sd)
+      }
+      wide || .legend_split_too_wide(w, w1, panels_w + w)
     },
     NA
   )
@@ -1095,12 +1110,17 @@ NULL
       }
       g <- .guides_directed(groups[[sd]], m, "horizontal")
       g <- .legend_fit(g, m, avail_w, horizontal = TRUE)
+      # (a vertical guide here, split into the key columns that fit the
+      # height it may take, as the packing splits it)
+      a <- across[["row"]]
+      g <- .legend_fit(g, m, a - m$margin[1] - m$margin[3])
       length(g) > 0L &&
         max(vapply(g, .guide_w_mm, 0, m = m)) > avail_w + 0.01
     },
     NA
   )
   out <- c(cols, rows)
+  attr(out, "wide") <- wide_sides
   attr(out, "cols") <- any(cols)
   attr(out, "rows") <- any(rows)
   out
@@ -1145,7 +1165,10 @@ NULL
   }
   for (sd in c("left", "right")) {
     if (isTRUE(leg_over[[sd]])) {
-      out[[paste0("legend-", sd)]] <- "row"
+      # (one that goes for its width, `.legend_overruns()`, runs short in
+      # the columns)
+      wide <- sd %in% attr(leg_over, "wide")
+      out[[paste0("legend-", sd)]] <- if (wide) "col" else "row"
     }
   }
   for (sd in c("top", "bottom")) {
