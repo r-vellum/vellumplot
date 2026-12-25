@@ -66,8 +66,12 @@ does.}
 the layer, over every facet panel, at the full \code{scale} and every other
 slab in proportion to it, so slabs compare as densities do; \code{"panels"}
 does so within each panel; \code{"xy"} within each category; \code{"groups"} draws
-each slab to its own peak; \code{"none"} draws the density as it is, a
-density of 1 spanning the full \code{scale}.}
+each slab to its own peak, the default up to vellumplot 0.31.0; \code{"none"}
+draws the density as it is, a density of 1 spanning the full \code{scale}, so
+a slab can reach past the \code{scale} band the axis reserves for it. In an
+animation, \code{"all"} takes the tallest density over every keyframe, so a
+slab keeps its height while another changes (ggdist under gganimate
+scales each frame on its own).}
 
 \item{orientation}{\code{NA} (default) to infer it from the data (horizontal when
 \code{y} is discrete and \code{x} is not, as in ggplot2), \code{"x"} for vertical intervals

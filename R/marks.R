@@ -3863,8 +3863,12 @@ mark_dotplot <- function(
 #'   the layer, over every facet panel, at the full `scale` and every other
 #'   slab in proportion to it, so slabs compare as densities do; `"panels"`
 #'   does so within each panel; `"xy"` within each category; `"groups"` draws
-#'   each slab to its own peak; `"none"` draws the density as it is, a
-#'   density of 1 spanning the full `scale`.
+#'   each slab to its own peak, the default up to vellumplot 0.31.0; `"none"`
+#'   draws the density as it is, a density of 1 spanning the full `scale`, so
+#'   a slab can reach past the `scale` band the axis reserves for it. In an
+#'   animation, `"all"` takes the tallest density over every keyframe, so a
+#'   slab keeps its height while another changes (ggdist under gganimate
+#'   scales each frame on its own).
 #' @param orientation `NA` (default) to infer it from the data (horizontal when
 #'   `y` is discrete and `x` is not, as in ggplot2), `"x"` for vertical intervals
 #'   along a discrete `x` (the slab to the right of each), or `"y"` for

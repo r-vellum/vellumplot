@@ -303,7 +303,7 @@ at its base (the median, a thick inner interval, a thin outer one);
 with `.width`. As in \pkg{ggdist}, the slabs share one height scale
 (`normalize = "all"`): the tallest density of the layer fills the slab width
 and a wider-spread distribution draws a lower slab. `normalize = "groups"`
-draws each slab to its own peak.
+draws each slab to its own peak, as `mark_halfeye()` did by default before.
 
 ```{r}
 set.seed(1)

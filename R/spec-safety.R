@@ -456,6 +456,7 @@ NULL
   loss_color = "colours",
   closed = "string",
   contour_var = "string",
+  normalize = "string",
   how = "string",
   routing = "string",
   elbow_at = "string",

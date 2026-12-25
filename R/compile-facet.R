@@ -1637,7 +1637,6 @@ NULL
   })
   panels <- .share_dodge_n(panels)
   panels <- .share_varwidth_max(panels)
-  panels <- .share_slab_peak(panels, spec)
 
   all_res <- unlist(lapply(panels, function(p) p$resolved), recursive = FALSE)
   zero_x <- .needs_zero(all_res, "x")
@@ -1779,6 +1778,10 @@ NULL
       function(L) .drop_censored_elements(pspec, L, psc)
     )
   }
+
+  # a half-eye layer's slabs share its tallest density over the panels,
+  # estimated on the trained scales they are drawn on
+  panels <- .share_slab_peak(panels, shared)
 
   # One "Removed n rows" warning per layer, for the rows removed before the
   # stat (missing or censored positions), the elements censored after it, and

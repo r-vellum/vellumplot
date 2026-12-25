@@ -626,10 +626,11 @@ NULL
 
 # The tallest slab density of each `mark_halfeye(normalize = "all")` layer,
 # over every facet panel's copy of it, given to each copy as `L$slab_peak`:
-# ggdist scales every slab of a layer against its tallest. The densities are
-# estimated as `.emit_slabinterval()` estimates them, on the value axis's
-# native values (`.native_fn()`, from the scales `spec` sets).
-.share_slab_peak <- function(panels, spec) {
+# ggdist scales every slab of a layer against its tallest. It runs once the
+# panels' scales are trained (`shared`, or a panel's own `x_sc` / `y_sc`), so
+# the densities are those `.emit_slabinterval()` draws, on the same native
+# values. A peak an animation froze (`.freeze_slab_peak()`) is kept.
+.share_slab_peak <- function(panels, shared) {
   if (!length(panels)) {
     return(panels)
   }
@@ -640,16 +641,20 @@ NULL
   }
   for (j in seq_len(nl)) {
     L1 <- panels[[1]]$resolved[[j]]
-    if (
-      !identical(L1$mark, "halfeye") ||
-        !identical(.slab_normalize(L1), "all")
-    ) {
+    if (!.slab_shares_peak(L1) || !is.null(L1$stat_params$slab_peak)) {
       next
     }
-    native <- .native_fn(spec, .dist_axes(.dist_orient(L1))[["val"]])
-    top <- max(
-      vapply(panels, function(p) .slab_peak_max(p$resolved[[j]], native), 1)
-    )
+    va <- .dist_axes(.dist_orient(L1))[["val"]]
+    top <- max(vapply(
+      panels,
+      function(p) {
+        .slab_peak_max(
+          p$resolved[[j]],
+          p[[paste0(va, "_sc")]] %||% shared[[va]]
+        )
+      },
+      numeric(1)
+    ))
     if (top > 0) {
       for (i in seq_along(panels)) {
         panels[[i]]$resolved[[j]]$slab_peak <- top
@@ -659,22 +664,68 @@ NULL
   panels
 }
 
+# Does layer `L` scale its slabs against the layer's tallest
+# (`mark_halfeye(normalize = "all")`)?
+.slab_shares_peak <- function(L) {
+  identical(L$mark, "halfeye") && identical(.slab_normalize(L), "all")
+}
+
+# `base` (an animation's spec) with the tallest slab density of each
+# `mark_halfeye(normalize = "all")` layer settled over every keyframe, as
+# its `slab_peak`: the most `.slab_peak_max()` over the panels of `builds`
+# (each keyframe's `.build_panels()`), on the frozen scales `frozen` the
+# keyframes draw with. A slab then keeps its height from keyframe to
+# keyframe, as the frozen scales keep the axes; ggdist under gganimate scales
+# each frame on its own instead.
+.freeze_slab_peak <- function(base, builds, frozen) {
+  for (j in seq_along(base@layers)) {
+    lay <- base@layers[[j]]
+    if (
+      !identical(lay@mark, "halfeye") ||
+        !identical(lay@stat_params$normalize %||% "all", "all")
+    ) {
+      next
+    }
+    top <- 0
+    for (bp in builds) {
+      for (p in bp$panels) {
+        L <- p$resolved[[j]]
+        if (is.null(L)) {
+          next
+        }
+        va <- .dist_axes(.dist_orient(L))[["val"]]
+        top <- max(top, .slab_peak_max(L, frozen[[va]]))
+      }
+    }
+    if (top > 0) {
+      base@layers[[j]]@stat_params$slab_peak <- top
+    }
+  }
+  base
+}
+
 # The tallest slab density of half-eye layer `L` in one panel (0 for none),
-# its slabs split as `.by_category()` splits them, its values taken to native
-# units by `native`.
-.slab_peak_max <- function(L, native) {
-  if (!isTRUE(L$n > 0L)) {
+# its slabs split as `.by_category()` splits them and estimated as
+# `.emit_slabinterval()` estimates them on the trained value scale `sc`.
+.slab_peak_max <- function(L, sc) {
+  if (!isTRUE(L$n > 0L) || is.null(sc)) {
     return(0)
   }
   ca <- .dist_axes(.dist_orient(L))
   cv <- as.character(rep_len(L$values[[ca[["cat"]]]], L$n))
-  v <- native(rep_len(L$values[[ca[["val"]]]], L$n))
+  raw <- rep_len(L$values[[ca[["val"]]]], L$n)
+  v <- .native_values(sc, raw)
+  yv <- .summary_values(sc, raw)
   g <- .group_key(L)
   key <- if (is.null(g)) cv else paste(cv, as.character(g), sep = "\r")
   adjust <- .density_param(L, "adjust")
   peaks <- vapply(
     split(seq_len(L$n), key),
     function(rows) {
+      # a cell the emitter skips draws no slab
+      if (sum(is.finite(yv[rows])) < 2L) {
+        return(0)
+      }
       d <- .density_of(v[rows], adjust)
       if (is.null(d)) 0 else max(d$y)
     },
@@ -954,7 +1005,7 @@ NULL
   if (!length(todo)) {
     return(base)
   }
-  native <- .native_fn(base, "x")
+  native <- .ridge_native(base)
   for (i in todo) {
     rule <- base@layers[[i]]@stat_params$bw %||% .DENSITY_PARAMS$bw$default
     pooled <- list()
@@ -995,12 +1046,12 @@ NULL
   L
 }
 
-# A function taking the values of position `axis` to the native units a
-# density is estimated in (`.native_values()`), from the scale `spec` sets,
-# before that scale is trained: through the scale's transform, or as they are
-# on a binned axis.
-.native_fn <- function(spec, axis) {
-  ss <- .scale_for(spec, axis)
+# A function taking a ridgeline's `x` values to the native units its density
+# is estimated in (`.native_values()`), from the x scale `spec` sets, before
+# that scale is trained: through the scale's transform, or as they are on a
+# binned axis.
+.ridge_native <- function(spec) {
+  ss <- .scale_for(spec, "x")
   if (!is.null(ss) && identical(ss@type, "binned")) {
     return(as.numeric)
   }
@@ -1071,7 +1122,7 @@ NULL
       dens,
       vapply(cells, function(cl) cl$level, integer(1)),
       .slab_normalize(L),
-      L$slab_peak
+      L$stat_params$slab_peak %||% L$slab_peak
     )
   }
 
