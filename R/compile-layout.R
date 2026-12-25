@@ -2108,53 +2108,25 @@ NULL
   )
 }
 
-# One placement of `.build_layout()`, with the y-axis titles wrapped to
-# `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
-# to `xtitle_wrap_mm` (NA: as its room on a known width says; an
-# aligned composition cell is given it), a legend beside the
-# panels packed into `legend_side_h` mm (NA: the page's height) and the
-# facet strip labels wrapped to `strip_wrap_mm` (NA: as the panel width on a
-# known page says; an aligned composition cell is given it). The tracks
-# the layout solve left out (`dropped_tracks`, ids of `.plan_tracks()`: the
-# axis titles) take no room.
-.build_layout_once <- function(
+# What a plot's layout measures before any box is known: the panel shape
+# (aspect lock, polar box, `facet_grid(space =)` weights), the axis gutters
+# and secondary axis pairs, the single-line strips, the legend groups and
+# the per-panel legend sizes, for `built` (panels + scales + free flags)
+# drawn with `guides`, theme `rt` and coord `coord`. The tracks the layout
+# solve left out (`dropped_tracks`) measure as absent. The y-axis titles'
+# widths depend on the width they wrap to, which the box decides, so they
+# come as functions of it (`ytitle_w()`, `y2title_w()`; NA: one line).
+# Every size stays a unit: `null` weights are read back through `format()`
+# (`.null_weight()`), so a weight kept as a number would not round-trip.
+.layout_measure <- function(
   built,
-  guides = list(),
-  labels = list(),
-  rt = .resolve_theme(.theme_default()),
-  flip = FALSE,
-  coord = NULL,
-  marginal = NULL,
-  page_height = NULL,
-  page_width = NULL,
-  wrap_x = TRUE,
-  ytitle_wrap_mm = NA_real_,
-  y2title_wrap_mm = NA_real_,
-  xtitle_wrap_mm = NA_real_,
-  legend_side_h = NA_real_,
-  strip_wrap_mm = NA_real_,
-  dropped_tracks = character()
+  guides,
+  rt,
+  flip,
+  coord,
+  marginal,
+  dropped_tracks
 ) {
-  # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
-  # instead): the first thing a plot too short for its rows gives up.
-  # A vertical legend spans the whole figure height; tell the width/draw code how
-  # much height it has so a tall guide stack wraps into columns instead of
-  # spilling off the top and bottom of the page (#80).
-  legend_avail_h <- .legend_avail_h(page_height, rt)
-  # (the most a guide laid out across a legend may take the other way:
-  # a horizontal guide beside the panels, a vertical one above or below)
-  side_across <- .legend_across_mm(page_width, rt, "w")
-  row_across <- .legend_across_mm(page_height, rt, "h")
-  # The mm width a full-width title/subtitle/caption band spans: the page content
-  # box, i.e. the page less its left/right plot margins (the band viewport spans
-  # every column of that box). Long bands wrap to it; NA when the page width is
-  # unknown (the composition path), where bands stay single-line.
-  band_w <- if (is.null(page_width)) {
-    NA_real_
-  } else {
-    pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
-    page_width * 25.4 - pm[2] - pm[4]
-  }
   fa <- built$fa
   R <- fa$R
   C <- fa$C
@@ -2169,8 +2141,6 @@ NULL
   } else {
     vellum::vl_unit(marginal@size, "null")
   }
-  marg_top_row <- NA_integer_
-  marg_right_col <- NA_integer_
   # Under coord_flip the bottom (x) axis shows the y-scale and the left (y) axis
   # shows the x-scale, so gutter sizing follows the horizontal / vertical roles.
   hv <- .hv_roles(built$scales$x, built$scales$y, flip)
@@ -2301,23 +2271,25 @@ NULL
   } else {
     rt[["axis.title.y"]]
   }
-  yt <- if (is.finite(ytitle_wrap_mm) && !.is_blank(yt_el)) {
-    # (wrapped to the panels' height)
-    w <- .measure_mm(
-      "w-wrap",
-      list(vsc$name, yt_el, ytitle_wrap_mm),
-      function() {
-        vellum::vl_grob_width(.axis_title_grob(
-          vsc$name,
-          yt_el,
-          90,
-          ytitle_wrap_mm
-        ))
-      }
-    )
-    vellum::vl_unit(w + .margin_h(yt_el), "mm")
-  } else {
-    .track_w(yt_el, vsc$name, .margin_h(yt_el), rot = 90)
+  ytitle_w <- function(ytitle_wrap_mm) {
+    if (is.finite(ytitle_wrap_mm) && !.is_blank(yt_el)) {
+      # (wrapped to the panels' height)
+      w <- .measure_mm(
+        "w-wrap",
+        list(vsc$name, yt_el, ytitle_wrap_mm),
+        function() {
+          vellum::vl_grob_width(.axis_title_grob(
+            vsc$name,
+            yt_el,
+            90,
+            ytitle_wrap_mm
+          ))
+        }
+      )
+      vellum::vl_unit(w + .margin_h(yt_el), "mm")
+    } else {
+      .track_w(yt_el, vsc$name, .margin_h(yt_el), rot = 90)
+    }
   }
   yl <- if (.axis_shows_labels(vsc)) {
     .track_w_axis(
@@ -2376,25 +2348,27 @@ NULL
       tick_mm = tick_r
     )
   }
-  y2t <- if (has_y_sec) {
-    el2 <- rt[["axis.title.y.right"]]
-    if (is.finite(y2title_wrap_mm) && !.is_blank(el2)) {
-      # (wrapped to the panels' height, as the primary is)
-      w <- .measure_mm(
-        "w-wrap",
-        list(y_sec$name, el2, y2title_wrap_mm),
-        function() {
-          vellum::vl_grob_width(.axis_title_grob(
-            y_sec$name,
-            el2,
-            -90,
-            y2title_wrap_mm
-          ))
-        }
-      )
-      vellum::vl_unit(w + .margin_h(el2), "mm")
-    } else {
-      .track_w(el2, y_sec$name, .margin_h(el2), rot = 90)
+  y2title_w <- function(y2title_wrap_mm) {
+    if (has_y_sec) {
+      el2 <- rt[["axis.title.y.right"]]
+      if (is.finite(y2title_wrap_mm) && !.is_blank(el2)) {
+        # (wrapped to the panels' height, as the primary is)
+        w <- .measure_mm(
+          "w-wrap",
+          list(y_sec$name, el2, y2title_wrap_mm),
+          function() {
+            vellum::vl_grob_width(.axis_title_grob(
+              y_sec$name,
+              el2,
+              -90,
+              y2title_wrap_mm
+            ))
+          }
+        )
+        vellum::vl_unit(w + .margin_h(el2), "mm")
+      } else {
+        .track_w(el2, y_sec$name, .margin_h(el2), rot = 90)
+      }
     }
   }
   x2l <- if (has_x_sec && !.axis_shows_labels(x_sec)) {
@@ -2422,12 +2396,6 @@ NULL
     x2l <- vellum::vl_unit(0, "mm")
   }
   x2l1 <- x2l # the single-line secondary label row
-  # Polar panels carry their axis labels/titles inside the square panel, so the
-  # four cartesian gutter tracks collapse to zero.
-  if (polar) {
-    yt <- yl <- xl <- xt <- vellum::vl_unit(0, "mm")
-    has_y_sec <- has_x_sec <- FALSE
-  }
   # Strip tracks fit their tallest label (a labeller can make several lines):
   # `strip` for the wrap / column strips, `row_strip` for the rotated row strips.
   strip <- .col_strip_h(c(fa$wrap_labels, fa$col_labels), rt[["strip.text.x"]])
@@ -2453,6 +2421,203 @@ NULL
   pos <- .legend_default_position(rt)
   groups <- .legend_groups(guides, rt)
   inside <- if (length(groups$inside)) .legend_inside(rt, force = TRUE)
+  # Per-panel legends (`position = "panel"`): one legend track per panel
+  # column (beside the panels) or per panel row (above / below them), as wide
+  # / tall as the largest of the legends in it. Panels with no legend of their
+  # own leave the track to their neighbours; a column / row with none gets no
+  # track at all.
+  pside <- .panel_legend_side(pos)
+  panel_guides <- if (length(groups$panel)) {
+    lapply(seq_along(built$panels), function(i) {
+      .panel_legend_guides(groups$panel, i)
+    })
+  } else {
+    list()
+  }
+  # -Inf: no legend in that column / row (decided by presence, not by the
+  # measured size, so a track never depends on font metrics to exist)
+  pleg_w <- rep(-Inf, C)
+  pleg_h <- rep(-Inf, R)
+  for (i in seq_along(panel_guides)) {
+    pg <- panel_guides[[i]]
+    if (!length(pg)) {
+      next
+    }
+    pp <- built$panels[[i]]
+    if (pside %in% c("left", "right")) {
+      w <- vellum::vl_convert(.legend_width(pg, rt), "mm")
+      pleg_w[pp$c] <- max(pleg_w[pp$c], w)
+    } else if (pside %in% c("top", "bottom")) {
+      h <- vellum::vl_convert(.legend_height(pg, rt), "mm")
+      pleg_h[pp$r] <- max(pleg_h[pp$r], h)
+    }
+  }
+  list(
+    fa = fa,
+    R = R,
+    C = C,
+    has_top = has_top,
+    has_right = has_right,
+    marg = marg,
+    hsc = hsc,
+    free_x = free_x,
+    own_x = own_x,
+    own_y = own_y,
+    panel_w = panel_w,
+    panel_h = panel_h,
+    respect = respect,
+    polar = polar,
+    col_u = col_u,
+    row_u = row_u,
+    h_labs = h_labs,
+    tick_b = tick_b,
+    tick_t = tick_t,
+    xrot = xrot,
+    yrot = yrot,
+    xdodge = xdodge,
+    ytitle_w = ytitle_w,
+    yl = yl,
+    xt_el = xt_el,
+    xt = xt,
+    x_sec = x_sec,
+    has_y_sec = has_y_sec,
+    has_x_sec = has_x_sec,
+    x2rot = x2rot,
+    x2dodge = x2dodge,
+    y2l = y2l,
+    y2title_w = y2title_w,
+    x2l = x2l,
+    x2t = x2t,
+    x2l1 = x2l1,
+    strip = strip,
+    row_strip = row_strip,
+    gap = gap,
+    gap_y = gap_y,
+    has_col_strip = has_col_strip,
+    has_row_strip = has_row_strip,
+    pos = pos,
+    groups = groups,
+    inside = inside,
+    pside = pside,
+    panel_guides = panel_guides,
+    pleg_w = pleg_w,
+    pleg_h = pleg_h
+  )
+}
+
+# One placement of `.build_layout()`, with the y-axis titles wrapped to
+# `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
+# to `xtitle_wrap_mm` (NA: as its room on a known width says; an
+# aligned composition cell is given it), a legend beside the
+# panels packed into `legend_side_h` mm (NA: the page's height) and the
+# facet strip labels wrapped to `strip_wrap_mm` (NA: as the panel width on a
+# known page says; an aligned composition cell is given it). The tracks
+# the layout solve left out (`dropped_tracks`, ids of `.plan_tracks()`: the
+# axis titles) take no room.
+.build_layout_once <- function(
+  built,
+  guides = list(),
+  labels = list(),
+  rt = .resolve_theme(.theme_default()),
+  flip = FALSE,
+  coord = NULL,
+  marginal = NULL,
+  page_height = NULL,
+  page_width = NULL,
+  wrap_x = TRUE,
+  ytitle_wrap_mm = NA_real_,
+  y2title_wrap_mm = NA_real_,
+  xtitle_wrap_mm = NA_real_,
+  legend_side_h = NA_real_,
+  strip_wrap_mm = NA_real_,
+  dropped_tracks = character()
+) {
+  # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
+  # instead): the first thing a plot too short for its rows gives up.
+  # A vertical legend spans the whole figure height; tell the width/draw code how
+  # much height it has so a tall guide stack wraps into columns instead of
+  # spilling off the top and bottom of the page (#80).
+  legend_avail_h <- .legend_avail_h(page_height, rt)
+  # (the most a guide laid out across a legend may take the other way:
+  # a horizontal guide beside the panels, a vertical one above or below)
+  side_across <- .legend_across_mm(page_width, rt, "w")
+  row_across <- .legend_across_mm(page_height, rt, "h")
+  # The mm width a full-width title/subtitle/caption band spans: the page content
+  # box, i.e. the page less its left/right plot margins (the band viewport spans
+  # every column of that box). Long bands wrap to it; NA when the page width is
+  # unknown (the composition path), where bands stay single-line.
+  band_w <- if (is.null(page_width)) {
+    NA_real_
+  } else {
+    pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
+    page_width * 25.4 - pm[2] - pm[4]
+  }
+  ms <- .layout_measure(
+    built,
+    guides,
+    rt,
+    flip,
+    coord,
+    marginal,
+    dropped_tracks
+  )
+  fa <- ms$fa
+  R <- ms$R
+  C <- ms$C
+  has_top <- ms$has_top
+  has_right <- ms$has_right
+  marg <- ms$marg
+  hsc <- ms$hsc
+  free_x <- ms$free_x
+  own_x <- ms$own_x
+  own_y <- ms$own_y
+  panel_w <- ms$panel_w
+  panel_h <- ms$panel_h
+  respect <- ms$respect
+  polar <- ms$polar
+  col_u <- ms$col_u
+  row_u <- ms$row_u
+  h_labs <- ms$h_labs
+  tick_b <- ms$tick_b
+  tick_t <- ms$tick_t
+  xrot <- ms$xrot
+  yrot <- ms$yrot
+  xdodge <- ms$xdodge
+  yl <- ms$yl
+  xt_el <- ms$xt_el
+  xt <- ms$xt
+  x_sec <- ms$x_sec
+  has_y_sec <- ms$has_y_sec
+  has_x_sec <- ms$has_x_sec
+  x2rot <- ms$x2rot
+  x2dodge <- ms$x2dodge
+  y2l <- ms$y2l
+  x2l <- ms$x2l
+  x2t <- ms$x2t
+  x2l1 <- ms$x2l1
+  strip <- ms$strip
+  row_strip <- ms$row_strip
+  gap <- ms$gap
+  gap_y <- ms$gap_y
+  has_col_strip <- ms$has_col_strip
+  has_row_strip <- ms$has_row_strip
+  pos <- ms$pos
+  groups <- ms$groups
+  inside <- ms$inside
+  pside <- ms$pside
+  panel_guides <- ms$panel_guides
+  pleg_w <- ms$pleg_w
+  pleg_h <- ms$pleg_h
+  yt <- ms$ytitle_w(ytitle_wrap_mm)
+  y2t <- ms$y2title_w(y2title_wrap_mm)
+  marg_top_row <- NA_integer_
+  marg_right_col <- NA_integer_
+  # Polar panels carry their axis labels/titles inside the square panel, so the
+  # four cartesian gutter tracks collapse to zero.
+  if (polar) {
+    yt <- yl <- xl <- xt <- vellum::vl_unit(0, "mm")
+    has_y_sec <- has_x_sec <- FALSE
+  }
   # A legend beside the panels takes its column spanning every row, centred
   # in it, so a stack taller than the room the title bands leave above and
   # below it would reach into them. Its guides wrap into columns
@@ -2563,37 +2728,6 @@ NULL
   }
   side_w <- function(side) {
     .legend_width(groups[[side]], rt, side_avail_h[[side]], side_across)
-  }
-  # Per-panel legends (`position = "panel"`): one legend track per panel
-  # column (beside the panels) or per panel row (above / below them), as wide
-  # / tall as the largest of the legends in it. Panels with no legend of their
-  # own leave the track to their neighbours; a column / row with none gets no
-  # track at all.
-  pside <- .panel_legend_side(pos)
-  panel_guides <- if (length(groups$panel)) {
-    lapply(seq_along(built$panels), function(i) {
-      .panel_legend_guides(groups$panel, i)
-    })
-  } else {
-    list()
-  }
-  # -Inf: no legend in that column / row (decided by presence, not by the
-  # measured size, so a track never depends on font metrics to exist)
-  pleg_w <- rep(-Inf, C)
-  pleg_h <- rep(-Inf, R)
-  for (i in seq_along(panel_guides)) {
-    pg <- panel_guides[[i]]
-    if (!length(pg)) {
-      next
-    }
-    pp <- built$panels[[i]]
-    if (pside %in% c("left", "right")) {
-      w <- vellum::vl_convert(.legend_width(pg, rt), "mm")
-      pleg_w[pp$c] <- max(pleg_w[pp$c], w)
-    } else if (pside %in% c("top", "bottom")) {
-      h <- vellum::vl_convert(.legend_height(pg, rt), "mm")
-      pleg_h[pp$r] <- max(pleg_h[pp$r], h)
-    }
   }
 
   # Per-x-tick wrap budget (mm): the panel's mm width shared among its x ticks, so
