@@ -1748,6 +1748,9 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #'
 #' * `.png` and `.tif`/`.tiff`: a raster at `dpi`. A TIFF is RGB on an opaque
 #'   background (the form journals ask for) and RGBA otherwise.
+#' * `.jpg`/`.jpeg`: the same raster, compressed lossily at `quality`, for
+#'   the journals and upload forms that ask for JPEG. JPEG has no
+#'   transparency, so a transparent background is flattened on white.
 #' * `.svg` and `.pdf`: vector output, at the plot's physical size.
 #' * `.pptx`: a one-slide PowerPoint file of editable shapes at the plot's
 #'   size, with no other package needed. For several slides use
@@ -1764,10 +1767,10 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #'   animated with [animate()]'s defaults first, at the `width`, `height`,
 #'   `dpi` and `scale` given here; call [animate()] yourself to set the frames.
 #'
-#' JPEG is not written: a plot's flat colours and sharp edges are what JPEG
-#' compresses worst, and PNG and TIFF are lossless. Neither is video
-#' (`.mp4`, `.webm`, `.mov`) or animated WebP; see [anim_save()] for how to
-#' convert a GIF or APNG.
+#' Prefer PNG or TIFF to JPEG where you can: they are lossless, and a
+#' plot's flat colours and sharp edges are what JPEG compresses worst. Video
+#' (`.mp4`, `.webm`, `.mov`) and animated WebP are not written; see
+#' [anim_save()] for how to convert a GIF or APNG.
 #'
 #' [vellum::vl_render()] also works on a plot directly, dispatching through
 #' the `as_vellum_scene()` seam.
@@ -1814,6 +1817,11 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' @param units The units of `width` and `height`: `"in"` (default), `"cm"`,
 #'   `"mm"` or `"px"`.
 #' @param scale Resolution multiplier (default `1`); see *Size*.
+#' @param quality JPEG quality, a whole number from 1 (smallest file) to 100
+#'   (best picture). The default, 90, is higher than the 75 of `ggsave()`'s
+#'   JPEG devices: at 90 and above the colour is not subsampled, so thin
+#'   coloured lines and small text keep their colour. Ignored for other
+#'   formats (see [vellum::vl_render()]).
 #' @return `path`, invisibly.
 #' @examples
 #' p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1822,6 +1830,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' render_plot(p, f, dpi = 300) # denser raster, same physical size
 #' render_plot(p, f, width = 12, height = 8, units = "cm")
 #' render_plot(p, f, cvd = "deuteranopia") # preview for red-green colour blindness
+#' render_plot(p, tempfile(fileext = ".jpg")) # for a form that asks for JPEG
 #'
 #' # a one-slide PowerPoint file of editable shapes
 #' render_plot(p, tempfile(fileext = ".pptx"))
@@ -1835,7 +1844,8 @@ render_plot <- function(
   width = NULL,
   height = NULL,
   units = c("in", "cm", "mm", "px"),
-  scale = 1
+  scale = 1,
+  quality = 90
 ) {
   units <- rlang::arg_match(units)
   if (!is.null(dpi)) {
@@ -1897,12 +1907,6 @@ render_plot <- function(
       i = "Add a transition (such as {.fn transition_states}) to animate the plot."
     ))
   }
-  if (ext %in% c("jpg", "jpeg")) {
-    cli::cli_abort(c(
-      "{.fn render_plot} does not write JPEG files.",
-      i = "Write a {.val .png} or {.val .tiff}: both are lossless, and JPEG blurs a plot's sharp edges and flat colours."
-    ))
-  }
   plot <- .size_plot(plot, width, height, units, dpi)
   if (scale != 1 && ext %in% c("pdf", "pptx", "html")) {
     cli::cli_warn(
@@ -1919,7 +1923,14 @@ render_plot <- function(
     if (!is.null(dpi)) {
       scene <- S7::set_props(scene, dpi = as.double(dpi))
     }
-    vellum::vl_render(scene, path, text = text, cvd = cvd, scale = scale)
+    vellum::vl_render(
+      scene,
+      path,
+      text = text,
+      cvd = cvd,
+      scale = scale,
+      quality = quality
+    )
   })
 }
 

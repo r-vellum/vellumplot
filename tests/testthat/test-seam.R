@@ -96,15 +96,21 @@ test_that("render_plot() declines a still plot as WebP and suggests a PNG", {
   )
 })
 
-test_that("render_plot() writes a TIFF and declines JPEG", {
+test_that("render_plot() writes a TIFF and a JPEG", {
   p <- cars_pts(width = 2, height = 1)
   f <- local_tempfile(fileext = ".tiff")
   render_plot(p, f, dpi = 50)
   expect_identical(rawToChar(readBin(f, "raw", 2)), "II")
-  expect_error(
-    render_plot(p, local_tempfile(fileext = ".jpg")),
-    "does not write JPEG"
-  )
+  jpg <- local_tempfile(fileext = ".jpg")
+  render_plot(p, jpg, dpi = 50)
+  b <- readBin(jpg, "raw", file.size(jpg))
+  expect_identical(b[1:3], as.raw(c(0xFF, 0xD8, 0xFF)))
+  expect_identical(rawToChar(b[7:10]), "JFIF")
+  # `quality` reaches the encoder: a lower one is a smaller file
+  small <- local_tempfile(fileext = ".jpeg")
+  render_plot(p, small, dpi = 50, quality = 20)
+  expect_lt(file.size(small), file.size(jpg))
+  expect_error(render_plot(p, small, quality = 0), "quality")
   expect_error(
     render_plot(p, local_tempfile(fileext = ".gif")),
     "for an animation"
