@@ -2116,8 +2116,10 @@ NULL
 # solve left out (`dropped_tracks`) measure as absent. The y-axis titles'
 # widths depend on the width they wrap to, which the box decides, so they
 # come as functions of it (`ytitle_w()`, `y2title_w()`; NA: one line).
-# Every size stays a unit: `null` weights are read back through `format()`
-# (`.null_weight()`), so a weight kept as a number would not round-trip.
+# Every track size and panel weight stays a unit: `null` weights are read
+# back through `format()` (`.null_weight()`), so a weight kept as a number
+# would not round-trip. The per-panel legend sizes (`pleg_w`, `pleg_h`) are
+# mm, `-Inf` where a column or row has no legend.
 .layout_measure <- function(
   built,
   guides,
@@ -2203,7 +2205,7 @@ NULL
   # facet_grid(space =): a free direction sizes each column (row) by its
   # scale's range (`.free_space_spans()`). `panel_w` / `panel_h` become the
   # mean weight, so the mm a panel gets on average -- what the label fitting
-  # below budgets with -- is unchanged.
+  # in `.build_layout_once()` budgets with -- is unchanged.
   col_u <- rep(list(panel_w), C)
   row_u <- rep(list(panel_h), R)
   space <- if (identical(fa$type, "grid")) fa$space %||% "fixed" else "fixed"
@@ -2257,8 +2259,8 @@ NULL
   tick_r <- .axis_tick_room(rt, "y.right", vsc$sec, sec = TRUE)
   # Tick labels honour the element's rotation (`axis.text.x/y` angle), so the
   # gutter/row is sized from the *rotated* extent. The x tick-label row height is
-  # deferred to below (it also depends on the wrap budget, which needs the legend
-  # placement resolved first).
+  # left to `.build_layout_once()` (it also depends on the wrap budget, which
+  # needs the legend placement resolved first).
   # A `guide_axis()` can override the rotation and stagger the labels over
   # `n.dodge` rows / columns; `guides(x = "none")` collapses the labels.
   xrot <- .axis_rot(hsc, rt[["axis.text.x"]])
