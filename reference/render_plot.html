@@ -85,7 +85,8 @@ file extension:</p>
 <span>  width <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  height <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"in"</span>, <span class="st">"cm"</span>, <span class="st">"mm"</span>, <span class="st">"px"</span><span class="op">)</span>,</span>
-<span>  scale <span class="op">=</span> <span class="fl">1</span></span>
+<span>  scale <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  quality <span class="op">=</span> <span class="fl">90</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -139,6 +140,14 @@ for this file. <code>NULL</code> (default) keeps the plot's.</p></dd>
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
 <dd><p>Resolution multiplier (default <code>1</code>); see <em>Size</em>.</p></dd>
 
+
+<dt id="arg-quality">quality<a class="anchor" aria-label="anchor" href="#arg-quality"></a></dt>
+<dd><p>JPEG quality, a whole number from 1 (smallest file) to 100
+(best picture). The default, 90, is higher than the 75 of <code>ggsave()</code>'s
+JPEG devices: at 90 and above the colour is not subsampled, so thin
+coloured lines and small text keep their colour. Ignored for other
+formats (see <code><a href="https://r-vellum.github.io/vellum/reference/vl_scene.html" class="external-link">vellum::vl_render()</a></code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -149,6 +158,9 @@ for this file. <code>NULL</code> (default) keeps the plot's.</p></dd>
 
 <ul><li><p><code>.png</code> and <code>.tif</code>/<code>.tiff</code>: a raster at <code>dpi</code>. A TIFF is RGB on an opaque
 background (the form journals ask for) and RGBA otherwise.</p></li>
+<li><p><code>.jpg</code>/<code>.jpeg</code>: the same raster, compressed lossily at <code>quality</code>, for
+the journals and upload forms that ask for JPEG. JPEG has no
+transparency, so a transparent background is flattened on white.</p></li>
 <li><p><code>.svg</code> and <code>.pdf</code>: vector output, at the plot's physical size.</p></li>
 <li><p><code>.pptx</code>: a one-slide PowerPoint file of editable shapes at the plot's
 size, with no other package needed. For several slides use
@@ -164,10 +176,10 @@ from <code><a href="animate.html">animate()</a></code> is written by <code><a hr
 (from <code><a href="transition_states.html">transition_states()</a></code> and friends) written to <code>.gif</code> or <code>.apng</code> is
 animated with <code><a href="animate.html">animate()</a></code>'s defaults first, at the <code>width</code>, <code>height</code>,
 <code>dpi</code> and <code>scale</code> given here; call <code><a href="animate.html">animate()</a></code> yourself to set the frames.</p></li>
-</ul><p>JPEG is not written: a plot's flat colours and sharp edges are what JPEG
-compresses worst, and PNG and TIFF are lossless. Neither is video
-(<code>.mp4</code>, <code>.webm</code>, <code>.mov</code>) or animated WebP; see <code><a href="anim_save.html">anim_save()</a></code> for how to
-convert a GIF or APNG.</p>
+</ul><p>Prefer PNG or TIFF to JPEG where you can: they are lossless, and a
+plot's flat colours and sharp edges are what JPEG compresses worst. Video
+(<code>.mp4</code>, <code>.webm</code>, <code>.mov</code>) and animated WebP are not written; see
+<code><a href="anim_save.html">anim_save()</a></code> for how to convert a GIF or APNG.</p>
 <p><code><a href="https://r-vellum.github.io/vellum/reference/vl_scene.html" class="external-link">vellum::vl_render()</a></code> also works on a plot directly, dispatching through
 the <code>as_vellum_scene()</code> seam.</p>
     </div>
@@ -201,6 +213,7 @@ uses 300.</p>
 <span class="r-in"><span><span class="fu">render_plot</span><span class="op">(</span><span class="va">p</span>, <span class="va">f</span>, dpi <span class="op">=</span> <span class="fl">300</span><span class="op">)</span> <span class="co"># denser raster, same physical size</span></span></span>
 <span class="r-in"><span><span class="fu">render_plot</span><span class="op">(</span><span class="va">p</span>, <span class="va">f</span>, width <span class="op">=</span> <span class="fl">12</span>, height <span class="op">=</span> <span class="fl">8</span>, units <span class="op">=</span> <span class="st">"cm"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">render_plot</span><span class="op">(</span><span class="va">p</span>, <span class="va">f</span>, cvd <span class="op">=</span> <span class="st">"deuteranopia"</span><span class="op">)</span> <span class="co"># preview for red-green colour blindness</span></span></span>
+<span class="r-in"><span><span class="fu">render_plot</span><span class="op">(</span><span class="va">p</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".jpg"</span><span class="op">)</span><span class="op">)</span> <span class="co"># for a form that asks for JPEG</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># a one-slide PowerPoint file of editable shapes</span></span></span>
 <span class="r-in"><span><span class="fu">render_plot</span><span class="op">(</span><span class="va">p</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".pptx"</span><span class="op">)</span><span class="op">)</span></span></span>

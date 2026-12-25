@@ -1007,3 +1007,17 @@ Why: every vellum and vellumplot function that writes a file
 uses `scale` this way, the retina idiom. For ggsave’s effect, give
 [`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)
 a bigger `width` and `height`.
+
+### `render_plot()` writes a JPEG at quality 90
+
+`render_plot(p, "x.jpg")` compresses at `quality = 90`, where
+`ggsave()`’s JPEG device
+([`grDevices::jpeg()`](https://rdrr.io/r/grDevices/png.html) or
+[`ragg::agg_jpeg()`](https://ragg.r-lib.org/reference/agg_jpeg.html))
+uses 75. A transparent background is flattened on white, as JPEG has no
+alpha.
+
+Why: at 90 and above the colour is not subsampled, so thin coloured
+lines and small text keep their colour and edges, which matters more for
+a plot than for a photograph. Pass `quality = 75` for ggsave’s file
+size.

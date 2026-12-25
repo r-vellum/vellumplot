@@ -20,7 +20,8 @@ render_plot(
   width = NULL,
   height = NULL,
   units = c("in", "cm", "mm", "px"),
-  scale = 1
+  scale = 1,
+  quality = 90
 )
 ```
 
@@ -85,6 +86,15 @@ render_plot(
 
   Resolution multiplier (default `1`); see *Size*.
 
+- quality:
+
+  JPEG quality, a whole number from 1 (smallest file) to 100 (best
+  picture). The default, 90, is higher than the 75 of `ggsave()`'s JPEG
+  devices: at 90 and above the colour is not subsampled, so thin
+  coloured lines and small text keep their colour. Ignored for other
+  formats (see
+  [`vellum::vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.html)).
+
 ## Value
 
 `path`, invisibly.
@@ -93,6 +103,10 @@ render_plot(
 
 - `.png` and `.tif`/`.tiff`: a raster at `dpi`. A TIFF is RGB on an
   opaque background (the form journals ask for) and RGBA otherwise.
+
+- `.jpg`/`.jpeg`: the same raster, compressed lossily at `quality`, for
+  the journals and upload forms that ask for JPEG. JPEG has no
+  transparency, so a transparent background is flattened on white.
 
 - `.svg` and `.pdf`: vector output, at the plot's physical size.
 
@@ -123,9 +137,9 @@ render_plot(
   [`animate()`](https://r-vellum.github.io/vellumplot/reference/animate.md)
   yourself to set the frames.
 
-JPEG is not written: a plot's flat colours and sharp edges are what JPEG
-compresses worst, and PNG and TIFF are lossless. Neither is video
-(`.mp4`, `.webm`, `.mov`) or animated WebP; see
+Prefer PNG or TIFF to JPEG where you can: they are lossless, and a
+plot's flat colours and sharp edges are what JPEG compresses worst.
+Video (`.mp4`, `.webm`, `.mov`) and animated WebP are not written; see
 [`anim_save()`](https://r-vellum.github.io/vellumplot/reference/anim_save.md)
 for how to convert a GIF or APNG.
 
@@ -167,6 +181,7 @@ render_plot(p, f)
 render_plot(p, f, dpi = 300) # denser raster, same physical size
 render_plot(p, f, width = 12, height = 8, units = "cm")
 render_plot(p, f, cvd = "deuteranopia") # preview for red-green colour blindness
+render_plot(p, tempfile(fileext = ".jpg")) # for a form that asks for JPEG
 
 # a one-slide PowerPoint file of editable shapes
 render_plot(p, tempfile(fileext = ".pptx"))
