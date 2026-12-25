@@ -2598,7 +2598,7 @@ NULL
     lim <- if (!free && identical(s@type, "discrete")) {
       # a discrete scale's function limits as the levels it gives the
       # levels the plot trains without them, in order
-      .vl_discrete_function_limits(plot, i, s@domain)
+      .vl_discrete_function_limits(trained, aes)
     } else if (
       is.numeric(rng) &&
         length(rng) == 2L &&
@@ -2629,20 +2629,14 @@ NULL
   ir_plot
 }
 
-# The levels the `limits` function `fun` of the discrete scale `plot@scales[[i]]`
-# gives the levels the plot's axis trains without it, or NULL when either
-# step fails.
-.vl_discrete_function_limits <- function(plot, i, fun) {
-  plot@scales[[i]]@domain <- NULL
-  aes <- plot@scales[[i]]@aesthetic
-  lv <- tryCatch(.build_panels(plot)$scales[[aes]]$levels, error = function(e) {
-    NULL
-  })
-  if (!length(lv)) {
-    return(NULL)
-  }
-  out <- tryCatch(as.character(fun(lv)), error = function(e) NULL)
-  if (length(out) && !anyNA(out)) out
+# The levels the `limits` function of the discrete scale `aes` gives the
+# levels the plot's axis trains without it, as the plot's trained scales
+# `trained` hold them, or NULL when the training failed. The missing values'
+# level, when the function keeps it, is `NA`, which the domain writes as
+# null, as Vega-Lite reads a missing value.
+.vl_discrete_function_limits <- function(trained, aes) {
+  lv <- trained[[aes]]$levels
+  if (isTRUE(trained[[aes]]$discrete) && length(lv)) as.character(lv)
 }
 
 # Band positions `v` on a discrete axis with levels `levels` (1 is the first

@@ -778,3 +778,21 @@ test_that("a discrete scale's limits function exports the levels it gives", {
   expect_no_warning(vl <- spec_to_vegalite(p))
   expect_identical(vl$encoding$x$scale$domain, c("c", "b", "a"))
 })
+
+test_that("a discrete limits function exports the missing values' level as null", {
+  d <- data.frame(g = c("a", "b", NA), y = c(3, 5, 2))
+  p <- vplot(d) |> mark_bar(x = g, y = y) |> scale_x_discrete(limits = rev)
+  expect_no_warning(vl <- spec_to_vegalite(p))
+  expect_identical(vl$encoding$x$scale$domain, c(NA, "b", "a"))
+  skip_if_not_installed("jsonlite")
+  json <- jsonlite::fromJSON(
+    spec_to_vegalite(p, json = TRUE),
+    simplifyVector = FALSE
+  )
+  expect_identical(json$encoding$x$scale$domain, list(NULL, "b", "a"))
+  p <- vplot(d) |>
+    mark_bar(x = g, y = y) |>
+    scale_x_discrete(limits = function(l) setdiff(l, "b"))
+  vl <- suppressWarnings(spec_to_vegalite(p))
+  expect_identical(vl$encoding$x$scale$domain, c("a", NA))
+})

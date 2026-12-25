@@ -518,6 +518,13 @@ NULL
     key <- .position_scale_key(spec, fa, free, sc@aesthetic, np)
     for (k in unique(key)) {
       sel <- which(key == k)
+      if (identical(sc@type, "discrete")) {
+        lim <- try_or_null(.discrete_function_levels(probe[sel], sc))
+        for (j in sel) {
+          out[[j]]@scales[[i]]@domain <- lim %||% sc@domain
+        }
+        next
+      }
       raw <- .pre_stat_positions(
         unlist(probe[sel], recursive = FALSE),
         sc@aesthetic
@@ -533,6 +540,31 @@ NULL
     }
   }
   out
+}
+
+# The levels the `limits` function of discrete position scale `sc` keeps of
+# the levels the layers of `probe` (per panel, `.panel_inputs()` without the
+# limits) train before their stats, as the axis training gives them (the
+# missing values a level of their own, `NA`, when the function keeps them),
+# or NULL when the layers train no discrete levels there. As explicit limits
+# they remove the rows outside them before the stat, counted into the
+# "Removed n rows" warning as for vector limits.
+.discrete_function_levels <- function(probe, sc) {
+  lays <- unlist(probe, recursive = FALSE)
+  if (!length(lays)) {
+    return(NULL)
+  }
+  aes <- sc@aesthetic
+  values <- .axis_pool(
+    lapply(lays, `[[`, "L"),
+    aes,
+    paste0(aes, "intercept")
+  )
+  if (!length(values)) {
+    return(NULL)
+  }
+  trained <- .train_position(aes, values, sc, NULL)
+  if (isTRUE(trained$discrete) && length(trained$levels)) trained$levels
 }
 
 # `spec` with the limits function of each continuous position scale
