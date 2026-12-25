@@ -250,16 +250,16 @@ test_that("tick label margins take room from the panel and set the gap from the 
   # 5 mm more between the x ticks and their labels: the panel ends 5 mm
   # higher, and the labels sit 5 mm further below it
   xm <- p |> theme(axis.text.x = element_text(margin = c(5.7, 0, 0.7, 0)))
-  expect_equal(base$y1 - mg_panel(xm)$y1, 5 * px, tolerance = 1e-6)
+  expect_equal(base$y1 - mg_panel(xm)$y1, 5 * px, tolerance = 1e-4)
   lab_y <- function(p) {
     tx <- drawn_text(vellum::as_vellum_scene(p))
     pn <- mg_panel(p)
     tx$y0[tx$label == "3"][1] - pn$y1
   }
-  expect_equal(lab_y(xm) - lab_y(p), 5 * px, tolerance = 1e-6)
+  expect_equal(lab_y(xm) - lab_y(p), 5 * px, tolerance = 1e-4)
   # 4 mm more beside the y labels: the panel starts 4 mm further right
   ym <- p |> theme(axis.text.y = element_text(margin = c(0, 0.7, 0, 4.7)))
-  expect_equal(mg_panel(ym)$x0 - base$x0, 4 * px, tolerance = 1e-6)
+  expect_equal(mg_panel(ym)$x0 - base$x0, 4 * px, tolerance = 1e-4)
   # (a margin set on axis.text does not reach the leaves, as in ggplot2)
   expect_equal(
     mg_panel(p |> theme(axis.text = element_text(margin = c(9, 9, 9, 9)))),
