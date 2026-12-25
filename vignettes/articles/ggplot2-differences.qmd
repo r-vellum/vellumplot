@@ -477,6 +477,10 @@ where ggplot2 tries it. A stat whose output lacks an aesthetic the mark
 needs (`mark_errorbar(stat = "aggregate")`) is an error naming it, where
 ggplot2 reports the missing aesthetic when it draws.
 
+The summary stats (`stat = "summary"`, `"aggregate"`) summarise `y` per
+`x` on every mark, as `mark_summary()` does: `orientation = "y"` does not
+turn them to summarise `x` per `y`, as ggplot2's `stat_summary()` does.
+
 Why: the marks that compute their own stat, and the box plot and violin
 stats, which keep the layer's rows, have no other output a second mark
 could draw.

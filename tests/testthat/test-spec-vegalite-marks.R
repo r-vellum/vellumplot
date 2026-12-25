@@ -1368,3 +1368,27 @@ test_that("density, summary and count stats export as Vega-Lite transforms and a
     json = TRUE
   )))
 })
+
+test_that("a grouped or faceted density exports per group and facet, unstacked", {
+  d <- transform(mtcars, cyl = factor(cyl), am = factor(am))
+  vl <- spec_to_vegalite(vplot(d) |> mark_density(x = mpg, fill = cyl))
+  expect_identical(vl$transform[[1]]$groupby, list("cyl"))
+  expect_true("stack" %in% names(vl$encoding$y))
+  expect_null(vl$encoding$y$stack)
+  vl <- spec_to_vegalite(
+    vplot(d) |>
+      mark_area(x = mpg, fill = cyl, stat = "density", position = "stack")
+  )
+  expect_false("stack" %in% names(vl$encoding$y))
+  vl <- spec_to_vegalite(
+    vplot(d) |>
+      mark_line(x = mpg, colour = cyl, stat = "density") |>
+      facet_wrap(~am)
+  )
+  expect_setequal(unlist(vl$transform[[1]]$groupby), c("cyl", "am"))
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_density(x = mpg, fill = cyl) |> facet_wrap(~am),
+    json = TRUE
+  )))
+})

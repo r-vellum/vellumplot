@@ -601,7 +601,7 @@ after_stat <- function(x) x
     quos,
     mark,
     stat,
-    own = .own_stats(mark, stat, names(quos)),
+    own = .own_stats(mark, stat, .mapped_names(quos)),
     fn = constructor %||% paste0("mark_", mark),
     call = rlang::caller_env()
   )
@@ -841,7 +841,11 @@ after_stat <- function(x) x
     setdiff(intersect(dots, .SCALED_AES), drawn)
   }
   unknown <- union(unknown, undrawn)
-  own <- .own_stats(mark, stat, names(split$encoding))
+  own <- .own_stats(
+    mark,
+    stat,
+    names(Filter(function(ch) !isTRUE(ch@after), split$encoding))
+  )
   given <- split$params$stat
   if (
     "stat" %in%
@@ -882,6 +886,14 @@ after_stat <- function(x) x
   ]
   split$params <- split$params[setdiff(names(split$params), unknown)]
   split
+}
+
+# The names of the encodings among quosures `quos` that map data: all but
+# the `after_stat()` ones, which read a stat's output.
+.mapped_names <- function(quos) {
+  names(quos)[
+    !vapply(quos, function(q) !is.null(.after_stat_inner(q)), logical(1))
+  ]
 }
 
 # The stat names that say what mark `mark` under layer stat `stat` computes
@@ -1240,7 +1252,14 @@ after_stat <- function(x) x
 #' [after_stat()] reads what it computes. The summary stat takes
 #' `fun`, `fun.data`, `fun.min`, `fun.max` and `fun.args` as
 #' [mark_summary()] does, and with none of them draws the mean and its
-#' standard error (`fun.data = "mean_se"`), as ggplot2's `stat_summary()`.
+#' standard error (`fun.data = "mean_se"`), as ggplot2's `stat_summary()`;
+#' a range mark given only `fun` is an error, as it would draw no range. The
+#' summary stats summarise `y` per `x` whatever the `orientation`, as
+#' [mark_summary()] does. With only `x` or only `y` mapped, the bin, count
+#' and density stats work along the mapped axis, and the other axis is
+#' titled `"count"` or `"density"`. An [after_stat()] position
+#' (`y = after_stat(prop)`) maps no data, so `mark_bar(x = cyl, y =
+#' after_stat(prop), stat = "count")` counts along x.
 #'
 #' The stats are those of the statistical marks, by their vellumplot or
 #' ggplot2 names: `"count"`, `"sum"`, `"bin"`, `"bin_2d"`, `"density_2d"`,
@@ -2427,10 +2446,14 @@ mark_ribbon <- function(
 ) {
   .check_plot(plot)
   dots <- rlang::enquos(...)
-  orientation <- .check_ribbon_ranges(
-    names(dots),
-    .check_orientation(orientation)
-  )
+  # a stat named in `...` computes the range (`.borrow_stat()` checks it
+  # does), so the ribbon is vertical unless told otherwise
+  orientation <- if (.names_stat(dots)) {
+    o <- .check_orientation(orientation)
+    if (is.na(o)) "x" else o
+  } else {
+    .check_ribbon_ranges(names(dots), .check_orientation(orientation))
+  }
   .add_layer(
     plot,
     "ribbon",
@@ -2441,6 +2464,16 @@ mark_ribbon <- function(
     data = data,
     position = position
   )
+}
+
+# Do quosures `dots` name a stat other than the identity (`stat = "smooth"`)?
+.names_stat <- function(dots) {
+  q <- dots$stat
+  if (is.null(q)) {
+    return(FALSE)
+  }
+  name <- tryCatch(rlang::eval_tidy(q), error = function(e) NULL)
+  !identical(name, "identity")
 }
 
 # A ribbon needs one complete range: `ymin` and `ymax` (vertical, along `x`)

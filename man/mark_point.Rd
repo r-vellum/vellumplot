@@ -245,7 +245,13 @@ parameters go in \code{...} too (\code{bw = 2}, \code{bins = 20}, \code{fun = "m
 \code{\link[=after_stat]{after_stat()}} reads what it computes. The summary stat takes
 \code{fun}, \code{fun.data}, \code{fun.min}, \code{fun.max} and \code{fun.args} as
 \code{\link[=mark_summary]{mark_summary()}} does, and with none of them draws the mean and its
-standard error (\code{fun.data = "mean_se"}), as ggplot2's \code{stat_summary()}.
+standard error (\code{fun.data = "mean_se"}), as ggplot2's \code{stat_summary()};
+a range mark given only \code{fun} is an error, as it would draw no range. The
+summary stats summarise \code{y} per \code{x} whatever the \code{orientation}, as
+\code{\link[=mark_summary]{mark_summary()}} does. With only \code{x} or only \code{y} mapped, the bin, count
+and density stats work along the mapped axis, and the other axis is
+titled \code{"count"} or \code{"density"}. An \code{\link[=after_stat]{after_stat()}} position
+(\code{y = after_stat(prop)}) maps no data, so \code{mark_bar(x = cyl, y = after_stat(prop), stat = "count")} counts along x.
 
 The stats are those of the statistical marks, by their vellumplot or
 ggplot2 names: \code{"count"}, \code{"sum"}, \code{"bin"}, \code{"bin_2d"}, \code{"density_2d"},

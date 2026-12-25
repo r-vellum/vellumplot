@@ -230,3 +230,87 @@ test_that("a stat on a mark round-trips through JSON", {
     expect_identical(scene_digest(back), scene_digest(p))
   }
 })
+
+test_that("mark_ribbon() draws the range a stat computes", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  p <- vplot(d) |> mark_ribbon(x = cyl, y = mpg, stat = "summary", group = 1)
+  v <- drawn_values(p)
+  m <- tapply(d$mpg, d$cyl, mean)
+  se <- tapply(d$mpg, d$cyl, function(v) stats::sd(v) / sqrt(length(v)))
+  expect_equal(v$ymin, as.vector(m - se))
+  p <- vplot(mtcars) |>
+    mark_ribbon(x = wt, y = mpg, stat = "smooth", method = "lm")
+  v <- drawn_values(p)
+  expect_true(all(v$ymin < v$ymax))
+  expect_no_error(plot_svg(p))
+  # without a stat it still needs its range
+  expect_error(vplot(d) |> mark_ribbon(x = wt, y = mpg), "needs a range")
+})
+
+test_that("an after_stat() position maps no data under a borrowed count", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  p <- expect_no_warning(
+    vplot(d) |> mark_bar(x = cyl, y = after_stat(prop), stat = "count")
+  )
+  expect_equal(sum(drawn_values(p)$y), 1)
+  p <- expect_no_warning(
+    vplot(d) |> mark_point(x = cyl, y = after_stat(prop), stat = "count")
+  )
+  expect_identical(p@layers[[1]]@stat, "count")
+  expect_equal(sum(drawn_values(p)$y), 1)
+  expect_no_error(plot_svg(p))
+})
+
+test_that("a borrowed density or count stat titles the computed axis", {
+  titles <- function(p) .plot_titles(p)$title
+  expect_identical(
+    titles(vplot(mtcars) |> mark_line(x = mpg, stat = "density"))$y,
+    "density"
+  )
+  expect_identical(
+    titles(vplot(mtcars) |> mark_point(y = mpg, stat = "density"))$x,
+    "density"
+  )
+  expect_identical(
+    titles(vplot(mtcars) |> mark_point(x = factor(cyl), stat = "count"))$y,
+    "count"
+  )
+})
+
+test_that("a range mark under a summary that gives no range is an error", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  expect_error(
+    vplot(d) |> mark_errorbar(x = cyl, y = mpg, stat = "summary", fun = median),
+    "draws a range",
+    class = "vellumplot_stat_mark"
+  )
+  expect_no_error(
+    vplot(d) |>
+      mark_errorbar(
+        x = cyl,
+        y = mpg,
+        stat = "summary",
+        fun = median,
+        fun.min = min,
+        fun.max = max
+      )
+  )
+  # a point needs no range
+  expect_no_error(
+    vplot(d) |> mark_point(x = cyl, y = mpg, stat = "summary", fun = median)
+  )
+})
+
+test_that("a stat serving one constructor, or one not a string, is refused with a hint", {
+  expect_error(
+    vplot(mtcars) |> mark_line(x = wt, y = mpg, stat = "window"),
+    "mark_line(window = )",
+    fixed = TRUE,
+    class = "vellumplot_stat_mark"
+  )
+  expect_error(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg, stat = c("count", "bin")),
+    "must be a single string",
+    class = "vellumplot_stat_mark"
+  )
+})

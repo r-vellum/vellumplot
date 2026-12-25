@@ -607,15 +607,20 @@ NULL
   if (is.null(q)) {
     return(keep)
   }
+  stat_abort <- function(msg, ...) {
+    cli::cli_abort(c(msg, ...), class = "vellumplot_stat_mark", call = call)
+  }
   name <- tryCatch(rlang::eval_tidy(q), error = function(e) NULL)
-  if (!rlang::is_string(name) || name %in% own) {
+  if (!rlang::is_string(name)) {
+    stat_abort(
+      "{.arg stat} of {.fn {fn}} must be a single string, such as {.val density}."
+    )
+  }
+  if (name %in% own) {
     return(keep)
   }
   id <- .stat_id(name)
   sp <- .stat_spec(id)
-  stat_abort <- function(msg, ...) {
-    cli::cli_abort(c(msg, ...), class = "vellumplot_stat_mark", call = call)
-  }
   if (is.null(sp)) {
     stat_abort(
       "{.fn {fn}} has no stat {.val {name}}.",
@@ -637,12 +642,16 @@ NULL
   }
   if (!isTRUE(sp$shared)) {
     owner <- sp$fn %||% .STAT_OWNERS[[id]]
+    use <- .STAT_USES[[id]] %||% paste0(owner, "()")
     stat_abort(
       "The {.val {name}} stat draws only through {.fn {owner}}.",
-      i = "Use {.fn {owner}} rather than {.code {fn}(stat = \"{name}\")}."
+      i = "Use {.code {use}} rather than {.code {fn}(stat = \"{name}\")}."
     )
   }
-  if (identical(id, "count") && all(c("x", "y") %in% names(quos))) {
+  # an `after_stat()` position (`y = after_stat(prop)`) reads the stat's
+  # output and maps nothing the stat reads
+  mapped <- .mapped_names(quos)
+  if (identical(id, "count") && all(c("x", "y") %in% mapped)) {
     stat_abort(
       "The {.val count} stat counts rows along one position, but {.fn {fn}} maps both {.field x} and {.field y}.",
       i = "Map only {.field x} (or only {.field y}) to count its values."
@@ -657,6 +666,19 @@ NULL
   params <- lapply(quos[args], rlang::eval_tidy)
   quos <- quos[setdiff(names(quos), args)]
   if (identical(id, "summary")) {
+    ranged <- !is.null(params$fun.data) ||
+      !is.null(params$fun.min) ||
+      !is.null(params$fun.max)
+    if (
+      !ranged &&
+        !is.null(params$fun) &&
+        any(vapply(needs, function(n) "ymin" %in% n, NA))
+    ) {
+      stat_abort(
+        "{.fn {fn}} draws a range, and {.arg fun} gives the summary stat only a point.",
+        i = "Give {.arg fun.min} and {.arg fun.max}, or {.arg fun.data} (such as {.val mean_se})."
+      )
+    }
     params <- .summary_default(params)
   }
   out <- sp$computed
@@ -687,6 +709,10 @@ NULL
   outlier = "mark_outlier_label",
   window = "mark_line"
 )
+
+# How to ask for a stat that serves one constructor, where that is not a
+# call of the constructor alone.
+.STAT_USES <- list(window = "mark_line(window = )")
 
 # The summary stat's functions for a mark that takes it through `stat =`:
 # with none of `fun`, `fun.data`, `fun.min` and `fun.max` given, the mean and

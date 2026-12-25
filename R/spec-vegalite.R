@@ -3697,7 +3697,7 @@ NULL
 # `"nrd0"`, and evaluates a density over the data's extent rather than the
 # scale's. A stat it cannot express is reported as dropped, and the layer
 # draws its rows as they are.
-.vl_stat_transforms <- function(res, L, notes) {
+.vl_stat_transforms <- function(res, L, notes, facets = NULL) {
   stat <- L[["stat"]] %||% "identity"
   if (!.is_string(stat) || !stat %in% .VL_STATS) {
     return(res)
@@ -3733,6 +3733,7 @@ NULL
         }
       }
     ))
+    by <- c(by, facets[is.character(facets)])
     if (length(by)) {
       tr$groupby <- as.list(unique(unname(by)))
     }
@@ -3747,6 +3748,14 @@ NULL
       type = "quantitative",
       title = enc[[va]]$title %||% "density"
     )
+    # Vega-Lite stacks grouped areas, where vellumplot overlays them unless
+    # the layer stacks
+    pos <- L$position %||% "identity"
+    if (identical(pos, "fill")) {
+      res$encoding[[va]]$stack <- "normalize"
+    } else if (!identical(pos, "stack")) {
+      res$encoding[[va]]["stack"] <- list(NULL)
+    }
     return(res)
   }
   if (!is.character(enc[[va]]$field)) {
@@ -5390,7 +5399,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         names(plot@layers[[i]]@data %||% plot@data)
       }
     )
-    res <- .vl_stat_transforms(res, L, notes)
+    res <- .vl_stat_transforms(
+      res,
+      L,
+      notes,
+      unlist(c(spec$facet$rows, spec$facet$cols))
+    )
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not
     if (!length(res$encoding)) {
