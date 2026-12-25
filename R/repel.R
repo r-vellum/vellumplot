@@ -507,7 +507,7 @@ NULL
 # label. Candidates lie on rings about the label's anchor (0.5 mm apart out to
 # 5 mm, 1 mm apart beyond), 32 to a ring, tried nearest first, so a label travels no further than it must
 # (at most `reach` mm); on the first ring with a clear spot, a spot that also
-# keeps `padding` mm around the label beats one that does not, then the one
+# keeps `padding` mm around the label beats one that only clears it, then the one
 # nearest where the solve left the label wins. Each ring is tested only
 # against the obstacles it can reach. A node label is drawn unclipped, so,
 # as `vellum::vl_place()` keeps it, it stays on the page (or where its anchor
@@ -580,7 +580,7 @@ NULL
       }
       clear <- function(p) {
         bx <- box(p)
-        !.repel_on_glyph(bx, g) & !.repel_hits_any(bx, o)
+        !.repel_on_glyph(bx, g) & !.repel_hits_any(bx, o, tol = 0)
       }
       ok <- clear(0)
       if (!any(ok)) {
