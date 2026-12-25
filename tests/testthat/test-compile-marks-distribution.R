@@ -1348,3 +1348,54 @@ test_that("mark_dotplot() ignores a size, with a warning, and draws no size lege
   expect_null(p@layers[[1]]@encoding$size)
   expect_null(.build_panels(p)$scales$size)
 })
+
+# the outline width of each shape a distribution mark draws, by grob class
+drawn_lwd <- function(p) {
+  out <- list()
+  local_mocked_bindings(
+    .draw = function(scene, grob, rows = NULL) {
+      if (!inherits(grob, "vellum::grob_points")) {
+        cls <- sub("^vellum::grob_", "", class(grob)[1])
+        out[[cls]] <<- c(out[[cls]], grob@gp@lwd)
+      }
+      scene
+    }
+  )
+  vellumplot:::.compile_plot(p)
+  lapply(out, unique)
+}
+
+test_that("a mapped linewidth draws each group's outline at its width on the distribution marks", {
+  set.seed(3)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 60),
+    v = rnorm(120),
+    w = rep(c(1, 3), each = 60)
+  )
+  sc <- function(p) p |> scale_linewidth(range = c(0.5, 4))
+  box <- drawn_lwd(
+    vplot(d) |> mark_boxplot(x = g, y = v, linewidth = w) |> sc()
+  )
+  expect_setequal(box$rect, c(0.5, 4))
+  # the median and whiskers take the box's width
+  expect_setequal(box$segments, c(0.5, 4))
+  vio <- drawn_lwd(vplot(d) |> mark_violin(x = g, y = v, linewidth = w) |> sc())
+  expect_setequal(vio$polygon, c(0.5, 4))
+  rid <- suppressMessages(drawn_lwd(
+    vplot(d) |> mark_ridgeline(x = v, y = g, linewidth = w) |> sc()
+  ))
+  expect_setequal(rid$polygon, c(0.5, 4))
+  # a half-eye draws both intervals of a group at its width, as ggdist does
+  he <- drawn_lwd(vplot(d) |> mark_halfeye(x = g, y = v, linewidth = w) |> sc())
+  expect_setequal(he$segments, c(0.5, 4))
+  # a constant width, and the defaults without one
+  expect_identical(
+    drawn_lwd(vplot(d) |> mark_violin(x = g, y = v, linewidth = 2))$polygon,
+    2
+  )
+  expect_identical(drawn_lwd(vplot(d) |> mark_boxplot(x = g, y = v))$rect, 1)
+  expect_setequal(
+    drawn_lwd(vplot(d) |> mark_interval(x = g, y = v))$segments,
+    c(4, 1.5)
+  )
+})
