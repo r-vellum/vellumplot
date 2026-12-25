@@ -3509,7 +3509,7 @@ NULL
 # needs to match another. A weighted polygon sums its weight. A temporal
 # field (whose values Vega-Lite would need to parse before binning) keeps
 # the channel's own bin, and its empty bins are reported when it has any.
-.vl_freqpoly_transforms <- function(res, L, facets, RL, notes) {
+.vl_freqpoly_transforms <- function(res, L, facets, panels, notes) {
   if (!identical(L$mark, "line") || !identical(L$stat, "bin")) {
     return(res)
   }
@@ -3537,8 +3537,7 @@ NULL
     return(res)
   }
   if (!identical(def$type, "quantitative")) {
-    counts <- RL$values[[va]]
-    if (is.numeric(counts) && any(counts[-c(1L, length(counts))] == 0)) {
+    if (.vl_freqpoly_empty_bins(panels, va)) {
       .vl_note_differ(
         notes,
         "frequency polygon over dates (Vega-Lite draws no point for an empty bin)"
@@ -3546,7 +3545,8 @@ NULL
     }
     return(res)
   }
-  others <- enc[setdiff(names(enc), c(ca, va))]
+  # a link marks the elements, it does not group them
+  others <- enc[setdiff(names(enc), c(ca, va, "href"))]
   groups <- unique(c(
     unlist(lapply(others, function(d) {
       if (is.list(d) && is.character(d$field) && is.null(d$aggregate)) {
@@ -3573,8 +3573,11 @@ NULL
       step = 1L
     )
   )
+  # `groupby` takes field paths, escaped as a channel's `field` is (the
+  # export escapes those at the end)
+  by <- vapply(groups, .vl_escape_field, character(1), USE.NAMES = FALSE)
   if (length(groups)) {
-    impute$groupby <- as.list(groups)
+    impute$groupby <- as.list(by)
   }
   impute$value <- 0L
   op <- if (identical(agg$aggregate, "sum")) {
@@ -3584,7 +3587,7 @@ NULL
   }
   tr <- list(
     list(bin = b, field = def$field, as = nm("bin")),
-    list(aggregate = list(op), groupby = as.list(c(nm("bin"), groups))),
+    list(aggregate = list(op), groupby = as.list(c(nm("bin"), by))),
     list(
       calculate = paste0(
         "round((datum.",
@@ -3622,6 +3625,29 @@ NULL
   res$encoding <- enc
   res$transform <- c(res$transform, tr)
   res
+}
+
+# Does a frequency polygon (its resolved layer in each panel, `panels`)
+# have an empty bin between two others in any group of any panel? Its
+# counts are on axis `va`, one line per group in bin order; the padding bins
+# at either end of each line do not count.
+.vl_freqpoly_empty_bins <- function(panels, va) {
+  for (RL in panels) {
+    counts <- RL$values[[va]]
+    if (!is.numeric(counts) || !length(counts)) {
+      next
+    }
+    g <- .group_key(RL)
+    g <- if (is.null(g)) rep("", length(counts)) else rep_len(g, length(counts))
+    for (idx in split(seq_along(counts), g)) {
+      inner <- counts[idx]
+      inner <- inner[-c(1L, length(inner))]
+      if (any(inner == 0)) {
+        return(TRUE)
+      }
+    }
+  }
+  FALSE
 }
 
 # The reverse, on import: a view whose transforms end with a frequency
@@ -3929,7 +3955,8 @@ NULL
 #' same bins as explicit `bin`, `aggregate`, `impute` and `calculate`
 #' transforms, which count a bin with no data, and the empty bin its padding
 #' adds at each end, as 0, so Vega-Lite draws its line down to zero there as
-#' vellumplot does; these import as the frequency polygon. One over dates
+#' vellumplot does; these import as the frequency polygon (a weighted one
+#' imports unweighted). One over dates
 #' keeps the channel's `bin`, and Vega-Lite, which draws no point for an empty
 #' bin, joins the bins on either side of one: reported. Uneven `breaks`, bins on a transformed axis
 #' and bins of free facet panels have no such form and export `bin: true`,
@@ -4989,7 +5016,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       res,
       L,
       unlist(c(spec$facet$rows, spec$facet$cols)),
-      RL,
+      lapply(built$panels, function(p) {
+        if (i <= length(p$resolved)) p$resolved[[i]]
+      }),
       notes
     )
     # a rule with no intercept left writes an empty encoding object, which

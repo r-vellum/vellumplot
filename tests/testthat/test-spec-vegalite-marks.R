@@ -707,12 +707,35 @@ test_that("a frequency polygon's empty bins export at zero", {
     w$transform[[2]]$aggregate,
     list(list(op = "sum", field = "w", as = "count"))
   )
+  # fields with a dot are escaped in the groups, as in a channel
+  dot <- data.frame(my.v = d$v, my.g = d$f)
+  vl <- spec_to_vegalite(
+    vplot(dot) |> mark_freqpoly(x = my.v, color = my.g, binwidth = 1)
+  )
+  expect_identical(
+    vl$transform[[2]]$groupby,
+    list(
+      "vellumplot_freqpoly_bin",
+      "my\\.g"
+    )
+  )
+  expect_identical(vl$transform[[4]]$groupby, list("my\\.g"))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
   # over dates the bins stay on the channel, and an empty one is reported
   dd <- data.frame(day = as.Date("2020-01-01") + c(1, 1, 2, 5, 5, 6))
   expect_warning(
     spec_to_vegalite(vplot(dd) |> mark_freqpoly(x = day, binwidth = 1)),
     "frequency polygon over dates"
   )
+  # an empty bin is one inside a group's own line: the padding bins where
+  # one group's line ends and the next one's starts are not
+  dg <- data.frame(
+    day = as.Date("2020-01-01") + c(1, 2, 3, 1, 2, 3),
+    g = rep(c("a", "b"), each = 3)
+  )
+  expect_no_warning(spec_to_vegalite(
+    vplot(dg) |> mark_freqpoly(x = day, color = g, binwidth = 1)
+  ))
 })
 
 test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite", {
