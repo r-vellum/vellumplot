@@ -447,7 +447,9 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
 
 # The widget an interactive plot knits to, laid out at the chunk's figure size
 # where the plot was given none, as the inline SVG is (`.knit_dims()`), and as
-# wide as a chunk's `out-width` asks.
+# wide as a chunk's `out-width` asks. Its SVG takes the knit's id prefix
+# (`.knit_id_prefix()`), as the inline SVG does, where the installed
+# vellumwidget takes one (`render_options(id_prefix =)`).
 .knit_widget <- function(x, ...) {
   dims <- .knit_dims(x)
   if (!is.null(dims$width)) {
@@ -456,8 +458,21 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
   if (!is.null(dims$height)) {
     x <- S7::set_props(x, height = dims$height)
   }
-  w <- vellumwidget::as_widget(x, width = dims$fs$out_width)
+  w <- if (.widget_takes_id_prefix()) {
+    vellumwidget::as_widget(
+      x,
+      width = dims$fs$out_width,
+      render = vellumwidget::render_options(id_prefix = .knit_id_prefix())
+    )
+  } else {
+    vellumwidget::as_widget(x, width = dims$fs$out_width)
+  }
   knitr::knit_print(w, ...)
+}
+
+# Does the installed vellumwidget's `render_options()` take `id_prefix`?
+.widget_takes_id_prefix <- function() {
+  "id_prefix" %in% names(formals(vellumwidget::render_options))
 }
 
 # The size a knit lays a plot out at, in inches: the chunk's figure size

@@ -2490,14 +2490,19 @@ NULL
 # tag -- and that take their size or colour from the root `text` element.
 # Through them that size or colour still shows beyond what the config
 # carries; an element that sets both itself (`strip.text =
-# element_text(size = 9, colour = "blue")`) does not pass them on.
+# element_text(size = 9, colour = "blue")`) does not pass them on. The
+# strips read their side's element: `strip.text.x` for the wrap and column
+# strips, `strip.text.y` for a grid's row strips.
 .vl_text_outside_config <- function(plot) {
   given <- function(nm) {
     lab <- plot@labels[[nm]]
     !is.null(lab) && !identical(lab, "") && !.is_na_label(lab)
   }
+  facet <- plot@facet
+  grid <- !is.null(facet) && identical(facet@type, "grid")
   drawn <- c(
-    if (!is.null(plot@facet)) "strip.text",
+    if (!is.null(facet) && (!grid || length(facet@cols))) "strip.text.x",
+    if (grid && length(facet@rows)) "strip.text.y",
     if (given("caption")) "plot.caption",
     if (given("tag")) "plot.tag"
   )
