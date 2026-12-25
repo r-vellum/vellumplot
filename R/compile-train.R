@@ -1433,7 +1433,12 @@ NULL
         tick_mm = tick
       ))
     }
-    yt <- mm(.track_w(rt[["axis.title.y"]], v$name, .PAD_MM, rot = 90))
+    yt <- mm(.track_w(
+      rt[["axis.title.y"]],
+      v$name,
+      .margin_h(rt[["axis.title.y"]]),
+      rot = 90
+    ))
     total <- page[[1]] *
       25.4 -
       pm[2] -
@@ -1446,14 +1451,15 @@ NULL
     n <- grid[["C"]]
   } else {
     labs <- spec@labels
-    band <- function(el, label, pad) {
-      # a title band is rotated by its element's angle, as it draws
+    band <- function(el, label) {
+      # a title band is rotated by its element's angle, as it draws, and
+      # takes its margins
       if (is.null(label) || is.null(rt[[el]])) {
         0
       } else if (startsWith(el, "plot.")) {
-        mm(.track_h_band(rt[[el]], label, pad, NA_real_))
+        mm(.track_h_band(rt[[el]], label, NA_real_))
       } else {
-        mm(.track_h(rt[[el]], label, pad))
+        mm(.track_h(rt[[el]], label, .margin_v(rt[[el]])))
       }
     }
     # (the horizontal axis is the one being fitted: no guide yet, so its
@@ -1464,7 +1470,7 @@ NULL
     } else {
       mm(.track_h(rt[["axis.text.x"]], "0", tick + .PAD_MM))
     }
-    xt <- band("axis.title.x", ctx$horizontal_name, .PAD_MM)
+    xt <- band("axis.title.x", ctx$horizontal_name)
     total <- page[[2]] *
       25.4 -
       pm[1] -
@@ -1473,9 +1479,9 @@ NULL
       leg[["bottom"]] -
       xl -
       xt -
-      band("plot.title", labs$title, 2 * .PAD_MM) -
-      band("plot.subtitle", labs$subtitle, .PAD_MM) -
-      band("plot.caption", labs$caption, .PAD_MM) -
+      band("plot.title", labs$title) -
+      band("plot.subtitle", labs$subtitle) -
+      band("plot.caption", labs$caption) -
       (grid[["R"]] - 1) * gap
     n <- grid[["R"]]
   }
