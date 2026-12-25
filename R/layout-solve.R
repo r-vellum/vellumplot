@@ -186,6 +186,64 @@ NULL
   )
 }
 
+# What overruns its room in a layout, from what the layout measured
+# (`fit`, `lay$fit` of `.build_layout()`): a named character vector, track
+# id to the direction the box runs short in, which the track model carries
+# as its `overrun` column (`.plan_tracks()`). A legend that runs off the
+# page even with its guides wrapped and its keys split into columns or rows
+# (`fit$legends`, `.legend_overruns()`): beside the panels short of height,
+# or of width when it goes for its width; above or below them short of
+# width. Per-panel legends that would leave the panels narrower (shorter)
+# than `.PANEL_LEGEND_MIN_MM`, which the plan collects. An x-axis title too
+# long for its room even wrapped (short of width), or one that wrapped
+# would be taller than a panel row on this box (a row, not all of them, so
+# a faceted plot's title does not crowd out its rows either; short of
+# height, judged once a legend beside the panels that goes has gone, since
+# the panels widen and the title takes fewer lines). A y-axis title (and a
+# secondary one) too long for the panels' height even wrapped (short of
+# height). Empty for a layout that measured none (`fit` NULL).
+.overrun_record <- function(fit) {
+  out <- character()
+  if (is.null(fit)) {
+    return(out)
+  }
+  leg_over <- fit$legends
+  if (isTRUE(fit$panel_legends_squeeze)) {
+    if (fit$panel_legend_side %in% c("top", "bottom")) {
+      out[["legend-panel-row"]] <- "row"
+    } else {
+      out[["legend-panel-col"]] <- "col"
+    }
+  }
+  if (isTRUE(fit$xtitle_overrun)) {
+    out[["axis-x-title"]] <- "col"
+  }
+  xtitle_tall <- is.finite(fit$xtitle_h) && isTRUE(fit$xtitle_h > fit$panel_h)
+  if (xtitle_tall && !isTRUE(attr(leg_over, "cols"))) {
+    out[["axis-x-title"]] <- "row"
+  }
+  for (sd in c("left", "right")) {
+    if (isTRUE(leg_over[[sd]])) {
+      # (one that goes for its width, `.legend_overruns()`, runs short in
+      # the columns)
+      wide <- sd %in% attr(leg_over, "wide")
+      out[[paste0("legend-", sd)]] <- if (wide) "col" else "row"
+    }
+  }
+  for (sd in c("top", "bottom")) {
+    if (isTRUE(leg_over[[sd]])) {
+      out[[paste0("legend-", sd)]] <- "col"
+    }
+  }
+  if (isTRUE(fit$ytitle_over)) {
+    out[["axis-y-title"]] <- "row"
+  }
+  if (isTRUE(fit$y2title_over)) {
+    out[["axis-y2-title"]] <- "row"
+  }
+  out
+}
+
 # The drop kinds the tracks of track model `tk` ask to be left out for not
 # fitting (`overrun`), with the direction each ran short in (`dirs`
 # attribute), as `.give_back()` reads them; `legends = TRUE` only the
@@ -480,6 +538,49 @@ NULL
 }
 
 # --- the wrap step -------------------------------------------------------------
+
+# The y-axis titles' wrap: a layout placed by `place(wrap)` (`wrap`: the
+# widths the primary and secondary y titles wrap to, NA for one line) whose
+# y title is longer than the panels it spans are tall: the title wraps to
+# their height and the layout is placed again, at most three placements in
+# all, since a wider title column can change the panels' height. `need_of(lay, sec)` is what the
+# title needs on the placed layout (`.ytitle_need()`; NULL when that is
+# not known: no page, no title). A title still too long, or one that
+# would take more than `.YTITLE_WRAP_MAX_LINES` lines (`.ytitle_verdict()`),
+# does not fit (`lay$fit$ytitle_over`, `lay$fit$y2title_over`), which the
+# track model records as overrunning (`.overrun_record()`).
+.solve_ytitle_wraps <- function(place, wrap, need_of) {
+  over <- c(FALSE, FALSE)
+  lay <- place(wrap)
+  for (pass in 1:3) {
+    redo <- FALSE
+    for (j in 1:2) {
+      need <- if (!over[j]) need_of(lay, j == 2L)
+      if (is.null(need)) {
+        next
+      }
+      verdict <- .ytitle_verdict(need, need$room)
+      if (verdict == "fits") {
+        next
+      }
+      if (verdict == "over" || pass == 3L || isTRUE(need$room <= 0)) {
+        over[j] <- TRUE
+        next
+      }
+      wrap[j] <- need$room
+      redo <- TRUE
+    }
+    if (!redo) {
+      break
+    }
+    lay <- place(wrap)
+  }
+  # (too long for the panels' height: short of height)
+  lay$fit$ytitle_over <- over[1]
+  lay$fit$y2title_over <- over[2]
+  lay
+}
+
 
 # May the x tick labels of scale `sc` wrap to their ticks? Unrotated
 # (`rot`), not staggered (`dodge`), on a panel whose width the grid gives in
