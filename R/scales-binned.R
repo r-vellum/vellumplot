@@ -233,13 +233,21 @@ NULL
     scales::rescale(at, to = out_range, from = c(0, 1))
   }
   oob <- .oob_fun(scalespec) %||% scales::oob_squish
-  map <- function(x) {
+  # The class of each value (NA for a missing or censored one): `map` sizes
+  # it, and `class_label()` names it for `.legend_membership()`, so a mark's
+  # legend key and its size cannot disagree on a boundary value.
+  class_of <- function(x) {
     x <- oob(as.numeric(x), range = range(brks))
-    out <- outs[.class_index(x, brks, right)]
-    out[!is.finite(x)] <- NA_real_
-    out
+    i <- .class_index(x, brks, right)
+    i[!is.finite(x)] <- NA_integer_
+    i
   }
+  map <- function(x) outs[class_of(x)]
   bl <- .binned_scale_labels(scalespec, brks, aes, right)
+  # The class labels in class order, kept in the closure: a reversed legend
+  # reverses the scale's `levels`, not this.
+  class_keys <- bl$labels
+  class_label <- function(x) class_keys[class_of(x)]
   rlang::exec(
     trained_scale,
     aes,
@@ -254,6 +262,7 @@ NULL
     bin_labels = bl$bin_labels,
     bin_shown = bl$bin_shown,
     show_limits = bl$show_limits,
+    class_label = class_label,
     !!!rlang::set_names(list(outs), legend_field)
   )
 }

@@ -1776,6 +1776,34 @@ NULL
     panels[[i]] <- p
   }
 
+  # A box plot whose trained position scale moves its values (bins, a
+  # squish, an infinite value) is summarised again from the mapped values
+  # (`.box_refit()`), and its `after_stat()` channels with it; the shared
+  # legend scales those channels feed are trained again, so they cover what
+  # the boxes draw. A frozen (animation) compile keeps its scales: the
+  # animation refitted its pooled layers against the frozen position scales
+  # and trained the legends from them (`.freeze_scales()`), as each keyframe
+  # refits its boxes here.
+  changed <- character()
+  for (i in seq_along(panels)) {
+    psc <- list(
+      x = panels[[i]]$x_sc %||% shared$x,
+      y = panels[[i]]$y_sc %||% shared$y
+    )
+    rf <- .box_refit_all(panels[[i]]$resolved, psc)
+    panels[[i]]$resolved <- rf$resolved
+    changed <- union(changed, rf$changed)
+  }
+  if (length(changed) && is.null(frozen_scales)) {
+    shared <- .retrain_legend_scales(
+      shared,
+      tspec,
+      unlist(lapply(panels, function(p) p$resolved), recursive = FALSE),
+      changed,
+      titles
+    )
+  }
+
   # Independent non-position scales: each panel trains its own from its own
   # layers. Only with several panels, and never for a frozen (animation)
   # compile, whose frames must share every scale.

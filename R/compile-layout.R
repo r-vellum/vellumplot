@@ -537,17 +537,45 @@ NULL
   label
 }
 
-# Whether the band of element `el` ("plot.title", "plot.subtitle" or
-# "plot.caption") spans the panel columns rather than the whole plot: the
-# theme's `plot.title.position` (title and subtitle) or
-# `plot.caption.position` is "panel", as in ggplot2 by default.
-.band_on_panels <- function(rt, el) {
-  key <- if (identical(el, "plot.caption")) {
-    "plot.caption.position"
-  } else {
-    "plot.title.position"
-  }
-  identical(rt[[key]] %||% "panel", "panel")
+# The figure bands, by kind: each one's theme element (`el`), the hjust it
+# takes when its element sets none, the theme setting that aligns it with
+# the panel columns or the whole plot (`position`; NULL for the tag, which
+# sits in the corner) and whether it wraps to its band's width (`wraps`; the
+# tag is a short corner mark kept on one line). The one band spec of a lone
+# plot, an aligned composition and an independent one: they measure
+# (`.track_h_band()`) and draw (`.draw_band_kind()`) every band from it.
+.BANDS <- list(
+  tag = list(el = "plot.tag", hjust = 0, position = NULL, wraps = FALSE),
+  title = list(
+    el = "plot.title",
+    hjust = 0,
+    position = "plot.title.position",
+    wraps = TRUE
+  ),
+  subtitle = list(
+    el = "plot.subtitle",
+    hjust = 0,
+    position = "plot.title.position",
+    wraps = TRUE
+  ),
+  caption = list(
+    el = "plot.caption",
+    hjust = 1,
+    position = "plot.caption.position",
+    wraps = TRUE
+  )
+)
+
+# The resolved theme element of band `kind` (`.BANDS`) in theme `rt`.
+.band_el <- function(rt, kind) rt[[.BANDS[[kind]]$el]]
+
+# Whether band `kind` (`.BANDS`: the title, subtitle or caption) spans the
+# panel columns rather than the whole plot: its theme setting
+# (`plot.title.position` for the title and subtitle, `plot.caption.position`)
+# is "panel", as in ggplot2 by default. Never for the tag.
+.band_on_panels <- function(rt, kind) {
+  key <- .BANDS[[kind]]$position
+  !is.null(key) && identical(rt[[key]] %||% "panel", "panel")
 }
 
 # Where the panel columns `cols` (first, last) of the width tracks `wu` sit
@@ -753,7 +781,7 @@ NULL
   body <- if (g$kind %in% c("color_continuous", "color_steps")) {
     m$pad + .bar_w_mm(g, m) + m$lab_gap + lw
   } else if (!is.null(g$key_cols)) {
-    # keys split into columns (`.legend_fit_v()`): each column as
+    # keys split into columns (`.legend_fit()`): each column as
     # wide as its padded key and its widest label, `legend.spacing` apart
     nc <- length(.key_col_widths(g, m))
     nc * m$pad + sum(.key_col_widths(g, m)) + (nc - 1L) * m$spacing
@@ -825,71 +853,65 @@ NULL
   vapply(seq_len(kg$nc), function(j) max(cellw[kg$col == j]), 0)
 }
 
-# A vertical legend's `guides` with every keyed guide taller than `avail_h`
-# (mm) alone split into as few key columns as fit that height:
-# `g$key_cols`. A guide where not even one key row fits under its
-# title takes one key per column (and the layout may leave the legend out,
-# `.legend_overruns()`). A non-finite `avail_h` splits nothing.
-.legend_fit_v <- function(guides, m, avail_h) {
+# A legend's `guides` fitted to the room it stacks them in, `avail` mm (a
+# non-finite `avail` splits nothing). Beside the panels (`horizontal`
+# FALSE), every keyed guide taller than `avail` alone is split into as few
+# key columns as fit that height (`g$key_cols`); a guide where not even one
+# key row fits under its title takes one key per column (and the layout may
+# leave the legend out, `.legend_overruns()`). Above or below them, every
+# keyed guide wider than `avail` alone is split into as few key rows as fit
+# that width (`g$key_rows`), one key per row as far as it goes, and a
+# stepped colour bar sized to its labels and too long for `avail` is capped
+# to fit instead (`g$max_len`) and thins its labels (`.steps_h_geom()`).
+.legend_fit <- function(guides, m, avail, horizontal = FALSE) {
   lapply(guides, function(g) {
-    g$key_cols <- NULL
+    if (horizontal) {
+      g$key_rows <- NULL
+      g$max_len <- NULL
+    } else {
+      g$key_cols <- NULL
+    }
+    if (!is.finite(avail)) {
+      return(g)
+    }
     if (
-      !is.finite(avail_h) ||
-        !.guide_keylist(g) ||
-        .guide_height_mm(g, m) <= avail_h
+      horizontal &&
+        identical(g$kind, "color_steps") &&
+        !isTRUE(g$sc$bins) &&
+        is.null(g$sc$bar_width)
     ) {
+      over <- .steps_h_width_mm(g, m) - avail
+      if (over > 0) {
+        g$max_len <- .steps_h_geom(g, m)$len - over
+      }
+      return(g)
+    }
+    size <- function() {
+      if (horizontal) .guide_width_mm(g, m) else .guide_height_mm(g, m)
+    }
+    if (!.guide_keylist(g, horizontal = horizontal) || size() <= avail) {
       return(g)
     }
     k <- length(.guide_labels(g))
+    if (horizontal) {
+      for (r in seq_len(k)[-1L]) {
+        g$key_rows <- r
+        if (sum(.key_cell_cols(g, m)) <= avail) {
+          break
+        }
+      }
+      return(g)
+    }
     th <- if (isTRUE(m$show_title) && !is.null(g$sc$name)) {
       m$title_h + m$title_gap
     } else {
       0
     }
     pitch <- max(.guide_key_d(g, m), m$text_h) + m$row_gap
-    per <- max(1L, floor((avail_h - th) / pitch))
+    per <- max(1L, floor((avail - th) / pitch))
     nc <- as.integer(ceiling(k / per))
     if (nc > 1L) {
       g$key_cols <- nc
-    }
-    g
-  })
-}
-
-# A horizontal legend's `guides` with every keyed guide wider than `avail_w`
-# (mm) alone split into as few key rows as fit that width:
-# `g$key_rows`. One key per row is as far as it goes. A stepped colour bar
-# sized to its labels and too long for `avail_w` is capped to fit instead
-# (`g$max_len`), and thins its labels (`.steps_h_geom()`).
-.legend_fit_h <- function(guides, m, avail_w) {
-  lapply(guides, function(g) {
-    g$key_rows <- NULL
-    g$max_len <- NULL
-    if (
-      is.finite(avail_w) &&
-        identical(g$kind, "color_steps") &&
-        !isTRUE(g$sc$bins) &&
-        is.null(g$sc$bar_width)
-    ) {
-      over <- .steps_h_width_mm(g, m) - avail_w
-      if (over > 0) {
-        g$max_len <- .steps_h_geom(g, m)$len - over
-      }
-      return(g)
-    }
-    if (
-      !is.finite(avail_w) ||
-        !.guide_keylist(g, horizontal = TRUE) ||
-        .guide_width_mm(g, m) <= avail_w
-    ) {
-      return(g)
-    }
-    k <- length(.guide_labels(g))
-    for (r in seq_len(k)[-1L]) {
-      g$key_rows <- r
-      if (sum(.key_cell_cols(g, m)) <= avail_w) {
-        break
-      }
     }
     g
   })
@@ -928,9 +950,8 @@ NULL
   c(cols, list(cur))
 }
 
-# Does a legend run off its box even wrapped (`.legend_fit_v()`,
-# `.legend_fit_h()`)? `cols`: a legend beside the panels taller than
-# the height it wraps to (`side_avail_h`, per side), a key row of a guide
+# Does a legend run off its box even wrapped (`.legend_fit()`)? `cols`: a
+# legend beside the panels taller than the height it wraps to (`side_avail_h`, per side), a key row of a guide
 # alone being taller, or one that wrapping into columns made take more than
 # `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the panels
 # (`panels_w`, mm, their total width beside it): it goes rather
@@ -977,7 +998,7 @@ NULL
       if (!is.finite(avail_w)) {
         return(FALSE)
       }
-      g <- .legend_fit_h(groups[[sd]], m, avail_w)
+      g <- .legend_fit(groups[[sd]], m, avail_w, horizontal = TRUE)
       length(g) > 0L &&
         max(vapply(g, .guide_width_mm, 0, m = m)) > avail_w + 0.01
     },
@@ -1055,9 +1076,9 @@ NULL
 # the panels, `orient = "vertical"`) packs its guides into as many columns
 # as it takes to fit `avail` mm of height (`.legend_columns()`), a guide
 # taller than that alone splitting its keys into columns
-# (`.legend_fit_v()`; `fit = FALSE`: not split); a horizontal one (above or
+# (`.legend_fit()`; `fit = FALSE`: not split); a horizontal one (above or
 # below them) into rows that fit `avail` mm of width less the legend's side
-# margins (`.legend_rows()`, `.legend_fit_h()`). Inf packs one column (row).
+# margins (`.legend_rows()`, `.legend_fit()`). Inf packs one column (row).
 # Returns a `vellumplot_legend_pack`: `orient`, the metrics `m`, the packed
 # `guides`, `groups` (the guides' indices per column, or per row), `sizes`
 # (each column's width, or each row's height, mm), `stacks` (each guide's
@@ -1086,7 +1107,7 @@ NULL
 
 .legend_pack_v <- function(guides, m, avail_h, fit = TRUE) {
   if (fit) {
-    guides <- .legend_fit_v(guides, m, avail_h)
+    guides <- .legend_fit(guides, m, avail_h)
   }
   cols <- .legend_columns(guides, m, avail_h)
   stacks <- vapply(guides, .guide_height_mm, 0, m = m)
@@ -1119,7 +1140,7 @@ NULL
 
 .legend_pack_h <- function(guides, m, avail_w) {
   room <- avail_w - m$margin[2] - m$margin[4]
-  guides <- .legend_fit_h(guides, m, room)
+  guides <- .legend_fit(guides, m, room, horizontal = TRUE)
   rows <- .legend_rows(guides, m, room)
   stacks <- vapply(guides, .guide_width_mm, 0, m = m)
   hs <- vapply(
@@ -1203,7 +1224,7 @@ NULL
 # title line above its keys (or above bar + labels for a colour bar).
 .guide_height_h_mm <- function(g, m) {
   th <- if (m$show_title) m$title_h + m$title_gap else 0
-  # (keys split into rows, `.legend_fit_h()`, stack their rows)
+  # (keys split into rows, `.legend_fit()`, stack their rows)
   nr <- if (!is.null(g$key_rows)) {
     .key_grid(length(.guide_labels(g)), g, horizontal = TRUE)$nr
   } else {
@@ -2108,33 +2129,31 @@ NULL
     lm <- .legend_metrics(rt)
     # the bands, top to bottom above the panels, then the caption: each its
     # height (mm) and the stretch of the band's width its text covers
-    band <- function(lab, el, hjust) {
-      if (is.null(lab) || .is_blank(rt[[el]])) {
+    band <- function(kind) {
+      lab <- labels[[kind]]
+      el <- .band_el(rt, kind)
+      if (is.null(lab) || .is_blank(el)) {
         return(NULL)
       }
-      tag <- identical(el, "plot.tag")
-      bw <- if (tag) NA_real_ else band_w
-      h <- vellum::vl_convert(.track_h_band(rt[[el]], lab, bw), "mm")
+      hjust <- .BANDS[[kind]]$hjust
+      bw <- if (.BANDS[[kind]]$wraps) band_w else NA_real_
+      h <- vellum::vl_convert(.track_h_band(el, lab, bw), "mm")
       tw <- .measure_mm(
         "w",
-        list(lab, rt[[el]], .el_rot(rt[[el]])),
+        list(lab, el, .el_rot(el)),
         function() {
-          vellum::vl_grob_width(.band_text_grob(lab, rt[[el]], NA_real_, hjust))
+          vellum::vl_grob_width(.band_text_grob(lab, el, NA_real_, hjust))
         }
       )
-      hj <- rt[[el]]@hjust %||% hjust
+      hj <- el@hjust %||% hjust
       # (a band aligned with the panels never reaches a legend beside them)
-      list(h = h, w = tw, hj = hj, reach = tag || !.band_on_panels(rt, el))
+      list(h = h, w = tw, hj = hj, reach = !.band_on_panels(rt, kind))
     }
     top <- Filter(
       Negate(is.null),
-      list(
-        band(labels$tag, "plot.tag", 0),
-        band(labels$title, "plot.title", 0),
-        band(labels$subtitle, "plot.subtitle", 0)
-      )
+      list(band("tag"), band("title"), band("subtitle"))
     )
-    cap <- band(labels$caption, "plot.caption", 1)
+    cap <- band("caption")
     # does band `b`'s text reach a legend `lw` mm wide on side `sd`? (a
     # band that wraps, or on an unknown width, fills it)
     reaches <- function(b, sd, lw) {
@@ -2495,8 +2514,8 @@ NULL
   if (!is.finite(panel_span_w)) {
     panel_span_w <- NA_real_
   }
-  title_w <- if (.band_on_panels(rt, "plot.title")) panel_span_w else band_w
-  caption_w <- if (.band_on_panels(rt, "plot.caption")) {
+  title_w <- if (.band_on_panels(rt, "title")) panel_span_w else band_w
+  caption_w <- if (.band_on_panels(rt, "caption")) {
     panel_span_w
   } else {
     band_w
@@ -2511,14 +2530,14 @@ NULL
   H <- .tracks()
   tag_row <- if (!is.null(labels$tag)) {
     # measured as drawn, rotated by the element's angle
-    .tk_add(H, .track_h_band(rt[["plot.tag"]], labels$tag, NA_real_))
+    .tk_add(H, .track_h_band(.band_el(rt, "tag"), labels$tag, NA_real_))
   } else {
     NA_integer_
   }
   title_row <- if (!is.null(labels$title)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.title"]], labels$title, title_w)
+      .track_h_band(.band_el(rt, "title"), labels$title, title_w)
     )
   } else {
     NA_integer_
@@ -2526,7 +2545,7 @@ NULL
   subtitle_row <- if (!is.null(labels$subtitle)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.subtitle"]], labels$subtitle, title_w)
+      .track_h_band(.band_el(rt, "subtitle"), labels$subtitle, title_w)
     )
   } else {
     NA_integer_
@@ -2655,7 +2674,7 @@ NULL
   caption_row <- if (!is.null(labels$caption)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.caption"]], labels$caption, caption_w)
+      .track_h_band(.band_el(rt, "caption"), labels$caption, caption_w)
     )
   } else {
     NA_integer_
@@ -2670,9 +2689,9 @@ NULL
   # its edge, so this settles in a few rounds.
   if (respect) {
     rows <- list(
-      list(row = title_row, el = "plot.title", lab = labels$title),
-      list(row = subtitle_row, el = "plot.subtitle", lab = labels$subtitle),
-      list(row = caption_row, el = "plot.caption", lab = labels$caption)
+      list(row = title_row, kind = "title"),
+      list(row = subtitle_row, kind = "subtitle"),
+      list(row = caption_row, kind = "caption")
     )
     for (pass in 1:3) {
       span <- .respect_span_mm(
@@ -2697,19 +2716,27 @@ NULL
       if (is.null(span) || is.null(grid_span)) {
         break
       }
-      span_of <- function(el) {
-        if (.band_on_panels(rt, el)) span else grid_span
+      span_of <- function(kind) {
+        if (.band_on_panels(rt, kind)) span else grid_span
       }
       # (never narrower than a band's longest word, which would break it
       # mid-word: that word reaches into the plot margin instead)
       tw <- max(
-        .anchored_wrap_mm(span_of("plot.title"), rt[["plot.title"]], 0),
-        .widest_word_mm(labels$title, rt[["plot.title"]]),
-        .widest_word_mm(labels$subtitle, rt[["plot.subtitle"]])
+        .anchored_wrap_mm(
+          span_of("title"),
+          .band_el(rt, "title"),
+          .BANDS$title$hjust
+        ),
+        .widest_word_mm(labels$title, .band_el(rt, "title")),
+        .widest_word_mm(labels$subtitle, .band_el(rt, "subtitle"))
       )
       cw <- max(
-        .anchored_wrap_mm(span_of("plot.caption"), rt[["plot.caption"]], 1),
-        .widest_word_mm(labels$caption, rt[["plot.caption"]])
+        .anchored_wrap_mm(
+          span_of("caption"),
+          .band_el(rt, "caption"),
+          .BANDS$caption$hjust
+        ),
+        .widest_word_mm(labels$caption, .band_el(rt, "caption"))
       )
       if (isTRUE(all.equal(c(tw, cw), c(title_w, caption_w)))) {
         break
@@ -2718,10 +2745,10 @@ NULL
       caption_w <- cw
       for (b in rows) {
         if (!is.na(b$row)) {
-          w <- if (identical(b$el, "plot.caption")) cw else tw
+          w <- if (identical(b$kind, "caption")) cw else tw
           H$u[[b$row]] <- .track_h_band(
-            rt[[b$el]],
-            b$lab,
+            .band_el(rt, b$kind),
+            labels[[b$kind]],
             w
           )
         }

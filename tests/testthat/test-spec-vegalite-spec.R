@@ -270,6 +270,61 @@ test_that("a framed title exports to a valid Vega-Lite spec", {
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("a subtitle exports as the title's subtitle and reads back", {
+  p <- vplot(data.frame(a = 1:2, b = 1:2)) |> mark_point(x = a, y = b)
+  vl <- expect_no_warning(spec_to_vegalite(
+    p |> labs(title = "T", subtitle = "S")
+  ))
+  expect_identical(
+    vl$title[c("text", "subtitle")],
+    list(text = "T", subtitle = "S")
+  )
+  back <- spec_from_vegalite(vl)
+  expect_identical(
+    back@labels[c("title", "subtitle")],
+    list(title = "T", subtitle = "S")
+  )
+  # a subtitle alone sits under a blank title text: Vega draws no title,
+  # subtitle included, when the text is empty
+  only <- expect_no_warning(spec_to_vegalite(p |> labs(subtitle = "S")))
+  expect_identical(
+    only$title[c("text", "subtitle")],
+    list(text = " ", subtitle = "S")
+  )
+  expect_true(nzchar(only$title$text))
+  # which reads back as no title
+  expect_identical(spec_from_vegalite(only)@labels, list(subtitle = "S"))
+  plotted <- p |> labs(subtitle = "S") |> theme(plot.title.position = "plot")
+  back <- spec_from_vegalite(spec_to_vegalite(plotted))
+  expect_identical(back@labels, list(subtitle = "S"))
+  expect_identical(
+    spec_to_vegalite(back)$title,
+    spec_to_vegalite(plotted)$title
+  )
+  # a title or subtitle given as an array of lines reads as one label
+  vl <- spec_to_vegalite(p)
+  vl$title <- list(text = list("T1", "T2"), subtitle = list("a", "b"))
+  expect_identical(
+    spec_from_vegalite(vl)@labels,
+    list(title = "T1\nT2", subtitle = "a\nb")
+  )
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    p |> labs(subtitle = "S"),
+    json = TRUE
+  )))
+})
+
+test_that("a caption or tag is reported as dropped, as Vega-Lite has no place for it", {
+  p <- vplot(data.frame(a = 1:2, b = 1:2)) |> mark_point(x = a, y = b)
+  expect_warning(
+    vl <- spec_to_vegalite(p |> labs(title = "T", caption = "Source")),
+    "caption"
+  )
+  expect_identical(vl$title$text, "T")
+  expect_warning(spec_to_vegalite(p |> labs(tag = "A")), "tag")
+})
+
 test_that("spec_to_vegalite(json = TRUE) writes numbers in full and NA as null", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(a = c(pi, 2, NA), b = c(1 / 3, 1e5, 2))
@@ -406,6 +461,245 @@ test_that("a Vega-Lite channel collision is reported, not silently dropped", {
     r <- spec_to_vegalite(p),
     "already used"
   )
+})
+
+test_that("a layer's href exports as Vega-Lite's href channel and reads back", {
+  d <- data.frame(
+    x = 1:3,
+    y = c(2, 4, 3),
+    url = c("https://a.org", "https://b.org", "/c")
+  )
+  link <- function(p) rlang::quo_get_expr(p@layers[[1]]@interactivity$href)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, href = url)
+  ))
+  expect_identical(vl$encoding$href, list(field = "url", type = "nominal"))
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(link(back), quote(url))
+  expect_identical(spec_to_vegalite(back), vl)
+  # one link for every mark
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, href = "https://r-project.org")
+  ))
+  expect_identical(vl$encoding$href, list(value = "https://r-project.org"))
+  expect_identical(link(spec_from_vegalite(vl)), "https://r-project.org")
+  # an expression has no Vega-Lite channel
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_point(x = x, y = y, href = paste0("https://x.org/", x))
+    ),
+    "href expression"
+  )
+  expect_null(vl$encoding$href)
+  # an aggregated layer keeps a link constant within each element, and
+  # drops one that varies there, as vellumplot does, so the field does not
+  # split the aggregate into an element per link
+  agg <- data.frame(
+    cls = c("a", "a", "b", "b", "b"),
+    url = paste0("https://x.org/", 1:5),
+    site = c("https://a.org", "https://a.org", rep("https://b.org", 3)),
+    v = c(1, 1.2, 3, 3.1, 3.3)
+  )
+  expect_warning(
+    vl <- spec_to_vegalite(vplot(agg) |> mark_bar(x = cls, href = url)),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(agg) |> mark_bar(x = cls, href = site)
+  ))
+  expect_identical(vl$encoding$href$field, "site")
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(agg) |> mark_histogram(x = v, href = url, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(agg) |> mark_histogram(x = v, href = "https://a.org", binwidth = 1)
+  ))
+  expect_identical(vl$encoding$href, list(value = "https://a.org"))
+  # an href field does not split a stacked bar
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_bar(x = x, y = y, href = url)
+  )
+  expect_null(vl$encoding$detail)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, href = url),
+    json = TRUE
+  )))
+})
+
+test_that("a conditional href imports its default branch and reports the condition", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = 1, b = 2, u = "https://a.org"),
+        list(a = 2, b = 3, u = "https://b.org")
+      )
+    ),
+    params = list(list(name = "pick", select = "point")),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative"),
+      href = list(
+        condition = list(param = "pick", field = "u"),
+        value = "https://default.org"
+      )
+    )
+  )
+  w <- character()
+  p <- withCallingHandlers(
+    spec_from_vegalite(vl),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(any(grepl("href condition", w, fixed = TRUE)))
+  expect_identical(
+    rlang::quo_get_expr(p@layers[[1]]@interactivity$href),
+    "https://default.org"
+  )
+})
+
+test_that("a box plot's link is kept when constant per box and dropped when it varies within one", {
+  d <- data.frame(
+    cls = rep(c("a", "b"), each = 4),
+    y = c(1:4, 3:6),
+    url = paste0("https://x.org/", 1:8),
+    site = rep(c("https://a.org", "https://b.org"), each = 4)
+  )
+  # Vega-Lite's box plot aggregates: a varying field would draw a box per link
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_boxplot(x = cls, y = y, href = url)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = cls, y = y, href = site)
+  ))
+  expect_identical(vl$encoding$href$field, "site")
+  # the boxes of a group split by fill are their own boxes
+  d$g <- rep(c("u", "v"), 4)
+  d$link <- paste(d$cls, d$g)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = cls, y = y, fill = g, href = link)
+  ))
+  expect_identical(vl$encoding$href$field, "link")
+  # a violin exports as points, one per row, which keep their links
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_violin(x = cls, y = y, href = url)
+  ))
+  expect_identical(vl$encoding$href$field, "url")
+})
+
+test_that("a frequency polygon keeps a link constant per line through its aggregate", {
+  d <- data.frame(
+    v = c(1.2, 1.4, 2.3, 4.1, 4.6, 5.2),
+    k = rep(c("p", "q"), each = 3),
+    site = rep(c("https://p.org", "https://q.org"), each = 3),
+    url = paste0("https://x.org/", 1:6)
+  )
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_freqpoly(x = v, color = k, href = site, binwidth = 1)
+  ))
+  expect_identical(vl$encoding$href$field, "site")
+  expect_identical(
+    vl$transform[[2]]$groupby,
+    list("vellumplot_freqpoly_bin", "k", "site")
+  )
+  expect_identical(vl$transform[[4]]$groupby, list("k", "site"))
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, color = k, href = url, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  expect_identical(vl$transform[[4]]$groupby, list("k"))
+})
+
+test_that("a frequency polygon drops a link or tooltip that varies along its line", {
+  # constant within each bin but not along each line: vellumplot keeps one
+  # per bin, but in Vega-Lite the field would split each line into one per
+  # value
+  d <- data.frame(
+    v = c(1.1, 1.9, 2.1, 3.2, 1.2, 2.2, 2.3, 3.1),
+    k = rep(c("p", "q"), each = 4)
+  )
+  d$u <- paste0("https://x.org/bin", round(d$v))
+  d$site <- rep(c("https://a.org", "https://b.org"), 4)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, color = k, href = u, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  expect_identical(vl$transform[[4]]$groupby, list("k"))
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, color = k, tooltip = u, binwidth = 1)
+    ),
+    "tooltip (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$tooltip)
+  # one line with no group: any link that varies splits it
+  expect_warning(
+    spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, href = site, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+})
+
+test_that("a missing link counts as a value within a box or a bin with rows", {
+  b <- data.frame(
+    g = rep(c("a", "b"), each = 4),
+    y = c(1:4, 3:6),
+    h = rep(c("https://a.org", "https://b.org"), each = 4)
+  )
+  b$h[2] <- NA
+  expect_warning(
+    vl <- spec_to_vegalite(vplot(b) |> mark_boxplot(x = g, y = y, href = h)),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  # a bin of the line whose only row has no link: Vega-Lite would split it
+  fp <- data.frame(
+    v = c(1.1, 1.2, 2.1, 3.2, 1.2, 2.2, 2.3, 3.1),
+    k = rep(c("p", "q"), each = 4)
+  )
+  fp$u <- paste0("https://x.org/", fp$k)
+  fp$u[3] <- NA
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(fp) |> mark_freqpoly(x = v, color = k, href = u, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  # the empty bins that pad the line have no link and do not count
+  fp$u <- paste0("https://x.org/", fp$k)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(fp) |> mark_freqpoly(x = v, color = k, href = u, binwidth = 1)
+  ))
+  expect_identical(vl$encoding$href$field, "u")
 })
 
 test_that("an exported tooltip types its fields", {
@@ -878,20 +1172,57 @@ test_that("a base text size or colour the config carries is not reported as drop
     p |> theme(text = element_text(size = 16, colour = "red"))
   ))
   # a faceted plot's strip labels, which config has no key for, take the
-  # base size, so it is still reported; so does a caption
-  for (q in list(
-    p |> facet_wrap(~cyl) |> theme_minimal(base_size = 16),
-    p |> labs(caption = "Source") |> theme_minimal(base_size = 16)
-  )) {
-    expect_warning(
-      spec_to_vegalite(q),
-      "Dropped custom theme elements (text)",
-      fixed = TRUE
-    )
-  }
+  # base size, so it is still reported; so does a caption (which is itself
+  # reported as dropped)
+  expect_warning(
+    spec_to_vegalite(p |> facet_wrap(~cyl) |> theme_minimal(base_size = 16)),
+    "Dropped custom theme elements (text)",
+    fixed = TRUE
+  )
+  w <- character()
+  withCallingHandlers(
+    spec_to_vegalite(
+      p |> labs(caption = "Source") |> theme_minimal(base_size = 16)
+    ),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(any(grepl(
+    "Dropped custom theme elements (text)",
+    w,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl("export dropped", w) & grepl("caption", w)))
   # a base font family has no config key, so it is still reported
   expect_warning(
     spec_to_vegalite(p |> theme_minimal(base_size = 16, base_family = "serif")),
+    "Dropped custom theme elements (text)",
+    fixed = TRUE
+  )
+})
+
+test_that("strip text with its own size and colour does not report the base text as dropped", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+  base <- element_text(size = 16, colour = "grey20")
+  # the strips set both, so the base size and colour reach no text outside
+  # the config: only the strip styling is lost
+  w <- character()
+  withCallingHandlers(
+    spec_to_vegalite(
+      p |>
+        theme(text = base, strip.text = element_text(size = 9, colour = "blue"))
+    ),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_match(w, "Dropped custom theme elements (strip.text)", fixed = TRUE)
+  # strips that take the base size still report it
+  expect_warning(
+    spec_to_vegalite(p |> theme(text = base)),
     "Dropped custom theme elements (text)",
     fixed = TRUE
   )

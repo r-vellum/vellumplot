@@ -1479,9 +1479,9 @@ NULL
       leg[["bottom"]] -
       xl -
       xt -
-      band("plot.title", labs$title) -
-      band("plot.subtitle", labs$subtitle) -
-      band("plot.caption", labs$caption) -
+      band(.BANDS$title$el, labs$title) -
+      band(.BANDS$subtitle$el, labs$subtitle) -
+      band(.BANDS$caption$el, labs$caption) -
       (grid[["R"]] - 1) * gap
     n <- grid[["R"]]
   }
@@ -3187,6 +3187,7 @@ NULL
     legend_breaks = lbrk,
     legend_labels = keys$labels,
     limit_labels = keys$limit_labels,
+    oob = oob,
     # days or seconds since 1970 for a date, date-time or time of day, and
     # the zone a date-time's labels are formatted in, as on a colour scale
     time_unit = .time_unit_of(time_proto),
@@ -4321,46 +4322,7 @@ NULL
     if (is.null(e$trainer)) {
       next
     }
-    sc <- .train_aes_scale(e, spec, resolved, titles)
-    ss <- .scale_for(spec, e$name)
-    g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc)
-    if (!is.null(sc) && !is.null(g)) {
-      sc <- .apply_guide(sc, g)
-    }
-    if (
-      !is.null(sc) && e$guide %in% .KEY_ALPHA_GUIDES && is.null(sc$key_alpha)
-    ) {
-      sc <- .with_key_alpha(sc, e, resolved)
-    }
-    if (!is.null(sc) && e$guide %in% c("color", "size", "shape", "alpha")) {
-      kp <- .key_point_for_aes(
-        Filter(function(L) .aes_serves_mark(e, L$mark), resolved),
-        e$aliases[[1]]
-      )
-      if (!is.null(kp)) {
-        sc <- .scale_set(sc, key_point = kp)
-      }
-    }
-    # A size, line-width or line-type legend of label layers keys boxed
-    # labels, as ggplot2's `draw_key_label()` does, in the layer's style.
-    if (!is.null(sc) && e$guide %in% .KEY_LABEL_GUIDES) {
-      served <- Filter(function(L) .aes_serves_mark(e, L$mark), resolved)
-      if (identical(.key_glyph_for_aes(served, e$aliases[[1]]), "label")) {
-        kl <- .key_style_for_aes(served, e$aliases[[1]])$label
-        sc <- .scale_set(sc, key_label = kl)
-      }
-    }
-    # the layer ink of a line / alpha key
-    if (!is.null(sc) && e$guide %in% .KEY_INK_GUIDES) {
-      ki <- .key_ink_for_aes(
-        Filter(function(L) .aes_serves_mark(e, L$mark), resolved),
-        e$aliases[[1]]
-      )
-      if (!is.null(ki)) {
-        sc <- .scale_set(sc, key_ink = ki)
-      }
-    }
-    aes_sc[e$name] <- list(sc)
+    aes_sc[e$name] <- list(.train_legend_scale(e, spec, resolved, titles))
   }
   flip <- identical(co@kind, "flip")
   train <- function(aes, scales_so_far) {
@@ -4401,6 +4363,70 @@ NULL
   # The registered scales follow x and y, in registry (legend) order; an
   # untrained one stays as a NULL entry so every key is always present.
   scales <- c(scales, aes_sc)
+  if (identical(.fill_series_aes(scales), "fill")) {
+    scales$fill$series_aes <- "fill"
+  }
+  scales
+}
+
+# The legend (non-position) scale of registry row `e` trained on `resolved`
+# as `.train_scales()` trains it: by its trainer (`.train_aes_scale()`), with
+# its guides() override, else the default guide of a binned colour scale
+# (`.default_guide()`), and the key styles its legend takes from the layers.
+.train_legend_scale <- function(e, spec, resolved, titles) {
+  sc <- .train_aes_scale(e, spec, resolved, titles)
+  ss <- .scale_for(spec, e$name)
+  g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc)
+  if (!is.null(sc) && !is.null(g)) {
+    sc <- .apply_guide(sc, g)
+  }
+  if (!is.null(sc) && e$guide %in% .KEY_ALPHA_GUIDES && is.null(sc$key_alpha)) {
+    sc <- .with_key_alpha(sc, e, resolved)
+  }
+  if (!is.null(sc) && e$guide %in% c("color", "size", "shape", "alpha")) {
+    kp <- .key_point_for_aes(
+      Filter(function(L) .aes_serves_mark(e, L$mark), resolved),
+      e$aliases[[1]]
+    )
+    if (!is.null(kp)) {
+      sc <- .scale_set(sc, key_point = kp)
+    }
+  }
+  # A size, line-width or line-type legend of label layers keys boxed
+  # labels, as ggplot2's `draw_key_label()` does, in the layer's style.
+  if (!is.null(sc) && e$guide %in% .KEY_LABEL_GUIDES) {
+    served <- Filter(function(L) .aes_serves_mark(e, L$mark), resolved)
+    if (identical(.key_glyph_for_aes(served, e$aliases[[1]]), "label")) {
+      kl <- .key_style_for_aes(served, e$aliases[[1]])$label
+      sc <- .scale_set(sc, key_label = kl)
+    }
+  }
+  # the layer ink of a line / alpha key
+  if (!is.null(sc) && e$guide %in% .KEY_INK_GUIDES) {
+    ki <- .key_ink_for_aes(
+      Filter(function(L) .aes_serves_mark(e, L$mark), resolved),
+      e$aliases[[1]]
+    )
+    if (!is.null(ki)) {
+      sc <- .scale_set(sc, key_ink = ki)
+    }
+  }
+  sc
+}
+
+# `scales` with the legend scales fed by the channels `changed` trained again
+# on `resolved` (`.train_legend_scale()`): after a box plot's summary was
+# computed again from its trained position scale (`.box_refit()`), its
+# `after_stat()` channels hold new values, which the legends must cover. The
+# position scales are kept.
+.retrain_legend_scales <- function(scales, spec, resolved, changed, titles) {
+  resolved <- lapply(resolved, .drop_undrawn_values)
+  for (e in .AES_REGISTRY) {
+    if (is.null(e$trainer) || !any(e$aliases %in% changed)) {
+      next
+    }
+    scales[e$name] <- list(.train_legend_scale(e, spec, resolved, titles))
+  }
   if (identical(.fill_series_aes(scales), "fill")) {
     scales$fill$series_aes <- "fill"
   }

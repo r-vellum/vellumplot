@@ -66,8 +66,10 @@ PlotComposition <- S7::new_class(
 #' Faceted plots align when their panel grids line up: the plots in a row of
 #' the grid have as many panel rows, and those in a column as many panel
 #' columns. A composition with a faceted plot that does not, a polar, map or
-#' fixed-aspect plot, a `design`, an inset or a nested composition gives each
-#' plot its own cell instead, its aspect kept.
+#' fixed-aspect plot, a `design` or a nested composition gives each plot its
+#' own cell instead, its aspect kept. An [inset()] over a composition of
+#' several plots keeps their panels aligned: it is drawn over the whole
+#' figure.
 #'
 #' @param ... [PlotSpec]s or `PlotComposition`s to arrange.
 #' @param ncol,nrow Grid dimensions for `concat()` and `wrap_plots()`. With
@@ -803,8 +805,8 @@ compose_annotation <- function(
   gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
   leg <- length(figguides) > 0L
   inner_w <- if (is.finite(box_w)) max(box_w - m[2] - m[4], 0) else NA_real_
-  band <- function(label, el) {
-    if (has(label)) .track_h_band(rt0[[el]], label, inner_w)
+  band <- function(label, kind) {
+    if (has(label)) .track_h_band(.band_el(rt0, kind), label, inner_w)
   }
   leg_w <- if (is.finite(inner_w)) inner_w else Inf
   # (a collected legend above or below the cells packed once: its row's
@@ -818,15 +820,15 @@ compose_annotation <- function(
   out <- list(
     top = list(
       margin = if (top) vellum::vl_unit(m[1], "mm"),
-      title = band(lab$title, "plot.title"),
-      subtitle = band(lab$subtitle, "plot.subtitle"),
+      title = band(lab$title, "title"),
+      subtitle = band(lab$subtitle, "subtitle"),
       legend = if (leg && side == "top") leg_h,
       legend_gap = if (leg && side == "top") gap
     ),
     bottom = list(
       legend_gap = if (leg && side == "bottom") gap,
       legend = if (leg && side == "bottom") leg_h,
-      caption = band(lab$caption, "plot.caption"),
+      caption = band(lab$caption, "caption"),
       margin = if (bottom) vellum::vl_unit(m[3], "mm")
     )
   )
@@ -855,13 +857,21 @@ compose_annotation <- function(
 }
 
 # The height (mm) a collected legend beside an independent composition's
-# cells wraps its guides to: it sits in the cells' row, so the
-# box's height (`box_mm`, w / h) less the figure bands
-# (`.comp_indep_band_mm()`) and the legend's own margins.
+# cells wraps its guides to, by the rule of an aligned composition's
+# (`.composition_grid()`) and a lone plot's: it sits in the cells' row, so
+# the box's height (`box_mm`, w / h) inside the figure's plot margins less
+# the figure bands (`.comp_indep_bands()`, their margin rows aside) and the
+# legend's own margins.
 .comp_indep_leg_avail_h <- function(comp, figguides, side, rt0, trim, box_mm) {
   lm <- .legend_metrics(rt0)$margin
+  m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
+  b <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_mm[1])
+  bands <- c(b$top, b$bottom)
+  bands <- bands[names(bands) != "margin"]
   box_mm[2] -
-    .comp_indep_band_mm(comp, figguides, side, rt0, trim, box_mm[1]) -
+    m[1] -
+    m[3] -
+    sum(vapply(bands, function(u) vellum::vl_convert(u, "mm"), numeric(1))) -
     lm[1] -
     lm[3]
 }
@@ -1174,7 +1184,7 @@ compose_annotation <- function(
         .legend_split_too_wide(lw, w1, box_mm[1])
     } else {
       aw <- box_mm[1] - m$margin[2] - m$margin[4]
-      g <- .legend_fit_h(figguides, m, aw)
+      g <- .legend_fit(figguides, m, aw, horizontal = TRUE)
       max(vapply(g, .guide_width_mm, 0, m = m)) > aw + 0.01 ||
         box_mm[2] -
           .comp_indep_band_mm(
@@ -2044,8 +2054,9 @@ compose_annotation <- function(
     top <- row_of[a$r]
     span <- row_of[a$r + a$rs - 1L] - top + 1L
     if (!is.null(ctags)) {
-      scene <- .draw_tag(
+      scene <- .draw_band_kind(
         scene,
+        "tag",
         top - 1L,
         a$cs,
         ctags[match(i, drawn)],
@@ -2193,7 +2204,7 @@ compose_annotation <- function(
     lapply(seq_len(comp@nrow), function(r) {
       hit <- vapply(drawn, function(i) .comp_cell_area(comp, i)$r == r, NA)
       .umax(lapply(ctags[hit], function(tg) {
-        .track_h_band(rt0[["plot.tag"]], tg, NA_real_)
+        .track_h_band(.band_el(rt0, "tag"), tg, NA_real_)
       }))
     })
   }

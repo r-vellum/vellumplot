@@ -34,6 +34,13 @@ NULL
 #               parameter whose default depends on the data) and a `check`
 #               (`fn(x, arg, call)`, aborting on an invalid value; NULL for
 #               none), used by `.stat_param()` and by spec import
+#   mark        the mark whose own stat it is, or NULL: that mark's layers
+#               store the identity stat and compute this one
+#               (`.mark_stat()`), and no layer names it (`.stat_names()`)
+#   keeps_rows  TRUE when it keeps its input rows one to one and in order,
+#               adding its columns to them (`.merge_kept_rows()`), so the
+#               layer's positions, aesthetics and provenance stay as under
+#               the identity stat
 # ---------------------------------------------------------------------------
 
 .stat_entry <- function(
@@ -45,7 +52,9 @@ NULL
   scale_range = FALSE,
   ggplot2 = NULL,
   computed = character(),
-  params = list()
+  params = list(),
+  mark = NULL,
+  keeps_rows = FALSE
 ) {
   list(
     id = id,
@@ -56,7 +65,9 @@ NULL
     scale_range = scale_range,
     ggplot2 = ggplot2,
     computed = computed,
-    params = params
+    params = params,
+    mark = mark,
+    keeps_rows = keeps_rows
   )
 }
 
@@ -392,6 +403,26 @@ NULL
       params = list(expand = .stat_param_entry(0, .param_number))
     ),
     .stat_entry(
+      "boxplot",
+      compute = .stat_boxplot,
+      fn = "mark_boxplot",
+      weighted = TRUE,
+      computed = c(
+        "ymin",
+        "lower",
+        "middle",
+        "upper",
+        "ymax",
+        "notchlower",
+        "notchupper",
+        "n",
+        "relvarwidth",
+        "outlier"
+      ),
+      mark = "boxplot",
+      keeps_rows = TRUE
+    ),
+    .stat_entry(
       "window",
       compute = .stat_window,
       computed = c("x", "y"),
@@ -417,10 +448,22 @@ NULL
   }
 }
 
-# The stats a layer can name: "identity" and those in the registry. A spec
-# naming another is refused when it is read.
+# The stats a layer can name: "identity" and those in the registry that are
+# not a mark's own (`mark`). A spec naming another is refused when it is read.
 .stat_names <- function() {
-  c("identity", names(.stat_registry()))
+  own <- vapply(.stat_registry(), function(s) !is.null(s$mark), logical(1))
+  c("identity", names(.stat_registry())[!own])
+}
+
+# The stat mark `mark` computes under the identity stat its layers store (a
+# box plot's summary), or NULL for a mark that has none.
+.mark_stat <- function(mark) {
+  for (s in .stat_registry()) {
+    if (identical(s$mark, mark)) {
+      return(s$id)
+    }
+  }
+  NULL
 }
 
 # The value of stat parameter `name` for layer `L`: the layer's own, else the

@@ -140,7 +140,7 @@ NULL
 # and `outliers` parts. A mark that maps or sets either colour gets none:
 # its encoding colours it (and would lose to a box plot's parts).
 .vl_mark_paint <- function(L, theme = NULL) {
-  if (any(c("color", "fill") %in% c(names(L$encoding), names(L$params)))) {
+  if (any(c("color", "fill") %in% .vl_layer_aes(L))) {
     return(list())
   }
   old <- .ctx_bind(.plot_ctx(NULL, theme = theme))
@@ -160,6 +160,17 @@ NULL
     return(list())
   }
   list(color = hex(p[[1]], p[[2]]))
+}
+
+# The aesthetics a serialised layer maps or sets that its export keeps: a box
+# plot's `after_stat()` channels are left out (Vega-Lite's boxplot computes
+# its own summary), so they paint no part of it.
+.vl_layer_aes <- function(L) {
+  enc <- L$encoding
+  if (identical(L$mark, "boxplot")) {
+    enc <- Filter(function(ch) !isTRUE(ch$after_stat), enc)
+  }
+  c(names(enc), names(L$params))
 }
 
 # Is a serialised layer a pie or donut (`mark_pie()`, `mark_donut()`) that
@@ -223,7 +234,8 @@ NULL
   "xOffset",
   "yOffset",
   "order",
-  "tooltip"
+  "tooltip",
+  "href"
 )
 
 # Whether an encoding aggregates (a count, sum, ...): Vega-Lite does not
@@ -1831,7 +1843,7 @@ NULL
   }
   out$mark$invalid <- "show"
   filters <- list()
-  for (vlc in setdiff(names(enc), c(shown, "tooltip"))) {
+  for (vlc in setdiff(names(enc), c(shown, "tooltip", "href"))) {
     d <- enc[[vlc]]
     # x2 / y2 have no type of their own: they share x's / y's
     typed <- if (vlc %in% c("x2", "y2")) enc[[substr(vlc, 1, 1)]] else d
@@ -2450,20 +2462,44 @@ NULL
   list(config = if (length(out)) out, complete = complete)
 }
 
-# The theme elements a plot draws text with that inherit from `text` and
-# have no key in a Vega-Lite `config` block (`.VL_CONFIG_THEME`): a facet's
-# strip labels, a caption, a tag. Through them the root `text` element's
-# size and colour still show beyond what the config carries.
+# The theme elements a plot draws text with that have no key in a Vega-Lite
+# `config` block (`.VL_CONFIG_THEME`) -- a facet's strip labels, a caption, a
+# tag -- and that take their size or colour from the root `text` element.
+# Through them that size or colour still shows beyond what the config
+# carries; an element that sets both itself (`strip.text =
+# element_text(size = 9, colour = "blue")`) does not pass them on.
 .vl_text_outside_config <- function(plot) {
   given <- function(nm) {
     lab <- plot@labels[[nm]]
     !is.null(lab) && !identical(lab, "") && !.is_na_label(lab)
   }
-  c(
+  drawn <- c(
     if (!is.null(plot@facet)) "strip.text",
     if (given("caption")) "plot.caption",
     if (given("tag")) "plot.tag"
   )
+  if (!length(drawn)) {
+    return(character(0))
+  }
+  # an element inherits from `text` when its resolved size or colour moves
+  # with the root's
+  rt <- .resolve_theme(.theme_of(plot))
+  probe <- theme(
+    plot,
+    text = element_text(size = 123.456, colour = "#010203")
+  )
+  rp <- .resolve_theme(.theme_of(probe))
+  inherits_text <- function(el) {
+    a <- rt[[el]]
+    b <- rp[[el]]
+    if (
+      !S7::S7_inherits(a, .element_text) || !S7::S7_inherits(b, .element_text)
+    ) {
+      return(FALSE)
+    }
+    !identical(a@size, b@size) || !identical(a@colour, b@colour)
+  }
+  drawn[vapply(drawn, inherits_text, logical(1))]
 }
 
 # The theme a plot read back from Vega-Lite starts from, which its `config`
@@ -3309,20 +3345,41 @@ NULL
   lapply(vars, function(v) list(field = v))
 }
 
+# A layer's `href` quosure -> Vega-Lite's href channel, which a Vega view
+# opens when the mark is clicked: a bare column is its field, a string the
+# one link of every mark. Vega-Lite has no expression channel, so any other
+# expression is reported and left out.
+.href_to_vl <- function(q, notes) {
+  e <- rlang::quo_get_expr(q)
+  if (is.symbol(e)) {
+    return(list(field = rlang::as_string(e), type = "nominal"))
+  }
+  if (is.character(e) && length(e) == 1L && !is.na(e)) {
+    return(list(value = e))
+  }
+  .vl_note(notes, "href expression")
+  NULL
+}
+
 # The interactive channels vellumplot drops from each layer of `plot`, as
 # they vary within the rows one element of a stat stands for
 # (`.realign_meta()`: a bar that counts its rows, a histogram's bin, a
-# frequency polygon's group), by layer index: those across all panels. The
-# plot is built with its interactivity, which the export takes off before
-# its own build, and quietly, as the export's own build reports; only when
-# a layer with a tooltip or link summarises its rows (a stat, or a bar that
-# counts them), as a layer drawn one element per row drops none.
+# frequency polygon's group), by layer index: those across all panels. A box
+# plot, which vellumplot draws from all its rows, is a Vega-Lite aggregate:
+# a tooltip or link that varies within one box would split it, so it counts
+# as dropped too. The plot is built with its interactivity, which the export
+# takes off before its own build, and quietly, as the export's own build
+# reports; only when a layer with a tooltip or link summarises its rows (a
+# stat, a bar that counts them, a box plot), as a layer drawn one element
+# per row drops none.
 .vl_interactivity_dropped <- function(plot) {
   can_drop <- function(l) {
     counted_bar <- identical(l@mark, "bar") &&
       !all(c("x", "y") %in% names(l@encoding))
     any(c("tooltip", "href") %in% names(l@interactivity)) &&
-      (!identical(l@stat, "identity") || counted_bar)
+      (!identical(l@stat, "identity") ||
+        counted_bar ||
+        identical(l@mark, "boxplot"))
   }
   if (
     !S7::S7_inherits(plot, PlotSpec) ||
@@ -3335,10 +3392,92 @@ NULL
     error = function(e) NULL
   )
   lapply(seq_along(plot@layers), function(i) {
+    # an `after_stat()` value (`tooltip = after_stat(count)`) is the
+    # aggregate's own output, which Vega-Lite computes per element too
+    ia <- plot@layers[[i]]@interactivity
+    stat_out <- Filter(
+      function(nm) !is.null(.after_stat_inner(ia[[nm]])),
+      intersect(c("tooltip", "href"), names(ia))
+    )
     unique(unlist(lapply(built$panels, function(p) {
-      if (i <= length(p$resolved)) p$resolved[[i]]$dropped_interactivity
+      RL <- if (i <= length(p$resolved)) p$resolved[[i]]
+      c(
+        RL$dropped_interactivity,
+        setdiff(.vl_element_varying(RL), stat_out)
+      )
     })))
   })
+}
+
+# The tooltip and link of a layer (resolved, `RL`) that vary within one
+# element Vega-Lite draws from several of vellumplot's: a box plot's box
+# (its discrete position and its group), and a frequency polygon's whole
+# line (its group), where vellumplot keeps one per bin. A field that varies
+# along the line joins the line's groups in Vega-Lite and splits it. The
+# empty bins that pad a polygon stand for no row, so their missing value
+# is left out; a missing link in a box or a bin with rows counts.
+.vl_element_varying <- function(RL) {
+  if (is.null(RL$meta)) {
+    return(NULL)
+  }
+  freqpoly <- identical(RL$mark, "line") && identical(RL$stat, "bin")
+  if (!identical(RL$mark, "boxplot") && !freqpoly) {
+    return(NULL)
+  }
+  parts <- c(
+    if (!freqpoly) Filter(Negate(is.numeric), RL$values[c("x", "y")]),
+    list(.group_key(RL))
+  )
+  parts <- Filter(length, parts)
+  els <- RL$source$elements
+  varies <- function(nm) {
+    v <- RL$meta[[nm]]
+    if (length(v) <= 1L) {
+      return(FALSE)
+    }
+    key <- if (length(parts)) interaction(parts, drop = TRUE) else 1L
+    key <- rep_len(key, length(v))
+    if (freqpoly && length(els) == length(v)) {
+      has_rows <- lengths(els) > 0L
+      v <- v[has_rows]
+      key <- key[has_rows]
+    }
+    any(
+      tapply(v, key, function(z) length(unique(z)) > 1L),
+      na.rm = TRUE
+    )
+  }
+  Filter(varies, c("tooltip", "href"))
+}
+
+# A Vega-Lite title or subtitle text as one string: an array of lines
+# joined by newlines, as vellumplot draws a label with them; NULL when it is
+# none or blank.
+.vl_title_text <- function(x) {
+  if (is.list(x)) {
+    x <- unlist(x, use.names = FALSE)
+  }
+  if (!is.character(x) || !length(x)) {
+    return(NULL)
+  }
+  x <- paste(x, collapse = "\n")
+  if (nzchar(trimws(x))) x
+}
+
+# The reverse: an href channel's field as the column, its value as the
+# constant link; NULL for none. A condition is left out (the reader
+# reports it), so a conditional link reads as its default branch.
+.href_from_vl <- function(def) {
+  if (!is.list(def)) {
+    return(NULL)
+  }
+  if (is.character(def$field) && length(def$field) == 1L) {
+    return(rlang::sym(def$field))
+  }
+  if (is.character(def$value) && length(def$value) == 1L) {
+    return(def$value)
+  }
+  NULL
 }
 
 # Type the field entries of an exported tooltip (one definition or a list
@@ -3820,7 +3959,11 @@ NULL
 #' the whole view with its axes, for `"plot"`. On import a title's `frame`
 #' sets `plot.title.position`; a title with none takes the frame Vega-Lite
 #' gives it (a single or layered view's group, a faceted view's bounds). A
-#' blank title (`labs(title = NULL)` or `""`) exports no `title`.
+#' blank title (`labs(title = NULL)` or `""`) exports no `title`. A subtitle
+#' exports as the title's `subtitle` (under a blank title text when the plot
+#' has no title, as Vega draws no title with an empty text) and reads back;
+#' a title or subtitle given as an array of lines imports joined by newlines. Vega-Lite has no place for a caption or a
+#' tag, so they are reported and left out.
 #'
 #' On import the `config` block sets the theme where it can: the font size
 #' (in px, read at 96 to the inch as points) and colour of the axis labels
@@ -4135,7 +4278,17 @@ NULL
 #' channel: a column exports as that field, any other expression as the fields
 #' it reads (reported). On import, one tooltip field becomes that column, and
 #' an array of fields (or `tooltip: true`) a "title: value" line per field.
-#' Other interactive arguments (`data_id`, `onclick`, ...) are reported.
+#' A layer's `href =` is Vega-Lite's `href` channel, which a Vega view opens
+#' on a click: a column exports as that field and a string as the one link;
+#' any other expression is reported. Both import back as the layer's `href`;
+#' a conditional link imports as its default field or value, and its
+#' `condition` is reported.
+#' A tooltip or link field that varies within the rows one aggregated element
+#' stands for (a counted bar, a bin) is left out and reported, as vellumplot
+#' drops it too. A box plot's box and a frequency polygon's whole line are one
+#' element in Vega-Lite, where vellumplot keeps a box's first link and one per
+#' bin: a field that varies within a box or along a line would split it, so
+#' it is left out and reported. One constant within each element is kept. Other interactive arguments (`data_id`, `onclick`, ...) are reported.
 #'
 #' A scale's explicit `breaks` are the `values` of its axis or legend (dates
 #' as DateTime objects in UTC), and read back as its breaks on import. A
@@ -4185,10 +4338,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   notes$dropped <- character(0)
   # Per-row interactivity is taken off the layers before the spec IR is
   # built, which refuses a tooltip expression Vega-Lite can still take as
-  # its fields. A layer's `tooltip` becomes Vega-Lite's tooltip channel;
-  # its other interactive arguments have no Vega-Lite channel and are
-  # reported.
+  # its fields. A layer's `tooltip` becomes Vega-Lite's tooltip channel and
+  # its `href` the href channel; its other interactive arguments have no
+  # Vega-Lite channel and are reported.
   tips <- list()
+  hrefs <- list()
   ia_dropped <- .vl_interactivity_dropped(plot)
   if (S7::S7_inherits(plot, PlotSpec)) {
     for (i in seq_along(plot@layers)) {
@@ -4197,7 +4351,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       tips[i] <- list(ia$tooltip)
-      for (a in setdiff(names(ia), "tooltip")) {
+      hrefs[i] <- list(ia$href)
+      for (a in setdiff(names(ia), c("tooltip", "href"))) {
         .vl_note(notes, paste0("interactivity '", a, "'"))
       }
       plot@layers[[i]]@interactivity <- list()
@@ -4386,7 +4541,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # plot with a `fill` draws its outlines, whiskers and median in its
     # `color`, which Vega-Lite's stroke paints too.
     outlined <- (.vl_filled_mark(L$mark) || identical(L$mark, "boxplot")) &&
-      "fill" %in% c(names(L$encoding), names(L$params))
+      "fill" %in% .vl_layer_aes(L)
     channel_of <- function(aes) {
       if (pie && aes %in% c("x", "y")) {
         # the pie's one band (`factor(1)`) has no Vega-Lite channel
@@ -4515,11 +4670,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       # a histogram's computed variable other than its count (`after_stat(
-      # density)`) has no Vega-Lite aggregate: the layer exports its counts
+      # density)`) has no Vega-Lite aggregate: the layer exports its counts.
+      # Nor does a box plot's summary (`after_stat(middle)`): Vega-Lite's
+      # boxplot computes its own, which no other channel can read.
       if (
-        identical(L[["stat"]], "bin") &&
+        (identical(L[["stat"]], "bin") &&
           isTRUE(ch$after_stat) &&
-          !identical(ch$field, "count")
+          !identical(ch$field, "count")) ||
+          (identical(L[["mark"]], "boxplot") && isTRUE(ch$after_stat))
       ) {
         .vl_note(
           notes,
@@ -4800,21 +4958,38 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
     }
     tip <- if (i <= length(tips)) tips[[i]]
-    # a tooltip vellumplot drops, as it varies within the rows one element
-    # stands for, would split the element in Vega-Lite's aggregate
-    if (
-      !is.null(tip) &&
-        i <= length(ia_dropped) &&
-        "tooltip" %in% ia_dropped[[i]]
-    ) {
+    href <- if (i <= length(hrefs)) hrefs[[i]]
+    # A tooltip or link that varies within the rows one element of a stat
+    # stands for is dropped by vellumplot, which warns; in Vega-Lite its
+    # field would split the aggregate into an element per value.
+    dropped <- if (i <= length(ia_dropped)) ia_dropped[[i]]
+    if (!is.null(tip) && "tooltip" %in% dropped) {
       .vl_note(notes, "tooltip (varies within an aggregated element)")
       tip <- NULL
+    }
+    # a box plot's tooltip that reads its summary has no Vega-Lite field
+    if (!is.null(tip) && identical(L[["mark"]], "boxplot")) {
+      te <- rlang::quo_get_expr(tip)
+      if (is.call(te) && identical(rlang::call_name(te), "after_stat")) {
+        .vl_note(
+          notes,
+          paste0("tooltip (", rlang::expr_deparse(te, width = Inf), ")")
+        )
+        tip <- NULL
+      }
+    }
+    if (!is.null(href) && "href" %in% dropped) {
+      .vl_note(notes, "href (varies within an aggregated element)")
+      href <- NULL
     }
     if (!is.null(tip)) {
       lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
         plot@layers[[i]]@data %||% plot@data
       }
       enc$tooltip <- .vl_type_tooltip(.tooltip_to_vl(tip, notes), lyr_data)
+    }
+    if (!is.null(href)) {
+      enc$href <- .href_to_vl(href, notes)
     }
     if (counts && is.null(enc[[ca]])) {
       enc[[ca]] <- if (is.null(wfield)) {
@@ -4958,10 +5133,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         enc[[vlc]] <- list(value = val)
       }
     }
+    box_set <- .vl_layer_aes(L)
     if (
       identical(L$mark, "boxplot") &&
         !is.null(enc$color) &&
-        !"fill" %in% c(names(L$encoding), names(L$params))
+        !"fill" %in% box_set
     ) {
       mark_def <- .vl_box_outline(mark_def, theme)
       # the stroke parts take the colour on a copy of its encoding, without
@@ -4973,8 +5149,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     } else if (
       identical(L$mark, "boxplot") &&
         is.null(enc$stroke) &&
-        "fill" %in% c(names(L$encoding), names(L$params)) &&
-        !"color" %in% c(names(L$encoding), names(L$params))
+        "fill" %in% box_set &&
+        !"color" %in% box_set
     ) {
       # a filled box plot keeps its default grey20 outlines, whiskers and
       # median, where Vega-Lite would draw no outline and a white median
@@ -4990,7 +5166,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (
       identical(L$mark, "boxplot") &&
         !is.null(enc$stroke) &&
-        "fill" %in% c(names(L$encoding), names(L$params))
+        "fill" %in% box_set
     ) {
       # vellumplot draws the outliers as solid dots in the outline colour.
       # Vega-Lite draws them hollow in the stroke (and drops the colour
@@ -5093,17 +5269,31 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     out$data <- list(name = spec$data$name %||% "data")
   }
   # A blank title (`labs(title = NULL)` or `""`) draws none, so it writes
-  # no `title` rather than an empty one.
+  # no `title` rather than an empty one. A subtitle is the title's
+  # `subtitle`; with no title it sits under a blank title text, as Vega
+  # draws no title at all, subtitle included, when its text is empty.
+  drawn <- function(x) {
+    is.character(x) && length(x) == 1L && !is.na(x) && nzchar(trimws(x))
+  }
   title <- spec$labels$title
-  if (is.character(title) && length(title) == 1L && nzchar(trimws(title))) {
+  subtitle <- spec$labels$subtitle
+  if (drawn(title) || drawn(subtitle)) {
     # `plot.title.position` is the frame the title aligns with: "panel"
     # the plot's data area (Vega-Lite's group), "plot" the whole plot with
     # its axes (Vega-Lite's bounds, its default)
     position <- if (!is.null(theme)) theme[["plot.title.position"]]
-    out$title <- list(
-      text = title,
-      frame = if (identical(position, "plot")) "bounds" else "group"
-    )
+    out$title <- list(text = if (drawn(title)) title else " ")
+    if (drawn(subtitle)) {
+      out$title$subtitle <- subtitle
+    }
+    out$title$frame <- if (identical(position, "plot")) "bounds" else "group"
+  }
+  # Vega-Lite has no place for a caption below the plot or a tag in its
+  # corner: a title holds the title and the subtitle only
+  for (nm in c("caption", "tag")) {
+    if (drawn(spec$labels[[nm]])) {
+      .vl_note(notes, nm)
+    }
   }
   if (
     length(layers_vl) == 1 &&
@@ -5500,7 +5690,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # values, as `spec_to_vegalite()` writes them): its colour (or size) in the range
 # becomes the scale's na.value ("transparent" is `na.value = NA`), and the
 # domain, which becomes the scale's limits, keeps NA as its last entry, as
-# limits that include NA show the missing values' legend key.
+# limits that include NA show the missing values' legend key. A position
+# axis draws its levels in the domain's order, the missing values' band
+# included, so there NA keeps its place (`[null, "b", "a"]` puts the band
+# first).
 .vl_null_level_from_vl <- function(srec) {
   dom <- srec$domain
   if (is.null(dom) || !identical(srec$type, "discrete")) {
@@ -5521,6 +5714,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     na <- pal[which(miss)[1]]
     srec$na_value <- if (identical(na, "transparent")) NA_character_ else na
     srec$palette <- pal[!miss]
+  }
+  if (isTRUE(srec$aesthetic %in% c("x", "y"))) {
+    dom[miss] <- list(NA)
+    srec$domain <- unlist(dom, use.names = FALSE)
+    return(srec)
   }
   dom <- dom[!miss]
   dom <- if (is.list(dom)) unlist(dom, use.names = FALSE) else dom
@@ -5944,6 +6142,7 @@ spec_from_vegalite <- function(
 
   tooltips <- list()
   tooltip_defs <- list()
+  hrefs <- list()
   # the fields of a discrete y, and whether its order stands as it is (a
   # reversed scale, as the export writes it, or a sort that runs top down
   # already or cannot be followed), for `.vl_discrete_y_from_vl()`
@@ -5986,6 +6185,13 @@ spec_from_vegalite <- function(
     nudged$shifts <- c(nudged$shifts, top_shifts)
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
+    # a conditional link (`{condition: {param: ..., value: ...}, value:
+    # ...}`) keeps its default branch, a field or a value; the link that
+    # follows a selection or test has no vellumplot counterpart
+    if (is.list(v$encoding$href) && !is.null(v$encoding$href$condition)) {
+      note_dropped("href condition")
+    }
+    hrefs[length(hrefs) + 1L] <<- list(.href_from_vl(v$encoding$href))
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
     mark <- (if (identical(mk, "arc")) "pie" else .mark_from_vl(mk)) %||%
       {
@@ -6028,8 +6234,8 @@ spec_from_vegalite <- function(
     }
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
-      if (identical(vlc, "tooltip")) {
-        next # read above, into the layer's tooltip
+      if (vlc %in% c("tooltip", "href")) {
+        next # read above, into the layer's tooltip and link
       }
       # the stacking order the export computes is the fill's level order
       if (
@@ -6902,10 +7108,17 @@ spec_from_vegalite <- function(
   if (!is.null(resolve_ir)) {
     ir$resolve <- resolve_ir
   }
-  # a title is its text, or a title object's; its frame is read below
-  title <- if (is.list(vl$title)) vl$title$text else vl$title
-  if (is.character(title)) {
-    ir$labels <- list(title = title)
+  # a title is its text, or a title object's, with its subtitle; its frame
+  # is read below. A blank text (the export's " " above a subtitle alone)
+  # is no title.
+  title_obj <- is.list(vl$title) && !is.null(names(vl$title))
+  title <- .vl_title_text(if (title_obj) vl$title$text else vl$title)
+  subtitle <- if (title_obj) .vl_title_text(vl$title$subtitle)
+  if (!is.null(title)) {
+    ir$labels$title <- title
+  }
+  if (!is.null(subtitle)) {
+    ir$labels$subtitle <- subtitle
   }
   if (!is.null(data)) {
     ir$data <- .data_to_ir(data)
@@ -6956,8 +7169,8 @@ spec_from_vegalite <- function(
   # its group with the panel, vellumplot's default. With no frame given,
   # Vega-Lite frames a single or layered view's title by its group and a
   # faceted view's by its bounds.
-  if (is.character(title)) {
-    frame <- if (is.list(vl$title)) vl$title$frame
+  if (!is.null(title) || !is.null(subtitle)) {
+    frame <- if (title_obj) vl$title$frame
     frame <- frame %||% if (!is.null(facet_ir)) "bounds" else "group"
     if (identical(frame, "bounds")) {
       out <- theme(out, plot.title.position = "plot")
@@ -6977,6 +7190,10 @@ spec_from_vegalite <- function(
       q <- rlang::new_quosure(e, env)
       attr(q, "vellumplot_vl_tooltip") <- tooltip_defs[[i]]
       out@layers[[i]]@interactivity$tooltip <- q
+    }
+    h <- if (i <= length(hrefs)) hrefs[[i]]
+    if (!is.null(h)) {
+      out@layers[[i]]@interactivity$href <- rlang::new_quosure(h, env)
     }
   }
   out

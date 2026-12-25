@@ -36,40 +36,16 @@ NULL
   dodge = TRUE,
   rel = NULL
 ) {
-  n <- L$n
-  cv <- rep_len(L$values[[axis]], n)
-  levs <- .cat_levels(cv)
-  centres <- scales[[axis]]$map(levs)
-  by_level <- .idx_by_level(as.character(cv), levs)
-  g <- .group_key(L)
-  if (!is.null(g)) {
-    gch <- as.character(g)
-    glevs <- .cat_levels(g)
-  }
-  cells <- list()
-  for (j in seq_along(levs)) {
-    sel <- by_level[[j]]
-    if (!length(sel)) {
-      next
-    }
-    parts <- if (is.null(g)) {
-      list(sel)
-    } else {
-      Filter(length, split(sel, factor(gch[sel], levels = glevs)))
-    }
-    for (rows in parts) {
-      cells[[length(cells) + 1L]] <- list(
-        level = j,
-        label = levs[j],
-        rows = rows,
-        centre = centres[j],
-        share = 1
-      )
-    }
-  }
+  cells <- .dist_cells(L, axis)
   if (!length(cells)) {
     return(cells)
   }
+  centres <- scales[[axis]]$map(attr(cells, "levels"))
+  for (k in seq_along(cells)) {
+    cells[[k]]$centre <- centres[cells[[k]]$level]
+    cells[[k]]$share <- 1
+  }
+  g <- .group_key(L)
   vw <- rep(1, length(cells))
   if (!is.null(rel)) {
     r <- vapply(cells, function(cl) as.numeric(rel(cl$rows)), numeric(1))
@@ -109,6 +85,44 @@ NULL
     cells[[k]]$centre <- cells[[k]]$centre + d$offset[k]
     cells[[k]]$share <- share[k]
   }
+  cells
+}
+
+# The cells of a distribution mark before they are placed: one per category
+# level on `axis` (in `.cat_levels()` order) and `.group_key()` sub-group
+# present there, each with its level index, label and rows. The levels ride
+# along as attribute `levels`. The emitters place these cells
+# (`.by_category()`), and the box plot stat summarises the same ones
+# (`.stat_boxplot()`), so a box is drawn from the rows it was computed from.
+.dist_cells <- function(L, axis = "x") {
+  cv <- rep_len(L$values[[axis]], L$n)
+  levs <- .cat_levels(cv)
+  by_level <- .idx_by_level(as.character(cv), levs)
+  g <- .group_key(L)
+  if (!is.null(g)) {
+    gch <- as.character(g)
+    glevs <- .cat_levels(g)
+  }
+  cells <- list()
+  for (j in seq_along(levs)) {
+    sel <- by_level[[j]]
+    if (!length(sel)) {
+      next
+    }
+    parts <- if (is.null(g)) {
+      list(sel)
+    } else {
+      Filter(length, split(sel, factor(gch[sel], levels = glevs)))
+    }
+    for (rows in parts) {
+      cells[[length(cells) + 1L]] <- list(
+        level = j,
+        label = levs[j],
+        rows = rows
+      )
+    }
+  }
+  attr(cells, "levels") <- levs
   cells
 }
 
@@ -343,13 +357,46 @@ NULL
   list(q = q, lo = lo, hi = hi, out = v < lo | v > hi)
 }
 
+# The summary a box is drawn from, as `.box_stats()` gives it: the quartiles,
+# whisker ends and outlier flags of its finite values, or the cause the box is
+# skipped for. `sel` are the box's rows, `sel_fin` those with a finite value
+# `yy` as the scale maps it (with weights `w`, or NULL). With `use_stat`, it
+# is the box plot stat's summary (`.stat_boxplot()`); otherwise the scale
+# maps the values to other ones than the stat summarised, and the summary is
+# of the mapped values.
+.box_cell_stats <- function(L, sel, sel_fin, yy, w, use_stat) {
+  if (!use_stat) {
+    return(.box_stats(yy, w))
+  }
+  v <- L$values
+  i <- sel[1]
+  if (!is.na(v$.box_skip[i])) {
+    return(v$.box_skip[i])
+  }
+  list(
+    q = c(v$.box_q1[i], v$.box_med[i], v$.box_q3[i]),
+    lo = v$.box_lo[i],
+    hi = v$.box_hi[i],
+    out = v$.box_out[sel_fin]
+  )
+}
+
 # A box-and-whisker per category: box (Q1-Q3), median line, Tukey whiskers
-# (1.5 IQR) and outlier points, summarised here from the cell's values in the
-# value axis's native units (`.box_stats()`). A value the axis transform cannot
-# map (0 on a log axis) is left out, as the compile's "Removed n rows" warning
-# counts it. On a binned axis the summary is of the values snapped to their
-# bin centres (`.summary_values()`), as ggplot2's binned scale maps them
-# before the stat.
+# (1.5 IQR) and outlier points, drawn from the box plot stat's summary of the
+# cell's values in the value axis's native units (`.stat_boxplot()`). A value
+# the axis transform cannot map (0 on a log axis) is left out, as the
+# compile's "Removed n rows" warning counts it.
+#
+# The stat summarises the values as the axis transform maps them; the scale
+# can map them further. On a binned axis the summary is of the values snapped
+# to their bin centres (`.summary_values()`), as ggplot2's binned scale maps
+# them before the stat, an `oob = "squish"` moves the values past a limit onto
+# it, and an infinite value sits on the panel edge. The stat cannot know
+# those trained scales, so `.box_refit()` summarises such a box again from the
+# mapped values before the layer is drawn. A layer drawn without that step
+# still gets the box of its mapped values: where they differ from the ones the
+# stat summarised (`.box_value`), the box is summarised here instead
+# (`.box_stats()`).
 .emit_boxplot <- function(scene, L, scales) {
   orient <- .dist_orient(L)
   ax <- .dist_axes(orient)
@@ -369,13 +416,27 @@ NULL
   if (!is.null(w)) {
     .need_pkg("quantreg", "a weighted {.fn mark_boxplot}")
   }
+  # Does the stat's summary hold for these rows: did it summarise the values
+  # the scale maps them to?
+  sv <- L$values$.box_value
+  yv_na <- as.numeric(yv)
+  yv_na[!is.finite(yv_na)] <- NA_real_
+  from_stat <- function(rows) {
+    !is.null(sv) && identical(yv_na[rows], sv[rows])
+  }
   cells <- .by_category(
     L,
     scales,
     ca,
     span = 2 * hw0,
     rel = if (isTRUE(L$stat_params$varwidth)) {
-      function(rows) .box_relwidth(yv[rows], w[rows])
+      function(rows) {
+        if (from_stat(rows)) {
+          L$values$.box_rel[rows[1]]
+        } else {
+          .box_relwidth(yv[rows], w[rows])
+        }
+      }
     }
   )
 
@@ -387,7 +448,7 @@ NULL
     if (!length(yy)) {
       next
     }
-    bs <- .box_stats(yy, if (!is.null(w)) w[sel_fin])
+    bs <- .box_cell_stats(L, sel, sel_fin, yy, w[sel_fin], from_stat(sel))
     if (is.character(bs)) {
       # weights the quartiles cannot use: skip this box, keep the others
       gk <- .group_key(L)

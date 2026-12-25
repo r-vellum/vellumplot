@@ -739,6 +739,167 @@ test_that("binned membership is inert on a static plot", {
   expect_true(all(is.na(legend_of(points_of(p)$meta))))
 })
 
+# ---- size, alpha, line width and line type legends --------------------------
+
+# The marks' legend keys and the swatches' keys of plot `p`.
+legend_join <- function(p, marks = data_points_of) {
+  pts <- marks(p)
+  sw <- swatches_of(p)
+  list(
+    points = pts,
+    legend = lapply(pts$meta, function(m) m[["legend"]]),
+    legend_for = legend_for_of(sw$meta)
+  )
+}
+
+# The keyed data marks of any kind (lines, segments), legend swatches left out.
+keyed_marks <- function(p) {
+  el <- model_of(p)$elements
+  el[!is.na(el$key) & !grepl("^legend:", el$key), , drop = FALSE]
+}
+
+test_that("discrete size, alpha and line type legends key their series", {
+  pt <- function(...) {
+    vplot(legend_df) |> mark_point(x = wt, y = mpg, ..., data_id = model)
+  }
+  for (aes in c("size", "alpha")) {
+    p <- suppressWarnings(pt(!!aes := cyl))
+    r <- suppressWarnings(legend_join(p))
+    expect_setequal(r$legend_for, paste0(aes, ":", levels(legend_df$cyl)))
+    expect_identical(
+      unlist(r$legend),
+      paste0(aes, ":", legend_df$cyl[match(r$points$key, legend_df$model)])
+    )
+  }
+  lt <- vplot(legend_df) |>
+    mark_line(x = wt, y = mpg, linetype = cyl, data_id = model)
+  r <- legend_join(lt, keyed_marks)
+  expect_setequal(r$legend_for, paste0("linetype:", levels(legend_df$cyl)))
+  expect_true(all(unlist(r$legend) %in% r$legend_for))
+  expect_setequal(unlist(r$legend), r$legend_for)
+})
+
+test_that("a binned size legend keys each mark by the bin it falls in", {
+  base <- vplot(binned_df) |>
+    mark_point(x = wt, y = mpg, size = hp, data_id = model)
+  key <- function(r, m) unlist(r$legend[match(m, r$points$key)])
+  # (the row with a missing hp warns that it is dropped)
+  join <- function(p) suppressWarnings(legend_join(p))
+  r <- join(base |> scale_size_binned())
+  expect_true(all(unlist(r$legend) %in% r$legend_for))
+  expect_identical(key(r, "Mazda RX4"), "size:(100, 150]") # hp 110
+  expect_identical(key(r, "Merc 240D"), "size:\u2264 100") # hp 62
+  expect_identical(key(r, "Maserati Bora"), "size:> 300") # hp 335
+  # a reversed bins legend reverses the keys, not the marks' bins
+  rev_bins <- join(
+    base |> scale_size_binned() |> guides(size = guide_bins(reverse = TRUE))
+  )
+  expect_identical(
+    rev(rev_bins$legend_for),
+    r$legend_for[!grepl(":NA$", r$legend_for)]
+  )
+  expect_identical(
+    rev_bins$legend[!is.na(binned_df$hp)],
+    r$legend[!is.na(binned_df$hp)]
+  )
+  # guide_bins() on a continuous scale bins it at its breaks: "[lo, b1]",
+  # then "(b1, b2]", ...; a missing value joins no bin
+  cont <- join(base |> guides(size = guide_bins()))
+  expect_identical(cont$legend_for[[1]], "size:[52, 100]")
+  expect_identical(key(cont, "Mazda RX4"), "size:(100, 150]") # hp 110
+  expect_identical(key(cont, "Hornet 4 Drive"), "size:(100, 150]") # hp 110
+  expect_identical(key(cont, "Merc 240D"), "size:[52, 100]") # hp 62
+  expect_null(key(cont, "Datsun 710")) # hp missing
+  expect_true(all(unlist(cont$legend) %in% cont$legend_for))
+})
+
+test_that("guide_bins() bins a value by the scale's oob, as it is drawn", {
+  d <- binned_df[!is.na(binned_df$hp), ]
+  base <- vplot(d) |> mark_point(x = wt, y = mpg, size = hp, data_id = model)
+  key <- function(r, m) unlist(r$legend[match(m, r$points$key)])
+  # squished onto the limits, the marks past them join the end bins
+  sq <- legend_join(
+    base |>
+      scale_size(limits = c(100, 250), oob = scales::oob_squish) |>
+      guides(size = guide_bins())
+  )
+  ends <- sq$legend_for[c(1, length(sq$legend_for))]
+  expect_identical(key(sq, "Merc 240D"), ends[[1]]) # hp 62
+  expect_identical(key(sq, "Maserati Bora"), ends[[2]]) # hp 335
+  expect_true(all(unlist(sq$legend) %in% sq$legend_for))
+  expect_length(unlist(sq$legend), nrow(d))
+  # censored (the default), they draw no mark and join no bin
+  cen <- suppressWarnings(legend_join(
+    base |> scale_size(limits = c(100, 250)) |> guides(size = guide_bins())
+  ))
+  expect_null(key(cen, "Maserati Bora"))
+})
+
+test_that("a size legend's empty NA key is not keyed", {
+  d <- data.frame(x = 1:4, y = 1:4, g = factor(c("a", "b", NA, "a")), id = 1:4)
+  # (size on a factor, and the row with a missing size, both warn)
+  p <- vplot(d) |> mark_point(x = x, y = y, size = g, data_id = id)
+  r <- suppressWarnings(legend_join(p))
+  expect_setequal(r$legend_for, c("size:a", "size:b"))
+  sw <- suppressWarnings(swatches_of(p))
+  expect_true(all(is.finite(c(sw$x0, sw$y0, sw$x1, sw$y1))))
+})
+
+test_that("a pattern legend keys its series", {
+  d <- data.frame(g = c("a", "b", "c"), y = 1:3)
+  p <- vplot(d) |> mark_bar(x = g, y = y, pattern = g, data_id = g)
+  r <- legend_join(p, keyed_marks)
+  expect_setequal(r$legend_for, paste0("pattern:", d$g))
+  expect_setequal(unlist(r$legend), r$legend_for)
+})
+
+test_that("a line width legend under guide_bins() keys its marks", {
+  d <- binned_df[!is.na(binned_df$hp), ]
+  p <- vplot(d) |>
+    mark_segment(
+      x = wt,
+      y = mpg,
+      xend = wt + 0.1,
+      yend = mpg,
+      linewidth = hp,
+      data_id = model
+    ) |>
+    guides(linewidth = guide_bins())
+  r <- legend_join(p, keyed_marks)
+  expect_identical(r$legend_for[[1]], "linewidth:[52, 100]")
+  expect_identical(
+    unlist(r$legend[match("Merc 240D", r$points$key)]), # hp 62
+    "linewidth:[52, 100]"
+  )
+  expect_true(all(unlist(r$legend) %in% r$legend_for))
+})
+
+test_that("a continuous size legend's keys at its breaks key no marks", {
+  d <- binned_df[!is.na(binned_df$hp), ]
+  r <- legend_join(
+    vplot(d) |> mark_point(x = wt, y = mpg, size = hp, data_id = model)
+  )
+  expect_length(r$legend_for, 0)
+  expect_true(all(vapply(r$legend, is.null, logical(1))))
+})
+
+test_that("a size legend without a guide keys no marks", {
+  p <- vplot(legend_df) |>
+    mark_point(x = wt, y = mpg, size = cyl, data_id = model) |>
+    guides(size = "none")
+  r <- suppressWarnings(legend_join(p))
+  expect_true(all(vapply(r$legend, is.null, logical(1))))
+})
+
+test_that("a merged size and alpha legend keys the size series", {
+  p <- vplot(legend_df) |>
+    mark_point(x = wt, y = mpg, size = cyl, alpha = cyl, data_id = model)
+  r <- suppressWarnings(legend_join(p))
+  expect_setequal(r$legend_for, paste0("size:", levels(legend_df$cyl)))
+  i <- match("Mazda RX4", r$points$key) # cyl == 6
+  expect_setequal(r$legend[[i]], c("size:6", "alpha:6"))
+})
+
 # ---- keyed statistical marks (errorbar / linerange / boxplot) ---------------
 
 ebar <- data.frame(

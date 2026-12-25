@@ -111,8 +111,10 @@ panel edges even when axis labels differ), and identical legends are
 Faceted plots align when their panel grids line up: the plots in a row of
 the grid have as many panel rows, and those in a column as many panel
 columns. A composition with a faceted plot that does not, a polar, map or
-fixed-aspect plot, a \code{design}, an inset or a nested composition gives each
-plot its own cell instead, its aspect kept.
+fixed-aspect plot, a \code{design} or a nested composition gives each plot its
+own cell instead, its aspect kept. An \code{\link[=inset]{inset()}} over a composition of
+several plots keeps their panels aligned: it is drawn over the whole
+figure.
 }
 \examples{
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)

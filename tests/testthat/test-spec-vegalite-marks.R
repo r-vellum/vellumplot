@@ -1275,3 +1275,44 @@ test_that("a Vega-Lite arc's aggregate and radius import as a pie can draw them"
   holed$mark$innerRadius <- 100
   expect_warning(spec_from_vegalite(holed), "mark.innerRadius", fixed = TRUE)
 })
+
+test_that("a box plot's after_stat() channels are left out of Vega-Lite with a note", {
+  p <- vplot(mtcars) |>
+    mark_boxplot(
+      x = factor(cyl),
+      y = mpg,
+      fill = after_stat(middle),
+      tooltip = after_stat(n)
+    )
+  expect_warning(
+    v <- spec_to_vegalite(p),
+    "encoding 'fill' \\(after_stat\\(middle\\)\\).*tooltip \\(after_stat\\(n\\)\\)"
+  )
+  expect_null(v$encoding$color)
+  expect_null(v$encoding$fill)
+  expect_null(v$encoding$tooltip)
+})
+
+test_that("a box plot's after_stat() fill paints no part of its Vega-Lite box", {
+  base <- vplot(mtcars) |>
+    mark_boxplot(x = factor(cyl), y = mpg, color = factor(am))
+  with_fill <- vplot(mtcars) |>
+    mark_boxplot(
+      x = factor(cyl),
+      y = mpg,
+      color = factor(am),
+      fill = after_stat(middle)
+    )
+  v0 <- suppressWarnings(spec_to_vegalite(base))
+  w <- character()
+  v1 <- withCallingHandlers(
+    spec_to_vegalite(with_fill),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_identical(v1$mark, v0$mark)
+  expect_identical(v1$encoding, v0$encoding)
+  expect_false(any(grepl("outlier colour", w)))
+})
