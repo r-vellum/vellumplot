@@ -4572,8 +4572,9 @@ NULL
 # those past a limit onto it, an infinite value sits on the panel edge -- the
 # box is summarised again from the mapped values, as it is drawn, and its
 # `after_stat()` channels and tooltip are evaluated again, so they read the
-# summary the viewer sees. A scale trained on a channel's first values keeps
-# its range. Every other layer is returned as it is.
+# summary the viewer sees. `.build_panels()` calls it once the panel's
+# position scales are trained, and trains the legend scales again when a
+# channel changed. Every other layer is returned as it is.
 .box_refit <- function(L, scales) {
   sv <- L$values$.box_value
   if (!identical(L$mark, "boxplot") || is.null(sv) || !isTRUE(L$n > 0L)) {

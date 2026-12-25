@@ -1150,6 +1150,12 @@ animate <- function(
     return(rep_len(as.character(g), n))
   }
   parts <- list()
+  # an `after_stat()` channel of a stat that kept its rows does not regroup
+  # them (`.merge_kept_rows()`): a box keeps its identity when a colour of
+  # its summary changes between states
+  if (!is.null(L$group_in)) {
+    aes <- setdiff(aes, names(L$after))
+  }
   for (a in aes) {
     v <- L$values[[a]]
     if (length(v) && !.is_continuous_group(v)) {

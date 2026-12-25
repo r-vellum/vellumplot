@@ -196,3 +196,63 @@ test_that("box plot after_stat() values on a date axis are dates", {
   expect_s3_class(v$meta$tooltip, "Date")
   expect_equal(unique(v$meta$tooltip), as.Date(c("2024-01-04", "2024-01-14")))
 })
+
+# The fills the boxes of `p` are drawn in, one per box (`.dist_paint()` at
+# each box's first row), and the plot's trained fill scale.
+drawn_box_fills <- function(p) {
+  fills <- character()
+  dist_paint <- .dist_paint
+  box_cell_stats <- .box_cell_stats
+  paint <- NULL
+  local_mocked_bindings(
+    .dist_paint = function(...) {
+      paint <<- dist_paint(...)
+      paint
+    },
+    .box_cell_stats = function(L, sel, ...) {
+      fills[[length(fills) + 1L]] <<- paint$fill[sel[1]]
+      box_cell_stats(L, sel, ...)
+    }
+  )
+  suppressWarnings(vellum::as_vellum_scene(p))
+  list(
+    fills = fills,
+    scale = suppressWarnings(build_panels(p))$scales$fill
+  )
+}
+
+test_that("a squished box plot's after_stat() fill is drawn and keyed", {
+  d <- data.frame(g = rep(c("a", "b"), each = 6), y = c(1:5, 100, 1:5, 30))
+  p <- vplot(d) |>
+    mark_boxplot(x = g, y = y, fill = after_stat(ymax)) |>
+    scale_y_continuous(limits = c(0, 4), oob = scales::oob_squish)
+  r <- drawn_box_fills(p)
+  # both upper whiskers end on the squished limit, 4
+  expect_length(r$fills, 2L)
+  expect_false(anyNA(r$fills))
+  expect_identical(r$fills, rep(r$scale$map(4), 2))
+  expect_true(4 %in% r$scale$legend_breaks)
+  expect_false(5 %in% r$scale$legend_breaks)
+})
+
+test_that("a binned box plot's after_stat() fill is drawn and keyed", {
+  set.seed(1)
+  d <- data.frame(g = rep(c("a", "b", "c"), each = 10), y = runif(30, 0, 9))
+  p <- vplot(d) |>
+    mark_boxplot(x = g, y = y, fill = after_stat(factor(middle))) |>
+    scale_y_binned(breaks = c(3, 6))
+  r <- drawn_box_fills(p)
+  expect_length(r$fills, 3L)
+  expect_false(anyNA(r$fills))
+  # the medians of the values snapped to the bin centres
+  expect_identical(r$scale$levels[1], "4.5")
+  expect_equal(
+    as.numeric(r$scale$levels),
+    c(4.5, (4.5 + 7.463577) / 2),
+    tolerance = 1e-6
+  )
+  expect_identical(
+    r$fills,
+    unname(r$scale$map(r$scale$levels[c(1, 2, 1)]))
+  )
+})
