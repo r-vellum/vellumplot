@@ -33,10 +33,26 @@ NULL
   FALSE
 }
 
+# `point_padding` and `seed` stay in the text marks' signatures so code ported
+# from ggrepel runs, but they steer nothing: the solver pads every label by
+# `box_padding` and is deterministic. Passing either warns, so a ported
+# example does not silently do nothing.
+.repel_warn_ignored <- function(fn, point_padding, seed) {
+  args <- c("point_padding", "seed")[c(point_padding, seed)]
+  if (!length(args)) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "{.fn {fn}} ignores {.arg {args}}.",
+      "i" = "The repel solver is deterministic and pads every label by {.arg box_padding}; set {.arg box_padding} to keep labels further apart."
+    ),
+    class = "vellumplot_repel_ignored_arg"
+  )
+  invisible()
+}
+
 # The repel params stored on a text/label layer, or NULL when repel is off.
-# `point_padding`/`seed` are retained for back-compatibility but no longer steer
-# the solve: the engine solver pads every box uniformly and is deterministic, so
-# there is nothing for a seed to vary.
 .repel_params <- function(
   repel,
   box_padding,
@@ -243,6 +259,29 @@ NULL
       }
     }
   }
+  # Node glyphs are hard obstacles: the solver weighs them like any other
+  # mark, so in a crowd it can leave a node label on a pie or marker
+  # (even its own) to come clear of edges. A label may travel as far as the
+  # longest reach above to get off them.
+  node_rows <- .repel_node_label_rows(sol, spec)
+  glyphs <- if (any(node_rows)) .repel_glyph_boxes(scene)
+  if (!is.null(glyphs)) {
+    reach <- max(
+      15,
+      min(
+        max(.REPEL_WIDER),
+        .REPEL_REACH_SHARE * .repel_panel_diagonal(scene)
+      )
+    )
+    sol <- .repel_glyph_repair(
+      scene,
+      sol,
+      node_rows,
+      glyphs,
+      p$padding,
+      reach
+    )
+  }
   scene <- .repel_shift(scene, sol)
   # Re-solve the shifted scene: the labels no longer overlap, so this returns
   # each label's box at its *moved* position (the residual dx/dy is ~0). Those
@@ -255,6 +294,9 @@ NULL
     max_shift = p$max_shift
   )
   .repel_warn_overlaps(moved)
+  if (!is.null(glyphs)) {
+    .repel_warn_glyphs(moved, .repel_node_label_rows(moved, spec), glyphs)
+  }
   # The leaders are drawn after the plot's draw, so they get a plot context
   # of their own with the plot's paint (their grey follows a dark theme's
   # ink).
@@ -330,6 +372,176 @@ NULL
     }
   }
   sum(hit)
+}
+
+# The device boxes (px) of a scene's node glyphs: every element drawn by a
+# `mark_nodes()` or `mark_node_pie()` layer (a marker, or a pie's wedge or
+# disc, whose boxes together cover the pie). NULL when there are none.
+.repel_glyph_boxes <- function(scene) {
+  el <- vellum::vl_scene_model(scene)$elements
+  if (is.null(el) || !nrow(el)) {
+    return(NULL)
+  }
+  id <- el$id
+  is_glyph <- !is.na(id) &
+    grepl("(^|-)layer-[0-9]+-(nodes|node_pie)(-g[0-9]+)?$", id) &
+    is.finite(el$x0) &
+    is.finite(el$y0) &
+    is.finite(el$x1) &
+    is.finite(el$y1)
+  if (!any(is_glyph)) {
+    return(NULL)
+  }
+  el <- el[is_glyph, , drop = FALSE]
+  data.frame(x0 = el$x0, y0 = el$y0, x1 = el$x1, y1 = el$y1)
+}
+
+# Which rows of a solve `sol` are labels of a `mark_node_text()` layer: the
+# label node "repel:<panel>:<layer>:<group>" names its layer.
+.repel_node_label_rows <- function(sol, spec) {
+  li <- suppressWarnings(
+    as.integer(sub("^.*:([0-9]+):[0-9]+$", "\\1", sol$name))
+  )
+  marks <- vapply(spec@layers, function(L) L@mark, character(1))
+  ok <- !is.na(li) & li >= 1L & li <= length(marks)
+  out <- logical(nrow(sol))
+  out[ok] <- marks[li[ok]] == "node_text"
+  out
+}
+
+# Does each box of `a` overlap any box of `b` by more than `tol` px each
+# way? A glyph is tested with `tol = 0`: a label touching it by a fraction
+# of a pixel still sits on it.
+.repel_hits_any <- function(a, b, tol = 0.5) {
+  if (!nrow(b)) {
+    return(logical(nrow(a)))
+  }
+  ox <- outer(a$x1, b$x1, pmin) - outer(a$x0, b$x0, pmax)
+  oy <- outer(a$y1, b$y1, pmin) - outer(a$y0, b$y0, pmax)
+  rowSums(ox > tol & oy > tol) > 0
+}
+
+# Move each node label the solve `sol` leaves on a node glyph to the nearest
+# spot around its anchor that is clear of every glyph and of every other
+# label (their boxes padded by `padding` mm, else unpadded when no padded spot
+# exists within `reach` mm). Candidates lie on rings of growing radius about
+# the label's anchor, so a label travels no further than it must; among the
+# clear spots of a ring, the one nearest where the solve left it wins. Fixed
+# text (titles, axis labels, labels that do not repel) counts as a label. The
+# search is deterministic. A label with no clear spot stays where the solve
+# put it. Returns `sol` with the repaired offsets.
+.repel_glyph_repair <- function(scene, sol, node_rows, glyphs, padding, reach) {
+  dpi <- scene@dpi
+  px_mm <- dpi / 25.4
+  b <- .repel_solved_boxes(sol, dpi)
+  on_glyph <- node_rows & .repel_hits_any(b, glyphs, tol = 0)
+  if (!any(on_glyph)) {
+    return(sol)
+  }
+  fixed <- .repel_fixed_text(scene, unique(sol$name))
+  panels <- .repel_panel_boxes(scene)
+  ax <- (sol$x0 + sol$x1) / 2
+  ay <- (sol$y0 + sol$y1) / 2
+  hw0 <- (sol$x1 - sol$x0) / 2
+  hh0 <- (sol$y1 - sol$y0) / 2
+  ang <- seq(0, 2 * pi, length.out = 33)[-33]
+  radii <- seq(0, reach * px_mm, by = 0.5 * px_mm)
+  rr <- rep(radii, each = length(ang))
+  aa <- rep(ang, times = length(radii))
+  for (i in which(on_glyph)) {
+    # the panel the label's anchor lies in bounds where it may go
+    k <- which(
+      panels$x0 <= ax[i] &
+        panels$x1 >= ax[i] &
+        panels$y0 <= ay[i] &
+        panels$y1 >= ay[i]
+    )
+    cx <- ax[i] + rr * cos(aa)
+    cy <- ay[i] + rr * sin(aa)
+    inside <- if (length(k)) {
+      k <- k[1L]
+      cx - hw0[i] >= panels$x0[k] &
+        cx + hw0[i] <= panels$x1[k] &
+        cy - hh0[i] >= panels$y0[k] &
+        cy + hh0[i] <= panels$y1[k]
+    } else {
+      rep(TRUE, length(cx))
+    }
+    others <- rbind(b[-i, , drop = FALSE], fixed)
+    for (pad in unique(c(padding, 0) * px_mm)) {
+      cand <- which(inside)
+      box <- data.frame(
+        x0 = cx[cand] - hw0[i] - pad,
+        x1 = cx[cand] + hw0[i] + pad,
+        y0 = cy[cand] - hh0[i] - pad,
+        y1 = cy[cand] + hh0[i] + pad
+      )
+      clear <- !.repel_hits_any(box, glyphs, tol = 0) &
+        !.repel_hits_any(box, others)
+      if (!any(clear)) {
+        next
+      }
+      cand <- cand[clear]
+      ring <- cand[rr[cand] == min(rr[cand])]
+      sx <- (b$x0[i] + b$x1[i]) / 2
+      sy <- (b$y0[i] + b$y1[i]) / 2
+      j <- ring[which.min((cx[ring] - sx)^2 + (cy[ring] - sy)^2)]
+      sol$dx[i] <- (cx[j] - ax[i]) / px_mm
+      sol$dy[i] <- -(cy[j] - ay[i]) / px_mm
+      b[i, ] <- data.frame(
+        x0 = cx[j] - hw0[i],
+        x1 = cx[j] + hw0[i],
+        y0 = cy[j] - hh0[i],
+        y1 = cy[j] + hh0[i]
+      )
+      break
+    }
+  }
+  sol
+}
+
+# The device boxes (px) of the scene's text that does not repel (titles, axis
+# and legend text, labels drawn in place), which a repaired label must not
+# land on. `labels` names the repelled label nodes.
+.repel_fixed_text <- function(scene, labels) {
+  all <- vellum::vl_place(
+    scene,
+    avoid = character(0),
+    max_shift = 0,
+    max_iter = 1
+  )
+  all <- all[!all$name %in% labels, , drop = FALSE]
+  data.frame(x0 = all$x0, x1 = all$x1, y0 = all$y0, y1 = all$y1)
+}
+
+# The drawing areas (device px) of a scene's panels.
+.repel_panel_boxes <- function(scene) {
+  pn <- vellum::vl_scene_model(scene)$panels
+  pn <- pn[grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
+  data.frame(x0 = pn$x0, y0 = pn$y0, x1 = pn$x1, y1 = pn$y1)
+}
+
+# Node labels still on a node glyph after the repair (`placed`, each label's
+# device box where it is drawn; `node_rows`, which are node labels) are
+# reported, one warning per layer, rather than left to overprint the glyph
+# in silence.
+.repel_warn_glyphs <- function(placed, node_rows, glyphs) {
+  hit <- node_rows & .repel_hits_any(placed, glyphs, tol = 0)
+  if (!any(hit)) {
+    return(invisible())
+  }
+  li <- sub("^.*:([0-9]+):[0-9]+$", "\\1", placed$name[hit])
+  for (layer in unique(li)) {
+    n <- sum(li == layer)
+    cli::cli_warn(
+      c(
+        "{n} repelled label{?s} of layer {layer} still {cli::qty(n)}overlap{?s/} a node glyph.",
+        "i" = "Give the plot more room, shrink the nodes or label fewer of them."
+      ),
+      class = c("vellumplot_repel_on_glyph", "vellumplot_repel_unresolved")
+    )
+  }
+  invisible()
 }
 
 # TRUE when every repel-enabled layer asks to avoid only the other labels (the

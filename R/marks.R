@@ -2516,15 +2516,17 @@ mark_step <- function(
 #'   `label_padding` sizes the box that is drawn; `box_padding` is extra room
 #'   kept around that box when `repel` moves labels apart, and draws nothing.
 #' @param repel Move overlapping labels apart (force-directed, ggrepel-style),
-#'   with leader lines to the points? Single cartesian panel only.
+#'   with leader lines to the points? Works in any panel, facet or coord.
 #' @param box_padding Extra space (mm) kept around each label box during
 #'   repulsion.
-#' @param point_padding Retained for back-compatibility and currently ignored:
-#'   the repulsion solver is deterministic and pads uniformly.
+#' @param point_padding Ignored, with a warning when given: the repulsion
+#'   solver pads every label by `box_padding` and keeps labels off the points
+#'   (and node glyphs) themselves. Kept so code ported from ggrepel runs.
 #' @param min_segment_length Shortest leader line (mm) worth drawing; a label
 #'   that barely moved gets none.
-#' @param seed Retained for back-compatibility and currently a no-op: the repel
-#'   layout is deterministic, so there is nothing for a seed to vary.
+#' @param seed Ignored, with a warning when given: the repel layout is
+#'   deterministic, so there is nothing for a seed to vary. Kept so code ported
+#'   from ggrepel runs.
 #' @param parse If `TRUE`, each label is read as R's plotmath notation and
 #'   typeset as math (see [vl_plotmath()]), as in ggplot2. A `label` can also be a
 #'   rich label itself: one [vl_md()] or [vl_tex()] label for every row, or a list
@@ -2565,6 +2567,7 @@ mark_text <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_text", !missing(point_padding), !missing(seed))
   stat <- rlang::arg_match(stat)
   .add_layer(
     plot,
@@ -2658,6 +2661,7 @@ mark_label <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_label", !missing(point_padding), !missing(seed))
   stat <- rlang::arg_match(stat)
   .add_layer(
     plot,
@@ -4824,8 +4828,10 @@ mark_path <- function(
 #'   idiomatic "label just the hubs" filter. `NULL` (default) labels every vertex.
 #' @param repel For `mark_node_text()`, `TRUE` to move overlapping labels apart
 #'   with a force-directed layout (ggrepel-style), drawing a thin leader line back
-#'   to each vertex. `box_padding`, `point_padding`, `min_segment_length`, and
-#'   `seed` tune it exactly as in [mark_text()].
+#'   to each vertex. Labels never end on a node glyph (a `mark_nodes()` marker
+#'   or a `mark_node_pie()` pie, their own node's included); a label that finds
+#'   no clear spot within reach stays where it is, with a warning.
+#'   `box_padding` and `min_segment_length` tune it as in [mark_text()].
 #' @param box_padding,point_padding,min_segment_length,seed Repel
 #'   tuning for `mark_node_text(repel = TRUE)`; see [mark_text()].
 #' @param cols For `mark_node_pie()`, the compositional columns (a character
@@ -5138,6 +5144,7 @@ mark_node_text <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_node_text", !missing(point_padding), !missing(seed))
   # `top_n`/`by`: label only the n vertices with the largest `by` (a per-layer
   # data filter -- the idiomatic "label the hubs" move made a one-liner). The
   # centroid for the radial offset stays the *full* layout, so kept labels still

@@ -416,3 +416,125 @@ test_that("direct series labels keep the plot's provenance", {
   expect_true("line" %in% marks)
   expect_gt(nrow(provenance_join(p)), 1L)
 })
+
+# Node glyphs are hard obstacles: a repelled node label never ends on a pie
+# or marker, its own node's included.
+
+# How many repelled labels' boxes overlap a node glyph's box (device px).
+labels_on_glyphs <- function(p) {
+  sc <- vellum::as_vellum_scene(p)
+  labs <- grep("^repel:", vellum::vl_node_names(sc), value = TRUE)
+  b <- vellum::vl_place(sc, labels = labs, avoid = labs, max_shift = 0)
+  el <- vellum::vl_scene_model(sc)$elements
+  g <- el[!is.na(el$id) & grepl("-(nodes|node_pie)-", el$id), ]
+  sum(vapply(
+    seq_len(nrow(b)),
+    function(i) {
+      any(
+        pmin(b$x1[i], g$x1) - pmax(b$x0[i], g$x0) > 0 &
+          pmin(b$y1[i], g$y1) - pmax(b$y0[i], g$y0) > 0
+      )
+    },
+    logical(1)
+  ))
+}
+
+crowded_graph <- function(width) {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_full_graph(12)
+  igraph::V(g)$name <- c(
+    "Augsburg",
+    "Bremen",
+    "Dortmund",
+    "Frankfurt",
+    "Freiburg",
+    "Hamburg",
+    "Heidenheim",
+    "Hoffenheim",
+    "Leverkusen",
+    "Mainz",
+    "Stuttgart",
+    "Wolfsburg"
+  )
+  igraph::V(g)$a <- rep(1:3, 4)
+  igraph::V(g)$b <- rep(c(2, 1), 6)
+  vgraph(g, width = width, height = width) |> mark_edges(alpha = 0.3)
+}
+
+test_that("repelled node labels never end on a node pie", {
+  for (w in c(3, 4)) {
+    p <- crowded_graph(w) |>
+      mark_node_pie(cols = c("a", "b"), size = 3) |>
+      mark_node_text(repel = TRUE, size = 8)
+    expect_no_warning(n <- labels_on_glyphs(p))
+    expect_identical(n, 0L)
+  }
+})
+
+test_that("repelled node labels never end on a node marker", {
+  p <- crowded_graph(3) |>
+    mark_nodes(size = 3) |>
+    mark_node_text(repel = TRUE, size = 8)
+  expect_no_warning(n <- labels_on_glyphs(p))
+  expect_identical(n, 0L)
+})
+
+test_that("keeping node labels off glyphs is deterministic", {
+  p <- crowded_graph(3) |>
+    mark_node_pie(cols = c("a", "b"), size = 3) |>
+    mark_node_text(repel = TRUE, size = 8)
+  b1 <- repel_boxes(p)
+  b2 <- repel_boxes(p)
+  expect_identical(b1[c("x0", "y0", "x1", "y1")], b2[c("x0", "y0", "x1", "y1")])
+})
+
+test_that("a node label with no clear spot off the glyphs warns once per layer", {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_ring(2)
+  igraph::V(g)$name <- c("Aaaaaaaa", "Bbbbbbbb")
+  igraph::V(g)$a <- c(1, 2)
+  igraph::V(g)$b <- c(2, 1)
+  # two pies that fill the panel leave the labels nowhere to go
+  p <- vgraph(g, width = 1.5, height = 1.5) |>
+    mark_node_pie(cols = c("a", "b"), size = 30) |>
+    mark_node_text(repel = TRUE, size = 8) |>
+    guides(fill = "none")
+  w <- testthat::capture_warnings(vellum::as_vellum_scene(p))
+  w <- grep("node glyph", w, value = TRUE)
+  expect_length(w, 1L)
+  expect_match(w, "2 repelled labels of layer 2 still overlap a node glyph")
+  expect_warning(
+    vellum::as_vellum_scene(p),
+    class = "vellumplot_repel_on_glyph"
+  )
+})
+
+test_that("passing point_padding or seed to a text mark warns that it is ignored", {
+  p <- vplot(mtcars)
+  expect_warning(
+    mark_text(p, x = wt, y = mpg, label = "a", repel = TRUE, point_padding = 2),
+    "ignores `point_padding`",
+    class = "vellumplot_repel_ignored_arg"
+  )
+  expect_warning(
+    mark_label(p, x = wt, y = mpg, label = "a", seed = 1),
+    "ignores `seed`",
+    class = "vellumplot_repel_ignored_arg"
+  )
+  expect_snapshot(
+    invisible(
+      mark_text(p, x = wt, y = mpg, label = "a", point_padding = 2, seed = 1)
+    )
+  )
+  expect_no_warning(mark_text(p, x = wt, y = mpg, label = "a", repel = TRUE))
+})
+
+test_that("mark_node_text() warns that point_padding and seed are ignored", {
+  skip_if_not_installed("igraph")
+  net <- vgraph(igraph::make_ring(3))
+  expect_warning(
+    mark_node_text(net, repel = TRUE, point_padding = 3, seed = 1),
+    class = "vellumplot_repel_ignored_arg"
+  )
+  expect_no_warning(mark_node_text(net, repel = TRUE))
+})

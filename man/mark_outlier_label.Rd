@@ -47,7 +47,7 @@ of standard deviations.}
 \item{size}{Font size in points.}
 
 \item{repel}{Move overlapping labels apart (force-directed, ggrepel-style),
-with leader lines to the points? Single cartesian panel only.}
+with leader lines to the points? Works in any panel, facet or coord.}
 
 \item{box_padding}{Extra space (mm) kept around each label box during
 repulsion.}
