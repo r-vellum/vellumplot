@@ -1820,7 +1820,8 @@ NULL
   xtitle_wrap_mm = NA_real_,
   legend_side_h = NA_real_,
   strip_wrap_mm = NA_real_,
-  dropped_tracks = character()
+  dropped_tracks = character(),
+  polar_rmax = .POLAR_RMAX
 ) {
   rt <- .rt_dropping(rt, dropped_tracks)
   place <- function(wrap) {
@@ -1840,7 +1841,8 @@ NULL
       xtitle_wrap_mm = xtitle_wrap_mm,
       legend_side_h = legend_side_h,
       strip_wrap_mm = strip_wrap_mm,
-      dropped_tracks = dropped_tracks
+      dropped_tracks = dropped_tracks,
+      polar_rmax = polar_rmax
     )
   }
   # (an aligned composition cell, laid out on no box, is given its wraps,
@@ -2055,7 +2057,8 @@ NULL
   flip,
   coord,
   marginal,
-  dropped_tracks
+  dropped_tracks,
+  polar_rmax = .POLAR_RMAX
 ) {
   fa <- built$fa
   R <- fa$R
@@ -2096,8 +2099,9 @@ NULL
   polar <- !is.null(coord) && identical(coord@kind, "polar")
   if (polar) {
     # Polar panels are square (1 null x 1 null, respect = TRUE), or take the
-    # shape of the box around a partial arc (`.polar_bbox()`).
-    bb <- .polar_bbox(coord)
+    # shape of the box around a partial arc (`.polar_bbox()`) with its rim
+    # at `polar_rmax`.
+    bb <- .polar_bbox(coord, polar_rmax)
     panel_w <- vellum::vl_unit(diff(bb$x) / 2, "null")
     panel_h <- vellum::vl_unit(diff(bb$y) / 2, "null")
     respect <- TRUE
@@ -3599,7 +3603,8 @@ NULL
   xtitle_wrap_mm = NA_real_,
   legend_side_h = NA_real_,
   strip_wrap_mm = NA_real_,
-  dropped_tracks = character()
+  dropped_tracks = character(),
+  polar_rmax = .POLAR_RMAX
 ) {
   # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
   # instead): the first thing a plot too short for its rows gives up.
@@ -3619,7 +3624,8 @@ NULL
     flip,
     coord,
     marginal,
-    dropped_tracks
+    dropped_tracks,
+    polar_rmax
   )
   fa <- ms$fa
   R <- ms$R
@@ -4167,7 +4173,10 @@ NULL
     # the plan's track model names (`.plan_tracks()`)
     spacer = spacer,
     # the tracks the layout solve left out, which the drawers skip
-    dropped_tracks = dropped_tracks
+    dropped_tracks = dropped_tracks,
+    # the rim radius a polar panel is shaped for (`.polar_bbox()`), which
+    # its drawer draws it in
+    polar_rmax = polar_rmax
   )
   # a top / left spacer shifts every track index after it
   .shift_tracks(

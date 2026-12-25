@@ -126,14 +126,17 @@ CoordSpec <- S7::new_class(
 # past the panel's edge there (a small panel: a plot drawn as a mark, a tiny
 # page) pull in, and the rim with them, so they keep inside the panel and
 # clear of the rim (`.polar_rim()`); without either, or when they
-# fit, the rim stays at 0.8.
+# fit, the rim stays at 0.8. `bbox` is the panel's native extent
+# (`.polar_bbox()`): the box the layout shaped the panel to, for the rim it
+# solved (`lay$polar_rmax`), by default the box for a rim at 0.8.
 .polar_ctx <- function(
   co,
   x_sc,
   y_sc,
   rt = NULL,
   panel_mm = NULL,
-  room = NULL
+  room = NULL,
+  bbox = .polar_bbox(co)
 ) {
   theta_aes <- co@theta
   tsc <- if (theta_aes == "x") x_sc else y_sc
@@ -150,7 +153,6 @@ CoordSpec <- S7::new_class(
   # (coord_radial(end=), e.g. a half-circle gauge).
   sweep <- arc[2] - arc[1]
   ang_frac <- function(frac) pi / 2 - dir * (start + sweep * frac)
-  bbox <- .polar_bbox(co)
   # Domain spans (and whether they are usable) are constant across the
   # panel's points; compute once rather than per `theta_map`/`r_map` call. A
   # reversed scale has a decreasing domain and a negative span, which maps
@@ -413,7 +415,7 @@ CoordSpec <- S7::new_class(
   room = NULL,
   bbox = .POLAR_FULL_BOX
 ) {
-  out <- list(rmax = 0.8, rlab = 0.92, drop = FALSE)
+  out <- list(rmax = .POLAR_RMAX, rlab = 0.92, drop = FALSE)
   if (is.null(panel_mm) || !all(is.finite(panel_mm))) {
     return(out)
   }
@@ -484,6 +486,11 @@ CoordSpec <- S7::new_class(
   list(rmax = rmax, rlab = rlab, drop = FALSE)
 }
 
+# The rim radius of a polar panel with room for its angle labels
+# (panel-native, the panel's half-width 1). A small panel's labels pull the
+# rim in (`.polar_rim()`).
+.POLAR_RMAX <- 0.8
+
 # The native extent of a polar panel that sweeps a full turn.
 .POLAR_FULL_BOX <- list(x = c(-1, 1), y = c(-1, 1))
 
@@ -521,8 +528,8 @@ CoordSpec <- S7::new_class(
 # [-1, 1]; else, on each side, to the edge (1) where the arc passes through
 # that side's direction, or to the furthest the arc's ends reach out (their
 # angle labels included, at radius 1) or, past the centre (the inner
-# radius's ends), a margin of `.POLAR_BOX_MARGIN`.
-.polar_bbox <- function(co) {
+# radius's ends, for a rim at `rmax`), a margin of `.POLAR_BOX_MARGIN`.
+.polar_bbox <- function(co, rmax = .POLAR_RMAX) {
   if (!.polar_partial(co)) {
     return(.POLAR_FULL_BOX)
   }
@@ -530,7 +537,7 @@ CoordSpec <- S7::new_class(
   dir <- co@direction
   # the math angles (counter-clockwise from three o'clock) of the arc's ends
   ends <- pi / 2 - dir * arc
-  rin <- (co@rmin %||% 0) * 0.8
+  rin <- (co@rmin %||% 0) * rmax
   m <- .POLAR_BOX_MARGIN
   # the cardinal directions top, right, bottom, left; is each in the arc?
   card <- c(pi / 2, 0, -pi / 2, pi)
