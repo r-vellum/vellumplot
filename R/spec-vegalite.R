@@ -2451,20 +2451,44 @@ NULL
   list(config = if (length(out)) out, complete = complete)
 }
 
-# The theme elements a plot draws text with that inherit from `text` and
-# have no key in a Vega-Lite `config` block (`.VL_CONFIG_THEME`): a facet's
-# strip labels, a caption, a tag. Through them the root `text` element's
-# size and colour still show beyond what the config carries.
+# The theme elements a plot draws text with that have no key in a Vega-Lite
+# `config` block (`.VL_CONFIG_THEME`) -- a facet's strip labels, a caption, a
+# tag -- and that take their size or colour from the root `text` element.
+# Through them that size or colour still shows beyond what the config
+# carries; an element that sets both itself (`strip.text =
+# element_text(size = 9, colour = "blue")`) does not pass them on.
 .vl_text_outside_config <- function(plot) {
   given <- function(nm) {
     lab <- plot@labels[[nm]]
     !is.null(lab) && !identical(lab, "") && !.is_na_label(lab)
   }
-  c(
+  drawn <- c(
     if (!is.null(plot@facet)) "strip.text",
     if (given("caption")) "plot.caption",
     if (given("tag")) "plot.tag"
   )
+  if (!length(drawn)) {
+    return(character(0))
+  }
+  # an element inherits from `text` when its resolved size or colour moves
+  # with the root's
+  rt <- .resolve_theme(.theme_of(plot))
+  probe <- theme(
+    plot,
+    text = element_text(size = 123.456, colour = "#010203")
+  )
+  rp <- .resolve_theme(.theme_of(probe))
+  inherits_text <- function(el) {
+    a <- rt[[el]]
+    b <- rp[[el]]
+    if (
+      !S7::S7_inherits(a, .element_text) || !S7::S7_inherits(b, .element_text)
+    ) {
+      return(FALSE)
+    }
+    !identical(a@size, b@size) || !identical(a@colour, b@colour)
+  }
+  drawn[vapply(drawn, inherits_text, logical(1))]
 }
 
 # The theme a plot read back from Vega-Lite starts from, which its `config`
@@ -3389,8 +3413,8 @@ NULL
 }
 
 # The reverse: an href channel's field as the column, its value as the
-# constant link; NULL for none (or one this does not read, such as a
-# condition).
+# constant link; NULL for none. A condition is left out (the reader
+# reports it), so a conditional link reads as its default branch.
 .href_from_vl <- function(def) {
   if (!is.list(def)) {
     return(NULL)
@@ -4200,7 +4224,9 @@ NULL
 #' an array of fields (or `tooltip: true`) a "title: value" line per field.
 #' A layer's `href =` is Vega-Lite's `href` channel, which a Vega view opens
 #' on a click: a column exports as that field and a string as the one link;
-#' any other expression is reported. Both import back as the layer's `href`.
+#' any other expression is reported. Both import back as the layer's `href`;
+#' a conditional link imports as its default field or value, and its
+#' `condition` is reported.
 #' A tooltip or link field that varies within the rows one aggregated element
 #' stands for (a counted bar, a bin, a frequency polygon's line, a box) is
 #' left out and reported, as vellumplot drops it; one constant within each
@@ -5591,7 +5617,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # values, as `spec_to_vegalite()` writes them): its colour (or size) in the range
 # becomes the scale's na.value ("transparent" is `na.value = NA`), and the
 # domain, which becomes the scale's limits, keeps NA as its last entry, as
-# limits that include NA show the missing values' legend key.
+# limits that include NA show the missing values' legend key. A position
+# axis draws its levels in the domain's order, the missing values' band
+# included, so there NA keeps its place (`[null, "b", "a"]` puts the band
+# first).
 .vl_null_level_from_vl <- function(srec) {
   dom <- srec$domain
   if (is.null(dom) || !identical(srec$type, "discrete")) {
@@ -5612,6 +5641,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     na <- pal[which(miss)[1]]
     srec$na_value <- if (identical(na, "transparent")) NA_character_ else na
     srec$palette <- pal[!miss]
+  }
+  if (isTRUE(srec$aesthetic %in% c("x", "y"))) {
+    dom[miss] <- list(NA)
+    srec$domain <- unlist(dom, use.names = FALSE)
+    return(srec)
   }
   dom <- dom[!miss]
   dom <- if (is.list(dom)) unlist(dom, use.names = FALSE) else dom
@@ -6078,6 +6112,12 @@ spec_from_vegalite <- function(
     nudged$shifts <- c(nudged$shifts, top_shifts)
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
+    # a conditional link (`{condition: {param: ..., value: ...}, value:
+    # ...}`) keeps its default branch, a field or a value; the link that
+    # follows a selection or test has no vellumplot counterpart
+    if (is.list(v$encoding$href) && !is.null(v$encoding$href$condition)) {
+      note_dropped("href condition")
+    }
     hrefs[length(hrefs) + 1L] <<- list(.href_from_vl(v$encoding$href))
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
     mark <- (if (identical(mk, "arc")) "pie" else .mark_from_vl(mk)) %||%

@@ -148,7 +148,29 @@ NULL
   binned <- titles$text[["x"]]
   main <- !vapply(spec@layers, function(L) isTRUE(L@annotation), NA)
   dot_main <- any(dots) && (dots[1] || all(dots[main]))
-  axis <- if (dot_main && !is.null(binned)) {
+  # A pie's or donut's axes are internal (its value stacked on y against the
+  # single band `factor(1)`): it reads as the shares its slices show, named
+  # by the fill, or a discrete colour, that tells them apart. Text and labels
+  # drawn over the pie (its slices' values) do not make it another chart.
+  pies <- vapply(spec@layers, function(L) isTRUE(L@stat_params$pie), NA)
+  textual <- vapply(spec@layers, function(L) L@mark %in% c("text", "label"), NA)
+  pie_main <- any(pies) && all(pies[main & !textual])
+  if (pie_main) {
+    slice <- titles$text[["fill"]] %||%
+      (if (.alt_pie_colour_discrete(spec)) titles$text[["color"]])
+    if (!is.null(slice)) {
+      extras <- extras[extras != paste0("colour shows ", slice)]
+      extras <- extras[extras != paste0("fill shows ", slice)]
+    }
+  }
+  axis <- if (pie_main) {
+    value <- titles$text[["y"]]
+    paste0(
+      "Its slices show ",
+      if (!is.null(value)) paste0("the share of ", value) else "shares",
+      if (!is.null(slice)) paste0(" for each ", slice)
+    )
+  } else if (dot_main && !is.null(binned)) {
     side <- if (identical(titles$h, "x")) "horizontal" else "vertical"
     .alt_dotplot_axis(spec, binned, side, built)
   } else if (!is.null(h) && !is.null(v)) {
@@ -173,6 +195,26 @@ NULL
   s4 <- .alt_facet_sentence(spec)
 
   paste(c(s1, s2, s3, s4), collapse = " ")
+}
+
+# Does the first pie layer of `spec` that maps colour map it to a discrete
+# variable (one that can name the slices)? FALSE when none maps it or the
+# mapping cannot be evaluated.
+.alt_pie_colour_discrete <- function(spec) {
+  for (L in spec@layers) {
+    ch <- L@encoding[["color"]]
+    if (!isTRUE(L@stat_params$pie) || is.null(ch)) {
+      next
+    }
+    v <- tryCatch(
+      .eval_mapping(ch@expr, L@data %||% spec@data),
+      error = function(e) NULL
+    )
+    return(
+      !is.null(v) && !is.numeric(v) && !inherits(v, c("Date", "POSIXct"))
+    )
+  }
+  FALSE
 }
 
 # The axis clause of a dot plot's alt text: the binned variable `h` on the

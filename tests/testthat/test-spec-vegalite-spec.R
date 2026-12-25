@@ -479,6 +479,40 @@ test_that("a layer's href exports as Vega-Lite's href channel and reads back", {
   )))
 })
 
+test_that("a conditional href imports its default branch and reports the condition", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = 1, b = 2, u = "https://a.org"),
+        list(a = 2, b = 3, u = "https://b.org")
+      )
+    ),
+    params = list(list(name = "pick", select = "point")),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative"),
+      href = list(
+        condition = list(param = "pick", field = "u"),
+        value = "https://default.org"
+      )
+    )
+  )
+  w <- character()
+  p <- withCallingHandlers(
+    spec_from_vegalite(vl),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(any(grepl("href condition", w, fixed = TRUE)))
+  expect_identical(
+    rlang::quo_get_expr(p@layers[[1]]@interactivity$href),
+    "https://default.org"
+  )
+})
+
 test_that("a box plot's link is kept when constant per box and dropped when it varies within one", {
   d <- data.frame(
     cls = rep(c("a", "b"), each = 4),
@@ -1024,6 +1058,31 @@ test_that("a base text size or colour the config carries is not reported as drop
   # a base font family has no config key, so it is still reported
   expect_warning(
     spec_to_vegalite(p |> theme_minimal(base_size = 16, base_family = "serif")),
+    "Dropped custom theme elements (text)",
+    fixed = TRUE
+  )
+})
+
+test_that("strip text with its own size and colour does not report the base text as dropped", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+  base <- element_text(size = 16, colour = "grey20")
+  # the strips set both, so the base size and colour reach no text outside
+  # the config: only the strip styling is lost
+  w <- character()
+  withCallingHandlers(
+    spec_to_vegalite(
+      p |>
+        theme(text = base, strip.text = element_text(size = 9, colour = "blue"))
+    ),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_match(w, "Dropped custom theme elements (strip.text)", fixed = TRUE)
+  # strips that take the base size still report it
+  expect_warning(
+    spec_to_vegalite(p |> theme(text = base)),
     "Dropped custom theme elements (text)",
     fixed = TRUE
   )

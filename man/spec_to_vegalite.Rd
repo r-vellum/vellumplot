@@ -364,7 +364,9 @@ it reads (reported). On import, one tooltip field becomes that column, and
 an array of fields (or \code{tooltip: true}) a "title: value" line per field.
 A layer's \verb{href =} is Vega-Lite's \code{href} channel, which a Vega view opens
 on a click: a column exports as that field and a string as the one link;
-any other expression is reported. Both import back as the layer's \code{href}.
+any other expression is reported. Both import back as the layer's \code{href};
+a conditional link imports as its default field or value, and its
+\code{condition} is reported.
 A tooltip or link field that varies within the rows one aggregated element
 stands for (a counted bar, a bin, a frequency polygon's line, a box) is
 left out and reported, as vellumplot drops it; one constant within each

@@ -19,10 +19,10 @@
 #
 # Examples and Rd examples run in a fresh temporary directory; articles in
 # their own directory, where `dir.create()` is a no-op so nothing is written
-# into the source tree. Gallery pages save their figures with many writers
-# (render_plot(), anim_save(), pdf_pages(), an MCP server subprocess), so
-# they run in a temporary copy of the gallery directory and the
-# vellumgallery checkout is never written. Rd examples inside `\dontrun{}`
+# into the source tree. Gallery pages save their figures in more ways than
+# the stubs below catch (pdf_pages(), pptx_pages(), graphics devices, an MCP
+# server subprocess), so they run in a temporary copy of the gallery
+# directory and the vellumgallery checkout is never written. Rd examples inside `\dontrun{}`
 # run for the topics in `rd_run_dontrun` (safe offline) and stay commented
 # out for the rest, which the header lists.
 #
@@ -256,7 +256,13 @@ gallery_copy <- NULL
 if (!skip_gallery) {
   gallery_copy <- file.path(tempfile("corpus-gallery"), "gallery")
   dir.create(dirname(gallery_copy))
-  file.copy(gallery, dirname(gallery_copy), recursive = TRUE)
+  if (
+    !file.copy(gallery, dirname(gallery_copy), recursive = TRUE) ||
+      !dir.exists(gallery_copy)
+  ) {
+    cat("could not copy ", gallery, " to a temporary directory\n", sep = "")
+    quit(status = 2)
+  }
   gallery_copy <- normalizePath(gallery_copy)
   for (q in list.files(gallery, "\\.qmd$", full.names = TRUE)) {
     name <- paste0("gal_", sub("\\.qmd$", "", basename(q)))
@@ -389,8 +395,9 @@ for (name in names(sources)) {
   # write nothing, but render what the document would have saved
   env$render_plot <- function(plot, path, ...) {
     snap(plot)
-    # a document that reads its file back writes it to a temporary path;
-    # write that one, nothing else
+    # a document that reads its file back writes it to a temporary path,
+    # and a gallery page's own directory is one (the pages run in a
+    # temporary copy): write there, nowhere else
     tmp <- normalizePath(tempdir())
     if (startsWith(normalizePath(dirname(path), mustWork = FALSE), tmp)) {
       vellumplot::render_plot(plot, path, ...)
