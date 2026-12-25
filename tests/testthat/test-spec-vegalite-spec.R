@@ -270,6 +270,61 @@ test_that("a framed title exports to a valid Vega-Lite spec", {
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("a subtitle exports as the title's subtitle and reads back", {
+  p <- vplot(data.frame(a = 1:2, b = 1:2)) |> mark_point(x = a, y = b)
+  vl <- expect_no_warning(spec_to_vegalite(
+    p |> labs(title = "T", subtitle = "S")
+  ))
+  expect_identical(
+    vl$title[c("text", "subtitle")],
+    list(text = "T", subtitle = "S")
+  )
+  back <- spec_from_vegalite(vl)
+  expect_identical(
+    back@labels[c("title", "subtitle")],
+    list(title = "T", subtitle = "S")
+  )
+  # a subtitle alone sits under a blank title text: Vega draws no title,
+  # subtitle included, when the text is empty
+  only <- expect_no_warning(spec_to_vegalite(p |> labs(subtitle = "S")))
+  expect_identical(
+    only$title[c("text", "subtitle")],
+    list(text = " ", subtitle = "S")
+  )
+  expect_true(nzchar(only$title$text))
+  # which reads back as no title
+  expect_identical(spec_from_vegalite(only)@labels, list(subtitle = "S"))
+  plotted <- p |> labs(subtitle = "S") |> theme(plot.title.position = "plot")
+  back <- spec_from_vegalite(spec_to_vegalite(plotted))
+  expect_identical(back@labels, list(subtitle = "S"))
+  expect_identical(
+    spec_to_vegalite(back)$title,
+    spec_to_vegalite(plotted)$title
+  )
+  # a title or subtitle given as an array of lines reads as one label
+  vl <- spec_to_vegalite(p)
+  vl$title <- list(text = list("T1", "T2"), subtitle = list("a", "b"))
+  expect_identical(
+    spec_from_vegalite(vl)@labels,
+    list(title = "T1\nT2", subtitle = "a\nb")
+  )
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    p |> labs(subtitle = "S"),
+    json = TRUE
+  )))
+})
+
+test_that("a caption or tag is reported as dropped, as Vega-Lite has no place for it", {
+  p <- vplot(data.frame(a = 1:2, b = 1:2)) |> mark_point(x = a, y = b)
+  expect_warning(
+    vl <- spec_to_vegalite(p |> labs(title = "T", caption = "Source")),
+    "caption"
+  )
+  expect_identical(vl$title$text, "T")
+  expect_warning(spec_to_vegalite(p |> labs(tag = "A")), "tag")
+})
+
 test_that("spec_to_vegalite(json = TRUE) writes numbers in full and NA as null", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(a = c(pi, 2, NA), b = c(1 / 3, 1e5, 2))
@@ -1044,17 +1099,29 @@ test_that("a base text size or colour the config carries is not reported as drop
     p |> theme(text = element_text(size = 16, colour = "red"))
   ))
   # a faceted plot's strip labels, which config has no key for, take the
-  # base size, so it is still reported; so does a caption
-  for (q in list(
-    p |> facet_wrap(~cyl) |> theme_minimal(base_size = 16),
-    p |> labs(caption = "Source") |> theme_minimal(base_size = 16)
-  )) {
-    expect_warning(
-      spec_to_vegalite(q),
-      "Dropped custom theme elements (text)",
-      fixed = TRUE
-    )
-  }
+  # base size, so it is still reported; so does a caption (which is itself
+  # reported as dropped)
+  expect_warning(
+    spec_to_vegalite(p |> facet_wrap(~cyl) |> theme_minimal(base_size = 16)),
+    "Dropped custom theme elements (text)",
+    fixed = TRUE
+  )
+  w <- character()
+  withCallingHandlers(
+    spec_to_vegalite(
+      p |> labs(caption = "Source") |> theme_minimal(base_size = 16)
+    ),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(any(grepl(
+    "Dropped custom theme elements (text)",
+    w,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl("export dropped", w) & grepl("caption", w)))
   # a base font family has no config key, so it is still reported
   expect_warning(
     spec_to_vegalite(p |> theme_minimal(base_size = 16, base_family = "serif")),
