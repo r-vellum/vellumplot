@@ -925,14 +925,31 @@ NULL
   NULL
 }
 
+# The fill a filled mark draws with when its layer sets neither `fill` nor
+# `color`, as its emitter passes it to `.fill_and_outline()`: the marks whose
+# line-width and line-type legends key filled shapes (`.key_fill_for_aes()`).
+# A crossbar keys lines: its box is drawn apart from its middle line.
+.KEY_FILL_DEFAULTS <- c(
+  bar = "grey35",
+  rect = "grey35",
+  tile = "grey20",
+  polygon = "grey20",
+  area = "grey20",
+  ribbon = "grey20",
+  hex = "grey50",
+  contour_filled = "#3366bb"
+)
+
 # The filled key a line-width or line-type legend draws for filled marks, as
 # ggplot2 keys them: an outlined rectangle for a bar, tile, polygon or other
 # filled mark (`draw_key_polygon()`) and a dot with that outline for a dot
-# plot (`draw_key_dotplot()`). `list(shape = "rect" | "dot", fill =, col =,
-# fill_default =)`: the layer's constant plain `fill` and `color` (NULL when
-# it sets none; `fill = NA` is hollow) and the default fill its marks draw
-# with, which the key takes through `.geom_paint()`. NULL when a layer
-# mapping `aesthetic` draws a point or a line key, which the line key keeps.
+# plot (`draw_key_dotplot()`). `list(shape = "rect" | "dot", params =,
+# default =, lwd =)`: the layer's constant `fill` and `color` (`params`),
+# from which the key takes its fill and outline by the marks' own rule
+# (`.filled_key_grob()`, `.fill_and_outline()`), the default fill its marks
+# draw with, and its constant `linewidth` (NULL when it sets none). NULL
+# when a layer mapping `aesthetic` draws a point or a line key, which the
+# line key keeps, or when no filled mark of `.KEY_FILL_DEFAULTS` maps it.
 .key_fill_for_aes <- function(resolved, aesthetic) {
   out <- NULL
   for (L in resolved) {
@@ -943,25 +960,15 @@ NULL
     if (!dot && .key_glyph_for_mark(L$mark) %in% c("point", "line")) {
       return(NULL)
     }
-    if (!is.null(out) || !(dot || .mark_has(L$mark, "fill_outline"))) {
+    if (!is.null(out) || !(dot || L$mark %in% names(.KEY_FILL_DEFAULTS))) {
       next
     }
-    col <- L$params$color
-    if (!.is_string(col) || .is_paint(col)) {
-      col <- NULL
-    }
-    paint <- .mark_spec(L$mark)$vl$paint
+    lwd <- L$params$linewidth
     out <- list(
       shape = if (dot) "dot" else "rect",
-      fill = .plain_fill_param(L),
-      col = col,
-      fill_default = if (dot) {
-        "black"
-      } else if (identical(paint[2], "fill")) {
-        paint[[1]]
-      } else {
-        "grey20"
-      }
+      params = list(fill = L$params$fill, color = L$params$color),
+      default = if (dot) "black" else .KEY_FILL_DEFAULTS[[L$mark]],
+      lwd = if (is.numeric(lwd) && length(lwd) == 1L && is.finite(lwd)) lwd
     )
   }
   out

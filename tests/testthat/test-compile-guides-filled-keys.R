@@ -35,10 +35,60 @@ test_that("a filled key without a set colour is the mark's default fill, unoutli
   p <- vplot(d) |> mark_tile(x = x, y = y, linetype = lt)
   kf <- .train_scales(p, .resolve_layers(p))$linetype$key_fill
   expect_identical(kf$shape, "rect")
-  expect_null(kf$col)
+  expect_null(kf$params$color)
   g <- .filled_key_grob(kf, NULL, "dashed", list(key = 5), NULL)
-  expect_identical(g@gp@fill, .mark_spec("tile")$vl$paint[[1]])
+  expect_identical(g@gp@fill, .KEY_FILL_DEFAULTS[["tile"]])
   expect_true(is.na(g@gp@col))
+})
+
+test_that("a filled key takes its fill and outline by the marks' own rule", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  # a lone colour fills the bars, unoutlined, and their keys alike
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y, linetype = g, color = "black", stat = "identity")
+  kf <- .train_scales(p, .resolve_layers(p))$linetype$key_fill
+  g <- .filled_key_grob(kf, NULL, "dashed", list(key = 5), NULL)
+  expect_identical(g@gp@fill, "black")
+  expect_true(is.na(g@gp@col))
+  # a constant linewidth outlines a line-type key at that width
+  p <- vplot(d) |>
+    mark_bar(
+      x = x,
+      y = y,
+      linetype = g,
+      color = "black",
+      fill = "white",
+      linewidth = 2,
+      stat = "identity"
+    )
+  kf <- .train_scales(p, .resolve_layers(p))$linetype$key_fill
+  g <- .filled_key_grob(kf, NULL, "dashed", list(key = 5), NULL)
+  expect_identical(c(g@gp@fill, g@gp@col), c("white", "black"))
+  expect_equal(g@gp@lwd, 2)
+})
+
+test_that("a filled key takes the layer's constant opacity", {
+  d <- data.frame(x = c("a", "b", "c"), y = 1:3, w = c(0.5, 1.5, 3))
+  p <- vplot(d) |>
+    mark_bar(
+      x = x,
+      y = y,
+      linewidth = w,
+      color = "red",
+      fill = "grey80",
+      alpha = 0.5,
+      stat = "identity"
+    )
+  legend <- filled_legend_svg(p)
+  keys <- regmatches(legend, gregexpr("<path [^>]*>", legend))[[1]]
+  expect_true(all(grepl("fill-opacity=\"0.50", keys, fixed = TRUE)))
+})
+
+test_that("a crossbar's line-width legend keeps line keys", {
+  d <- data.frame(x = c("a", "b"), y = 2:3, lo = 1:2, hi = 3:4, w = c(1, 2))
+  p <- vplot(d) |>
+    mark_crossbar(x = x, y = y, ymin = lo, ymax = hi, linewidth = w)
+  expect_null(.train_scales(p, .resolve_layers(p))$linewidth$key_fill)
 })
 
 test_that("a line-type legend of a dot plot keys dots dashed as the dots are", {

@@ -2686,44 +2686,50 @@ NULL
 }
 
 # A line-width or line-type key of filled marks (`kf`,
-# `.key_fill_for_aes()`), as ggplot2 draws it: a rectangle in the layer's fill
-# outlined at width `lwd` (`draw_key_polygon()`; no outline unless the layer
-# sets a `color`, so the key fits inside its cell), or a dot filled and
-# outlined in line type `lty` (`draw_key_dotplot()`). An NULL `lwd` or `lty`
-# is the plain outline's.
+# `.key_fill_for_aes()`), as ggplot2 draws it: a rectangle outlined at width
+# `lwd` (`draw_key_polygon()`), or a dot outlined in line type `lty`
+# (`draw_key_dotplot()`). Its fill and outline follow the marks' own rule
+# (`.fill_and_outline()`) from the layer's constant `fill` and `color`: a
+# lone `color` fills the shape, with `fill` it outlines it, and a paint fill
+# (a gradient or pattern) keys the mark's default fill. A dot outlines in
+# its fill unless the layer sets a colour (a hollow one in the default
+# ink), as its dots do. A NULL `lwd` is the layer's constant line width
+# (else the marks' default), a NULL `lty` a solid line. `ka` is the layer's
+# constant opacity.
 .filled_key_grob <- function(kf, lwd, lty, m, sk, ov = list(), ka = NULL) {
-  fill <- ov$fill %||% kf$fill %||% .geom_paint(kf$fill_default, "fill")
-  alpha <- ov$alpha %||% ka$alpha
-  if (identical(kf$shape, "dot")) {
-    # (a dot outlines in its fill unless the layer sets a colour; a hollow
-    # one keeps the default ink, as its dots do)
-    col <- ov$color %||%
-      kf$col %||%
-      (if (is.na(fill)) .geom_paint("black") else fill)
+  fo <- .fill_and_outline(
+    list(params = kf$params, values = list()),
+    list(),
+    kf$default,
+    1L
+  )
+  fill <- ov$fill %||% fo$fill
+  col <- ov$color %||% fo$col
+  dot <- identical(kf$shape, "dot")
+  lwd <- lwd %||% kf$lwd %||% (if (dot) 1 else 0.5)
+  lty <- lty %||% "solid"
+  if (dot) {
+    if (is.na(col)) {
+      col <- if (is.na(fill)) .geom_paint("black") else fill
+    }
     return(.key_marker_grob(
       m$key / 4,
       "circle",
       sk,
-      vellum::vl_gpar(
-        fill = fill,
-        col = col,
-        lwd = lwd %||% 1,
-        lty = lty %||% "solid",
-        alpha = alpha
-      )
+      vellum::vl_gpar(fill = fill, col = col, lwd = lwd, lty = lty, alpha = ka)
     ))
   }
-  lwd <- lwd %||% 1
+  side <- max(m$key - lwd * 25.4 / 96, 0)
   vellum::vl_rect_grob(
-    width = vellum::vl_unit(max(m$key - lwd * 25.4 / 96, 0), "mm"),
-    height = vellum::vl_unit(max(m$key - lwd * 25.4 / 96, 0), "mm"),
+    width = vellum::vl_unit(side, "mm"),
+    height = vellum::vl_unit(side, "mm"),
     sketch = sk,
     gp = vellum::vl_gpar(
       fill = fill,
-      col = ov$color %||% kf$col %||% NA_character_,
+      col = col,
       lwd = lwd,
-      lty = lty %||% "solid",
-      alpha = alpha
+      lty = lty,
+      alpha = ka
     )
   )
 }
