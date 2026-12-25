@@ -202,7 +202,8 @@ test_that("mark_sf() errors on non-sf data", {
   expect_error(
     vellumplot:::.resolve_layer(
       (vplot(data.frame(a = 1)) |> mark_sf())@layers[[1]],
-      data.frame(a = 1)
+      data.frame(a = 1),
+      NULL
     ),
     "sf"
   )
