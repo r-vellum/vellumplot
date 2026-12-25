@@ -138,7 +138,10 @@ typeset as math (see \code{\link[=vl_plotmath]{vl_plotmath()}}), as in ggplot2. 
 rich label itself: one \code{\link[=vl_md]{vl_md()}} or \code{\link[=vl_tex]{vl_tex()}} label for every row, or a list
 with one per row.}
 
-\item{data}{Optional layer data frame; overrides the plot data for this layer.}
+\item{data}{Optional layer data frame; overrides the plot data for this
+layer. A function, or a one-sided formula such as
+\code{~ subset(.x, cyl == 4)}, is applied to the plot data, as in ggplot2: the
+layer draws the data frame it returns.}
 
 \item{fill}{For \code{mark_label()}, the label background: a constant colour, or a
 mapped encoding (e.g. \code{fill = group}) coloured through the fill/colour scale.

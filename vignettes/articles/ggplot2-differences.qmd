@@ -647,6 +647,21 @@ vplot(mtcars) |>
     linewidth = 1.42) # ggplot2's 0.5 mm
 ```
 
+### A layer's data function runs when the layer is added
+
+A layer's `data` may be a function or a one-sided formula of the plot data,
+as in ggplot2 (`mark_point(data = ~ subset(.x, cyl == 4))`). ggplot2 calls it
+each time the plot is built, on the plot data of that moment; vellumplot
+calls it once, when the layer is added, and keeps the data frame it returns
+as the layer's data.
+
+Why: a vellumplot spec holds its data, so a layer can be inspected,
+compiled and exported without calling user code again.
+
+The result is the same wherever the layer is drawn: a facet panel, a page
+of `vl_render_all()` or an animation state takes the layer's rows that
+belong to it, as it takes the plot data's.
+
 ### Violins are 80% of the band wide
 
 `mark_violin()` draws a violin at most 0.8 of the band wide. ggplot2's default
@@ -750,6 +765,17 @@ which keeps a large layer fast. Use `repel = TRUE` to keep labels apart.
 
 ## Drawing
 
+### A legend shared with a point layer keys only the point
+
+When layers of different kinds share a legend, ggplot2 draws every
+layer's key on top of the others. vellumplot does so for a line layer over
+filled ones (bars, areas, box plots: their swatches with the line over
+them), but a point layer's key replaces the others: a legend shared by
+points and bars keys points.
+
+Why: a point drawn over a filled swatch of the same colour is lost in it,
+and a point key reads as the scatter it stands for.
+
 ### Row strip labels read up
 
 The row strips of `facet_grid()` turn their labels to read up
@@ -768,11 +794,13 @@ points. It applies to the plot title, subtitle, caption and tag, the axis
 titles, the axis tick labels (`axis.text.x`, `axis.text.y`), the legend
 title and labels and the facet strip text, when set on the element itself. That matches ggplot2's complete themes, where each of these
 elements sets its own margin, so one set on a parent such as `axis.title`
-does not reach them. vellumplot has no `axis.title.x.top` or
-`axis.title.y.right`: a secondary axis title mirrors its axis's title
-margin, so the top x title takes the bottom one's top margin below it, and
-the right y title the left one's right margin on its left, and the
-secondary tick labels mirror the primary ones' margins likewise. Unset, they keep vellumplot's spacing rather
+does not reach them. The elements of a secondary axis
+(`axis.title.x.top`, `axis.title.y.right`, `axis.text.x.top`,
+`axis.text.y.right`) take their own margin, else their axis's mirrored: the
+top x title takes the bottom one's top margin below it, and the right y
+title the left one's right margin on its left. In ggplot2 they keep their
+own default instead, which a margin set on `axis.title.x` does not reach.
+Unset, they keep vellumplot's spacing rather
 than ggplot2 4.x's: 1.4 mm above and below the title (ggplot2: 5.5 pt, about
 1.9 mm, below it only), 0.7 mm above and below the subtitle, caption and
 tag, 0.7 mm either side of an axis title (ggplot2: 2.75 pt, about 1 mm, on

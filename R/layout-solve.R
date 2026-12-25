@@ -656,7 +656,13 @@ NULL
   # each panel's mask, as for its primary axis)
   if (!is.null(hv$h$sec)) {
     keep_x2 <- function(sc, rm, pair = FALSE) {
-      keep_x(sc, .axis_rot(sc, rt[["axis.text.x"]]), wrapped[["x2"]], rm, pair)
+      keep_x(
+        sc,
+        .axis_rot(sc, rt[["axis.text.x.top"]]),
+        wrapped[["x2"]],
+        rm,
+        pair
+      )
     }
     if (isTRUE(built$free_x)) {
       out$x2_keep_panels <- lapply(built$panels, function(p) {
@@ -668,7 +674,7 @@ NULL
   }
   if (!is.null(hv$v$sec)) {
     keep_y2 <- function(sc, rm, pair = FALSE) {
-      keep_y(sc, .axis_rot(sc, rt[["axis.text.y"]]), rm, pair)
+      keep_y(sc, .axis_rot(sc, rt[["axis.text.y.right"]]), rm, pair)
     }
     if (isTRUE(built$free_y)) {
       out$y2_keep_panels <- lapply(built$panels, function(p) {

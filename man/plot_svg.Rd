@@ -12,13 +12,14 @@ plot_svg(
   inline = FALSE,
   recolor = NULL,
   text = "native",
-  manifest = FALSE
+  manifest = FALSE,
+  units = c("in", "cm", "mm", "px")
 )
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}, \code{\link[=vtable]{vtable()}}, or composition.}
 
-\item{width, height}{Optional page-size override in \strong{inches} (defaults to the
+\item{width, height}{Optional page-size override in \code{units} (defaults to the
 object's own size).}
 
 \item{scaling}{\code{"fixed"} (default) keeps the pixel size; \code{"fit"} sets the root
@@ -42,6 +43,10 @@ for maximum portability).}
 \item{manifest}{If \code{TRUE}, embed a reproducibility manifest (see
 \code{\link[=plot_manifest]{plot_manifest()}}) as an XML comment in the SVG, so the figure carries its
 own data fingerprint; \code{\link[=plot_verify]{plot_verify()}} reads it back. Default \code{FALSE}.}
+
+\item{units}{The units of \code{width} and \code{height}: \code{"in"} (default), \code{"cm"},
+\code{"mm"} or \code{"px"} (pixels at the \code{dpi} of the plot, composition or
+table), as in \code{\link[=render_plot]{render_plot()}}.}
 }
 \value{
 A length-1 character SVG string.

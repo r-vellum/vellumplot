@@ -895,6 +895,27 @@ NULL
   NULL
 }
 
+# Whether key glyph `glyph` (`.key_glyph_for_aes()`) draws a line over
+# filled layers' swatches.
+.is_overlay_glyph <- function(glyph) {
+  is.character(glyph) &&
+    length(glyph) == 1L &&
+    grepl("+line", glyph, fixed = TRUE)
+}
+
+# The opacities of a key that draws a line over filled swatches: the filled
+# layers' (`.key_alpha_for_aes()`), with the line layer's own in `$line`, so
+# each part of the key takes its own layer's alpha. NULL when neither sets
+# one.
+.key_alpha_overlay <- function(resolved, aesthetic) {
+  ka <- .key_alpha_for_aes(resolved, aesthetic, "square")
+  la <- .key_alpha_for_aes(resolved, aesthetic, "line")
+  if (!is.null(la)) {
+    ka$line <- la
+  }
+  ka
+}
+
 # The ink a line, line-width or alpha legend key takes from its layer,
 # as ggplot2's `draw_key_path()` / `draw_key_point()` draw in the layer's
 # colour: `list(col =, default =)` from the first layer mapping `aesthetic`
@@ -990,6 +1011,8 @@ NULL
   aesthetic,
   glyph = .key_glyph_for_aes(resolved, aesthetic)
 ) {
+  # (a line over filled swatches, `.key_glyph_for_aes()`: the filled
+  # layers' opacity, the line's in `$line`, see `.key_alpha_overlay()`)
   want <- if (glyph %in% c("point", "line", "label")) glyph else "square"
   for (L in resolved) {
     if (!aesthetic %in% names(L$values)) {
@@ -1030,7 +1053,11 @@ NULL
 # The key glyph for a scale, from the marks of the layers that map `aesthetic`.
 # A point-drawing layer wins (the common scatter case), then a line-drawing
 # layer, else the square swatch -- so a legend key matches what the plot
-# actually draws (e.g. circles for a point layer, not squares).
+# actually draws (e.g. circles for a point layer, not squares). A line layer
+# sharing the legend with filled ones (a bar, an area, a box plot) keys them
+# all, the line over the filled layers' swatches in layer order
+# ("square+line", "outline+line", "square+outline+line"), as ggplot2
+# overlays the keys of every layer.
 .key_glyph_for_aes <- function(resolved, aesthetic) {
   glyphs <- character(0)
   for (L in resolved) {
@@ -1050,8 +1077,11 @@ NULL
       glyphs <- c(glyphs, glyph)
     }
   }
+  filled <- unique(glyphs[glyphs %in% c("square", "outline")])
   if ("point" %in% glyphs) {
     "point"
+  } else if ("line" %in% glyphs && length(filled)) {
+    paste(c(filled, "line"), collapse = "+")
   } else if ("line" %in% glyphs) {
     "line"
   } else if (length(glyphs) && all(glyphs == "outline")) {

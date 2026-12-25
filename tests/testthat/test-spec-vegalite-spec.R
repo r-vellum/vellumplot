@@ -1277,3 +1277,23 @@ test_that("strip text with its own size and colour does not report the base text
     fixed = TRUE
   )
 })
+
+test_that("a per-side axis element is reported dropped, not written to the axis config", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    theme(
+      axis.text.x.bottom = element_text(colour = "red"),
+      axis.title.y.left = element_text(size = 20)
+    )
+  vl <- expect_warning(spec_to_vegalite(p), "Dropped custom theme elements")
+  expect_null(vl$config$axisX$labelColor)
+  expect_null(vl$config$axisY$titleFontSize)
+  # the whole axis's element is still written
+  q <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    theme(axis.text.x = element_text(colour = "red"))
+  expect_identical(
+    expect_no_warning(spec_to_vegalite(q))$config$axisX$labelColor,
+    "#FF0000"
+  )
+})

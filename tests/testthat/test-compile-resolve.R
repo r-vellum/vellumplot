@@ -540,6 +540,27 @@ test_that("layer data must be a data frame", {
   )
 })
 
+test_that("layer data given as a function or formula applies to the plot data", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_point(x = wt, y = mpg, color = "red", data = ~ subset(.x, cyl == 4))
+  expect_identical(p@layers[[2]]@data, subset(mtcars, cyl == 4))
+  r <- vellumplot:::.resolve_layers(p)
+  expect_identical(r[[2]]$n, sum(mtcars$cyl == 4))
+  f <- vplot(mtcars) |>
+    mark_text(x = wt, y = mpg, label = cyl, data = function(d) head(d, 3))
+  expect_identical(f@layers[[1]]@data, head(mtcars, 3))
+  expect_no_error(vellum::as_vellum_scene(p))
+  expect_error(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg, data = ~ nrow(.x)),
+    "must return a data frame"
+  )
+  expect_error(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg, data = y ~ x),
+    "one-sided formula"
+  )
+})
+
 test_that("an own-data layer expands the shared scales", {
   far <- data.frame(wt = 99, mpg = 0)
   p <- vplot(mtcars) |>
