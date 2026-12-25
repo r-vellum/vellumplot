@@ -47,7 +47,8 @@ mark_dotplot(
 
 \item{...}{Encodings. \code{mark_violin()} needs categorical \code{x} and numeric \code{y};
 \code{mark_ridgeline()} needs numeric \code{x} and categorical \code{y}; \code{mark_dotplot()}
-needs \code{x}. A mapped \code{color}/\code{fill} sets the shape fill.}
+needs \code{x}. A mapped \code{color}/\code{fill} sets the shape fill. A \code{linetype}
+dashes the outlines of \code{mark_dotplot()}'s dots, as in ggplot2.}
 
 \item{position}{Position adjustment; see \code{\link[=mark_point]{mark_point()}}. A mark errors
 on a position it does not support, naming the ones it does.

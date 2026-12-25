@@ -756,6 +756,59 @@ test_that("a weighted frequency polygon round-trips with its weight", {
   }
 })
 
+test_that("a line with a binned colour does not import as a weighted frequency polygon", {
+  d <- data.frame(x = 1:4, w = c(1, 2, 3, 4), c = c(1, 5, 9, 13))
+  vl <- list(
+    mark = "line",
+    encoding = list(
+      x = list(field = "x", type = "quantitative"),
+      y = list(aggregate = "sum", field = "w", type = "quantitative"),
+      color = list(field = "c", type = "quantitative", bin = TRUE)
+    )
+  )
+  back <- spec_from_vegalite(vl, data = d)
+  expect_false("weight" %in% names(back@layers[[1]]@encoding))
+})
+
+test_that("a frequency polygon's tooltip of its count keeps the empty bins", {
+  d <- data.frame(v = c(1.2, 1.4, 2.3, 4.1, 4.6, 5.2))
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_freqpoly(x = v, binwidth = 1, tooltip = after_stat(count))
+  ))
+  # the count is the aggregate's output, not a group
+  expect_identical(vl$transform[[2]]$groupby, list("vellumplot_freqpoly_bin"))
+  expect_identical(
+    vl$transform[[4]]$keyvals,
+    list(start = -1L, stop = 6L, step = 1L)
+  )
+  expect_identical(vl$encoding$tooltip[[1]]$field, "count")
+})
+
+test_that("a counted bar or histogram drops a tooltip that varies within a bar", {
+  d <- data.frame(
+    v = c(1.2, 1.4, 2.3, 4.1, 4.6, 5.2),
+    g = c("a", "a", "b", "b", "c", "c"),
+    k = c("p", "p", "q", "q", "r", "r"),
+    u = letters[1:6]
+  )
+  for (p in list(
+    vplot(d) |> mark_bar(x = g, tooltip = u),
+    vplot(d) |> mark_histogram(x = v, binwidth = 1, tooltip = u)
+  )) {
+    expect_warning(
+      vl <- spec_to_vegalite(p),
+      "tooltip (varies within an aggregated element)",
+      fixed = TRUE
+    )
+    expect_null(vl$encoding$tooltip)
+  }
+  # constant within each bar: kept
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_bar(x = g, tooltip = k)
+  ))
+  expect_identical(vl$encoding$tooltip$field, "k")
+})
+
 test_that("a frequency polygon's tooltip is dropped when it varies within a line and kept when constant", {
   d <- data.frame(
     v = c(1.2, 1.4, 2.3, 4.1, 4.6, 5.2),

@@ -803,8 +803,13 @@ NULL
 # the record of its mark, else "<mark> plot" so an unregistered mark never
 # produces a broken sentence.
 .layer_phrase <- function(layer) {
+  ctor <- .layer_constructor(layer)
+  ph <- .COMPOSITE_PHRASES[ctor]
+  if (!is.na(ph)) {
+    return(unname(ph))
+  }
   spec <- .mark_spec(layer@mark)
-  ph <- spec$phrases[.layer_constructor(layer)]
+  ph <- spec$phrases[ctor]
   if (length(ph) && !is.na(ph)) {
     return(unname(ph))
   }
@@ -814,6 +819,11 @@ NULL
   }
   ph %||% paste0(layer@mark, " plot")
 }
+
+# The phrases of the constructors that add several layers, each of a
+# different mark, all of which record the constructor: the alt text names the
+# chart once (`plot_alt()` lists each phrase once).
+.COMPOSITE_PHRASES <- c(mark_raincloud = "raincloud plot")
 
 # A hierarchy's phrase names the layout it draws.
 .hierarchy_phrase <- function(layer) {
@@ -827,11 +837,29 @@ NULL
   )
 }
 
+# The scaled aesthetics a layer of mark `mark` and stat `stat` draws: its
+# mark record's `aes`, and those its stat's own ggplot2 geom draws besides
+# (`.STAT_AES`: `geom_dotplot()` dashes its dots' outlines). NULL when the
+# mark takes them all.
+.drawn_aes <- function(mark, stat = NULL) {
+  drawn <- .mark_spec(mark)$aes
+  if (is.null(drawn)) {
+    return(NULL)
+  }
+  extra <- if (is.character(stat) && length(stat) == 1L) .STAT_AES[[stat]]
+  union(drawn, extra)
+}
+
+# The scaled aesthetics a stat's geom draws beyond those of the mark that
+# draws the stat (a dot plot is a "point" layer, whose points take no line
+# type).
+.STAT_AES <- list(dotplot = "linetype")
+
 # Resolved layer `L` without the values of the scaled aesthetics its mark
-# does not draw (the mark registry's `aes`), so they train no scale and draw
-# no legend. The layer itself keeps them, for grouping and its rows.
+# does not draw (`.drawn_aes()`), so they train no scale and draw no legend.
+# The layer itself keeps them, for grouping and its rows.
 .drop_undrawn_values <- function(L) {
-  drawn <- .mark_spec(L$mark)$aes
+  drawn <- .drawn_aes(L$mark, L$stat)
   if (is.null(drawn)) {
     return(L)
   }

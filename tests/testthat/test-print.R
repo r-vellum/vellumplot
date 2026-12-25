@@ -450,6 +450,52 @@ test_that("summary() names each layer by the function that added it", {
   expect_true(any(grepl("mark_pie(", cli::cli_fmt(summary(pie)), fixed = TRUE)))
 })
 
+test_that("summary() prints a constructor's own arguments", {
+  pie <- data.frame(n = c(3, 5), part = c("a", "b"))
+  out <- cli::cli_fmt(summary(vplot(pie) |> mark_pie(value = n, fill = part)))
+  expect_true(any(grepl("mark_pie(value = n, fill = part)", out, fixed = TRUE)))
+  expect_false(any(grepl("factor(1)", out, fixed = TRUE)))
+  out <- cli::cli_fmt(summary(
+    vplot(pie) |> mark_donut(value = n, fill = part, inner_radius = 0.6)
+  ))
+  expect_true(any(grepl(
+    "mark_donut(value = n, fill = part)",
+    out,
+    fixed = TRUE
+  )))
+  # a raincloud is the one call that added its two layers
+  d <- data.frame(g = rep(c("a", "b"), each = 10), v = 1:20)
+  out <- cli::cli_fmt(summary(
+    vplot(d) |>
+      mark_raincloud(x = g, y = v) |>
+      mark_raincloud(x = g, y = v, width = 0.2, color = g) |>
+      mark_point(x = g, y = v)
+  ))
+  items <- grep("^\\W*mark_", out, value = TRUE)
+  expect_length(items, 3L)
+  expect_true(endsWith(items[1], "mark_raincloud(x = g, y = v)"))
+  expect_match(
+    items[2],
+    "mark_raincloud(x = g, y = v, color = g) [width = 0.2]",
+    fixed = TRUE
+  )
+  expect_match(items[3], "mark_point(x = g, y = v)", fixed = TRUE)
+})
+
+test_that("a layer constructor called anonymously records itself", {
+  pie <- data.frame(n = c(3, 5), part = c("a", "b"))
+  p <- lapply(list(vplot(pie)), mark_donut, value = n, fill = part)[[1]]
+  expect_identical(p@layers[[1]]@constructor, "mark_donut")
+  p <- lapply(list(vplot(pie)), mark_pie, value = n, fill = part)[[1]]
+  expect_identical(p@layers[[1]]@constructor, "mark_pie")
+  d <- data.frame(g = rep(c("a", "b"), each = 10), v = 1:20)
+  p <- vplot(d) |> mark_raincloud(x = g, y = v)
+  expect_identical(
+    vapply(p@layers, function(l) l@constructor, ""),
+    c("mark_raincloud", "mark_raincloud")
+  )
+})
+
 test_that("a layer records only a layer constructor, and only the package's own", {
   d <- data.frame(x = 1:3, y = c(2, 4, 3))
   # a constructor passed in under another name inside another export

@@ -562,8 +562,9 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # provenance rows). vellum's own markers are one `vl_points_grob()`; a composite
 # marker (`.COMPOSITE_PARTS`) is one `vl_points_grob()` per marker part over the
 # same points, and a `vl_path_grob()` per point for a triangle part. `col`,
-# `fill` and `alpha`, when given, are per-point values over `gp`'s, so points
-# of many colours and opacities stay one grob and paint in row order.
+# `fill`, `alpha` and `lty`, when given, are per-point values over `gp`'s, so
+# points of many colours, opacities and line types stay one grob and paint in
+# row order.
 .marker_grobs <- function(
   x,
   y,
@@ -573,7 +574,8 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   gp = NULL,
   col = NULL,
   fill = NULL,
-  alpha = NULL
+  alpha = NULL,
+  lty = NULL
 ) {
   n <- length(shape)
   size <- rep_len(size, n)
@@ -587,6 +589,9 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   if (!is.null(alpha)) {
     alpha <- rep_len(alpha, n)
   }
+  if (!is.null(lty)) {
+    lty <- rep_len(lty, n)
+  }
   pts <- function(i, marker, f = 1) {
     list(
       i = i,
@@ -599,6 +604,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         gp = gp,
         col = .one_or_all(col[i]),
         fill = .one_or_all(fill[i]),
+        lty = if (!is.null(lty)) .one_or_all(lty[i]),
         alpha = .elem_alpha(alpha[i])
       )
     )
@@ -628,6 +634,9 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         }
         if (!is.null(alpha) && !is.na(alpha[k])) {
           gk@alpha <- alpha[k]
+        }
+        if (!is.null(lty)) {
+          gk@lty <- lty[k]
         }
         out <- c(
           out,

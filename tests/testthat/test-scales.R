@@ -58,6 +58,43 @@ test_that("a function as discrete limits takes the trained levels, as ggplot2", 
   ))
 })
 
+test_that("rows outside a discrete limits function's levels are removed with a warning", {
+  d <- data.frame(g = c("a", "b", "b", NA), v = 1:4)
+  keep_b <- function(l) setdiff(l, "b")
+  for (add in list(
+    function(p) mark_point(p, x = g, y = v),
+    function(p) mark_bar(p, x = g, y = v, stat = "identity"),
+    function(p) mark_line(p, x = g, y = v)
+  )) {
+    p <- add(vplot(d)) |> scale_x_discrete(limits = keep_b)
+    expect_warning(
+      build_panels(p),
+      "Removed 2 rows containing missing values or values outside the scale range"
+    )
+  }
+  # the missing values keep their band when the function keeps them, and are
+  # counted with the others when it drops them
+  p <- vplot(d) |>
+    mark_point(x = g, y = v) |>
+    scale_x_discrete(limits = function(l) setdiff(l, c("b", NA)))
+  expect_warning(build_panels(p), "Removed 3 rows")
+  # a free axis takes each panel's levels
+  d2 <- data.frame(
+    g = c("a", "b", "c", "a", "b", "d"),
+    f = rep(c("u", "w"), each = 3),
+    v = 1:6
+  )
+  p <- vplot(d2) |>
+    mark_point(x = g, y = v) |>
+    facet_wrap(~f, scales = "free_x") |>
+    scale_x_discrete(limits = function(l) l[-1])
+  expect_warning(build_panels(p), "Removed 2 rows")
+  # a function that keeps every level removes nothing
+  expect_no_warning(build_panels(
+    vplot(d2) |> mark_point(x = g, y = v) |> scale_x_discrete(limits = rev)
+  ))
+})
+
 test_that("a discrete limits function must return levels", {
   d <- data.frame(g = c("a", "b"))
   p <- vplot(d) |>

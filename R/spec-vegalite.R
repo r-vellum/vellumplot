@@ -2401,9 +2401,18 @@ NULL
 # written per axis (`axisX`, `axisY`), as the theme draws each axis with its
 # own elements (`axis.text.x`), never the shared `axis` block.
 .vl_theme_config <- function(plot) {
+  .vl_theme_config_parts(plot)$config
+}
+
+# The `config` block of `.vl_theme_config()` and whether it is `complete`:
+# every covered setting the plot's theme changes was written (a size that is
+# not one finite number, or a colour that is not one string, is not), and
+# the plot draws no text the config has no key for
+# (`.vl_text_outside_config()`).
+.vl_theme_config_parts <- function(plot) {
   th <- plot@theme
   if (is.null(th)) {
-    return(NULL)
+    return(list(config = NULL, complete = TRUE))
   }
   rt <- .resolve_theme(.theme_of(plot))
   base <- .resolve_theme(.vl_theme_start(th))
@@ -2412,6 +2421,7 @@ NULL
     if (S7::S7_inherits(e, .element_text)) S7::prop(e, field)
   }
   out <- list()
+  complete <- TRUE
   for (block in setdiff(names(.VL_CONFIG_THEME), "axis")) {
     map <- .VL_CONFIG_THEME[[block]]
     for (key in names(map)) {
@@ -2428,12 +2438,33 @@ NULL
       } else if (is.character(v) && length(v) == 1L) {
         .vl_css_colours(v)
       }
-      if (!is.null(val)) {
+      if (is.null(val)) {
+        complete <- FALSE
+      } else {
         out[[block]][[key]] <- val
       }
     }
   }
-  if (length(out)) out
+  if (length(.vl_text_outside_config(plot))) {
+    complete <- FALSE
+  }
+  list(config = if (length(out)) out, complete = complete)
+}
+
+# The theme elements a plot draws text with that inherit from `text` and
+# have no key in a Vega-Lite `config` block (`.VL_CONFIG_THEME`): a facet's
+# strip labels, a caption, a tag. Through them the root `text` element's
+# size and colour still show beyond what the config carries.
+.vl_text_outside_config <- function(plot) {
+  given <- function(nm) {
+    lab <- plot@labels[[nm]]
+    !is.null(lab) && !identical(lab, "") && !.is_na_label(lab)
+  }
+  c(
+    if (!is.null(plot@facet)) "strip.text",
+    if (given("caption")) "plot.caption",
+    if (given("tag")) "plot.tag"
+  )
 }
 
 # The theme a plot read back from Vega-Lite starts from, which its `config`
@@ -2449,8 +2480,12 @@ NULL
 # Theme `th` without the text sizes and colours a Vega-Lite `config` block
 # carries (`.vl_theme_config()`), for the spec IR: what is left is what the
 # export reports as dropped. A deferred tweak loses those fields (and an
-# element left with none); a full theme takes them from its preset.
-.vl_theme_without_config <- function(th) {
+# element left with none); a full theme takes them from its preset. When the
+# `config` block is `complete`, the root `text` element's size and colour
+# count as carried too: they reach Vega-Lite through the elements that
+# inherit them (`theme_minimal(base_size = 16)` writes every size), and no
+# other drawn text inherits them.
+.vl_theme_without_config <- function(th, complete = FALSE) {
   if (is.null(th)) {
     return(th)
   }
@@ -2464,7 +2499,7 @@ NULL
     covered,
     sub("[.][xy]$", "", covered[grepl("[.][xy]$", covered)])
   )
-  covered <- unique(covered)
+  covered <- unique(c(covered, if (complete) "text"))
   fields <- c("size", "colour")
   if (.is_theme_tweak(th)) {
     tweaks <- attr(th, "vp_tweaks")
@@ -2526,7 +2561,11 @@ NULL
   if (!length(fun)) {
     return(ir_plot)
   }
-  trained <- tryCatch(.build_panels(plot)$scales, error = function(e) NULL)
+  # (its warnings come again from the export's own build of the plot)
+  trained <- tryCatch(
+    suppressWarnings(.build_panels(plot))$scales,
+    error = function(e) NULL
+  )
   for (i in fun) {
     s <- ir_plot@scales[[i]]
     aes <- s@aesthetic
@@ -2535,7 +2574,7 @@ NULL
     lim <- if (!free && identical(s@type, "discrete")) {
       # a discrete scale's function limits as the levels it gives the
       # levels the plot trains without them, in order
-      .vl_discrete_function_limits(plot, i, s@domain)
+      .vl_discrete_function_limits(trained, aes)
     } else if (
       is.numeric(rng) &&
         length(rng) == 2L &&
@@ -2566,20 +2605,14 @@ NULL
   ir_plot
 }
 
-# The levels the `limits` function `fun` of the discrete scale `plot@scales[[i]]`
-# gives the levels the plot's axis trains without it, or NULL when either
-# step fails.
-.vl_discrete_function_limits <- function(plot, i, fun) {
-  plot@scales[[i]]@domain <- NULL
-  aes <- plot@scales[[i]]@aesthetic
-  lv <- tryCatch(.build_panels(plot)$scales[[aes]]$levels, error = function(e) {
-    NULL
-  })
-  if (!length(lv)) {
-    return(NULL)
-  }
-  out <- tryCatch(as.character(fun(lv)), error = function(e) NULL)
-  if (length(out) && !anyNA(out)) out
+# The levels the `limits` function of the discrete scale `aes` gives the
+# levels the plot's axis trains without it, as the plot's trained scales
+# `trained` hold them, or NULL when the training failed. The missing values'
+# level, when the function keeps it, is `NA`, which the domain writes as
+# null, as Vega-Lite reads a missing value.
+.vl_discrete_function_limits <- function(trained, aes) {
+  lv <- trained[[aes]]$levels
+  if (isTRUE(trained[[aes]]$discrete) && length(lv)) as.character(lv)
 }
 
 # Band positions `v` on a discrete axis with levels `levels` (1 is the first
@@ -3300,16 +3333,27 @@ NULL
 # plot, which vellumplot draws from all its rows, is a Vega-Lite aggregate:
 # a tooltip or link that varies within one box would split it, so it counts
 # as dropped too. The plot is built with its interactivity, which the export
-# takes off before its own build; only when a layer has some.
+# takes off before its own build, and quietly, as the export's own build
+# reports; only when a layer with a tooltip or link summarises its rows (a
+# stat, a bar that counts them, a box plot), as a layer drawn one element
+# per row drops none.
 .vl_interactivity_dropped <- function(plot) {
+  can_drop <- function(l) {
+    counted_bar <- identical(l@mark, "bar") &&
+      !all(c("x", "y") %in% names(l@encoding))
+    any(c("tooltip", "href") %in% names(l@interactivity)) &&
+      (!identical(l@stat, "identity") ||
+        counted_bar ||
+        identical(l@mark, "boxplot"))
+  }
   if (
     !S7::S7_inherits(plot, PlotSpec) ||
-      !any(vapply(plot@layers, function(l) length(l@interactivity) > 0L, TRUE))
+      !any(vapply(plot@layers, can_drop, logical(1)))
   ) {
     return(list())
   }
   built <- tryCatch(
-    suppressWarnings(.build_panels(plot)),
+    suppressMessages(suppressWarnings(.build_panels(plot))),
     error = function(e) NULL
   )
   lapply(seq_along(plot@layers), function(i) {
@@ -3529,7 +3573,14 @@ NULL
 # needs to match another. A weighted polygon sums its weight. A temporal
 # field (whose values Vega-Lite would need to parse before binning) keeps
 # the channel's own bin, and its empty bins are reported when it has any.
-.vl_freqpoly_transforms <- function(res, L, facets, panels, notes) {
+.vl_freqpoly_transforms <- function(
+  res,
+  L,
+  facets,
+  panels,
+  notes,
+  cols = NULL
+) {
   if (!identical(L$mark, "line") || !identical(L$stat, "bin")) {
     return(res)
   }
@@ -3568,9 +3619,16 @@ NULL
   # A field channel left on the line is constant within each group (one
   # that varies, vellumplot drops: `.vl_interactivity_dropped()`), so it
   # joins the groups, where it splits none and its value outlives the
-  # aggregate. A tooltip can list several fields.
+  # aggregate. A tooltip can list several fields. Only a column of the
+  # layer's data (`cols`, when known) can group: a field the aggregate
+  # computes (`tooltip = after_stat(count)`) exists after it.
   field_of <- function(d) {
-    if (is.list(d) && is.character(d$field) && is.null(d$aggregate)) {
+    if (
+      is.list(d) &&
+        is.character(d$field) &&
+        is.null(d$aggregate) &&
+        (is.null(cols) || d$field %in% cols)
+    ) {
       d$field
     }
   }
@@ -4241,7 +4299,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     ir_plot <- .vl_function_limits(ir_plot, plot, notes)
     # the theme's text sizes and colours go in the `config` block, so only
     # the rest of a custom theme is reported as dropped
-    ir_plot@theme <- .vl_theme_without_config(ir_plot@theme)
+    ir_plot@theme <- .vl_theme_without_config(
+      ir_plot@theme,
+      complete = .vl_theme_config_parts(plot)$complete
+    )
     # a discrete scale trains from its levels, not from a function of them,
     # so the plot read below takes the levels the function gives
     for (i in seq_along(plot@scales)) {
@@ -5070,7 +5131,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       lapply(built$panels, function(p) {
         if (i <= length(p$resolved)) p$resolved[[i]]
       }),
-      notes
+      notes,
+      cols = if (S7::S7_inherits(plot, PlotSpec)) {
+        names(plot@layers[[i]]@data %||% plot@data)
+      }
     )
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not
@@ -6265,8 +6329,9 @@ spec_from_vegalite <- function(
       # is left out; any other count bins (a histogram), and only a count on
       # x is kept, which marks the histogram horizontal. A bar's sum of a
       # field is that count weighted by the field.
+      # only a binned position bins the rows (a binned colour is a scale)
       binned <- any(vapply(
-        v$encoding,
+        v$encoding[intersect(c("x", "y"), names(v$encoding))],
         function(d) is.list(d) && .vl_bins(d),
         logical(1)
       ))
