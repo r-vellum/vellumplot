@@ -45,6 +45,10 @@ Video (\code{.mp4}, \code{.webm}, ...) and animated WebP are not written: there 
 encoder for them among vellum's dependencies. Save an APNG or GIF and
 convert it, e.g. \verb{ffmpeg -i anim.png -pix_fmt yuv420p anim.mp4}, or
 \code{magick::image_write(magick::image_read("anim.gif"), "anim.webp")}.
+
+The file name comes first, as in \code{gganimate::anim_save()}. The other order,
+\code{anim_save(animation, filename)}, still writes the file, with a warning; it
+will become an error.
 }
 
 \examples{

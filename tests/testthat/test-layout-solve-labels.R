@@ -238,6 +238,12 @@ test_that("polar angle labels get room on a small panel, or go", {
     labs(title = "Qtitle")
   w <- attr(layout_scene(tiny), "warnings")
   expect_match(w, "left out the angle (and radius )?labels", all = FALSE)
+  # the drop lives in the plan's dropped tracks; the theme stays the user's
+  pl <- suppressWarnings(.plan_plot(tiny, ctx = NULL))
+  expect_true(.track_dropped(pl$dropped_tracks, "polar-labels"))
+  expect_false(.is_blank(pl$rt[["axis.text.x"]]))
+  drawn <- drawn_text(suppressWarnings(layout_scene(tiny)))$label
+  expect_false(any(drawn %in% c("2", "3", "4")))
 })
 
 # A lone legend guide that wraps its keys, justified legend rows, a collected legend in an

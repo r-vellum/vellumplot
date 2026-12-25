@@ -812,7 +812,7 @@ compose_annotation <- function(
   # (a collected legend above or below the cells packed once: its row's
   # height and what the drawer draws, `.legend_pack()`)
   pack <- if (leg && side %in% c("top", "bottom")) {
-    .legend_pack(figguides, rt0, "horizontal", leg_w)
+    .legend_pack(figguides, rt0, "horizontal", leg_w, collected = TRUE)
   }
   leg_h <- if (!is.null(pack)) vellum::vl_unit(pack$height, "mm")
   top <- has(lab$title) || has(lab$subtitle) || (leg && side == "top")
@@ -1014,7 +1014,8 @@ compose_annotation <- function(
         spec = plan$spec,
         built = plan$built,
         rt = plan$rt,
-        guides = plan$guides
+        guides = plan$guides,
+        dropped_tracks = plan$dropped_tracks
       )
       steps <- Filter(
         function(s) s$kind %in% before,
@@ -1365,7 +1366,7 @@ compose_annotation <- function(
   # (the collected legend beside the cells packed once: its column's width
   # and what the drawer draws, `.legend_pack()`)
   leg_pack_v <- if (leg_left || leg_right) {
-    .legend_pack(figguides, rt0, "vertical", leg_avail_h)
+    .legend_pack(figguides, rt0, "vertical", leg_avail_h, collected = TRUE)
   }
   if (leg_left) {
     leg_col <- .tk_add(W, vellum::vl_unit(leg_pack_v$width, "mm"))

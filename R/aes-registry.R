@@ -63,8 +63,8 @@ NULL
 
 # The types a trained scale comes in, by aesthetic family. A keyed aesthetic
 # (shape, linetype, pattern) is always discrete; a sized one is continuous, or
-# discrete for categorical data on size and alpha; colour and position take
-# more.
+# discrete for categorical data on size, alpha and line width; colour and
+# position take more.
 .POSITION_TYPES <- c("continuous", "log10", "discrete", "binned")
 .COLOUR_TYPES <- c("continuous", "discrete", "binned", "identity")
 .CONTINUOUS_TYPES <- c("continuous", "identity")
@@ -129,7 +129,8 @@ NULL
     marks = list(exclude = "edge_width"),
     trainer = ".train_linewidth",
     guide = "linewidth",
-    legend_merge = TRUE
+    legend_merge = TRUE,
+    types = .SIZED_TYPES
   ),
   alpha = .aes_entry(
     "alpha",

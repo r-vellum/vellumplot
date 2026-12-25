@@ -149,6 +149,51 @@ test_that("scale_alpha_manual() matches ggplot2", {
   )
 })
 
+test_that("the discrete line-width scales match ggplot2", {
+  skip_if_not_installed("ggplot2")
+  base <- ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, linewidth = fcyl))
+  # a factor trains the discrete scale by default, with ggplot2's warning
+  p <- vplot(mt) |> mark_line(x = wt, y = mpg, linewidth = fcyl)
+  expect_warning(sc <- train_scales(p)$linewidth, "not advised")
+  expect_identical(sc$type, "discrete")
+  # (in lwd units: ggplot2 spreads its levels over 2 to 6 mm)
+  expect_equal(sc$legend_widths, c(1, 2.5, 4))
+  # the manual scale sets each level's width, without the warning
+  vals <- c("8" = 0.5, "6" = 1, "4" = 3)
+  pm <- p |> scale_linewidth_manual(values = vals)
+  expect_no_warning(sm <- train_scales(pm)$linewidth)
+  gm <- gg_data(gg(
+    base + ggplot2::geom_line() + ggplot2::scale_linewidth_manual(values = vals)
+  ))
+  expect_equal(sort(sm$map(mt$fcyl)), sort(gm$linewidth))
+  expect_error(
+    vplot(mt) |> scale_linewidth_manual(values = c("a", "b")),
+    "must be numeric"
+  )
+  # the discrete form takes a range; the ordinal form does not warn
+  pd <- p |> scale_linewidth_discrete(range = c(1, 3))
+  expect_equal(
+    suppressWarnings(train_scales(pd))$linewidth$legend_widths,
+    c(1, 2, 3)
+  )
+  expect_no_warning(train_scales(p |> scale_linewidth_ordinal()))
+  # the identity scale draws the data's widths, with no legend
+  d <- data.frame(x = rep(1:2, 2), y = 1:4, g = c("a", "a", "b", "b"))
+  d$w <- c(0.5, 0.5, 2, 2)
+  pi <- vplot(d) |>
+    mark_line(x = x, y = y, linewidth = w, group = g) |>
+    scale_linewidth_identity()
+  si <- train_scales(pi)$linewidth
+  expect_identical(si$type, "identity")
+  expect_equal(si$map(d$w), d$w)
+  expect_length(vellumplot:::.legend_guides(train_scales(pi)), 0L)
+  # each round-trips through JSON
+  for (q in list(pm, pd, pi)) {
+    back <- spec_from_json(spec_to_json(q))
+    expect_equal(back@scales, q@scales)
+  }
+})
+
 test_that("scale_alpha_ordinal() / scale_size_ordinal() match ggplot2", {
   skip_if_not_installed("ggplot2")
   p <- vplot(mt) |>

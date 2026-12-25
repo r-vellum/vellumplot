@@ -34,6 +34,22 @@ test_that("multiple marks are all named", {
   expect_match(alt, "smoothed-trend plot", fixed = TRUE)
 })
 
+test_that("the alt text of combined marks gives each mark its article", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_text(x = wt, y = mpg, label = cyl)
+  expect_match(
+    plot_alt(p),
+    "^A plot combining a scatter plot and a text-label plot\\."
+  )
+  p3 <- p |> mark_area(x = wt, y = mpg)
+  expect_match(
+    plot_alt(p3),
+    "a text-label plot, and an area chart.",
+    fixed = TRUE
+  )
+})
+
 test_that("a dot plot is described by its bins and stacks, not a count axis", {
   # ggplot2's geom_dotplot() bins mtcars$mpg into 16 bins, the tallest 5
   # dots high

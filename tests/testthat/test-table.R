@@ -72,3 +72,70 @@ test_that("vtable renders a blank cell for a too-short sparkline series", {
   d$s <- list(c(1, 2, 3, 2), numeric(0)) # second series is empty
   expect_no_error(as_vellum_scene(vtable(d, spark = "s")))
 })
+
+# Theme -------------------------------------------------------------------
+
+test_that("vtable() draws in its theme's background, text and rule colours", {
+  df <- mkdf()
+  pal <- function(vt) {
+    vellumplot:::.vtable_colours(vellumplot:::.vtable_full_theme(vt))
+  }
+  # the default theme keeps the table as it was: grey15 on white, grey60 rule
+  expect_identical(
+    pal(vtable(df))[c("bg", "text", "rule")],
+    list(bg = "white", text = "grey15", rule = "grey60")
+  )
+  expect_null(pal(vtable(df))$geom)
+  cy <- pal(vtable(df) |> theme_cyberpunk())
+  expect_identical(cy$bg, "#0d0f18")
+  expect_identical(cy$text, vellumplot:::.col_mix("#c7d0f0", "#0d0f18", 0.15))
+  expect_identical(cy$rule, vellumplot:::.col_mix("#c7d0f0", "#0d0f18", 0.6))
+  # a theme that draws an axis line underlines the header in its colour
+  expect_identical(pal(vtable(df) |> theme_classic())$rule, "black")
+  # a deferred theme() tweak on the default theme
+  tw <- pal(
+    vtable(df) |>
+      theme(
+        text = element_text(colour = "navy"),
+        plot.background = element_rect(fill = "ivory")
+      )
+  )
+  expect_identical(tw$bg, "ivory")
+  expect_identical(tw$text, vellumplot:::.col_mix("navy", "ivory", 0.15))
+  # an axis line without a colour leaves the rule to the text colour's mix
+  na_line <- pal(
+    vtable(df) |>
+      theme_classic() |>
+      theme(axis.line = element_line(colour = NA))
+  )
+  expect_identical(na_line$rule, "grey60")
+  expect_error(theme_dark(1), "vtable")
+})
+
+test_that("a themed vtable draws its text, rule and sparklines in the theme's colours", {
+  df <- mkdf()
+  sc <- vellum::as_vellum_scene(
+    vtable(df, spark = list(trend = "line")) |> theme_cyberpunk()
+  )
+  svg <- vellum::vl_scene_svg(sc)
+  expect_match(svg, "#0d0f18", ignore.case = TRUE)
+  expect_match(
+    svg,
+    tolower(vellumplot:::.col_mix("#c7d0f0", "#0d0f18", 0.15)),
+    ignore.case = TRUE
+  )
+  # the sparkline line takes the theme's ink, not the default grey30
+  expect_false(grepl("#4d4d4d", svg, ignore.case = TRUE))
+  # a sparkline that sets its own mark colours keeps them
+  own <- vtable(
+    df,
+    spark = list(
+      trend = function(v) {
+        vsparkline(v) |> theme(geom = element_geom(ink = "red"))
+      }
+    )
+  ) |>
+    theme_cyberpunk()
+  expect_true(vellumplot:::.theme_sets_geom(own@descs$trend$cells[[1]]@theme))
+  expect_no_error(vellum::as_vellum_scene(own))
+})

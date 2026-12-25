@@ -1254,7 +1254,7 @@ NULL
 # from the precomputed centre (`xc`, `yc`) and size (`w`, `h`) vectors. `paint` is
 # a constant fill (e.g. a gradient) that overrides the per-group pattern object.
 # `col` (per row, or NULL for no outline) strokes the rects at width `lwd`
-# (one, or one per row: a mapped `linewidth`).
+# (one, or one per row: a mapped `linewidth`) in the layer's line type.
 .emit_rect_groups <- function(
   scene,
   L,
@@ -1273,6 +1273,7 @@ NULL
   n <- L$n
   gi <- 0L
   pkey <- .aes_pattern_key(L, scales, n)
+  lty <- if (!is.null(col)) .resolve_lty(L, scales, n)
   # a rect with a missing bound (a censored position) is not drawn
   ok <- is.finite(rep_len(xc, n)) &
     is.finite(rep_len(yc, n)) &
@@ -1303,7 +1304,8 @@ NULL
       gp <- vellum::vl_gpar(
         fill = gp@fill,
         col = col[idx[1]],
-        lwd = lwd[if (length(lwd) > 1L) idx[1] else 1L]
+        lwd = lwd[if (length(lwd) > 1L) idx[1] else 1L],
+        lty = if (!is.null(lty)) lty[idx[1]]
       )
     }
     if (plain) {
@@ -1322,6 +1324,7 @@ NULL
         col = if (!is.null(col)) .one_or_all(col[idx]),
         fill = if (plain) .one_or_all(fill[idx]),
         lwd = if (!is.null(col) && length(lwd) > 1L) lwd[idx],
+        lty = if (!is.null(lty)) .one_or_all(lty[idx]),
         alpha = .elem_alpha(alpha[idx])
       ),
       rows = idx
@@ -1495,7 +1498,8 @@ NULL
         gp = vellum::vl_gpar(
           fill = grad,
           col = fo$col[1],
-          lwd = if (!is.na(fo$col[1])) lwd[1]
+          lwd = if (!is.na(fo$col[1])) lwd[1],
+          lty = if (!is.na(fo$col[1])) .resolve_lty(L, scales, n)[1]
         ),
         lwd = if (!is.na(fo$col[1]) && length(lwd) > 1L) lwd[keep]
       ),
@@ -1649,7 +1653,8 @@ NULL
   # `runs` are its x-ordered rows between missing values (`.band_runs()`):
   # one line per boundary, broken (NA) between runs, so a series stays one
   # object.
-  stroke <- function(scene, runs, cc, a, gi, lw = lwd) {
+  lty <- .resolve_lty(L, scales, n)
+  stroke <- function(scene, runs, cc, a, gi, lw = lwd, lt = lty[1]) {
     if (is.na(cc)) {
       return(scene)
     }
@@ -1663,7 +1668,12 @@ NULL
           ln$x,
           ln$y,
           sketch = .sketch_bump(sk, gi + 50L),
-          gp = vellum::vl_gpar(col = cc, lwd = lw, alpha = gp_alpha(a))
+          gp = vellum::vl_gpar(
+            col = cc,
+            lwd = lw,
+            lty = lt,
+            alpha = gp_alpha(a)
+          )
         ),
         rows = unlist(runs)
       )
@@ -1732,7 +1742,7 @@ NULL
   for (idx in .series_groups(
     L,
     n,
-    list(fill = fill, alpha = alpha, col = fo$col)
+    list(fill = fill, alpha = alpha, col = fo$col, lty = lty)
   )) {
     runs <- .band_runs(idx[order(xn[idx])], xn, ya, yb)
     if (length(runs)) {
@@ -1748,7 +1758,8 @@ NULL
         fo$col[idx[1]],
         alpha[idx[1]],
         gi,
-        .lwd_at(lwv, lwd, idx[1])
+        .lwd_at(lwv, lwd, idx[1]),
+        lty[idx[1]]
       )
     }
     gi <- gi + 1L

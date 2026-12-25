@@ -116,6 +116,32 @@ NULL
   scene
 }
 
+# The panel's border (`panel.border`), drawn over its marks in the panel
+# viewport, as ggplot2 draws it in the panel's foreground, clipped to the
+# panel so half its stroke shows, as in ggplot2; `clip` clips it in a
+# viewport of its own, for a panel that does not clip. Its fill is ignored,
+# as in ggplot2 4.0: a border that filled would hide the marks.
+.draw_panel_border <- function(scene, rt, clip = FALSE) {
+  pb <- rt[["panel.border"]]
+  if (is.null(pb) || .is_blank(pb)) {
+    return(scene)
+  }
+  pb@fill <- NA_character_
+  if (clip) {
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(clip = TRUE))
+    scene <- .draw_panel_border(scene, rt)
+    return(vellum::vl_pop(scene))
+  }
+  vellum::vl_draw(
+    scene,
+    vellum::vl_rect_grob(
+      gp = .el_gpar_rect(pb),
+      sketch = .el_sketch(pb, 13L),
+      role = "presentation"
+    )
+  )
+}
+
 # The room (mm) an axis side's ticks take from its gutter, as ggplot2's axis
 # guide measures it: the longest tick the side draws, major (under
 # `guide_axis_logticks()` the longest log tick), or minor when the side draws
@@ -392,7 +418,8 @@ NULL
     # collide thin by the overlap rule)
     keep <- .polar_radius_keep(ctx, rbreaks, labs, rel)
     # (past the ticks, or a sliver off the spoke without them)
-    off_mm <- if (tick_mm > 0) tick_mm + .AXIS_LABEL_GAP_MM else 0
+    gap <- .axis_text_gap(rel, if (r_aes == "y") "y.left" else "x.bottom")
+    off_mm <- if (tick_mm > 0) tick_mm + gap else 0
     off_nat <- if (tick_mm > 0) 0 else 0.02
     for (i in seq_along(rbreaks)) {
       if (!keep[i]) {
@@ -721,6 +748,11 @@ NULL
   }
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.text.y" else "axis.text.x"]]
+  # (a secondary axis's labels mirror the primary's margins, as its title
+  # does)
+  if (sec) {
+    el <- .mirror_margin(el, if (is_y) "h" else "v")
+  }
   aline <- rt[[if (is_y) "axis.line.y" else "axis.line.x"]]
   side <- if (is_y) {
     if (sec) "y.right" else "y.left"
@@ -843,9 +875,9 @@ NULL
     wrap_of <- function(i) {
       if (length(wrap_mm) == length(sc$breaks)) wrap_mm[[i]] else wrap_mm[[1]]
     }
-    # The labels sit past the ticks, a small gap beyond the room the ticks
-    # take, measured in mm from the panel edge.
-    off_mm <- tick + .AXIS_LABEL_GAP_MM
+    # The labels sit past the ticks, their margin on the panel's side beyond
+    # the room the ticks take, measured in mm from the panel edge.
+    off_mm <- tick + .axis_text_gap(el, side)
     # Staggered rows / columns: row k sits (k - 1) label extents further from
     # the panel, measured as the layout measured the gutter.
     step_mm <- 0
@@ -1832,6 +1864,7 @@ NULL
   ka <- NULL
   kp <- NULL
   ki <- NULL
+  kf <- NULL
   series_aes <- NULL
   levels <- NULL
   override <- list()
@@ -1896,6 +1929,9 @@ NULL
     ka <- ka %||% sc$key_alpha
     kp <- kp %||% sc$key_point
     ki <- ki %||% sc$key_ink
+    if (g$kind %in% c("linetype", "linewidth")) {
+      kf <- kf %||% sc$key_fill
+    }
     if (is.character(sc$levels)) {
       levels <- levels %||% sc$levels
     }
@@ -1925,7 +1961,16 @@ NULL
     (!length(glyphs) && !has_line)
   # the swatch the colour scales draw on their own: the fill's, when it has one
   swatch <- fill_glyph %||% colour_glyph
-  glyph <- if (has_line && has_point) {
+  # The line-type or line-width legend of filled marks keys what they draw,
+  # an outlined rectangle (`.key_fill_for_aes()`), and so does the legend it
+  # merges into when no member asks for a point or a line: the fill and
+  # colour members paint the rectangle, as they paint the marks.
+  filled_key <- !is.null(kf) &&
+    !has_point &&
+    !any(c("line", "point", "circle") %in% glyphs)
+  glyph <- if (filled_key) {
+    "filled"
+  } else if (has_line && has_point) {
     "line+point"
   } else if (has_line && identical(fill_glyph, "square")) {
     "square+line"
@@ -1981,6 +2026,9 @@ NULL
     key_point = kp,
     by_fill = style$fills,
     by_col = !is.null(style$cols),
+    # the filled key of a merged line-type or line-width legend of filled
+    # marks (glyph "filled")
+    key_fill = if (filled_key) kf,
     override_aes = if (length(override)) override
   )
 }
@@ -2019,6 +2067,31 @@ NULL
   max(.el_strwidth(s, el, fs))
 }
 
+# The gap (mm) between a legend key (or colour bar) and its labels: the
+# labels' margin on the side facing the key (`m$text_margin`, t / r / b /
+# l), as ggplot2 takes it by the label position. Labels right of their keys
+# take the left margin; `before`, labels left of a vertical bar take the
+# right one; on a `horizontal` bar, labels under it the top one and labels
+# above it (`before`) the bottom one.
+.lab_gap <- function(m, before = FALSE, horizontal = FALSE) {
+  tm <- m$text_margin %||% rep(m$lab_gap, 4L)
+  if (horizontal) {
+    if (before) tm[3] else tm[1]
+  } else {
+    if (before) tm[2] else tm[4]
+  }
+}
+
+# Where a horizontal colour bar's labels sit across their row (its height
+# the text's and `.lab_gap()`): where they sit with the default margin,
+# moved away from the bar (down under it, up when `before` it) by however
+# much more margin faces it, so the gap from the bar grows by just that.
+.hbar_lab_y <- function(m, before) {
+  extra <- .lab_gap(m, before, horizontal = TRUE) - .LEGEND_KEY_LABEL_GAP_MM
+  vellum::vl_unit(0.5, "npc") +
+    vellum::vl_unit(if (before) extra / 2 else -extra / 2, "mm")
+}
+
 # Resolved legend geometry (all mm, except the two font sizes). The theme can
 # override the key size / spacings; the defaults live in `.SETTINGS_DEFAULTS`.
 .legend_metrics <- function(rt) {
@@ -2038,9 +2111,15 @@ NULL
     key_point_min = rt[["legend.key.point.min"]],
     bar_w = .LEGEND_BAR_MM,
     row_gap = .LEGEND_ROW_GAP_MM,
-    title_gap = .LEGEND_TITLE_GAP_MM,
+    # (the gap below the title and between a key and its label: the
+    # title's bottom margin and the labels' margin facing the key,
+    # `.lab_gap()`: the left one for labels right of their keys)
+    title_gap = if (no_title) 0 else .el_margin(title)[3],
     spacing = rt[["legend.spacing"]],
-    lab_gap = .LEGEND_KEY_LABEL_GAP_MM,
+    lab_gap = .el_margin(rt[["legend.text"]])[4],
+    text_margin = .el_margin(rt[["legend.text"]]),
+    # (the room between neighbouring labels along a bar or a row of bins)
+    lab_space = .LEGEND_KEY_LABEL_GAP_MM,
     pad = .LEGEND_INNER_PAD_MM,
     # inset (t, r, b, l) around the whole legend block
     margin = rep_len(rt[["legend.margin"]], 4L),
@@ -2139,7 +2218,7 @@ NULL
     return(g$sc$bar_height)
   }
   k <- length(.guide_labels(g))
-  max(.LEGEND_MIN_BAR_MM, k * (m$text_h + m$lab_gap))
+  max(.LEGEND_MIN_BAR_MM, k * (m$text_h + m$lab_space))
 }
 
 # The colourbar's thickness (mm): guide_colourbar(barwidth = ) or the theme default.
@@ -2235,15 +2314,15 @@ NULL
   if (length(idx) >= 2L) {
     a <- idx[-length(idx)]
     b <- idx[-1L]
-    need <- max((w[a] / 2 + w[b] / 2 + m$lab_gap) / (fr[b] - fr[a]))
+    need <- max((w[a] / 2 + w[b] / 2 + m$lab_space) / (fr[b] - fr[a]))
   }
   len <- max(
     .LEGEND_MIN_BAR_MM,
     g$sc$bar_width %||%
-      min(max(sum(w[idx] + m$lab_gap), need), g$max_len %||% Inf)
+      min(max(sum(w[idx] + m$lab_space), need), g$max_len %||% Inf)
   )
   if (length(idx) >= 2L) {
-    keep <- .overlap_keep(fr[idx] * len, w[idx] + m$lab_gap)
+    keep <- .overlap_keep(fr[idx] * len, w[idx] + m$lab_space)
     show[idx[!keep]] <- FALSE
   }
   list(
@@ -2341,7 +2420,8 @@ NULL
       g$sc$bar_width %||%
         max(
           sum(
-            vapply(labs, .mm_tw, 0, fs = m$text_fs, el = m$text_el) + m$lab_gap
+            vapply(labs, .mm_tw, 0, fs = m$text_fs, el = m$text_el) +
+              m$lab_space
           ),
           .hbar_min_len_mm(g, m)
         )
@@ -2388,7 +2468,7 @@ NULL
   hi <- w - lo
   i <- seq_len(length(fr) - 1L)
   gap <- fr[i + 1L] - fr[i]
-  need <- (hi[i] + lo[i + 1L] + m$lab_gap) / gap
+  need <- (hi[i] + lo[i + 1L] + m$lab_space) / gap
   max(need[is.finite(need) & gap > 0], 0)
 }
 
@@ -2809,10 +2889,31 @@ NULL
       .colour_key_grob(glyph, sc$fills[i], m, sk, ova, ks, sc$key_alpha)
     }
   }
+  # an outlined rectangle (or dot) as the filled marks draw it, painted by
+  # the fill and colour members through the marks' own fill and outline rule
+  filled <- function() {
+    kf <- sc$key_fill
+    if (!is.null(sc$by_fill)) {
+      kf$params$fill <- sc$by_fill[i]
+    }
+    if (isTRUE(sc$by_col)) {
+      kf$params$color <- sc$cols[i]
+    }
+    .filled_key_grob(
+      kf,
+      ov$linewidth %||% pick(sc$linewidths, NULL),
+      ov$linetype %||% pick(sc$linetypes, NULL),
+      m,
+      sk,
+      ov,
+      alpha
+    )
+  }
   switch(
     sc$glyph %||% "point",
     point = point(),
     line = line(),
+    filled = filled(),
     `line+point` = c(list(line()), .grob_list(point())),
     `square+line` = c(.grob_list(swatch("square")), list(line())),
     swatch(sc$glyph)
@@ -3114,12 +3215,17 @@ NULL
   if (.is_blank(el) || is.null(name)) {
     return(scene)
   }
+  # The band is the title's height and its bottom margin: the title sits
+  # where it does in the band of the default margin, moved up by however
+  # much more margin its element sets (so the gap above the keys grows by
+  # just that).
+  extra <- .el_margin(el)[3] - .TEXT_MARGINS$legend.title[3]
   vellum::vl_draw(
     scene,
     vellum::vl_text_grob(
       name,
       x = vellum::vl_unit(0, "npc"),
-      y = vellum::vl_unit(0.4, "npc"),
+      y = vellum::vl_unit(0.4, "npc") + vellum::vl_unit(0.6 * extra, "mm"),
       just = c("left", "centre"),
       gp = .el_gpar_text(el)
     )
@@ -3402,7 +3508,10 @@ NULL
   off <- if (m$show_title) 1L else 0L
   if (horizontal) {
     bar <- vellum::vl_unit(thick, "mm")
-    lab <- vellum::vl_unit(m$text_h + m$lab_gap, "mm")
+    lab <- vellum::vl_unit(
+      m$text_h + .lab_gap(m, before, horizontal = TRUE),
+      "mm"
+    )
     heights <- if (before) {
       .c_units(title, lab, bar)
     } else {
@@ -3447,10 +3556,11 @@ NULL
 # its left edge `x0` past the labels when they sit `before` it (`lw` mm
 # wide), the labels' anchor `lab_x` and justification `lab_just`.
 .vbar_across <- function(m, bw, before, lw) {
-  x0 <- m$pad + if (before) lw + m$lab_gap else 0
+  gap <- .lab_gap(m, before)
+  x0 <- m$pad + if (before) lw + gap else 0
   list(
     x0 = x0,
-    lab_x = if (before) x0 - m$lab_gap else x0 + bw + m$lab_gap,
+    lab_x = if (before) x0 - gap else x0 + bw + gap,
     lab_just = c(if (before) "right" else "left", "centre")
   )
 }
@@ -3605,7 +3715,7 @@ NULL
       vellum::vl_text_grob(
         cl$legend_labels[i],
         x = vellum::vl_unit(frac, "npc"),
-        y = vellum::vl_unit(0.5, "npc"),
+        y = .hbar_lab_y(m, before),
         just = c(hjust, "centre"),
         gp = txt
       )
@@ -3712,7 +3822,7 @@ NULL
         vellum::vl_text_grob(
           blabs[[j + 1L]],
           x = vellum::vl_unit(j / n, "npc"),
-          y = vellum::vl_unit(0.5, "npc"),
+          y = .hbar_lab_y(m, before),
           just = c("centre", "centre"),
           gp = txt
         )

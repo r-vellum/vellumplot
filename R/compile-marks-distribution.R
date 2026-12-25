@@ -175,23 +175,27 @@ NULL
 }
 
 # The largest `.box_relwidth()` of box plot layer `L`'s boxes (0 for none),
-# its boxes split as `.by_category()` splits them.
+# its boxes the cells `.by_category()` places. It counts the values the stat
+# summarised, in the value axis's transformed units (`.box_value`), as each
+# box counts them: a value the transform cannot map (0 on a log axis) counts
+# in neither.
 .box_relwidth_max <- function(L) {
   if (!isTRUE(L$n > 0L)) {
     return(0)
   }
   ca <- .dist_axes(.dist_orient(L))
-  cv <- as.character(rep_len(L$values[[ca[["cat"]]]], L$n))
-  v <- as.numeric(rep_len(L$values[[ca[["val"]]]], L$n))
-  g <- .group_key(L)
-  key <- if (is.null(g)) cv else paste(cv, as.character(g), sep = "\r")
+  v <- as.numeric(rep_len(
+    L$values$.box_value %||% L$values[[ca[["val"]]]],
+    L$n
+  ))
   w <- .stat_weights(L)
   r <- vapply(
-    split(seq_len(L$n), key),
-    function(rows) .box_relwidth(v[rows], w[rows]),
+    .dist_cells(L, ca[["cat"]]),
+    # (negative weights have no square root; their box is skipped)
+    function(cl) suppressWarnings(.box_relwidth(v[cl$rows], w[cl$rows])),
     numeric(1)
   )
-  max(r, 0)
+  max(r[is.finite(r)], 0)
 }
 
 # The orientation of a box plot / violin / slab-interval: `"x"` when the categories run along
@@ -547,42 +551,13 @@ NULL
   scene
 }
 
-# Per-level `stats::density()` of `vals`, grouped by category `cats` over the
-# ordered levels `levs`. Shared by the violin/ridgeline emitters and by scale
-# training (`.train_axis`) so the trained domain and the drawn
-# geometry are computed from identical values. `vals` are *native* (already
-# through the scale transform, see `.native_values()`): like ggplot2, the density
-# is estimated after the scale transform, so its support is drawn as is. Mapping
-# a data-space support instead would push the ~3-bandwidth padding below zero on
-# a log/sqrt axis and emit NaN vertices. A level with fewer than two finite
-# observations yields `NULL` (no density is drawn for it). With a `group` (the
-# layer's `.group_key()`), the list is per (level, sub-group) cell instead.
-.density_by_cat <- function(
-  vals,
-  cats,
-  levs,
-  adjust,
-  group = NULL,
-  trim = FALSE,
-  bw = "nrd0",
-  w = NULL
-) {
-  ch <- as.character(cats)
-  if (!is.null(group)) {
-    # One density per (level, sub-group) cell, as the emitters draw them; the
-    # footprint only needs their supports, so the flat list is enough.
-    key <- paste(ch, as.character(group), sep = "\r")
-    return(lapply(unique(key), function(k) {
-      .density_of(vals[key == k], adjust, trim, bw, w[key == k])
-    }))
-  }
-  lapply(levs, function(l) {
-    .density_of(vals[ch == l], adjust, trim, bw, w[ch == l])
-  })
-}
-
 # The values of a density-shape mark's value axis in native units, as its
-# density is estimated (see `.density_by_cat()`). Values the transform cannot
+# density is drawn. Like ggplot2, the density is estimated after the scale
+# transform, so its support is drawn as is; mapping a data-space support
+# instead would push the ~3-bandwidth padding below zero on a log/sqrt axis
+# and emit NaN vertices. A density stat estimates from the same values
+# (`.dist_stat_native()`), and the emitters estimate again from these where
+# the trained scale moves a value elsewhere. Values the transform cannot
 # represent (<= 0 on log10, < 0 on sqrt) become non-finite and are dropped by
 # `.density_of()`, as training drops them. A binned axis's `map()` snaps a
 # value to its bin centre, which would estimate the density of the bin centres
@@ -606,7 +581,7 @@ NULL
 }
 
 # The kernel density of one cell's values, or NULL with fewer than two finite
-# observations -- the per-cell form of `.density_by_cat()`. `trim = TRUE` ends
+# observations. `trim = TRUE` ends
 # the curve at the cell's smallest and largest value (ggplot2's violin default)
 # instead of running on into the kernel's tails. `bw` is a bandwidth or the
 # name of a rule (`.check_bw()`) applied to the cell's own values.
@@ -781,33 +756,42 @@ NULL
 }
 
 # The tallest slab density of half-eye layer `L` in one panel (0 for none),
-# its slabs split as `.by_category()` splits them and estimated as
-# `.emit_slabinterval()` estimates them on the trained value scale `sc`.
+# of the slabs `.emit_slabinterval()` draws on the trained value scale `sc`
+# (`.slab_dens()`).
 .slab_peak_max <- function(L, sc) {
   if (!isTRUE(L$n > 0L) || is.null(sc)) {
     return(0)
   }
-  ca <- .dist_axes(.dist_orient(L))
-  cv <- as.character(rep_len(L$values[[ca[["cat"]]]], L$n))
-  raw <- rep_len(L$values[[ca[["val"]]]], L$n)
-  v <- .native_values(sc, raw)
-  yv <- .summary_values(sc, raw)
-  g <- .group_key(L)
-  key <- if (is.null(g)) cv else paste(cv, as.character(g), sep = "\r")
-  adjust <- .density_param(L, "adjust")
+  ax <- .dist_axes(.dist_orient(L))
+  cells <- .dist_cells(L, ax[["cat"]])
+  yv <- .summary_values(sc, rep_len(L$values[[ax[["val"]]]], L$n))
+  dens <- .slab_dens(L, sc, cells)
   peaks <- vapply(
-    split(seq_len(L$n), key),
-    function(rows) {
+    seq_along(cells),
+    function(k) {
       # a cell the emitter skips draws no slab
-      if (sum(is.finite(yv[rows])) < 2L) {
+      if (sum(is.finite(yv[cells[[k]]$rows])) < 2L || is.null(dens[[k]])) {
         return(0)
       }
-      d <- .density_of(v[rows], adjust)
-      if (is.null(d)) 0 else max(d$y)
+      max(dens[[k]]$y)
     },
     numeric(1)
   )
   max(peaks, 0)
+}
+
+# The densities of half-eye layer `L`'s slabs `cells` (`.dist_cells()`), as
+# `.slab_estimate()` gives them, on its trained value scale `sc`: the slab
+# stat's (`.stat_slab()`) when the scale maps every value to the native value
+# the stat estimated from, else estimated again from the mapped values
+# (`.native_values()`), as they are drawn.
+.slab_dens <- function(L, sc, cells) {
+  ax <- .dist_axes(.dist_orient(L))
+  native <- .native_values(sc, rep_len(L$values[[ax[["val"]]]], L$n))
+  native[!is.finite(native)] <- NA_real_
+  .stat_dens_or(L, native, ".sl", cells, function() {
+    .slab_estimate(L, native, cells)
+  })
 }
 
 # A half-eye layer's `normalize` (`mark_halfeye()`), "all" by default.
@@ -982,11 +966,10 @@ NULL
 # `.ridge_range()`), and their heights share one scale: the tallest density of
 # the panel rises `height` bands above its baseline, and every other ridge is
 # drawn in proportion to it, so ridges compare by area as densities do. Drawn
-# back-to-front so nearer ridges overlap farther ones.
+# back-to-front so nearer ridges overlap farther ones. The densities are the
+# ridgeline stat's (`.ridge_dens()`).
 .emit_ridgeline <- function(scene, L, scales) {
-  xv <- rep_len(as.numeric(L$values$x), L$n)
   pt <- .dist_paint(L, scales, "grey70")
-  adjust <- .density_param(L, "adjust")
   band <- scales$y$band_width %||% 1
   scale_h <- (L$stat_params$height %||% .RIDGE_HEIGHT) * band
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
@@ -995,16 +978,11 @@ NULL
   # Sub-groups share their category's baseline and overlap (ridges are compared
   # by outline, not set side by side).
   cells <- .by_category(L, scales, "y", dodge = FALSE)
-  xn <- .native_values(scales$x, xv)
-  rule <- .density_param(L, "bw")
-  bw <- .ridge_bw(xn, L$values$y, .group_key(L), rule)
-  if (is.character(rule) && is.numeric(bw)) {
+  dens <- .ridge_dens(L, scales$x, cells)
+  bw <- attr(dens, "bw")
+  if (is.character(.density_param(L, "bw")) && is.numeric(bw)) {
     .inform_ridge_bw(bw)
   }
-  rng <- .ridge_range(xn, bw, adjust)
-  dens <- lapply(cells, function(cl) {
-    .density_of(xn[cl$rows], adjust, bw = bw, range = rng)
-  })
   peak <- max(0, unlist(lapply(dens, function(d) d$y)))
   # back-to-front, so nearer (lower) ridges overlap farther ones
   for (k in rev(seq_along(cells))) {
@@ -1040,6 +1018,40 @@ NULL
     )
   }
   scene
+}
+
+# The densities of ridgeline layer `L`'s cells `cells` (`.dist_cells()`), as
+# `.ridge_estimate()` gives them, on its trained x scale `sc`: the ridgeline
+# stat's (`.stat_density_ridges()`) when the scale maps every value to the
+# native value the stat estimated from. The ridges share one bandwidth and
+# range, so when it maps any to another (`oob = "squish"`, an infinite value
+# on the panel edge), or the layer did not go through the stat, they are all
+# estimated again from the mapped values (`.native_values()`), as they are
+# drawn.
+.ridge_dens <- function(L, sc, cells) {
+  native <- .native_values(sc, rep_len(L$values$x, L$n))
+  native[!is.finite(native)] <- NA_real_
+  .stat_dens_or(L, native, ".rd", cells, function() {
+    .ridge_estimate(L, native, cells)
+  })
+}
+
+# The densities of a density layer `L`'s cells `cells` from its stat
+# (`L$dist_dens`, each row's cell in column `<prefix>_cell`), when the scale
+# maps its values to the native values `native` the stat estimated from
+# (`<prefix>_value`), else `again()`, an estimate from `native`.
+.stat_dens_or <- function(L, native, prefix, cells, again) {
+  sv <- L$values[[paste0(prefix, "_value")]]
+  if (is.null(sv) || is.null(L$dist_dens) || !identical(native, sv)) {
+    return(again())
+  }
+  cell <- L$values[[paste0(prefix, "_cell")]]
+  dens <- lapply(cells, function(cl) {
+    k <- cell[cl$rows[1]]
+    if (!is.na(k)) L$dist_dens[[k]]
+  })
+  attributes(dens) <- attributes(L$dist_dens)
+  dens
 }
 
 # The one bandwidth every ridge of a ridgeline layer (in one panel) shares, as
@@ -1202,7 +1214,6 @@ NULL
   # point-interval, while a lone `color` still colours both
   slabv <- .fill_and_outline(L, scales, "grey30", L$n)$fill
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
-  adjust <- .density_param(L, "adjust")
   hw0 <- (L$stat_params$scale %||% .SLAB_WIDTH) * band
   sk <- .mark_sketch(L, scales)
   mrk <- if (slab) "mark_halfeye" else "mark_interval"
@@ -1222,11 +1233,11 @@ NULL
     logical(1)
   )
   # the slabs' densities first, so `normalize` can scale them together
-  dens <- lapply(seq_along(cells), function(k) {
-    if (slab && enough[k]) {
-      .density_of(.native_values(scales[[va]], raw[cells[[k]]$rows]), adjust)
-    }
-  })
+  dens <- vector("list", length(cells))
+  if (slab) {
+    dens <- .slab_dens(L, scales[[va]], cells)
+    dens[!enough] <- list(NULL)
+  }
   peaks <- if (slab) {
     .slab_peaks(
       dens,

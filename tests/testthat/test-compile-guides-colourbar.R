@@ -45,18 +45,97 @@ test_that("a horizontal stepped bar puts its labels above it with label.position
   expect_equal(unique(round(below - above, 3)), round(6 * 96 / 25.4, 3))
 })
 
-test_that("a label.position across the bar's direction keeps its default side", {
-  same <- function(a, b) {
-    expect_identical(
-      vellum::vl_scene_svg(vellum::as_vellum_scene(a)),
-      vellum::vl_scene_svg(vellum::as_vellum_scene(b))
+test_that("a label.position across the bar's direction is an error, as in ggplot2", {
+  expect_snapshot(error = TRUE, {
+    vellum::as_vellum_scene(
+      cbar_base |> guides(color = guide_colourbar(label.position = "top"))
+    )
+    vellum::as_vellum_scene(
+      cbar_base |>
+        theme(legend.position = "bottom") |>
+        guides(color = guide_colourbar(label.position = "left"))
+    )
+    vellum::as_vellum_scene(
+      cbar_base |>
+        scale_color_binned() |>
+        guides(color = guide_coloursteps(label.position = "bottom"))
+    )
+  })
+  expect_error(
+    vellum::as_vellum_scene(
+      cbar_base |> guides(color = guide_colourbar(label.position = "top"))
+    ),
+    class = "vellumplot_error_label_position"
+  )
+  expect_error(guide_colourbar(label.position = "diagonal"), "label.position")
+  # (unset, the side is the default of the bar's direction)
+  expect_null(guide_colourbar()$label_position)
+})
+
+test_that("a horizontal colour bar with its labels on top ticks it from the top", {
+  tick_ys <- function(p) {
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
+    d <- regmatches(
+      svg,
+      gregexpr('d="M[^"]*" fill="none" stroke="#ff0000"', svg)
+    )[[1]]
+    nums <- lapply(regmatches(d, gregexpr("[0-9.]+", d)), as.numeric)
+    vapply(nums, function(v) c(v[2], v[4]), numeric(2))
+  }
+  p <- cbar_base |> theme(legend.position = "bottom")
+  red <- function(pos) {
+    guides(
+      p,
+      color = guide_colourbar(label.position = pos, ticks.colour = "red")
     )
   }
-  same(
-    cbar_base,
-    cbar_base |> guides(color = guide_colourbar(label.position = "top"))
+  top <- cbar_rows(red("top"))
+  ty <- tick_ys(red("top"))
+  # every tick starts on the bar's top edge and reaches down into it
+  expect_gt(ncol(ty), 1L)
+  expect_equal(
+    unique(round(ty[1, ], 1)),
+    round(top$bar[1], 1),
+    tolerance = 0.01
   )
-  h <- cbar_base |> theme(legend.position = "bottom")
-  same(h, h |> guides(color = guide_colourbar(label.position = "left")))
-  expect_error(guide_colourbar(label.position = "diagonal"), "label.position")
+  expect_true(all(ty[2, ] > ty[1, ]))
+  expect_true(all(ty[2, ] < top$bar[2]))
+  # below, they reach up from its bottom edge
+  bottom <- cbar_rows(red("bottom"))
+  by <- tick_ys(red("bottom"))
+  expect_equal(
+    unique(round(by[1, ], 1)),
+    round(bottom$bar[2], 1),
+    tolerance = 0.01
+  )
+  expect_true(all(by[2, ] < by[1, ]))
+})
+
+test_that("a collected legend packs a label.position across its bars at the default side", {
+  a <- cbar_base |>
+    theme(legend.position = "bottom") |>
+    guides(color = guide_colourbar(label.position = "top"))
+  # (alone, the plot's horizontal bar takes it)
+  expect_no_error(vellum::as_vellum_scene(a))
+  b <- vplot(pressure) |>
+    mark_point(x = temperature, y = pressure, color = pressure)
+  # collected beside the cells, the bar is vertical: no error, default side
+  expect_no_error(vellum::as_vellum_scene(concat(a, b)))
+})
+
+test_that("the label.position error names a guide's own position and inside legends", {
+  expect_snapshot(error = TRUE, {
+    vellum::as_vellum_scene(
+      cbar_base |>
+        theme(legend.position = "bottom") |>
+        guides(
+          color = guide_colourbar(label.position = "top", position = "right")
+        )
+    )
+    vellum::as_vellum_scene(
+      cbar_base |>
+        theme(legend.position = "inside") |>
+        guides(color = guide_colourbar(label.position = "bottom"))
+    )
+  })
 })

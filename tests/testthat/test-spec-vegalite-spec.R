@@ -568,6 +568,56 @@ test_that("a conditional href imports its default branch and reports the conditi
   )
 })
 
+test_that("a conditional tooltip imports its default definition and reports the condition", {
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 3))),
+    params = list(list(name = "pick", select = "point")),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative"),
+      tooltip = list(condition = list(param = "pick", field = "b"), field = "a")
+    )
+  )
+  expect_warning(p <- spec_from_vegalite(vl), "tooltip condition")
+  expect_identical(
+    rlang::quo_get_expr(p@layers[[1]]@interactivity$tooltip),
+    quote(a)
+  )
+})
+
+test_that("a layered view's own encoding, its link and tooltip included, reaches every layer", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = 1, b = 2, u = "https://a.org"),
+        list(a = 2, b = 3, u = "https://b.org")
+      )
+    ),
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative"),
+      href = list(field = "u"),
+      tooltip = list(field = "b", type = "quantitative")
+    ),
+    layer = list(
+      list(mark = "point"),
+      # a layer's own channel wins over the view's
+      list(mark = "line", encoding = list(tooltip = list(field = "a")))
+    )
+  )
+  expect_no_warning(p <- spec_from_vegalite(vl))
+  expect_length(p@layers, 2L)
+  for (L in p@layers) {
+    expect_named(L@encoding, c("x", "y"), ignore.order = TRUE)
+    expect_identical(rlang::quo_get_expr(L@interactivity$href), quote(u))
+  }
+  tips <- lapply(p@layers, function(L) {
+    rlang::quo_get_expr(L@interactivity$tooltip)
+  })
+  expect_identical(tips, list(quote(b), quote(a)))
+})
+
 test_that("a box plot's link is kept when constant per box and dropped when it varies within one", {
   d <- data.frame(
     cls = rep(c("a", "b"), each = 4),
