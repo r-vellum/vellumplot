@@ -606,7 +606,7 @@ animate <- function(
   )
   # every keyframe draws the frozen scales, not a state's own
   .drop_time_caps(caps)
-  frozen <- .train_scales(base, pooled)
+  frozen <- .freeze_scales(base, pooled)
   # a half-eye's slabs keep one height scale over the keyframes
   base <- .freeze_slab_peak(base, builds, frozen)
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
@@ -1139,6 +1139,27 @@ animate <- function(
   invisible(hit)
 }
 
+# The scales every keyframe of an animation draws, trained over the pooled
+# resolved layers of its states (or frames). A box plot is refitted against
+# the pooled position scales (`.box_refit_all()`), as each keyframe refits it
+# against them, and the legend scales its `after_stat()` channels feed are
+# trained again from the refitted values, so every keyframe's boxes take
+# colours the legend keys.
+.freeze_scales <- function(spec, pooled) {
+  frozen <- .train_scales(spec, pooled)
+  rf <- .box_refit_all(pooled, frozen)
+  if (length(rf$changed)) {
+    frozen <- .retrain_legend_scales(
+      frozen,
+      spec,
+      rf$resolved,
+      rf$changed,
+      .plot_titles(spec, rf$resolved)
+    )
+  }
+  frozen
+}
+
 # The identity group of each row: the `group` aesthetic, else the discrete
 # mapped aesthetics among `aes` pasted together in that fixed order (every
 # component kept, so the key is the same in every state whatever subset of the
@@ -1295,7 +1316,7 @@ animate <- function(
   pooled <- unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
   # every frame draws the frozen scales, not this build's own
   .drop_time_caps(caps)
-  frozen <- .train_scales(base, pooled)
+  frozen <- .freeze_scales(base, pooled)
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
   attr(frozen, "limits") <- limits
   # A data label's frame variables are filled in per frame too.

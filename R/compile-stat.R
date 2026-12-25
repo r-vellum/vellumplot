@@ -4572,9 +4572,10 @@ NULL
 # those past a limit onto it, an infinite value sits on the panel edge -- the
 # box is summarised again from the mapped values, as it is drawn, and its
 # `after_stat()` channels and tooltip are evaluated again, so they read the
-# summary the viewer sees. `.build_panels()` calls it once the panel's
-# position scales are trained, and trains the legend scales again when a
-# channel changed. Every other layer is returned as it is.
+# summary the viewer sees. `.build_panels()` and an animation's frozen
+# scales call it (`.box_refit_all()`) once the position scales are trained,
+# and train the legend scales again when a channel changed. Every other layer
+# is returned as it is.
 .box_refit <- function(L, scales) {
   sv <- L$values$.box_value
   if (!identical(L$mark, "boxplot") || is.null(sv) || !isTRUE(L$n > 0L)) {
@@ -4615,6 +4616,24 @@ NULL
     L <- .after_stat_meta(L, pub)
   }
   L
+}
+
+# Every box plot layer of `resolved` refitted against the trained position
+# scales `scales` (`.box_refit()`), as `resolved`, with `changed`, the
+# `after_stat()` channels whose values the refit changed: the legend scales
+# they feed are trained again (`.retrain_legend_scales()`).
+.box_refit_all <- function(resolved, scales) {
+  changed <- character()
+  resolved <- lapply(resolved, function(L) {
+    L2 <- .box_refit(L, scales)
+    for (nm in names(L$after)) {
+      if (!identical(L2$values[[nm]], L$values[[nm]])) {
+        changed <<- c(changed, nm)
+      }
+    }
+    L2
+  })
+  list(resolved = resolved, changed = unique(changed))
 }
 
 # Fold the output of a stat that keeps its input rows (`keeps_rows` in the

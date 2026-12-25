@@ -256,3 +256,65 @@ test_that("a binned box plot's after_stat() fill is drawn and keyed", {
     unname(r$scale$map(r$scale$levels[c(1, 2, 1)]))
   )
 })
+
+test_that("a refitted box plot's legends train once, with one set of warnings", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 6),
+    y = c(1:5, 100, 1:5, 30),
+    f = rep(c("u", "v"), 6)
+  )
+  warnings_of <- function(p) {
+    w <- character()
+    withCallingHandlers(
+      vellum::as_vellum_scene(p),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    w
+  }
+  base <- vplot(d) |>
+    mark_point(x = g, y = y, size = f) |>
+    scale_y_continuous(limits = c(0, 4), oob = scales::oob_squish)
+  plain <- warnings_of(base |> mark_boxplot(x = g, y = y))
+  refit <- warnings_of(
+    base |> mark_boxplot(x = g, y = y, fill = after_stat(ymax))
+  )
+  expect_identical(sum(grepl("discrete variable", refit)), 1L)
+  expect_identical(refit, plain)
+})
+
+test_that("every keyframe box of a binned animation takes a legend colour", {
+  set.seed(3)
+  d <- data.frame(
+    s = rep(1:2, each = 30),
+    g = rep(rep(c("a", "b", "c"), each = 10), 2),
+    y = c(stats::runif(30, 0, 5), stats::runif(30, 4, 9))
+  )
+  p <- vplot(d) |>
+    mark_boxplot(x = g, y = y, fill = after_stat(middle)) |>
+    scale_y_binned() |>
+    transition_states(s)
+  keyframes <- list()
+  build_panels <- .build_panels
+  local_mocked_bindings(
+    .build_panels = function(spec, frozen_scales = NULL, ...) {
+      r <- build_panels(spec, frozen_scales = frozen_scales, ...)
+      if (!is.null(frozen_scales)) {
+        keyframes[[length(keyframes) + 1L]] <<- r
+      }
+      r
+    }
+  )
+  suppressWarnings(animate(p, nframes = 4))
+  expect_gte(length(keyframes), 2L)
+  for (k in keyframes) {
+    sc <- k$scales$fill
+    v <- k$panels[[1]]$resolved[[1]]$values$fill
+    rng <- range(sc$range)
+    # every box's median lies inside the frozen legend's range
+    expect_true(all(v >= rng[1] & v <= rng[2]))
+    expect_false(any(sc$map(v) == sc$na_value))
+  }
+})
