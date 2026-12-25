@@ -162,15 +162,24 @@ NULL
   list(color = hex(p[[1]], p[[2]]))
 }
 
-# The aesthetics a serialised layer maps or sets that its export keeps: a box
-# plot's `after_stat()` channels are left out (Vega-Lite's boxplot computes
-# its own summary), so they paint no part of it.
+# The aesthetics a serialised layer maps or sets that its export keeps: the
+# `after_stat()` channels of a mark whose stat keeps its rows (a box plot, a
+# violin; `.vl_kept_rows_mark()`) are left out, so they paint no part of it.
 .vl_layer_aes <- function(L) {
   enc <- L$encoding
-  if (identical(L$mark, "boxplot")) {
+  if (.vl_kept_rows_mark(L$mark)) {
     enc <- Filter(function(ch) !isTRUE(ch$after_stat), enc)
   }
   c(names(enc), names(L$params))
+}
+
+# Is `mark` one whose own stat keeps its rows (`keeps_rows`: a box plot's
+# summary, a violin's, ridgeline's or half-eye's density)? Its stat's
+# columns exist only in the compile, so no Vega-Lite field holds them: the
+# export leaves its `after_stat()` channels and tooltip out, with a note.
+.vl_kept_rows_mark <- function(mark) {
+  st <- if (is.character(mark) && length(mark) == 1L) .mark_stat(mark)
+  !is.null(st) && isTRUE(.stat_spec(st)$keeps_rows)
 }
 
 # Is a serialised layer a pie or donut (`mark_pie()`, `mark_donut()`) that
@@ -4671,13 +4680,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
       # a histogram's computed variable other than its count (`after_stat(
       # density)`) has no Vega-Lite aggregate: the layer exports its counts.
-      # Nor does a box plot's summary (`after_stat(middle)`): Vega-Lite's
-      # boxplot computes its own, which no other channel can read.
+      # Nor does the stat of a mark that keeps its rows (a box plot's
+      # `after_stat(middle)`, a violin's `after_stat(density)`): no
+      # Vega-Lite field holds it.
       if (
         (identical(L[["stat"]], "bin") &&
           isTRUE(ch$after_stat) &&
           !identical(ch$field, "count")) ||
-          (identical(L[["mark"]], "boxplot") && isTRUE(ch$after_stat))
+          (.vl_kept_rows_mark(L[["mark"]]) && isTRUE(ch$after_stat))
       ) {
         .vl_note(
           notes,
@@ -4967,8 +4977,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       .vl_note(notes, "tooltip (varies within an aggregated element)")
       tip <- NULL
     }
-    # a box plot's tooltip that reads its summary has no Vega-Lite field
-    if (!is.null(tip) && identical(L[["mark"]], "boxplot")) {
+    # a tooltip that reads the stat of a mark that keeps its rows has no
+    # Vega-Lite field
+    if (!is.null(tip) && .vl_kept_rows_mark(L[["mark"]])) {
       te <- rlang::quo_get_expr(tip)
       if (is.call(te) && identical(rlang::call_name(te), "after_stat")) {
         .vl_note(
