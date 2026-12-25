@@ -258,7 +258,8 @@ idiomatic "label just the hubs" filter. \code{NULL} (default) labels every verte
 with a force-directed layout (ggrepel-style), drawing a thin leader line back
 to each vertex. Labels never end on a node glyph (a \code{mark_nodes()} marker
 or a \code{mark_node_pie()} pie, their own node's included); a label that finds
-no clear spot within reach stays where it is, with a warning.
+no clear spot within reach stays where it is, with a warning. On a
+Cartesian panel a fully transparent glyph is no obstacle.
 \code{box_padding}, \code{point_padding}, \code{min_segment_length}, and \code{seed} tune it
 exactly as in \code{\link[=mark_text]{mark_text()}}.}
 

@@ -4827,7 +4827,8 @@ mark_path <- function(
 #'   with a force-directed layout (ggrepel-style), drawing a thin leader line back
 #'   to each vertex. Labels never end on a node glyph (a `mark_nodes()` marker
 #'   or a `mark_node_pie()` pie, their own node's included); a label that finds
-#'   no clear spot within reach stays where it is, with a warning.
+#'   no clear spot within reach stays where it is, with a warning. On a
+#'   Cartesian panel a fully transparent glyph is no obstacle.
 #'   `box_padding`, `point_padding`, `min_segment_length`, and `seed` tune it
 #'   exactly as in [mark_text()].
 #' @param box_padding,point_padding,min_segment_length,seed Repel

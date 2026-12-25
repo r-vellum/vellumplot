@@ -536,7 +536,7 @@ test_that("node labels moved off their glyphs stay on the page", {
   p <- vgraph(named_ring(20, "Node"), width = 3, height = 3) |>
     mark_nodes(size = 5) |>
     mark_node_text(repel = TRUE, size = 9)
-  n <- labels_off_page(suppressWarnings(p))
+  n <- labels_off_page(p)
   expect_identical(n, 0L)
 })
 

@@ -392,7 +392,9 @@ NULL
 # for those of cartesian panels, placed from their scale-mapped positions
 # through the panel's scales, and `boxes` (`x0`/`y0`/`x1`/`y1`, the drawn
 # elements of the node layers) for the panels whose glyphs were not noted
-# (polar and transformed coords). NULL when there are none.
+# (polar, flipped and transformed coords). Hidden glyphs (fully transparent,
+# or a marker missing its colour) are skipped only on cartesian panels: the
+# drawn elements do not say how they are painted. NULL when there are none.
 .repel_glyphs <- function(scene) {
   model <- vellum::vl_scene_model(scene)
   pn <- model$panels
@@ -504,16 +506,17 @@ NULL
 
 # Move each node label the solve `sol` leaves on a node glyph to the nearest
 # spot around its anchor that is clear of every glyph and of every other
-# label. Candidates lie on rings about the label's anchor (0.5 mm apart out to
-# 5 mm, 1 mm apart beyond), 32 to a ring, tried nearest first, so a label travels no further than it must
-# (at most `reach` mm); on the first ring with a clear spot, a spot that also
-# keeps `padding` mm around the label beats one that only clears it, then the one
-# nearest where the solve left the label wins. Each ring is tested only
-# against the obstacles it can reach. A node label is drawn unclipped, so,
-# as `vellum::vl_place()` keeps it, it stays on the page (or where its anchor
-# put it). Fixed text (titles, axis labels, labels that do not repel) counts
-# as a label. The search is deterministic. A label with no clear spot stays
-# where the solve put it. Returns `sol` with the repaired offsets.
+# label. Candidates lie on rings about the label's anchor (0.5 mm apart out
+# to 5 mm, 1 mm apart beyond), 32 to a ring, tried nearest first, so a label
+# travels no further than it must (at most `reach` mm). On the first ring
+# with a clear spot, a spot that also keeps `padding` mm around the label
+# beats one that only clears it, then the one nearest where the solve left
+# the label wins. Each ring is tested only against the obstacles it can
+# reach. A node label is drawn unclipped, so, as `vellum::vl_place()` keeps
+# it, it stays on the page (or where its anchor put it). Fixed text (titles,
+# axis labels, labels that do not repel) counts as a label. The search is
+# deterministic. A label with no clear spot stays where the solve put it.
+# Returns `sol` with the repaired offsets.
 .repel_glyph_repair <- function(scene, sol, node_rows, glyphs, padding, reach) {
   dpi <- scene@dpi
   px_mm <- dpi / 25.4
@@ -613,12 +616,12 @@ NULL
 # and legend text, labels drawn in place), which a repaired label must not
 # land on. `labels` names the repelled label nodes.
 .repel_fixed_text <- function(scene, labels) {
-  # Only the boxes are wanted: a padding that shrinks every box to nothing
-  # leaves the solver no collision to resolve, so it returns at once.
+  # Only the boxes are wanted: with no padding, no obstacles, no travel and
+  # a single pass, the solve returns each text node's own box.
   all <- vellum::vl_place(
     scene,
     avoid = character(0),
-    padding = -1e6,
+    padding = 0,
     max_shift = 0,
     max_iter = 1
   )
@@ -641,7 +644,10 @@ NULL
     n <- sum(li == layer)
     cli::cli_warn(
       c(
-        "{n} repelled label{?s} of layer {layer} still {cli::qty(n)}overlap{?s/} a node glyph.",
+        paste(
+          "{n} repelled label{?s} of layer {layer} still",
+          "{cli::qty(n)}overlap{?s/} a node glyph."
+        ),
         "i" = "Give the plot more room, shrink the nodes or label fewer of them."
       ),
       class = c("vellumplot_repel_on_glyph", "vellumplot_repel_unresolved")
