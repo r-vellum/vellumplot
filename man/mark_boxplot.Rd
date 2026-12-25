@@ -45,11 +45,12 @@ mark_summary(
   plot,
   ...,
   position = "identity",
-  fun = mean,
+  fun = "mean",
   fun.data = NULL,
   fun.min = NULL,
   fun.max = NULL,
   fun.args = list(),
+  geom = NULL,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -134,8 +135,10 @@ it among the groups, as dodged bars do. For \code{mark_crossbar()}, the box
 width, the same way. For \code{mark_boxplot()}, the box width as a fraction
 of the band (default 0.75, as ggplot2's), which dodged boxes share.}
 
-\item{fun}{For \code{mark_summary()}, the aggregation function (default \code{mean}).
-With \code{fun.min} / \code{fun.max} it gives the point of the range.}
+\item{fun}{For \code{mark_summary()}, the aggregation function or its name
+(default \code{"mean"}). With \code{fun.min} / \code{fun.max} it gives the point of the
+range. A function given by name (\code{"median"}) keeps the plot's spec
+serialisable (\code{\link[=spec_to_json]{spec_to_json()}}) and exportable to Vega-Lite.}
 
 \item{fun.data}{For \code{mark_summary()}, a summary giving a point and a range
 per category: \code{"mean_se"} (mean +/- one standard error), \code{"mean_cl_normal"}
@@ -150,6 +153,17 @@ top of each category's range (e.g. \verb{fun.min = min, fun.max = max}).}
 \item{fun.args}{For \code{mark_summary()}, a list of extra arguments to the
 summary functions, e.g. \code{list(mult = 2)} for \code{"mean_se"} or
 \code{list(conf.int = 0.9)} for \code{"mean_cl_normal"}.}
+
+\item{geom}{For \code{mark_summary()}, the mark that draws the summaries:
+\code{"pointrange"}, \code{"point"}, \code{"line"}, \code{"errorbar"}, \code{"crossbar"},
+\code{"linerange"}, \code{"bar"}, \code{"area"} or \code{"ribbon"}, as ggplot2's
+\code{stat_summary(geom = )}. \code{NULL} (default) draws points, or points with
+ranges when a range is given. A mark that draws a range (\code{"pointrange"},
+\code{"errorbar"}, \code{"crossbar"}, \code{"linerange"}, \code{"ribbon"}) with none of
+\code{fun}, \code{fun.data}, \code{fun.min} and \code{fun.max} given draws the mean and its
+standard error (\code{fun.data = "mean_se"}), as ggplot2 does; with only \code{fun}
+it is an error. Its settings go in \code{...} (\code{width = 0.2} for error bars,
+\code{group = 1} to join one line across the categories).}
 }
 \value{
 The modified \link{PlotSpec}.
@@ -173,7 +187,8 @@ drawn.
 caps; \code{mark_linerange()} omits the caps. \code{mark_summary()} aggregates \code{y} per
 \code{x} with \code{fun} (default mean) and draws the result as points; give it
 \code{fun.data} (or \code{fun.min} / \code{fun.max}) and it draws each summary as a point
-with a range instead, like ggplot2's \code{stat_summary()}.
+with a range instead, like ggplot2's \code{stat_summary()}. \code{geom} draws them
+with another mark: a line, bars, error bars, a ribbon.
 }
 \details{
 A box plot is vertical when \code{x} is the discrete axis. When \code{y} is discrete
@@ -203,6 +218,10 @@ vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg)
 vplot(mtcars) |> mark_boxplot(x = mpg, y = factor(cyl))
 # mean and standard error per category
 vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg, fun.data = "mean_se")
+# the means joined by a line, over error bars
+vplot(mtcars) |>
+  mark_summary(x = factor(cyl), y = mpg, geom = "errorbar", width = 0.2) |>
+  mark_summary(x = factor(cyl), y = mpg, geom = "line", group = 1)
 # horizontal error bars
 est <- data.frame(term = c("a", "b", "c"), lo = c(-1, 0.2, 1), hi = c(1, 1.5, 2.4))
 vplot(est) |> mark_errorbar(y = term, xmin = lo, xmax = hi, width = 0.3)

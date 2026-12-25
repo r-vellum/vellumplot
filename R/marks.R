@@ -4120,7 +4120,8 @@ mark_hex <- function(
 #' caps; `mark_linerange()` omits the caps. `mark_summary()` aggregates `y` per
 #' `x` with `fun` (default mean) and draws the result as points; give it
 #' `fun.data` (or `fun.min` / `fun.max`) and it draws each summary as a point
-#' with a range instead, like ggplot2's `stat_summary()`.
+#' with a range instead, like ggplot2's `stat_summary()`. `geom` draws them
+#' with another mark: a line, bars, error bars, a ribbon.
 #'
 #' A box plot is vertical when `x` is the discrete axis. When `y` is discrete
 #' and `x` continuous (`mark_boxplot(x = mpg, y = factor(cyl))`) it is drawn
@@ -4149,8 +4150,20 @@ mark_hex <- function(
 #'   it among the groups, as dodged bars do. For `mark_crossbar()`, the box
 #'   width, the same way. For `mark_boxplot()`, the box width as a fraction
 #'   of the band (default 0.75, as ggplot2's), which dodged boxes share.
-#' @param fun For `mark_summary()`, the aggregation function (default `mean`).
-#'   With `fun.min` / `fun.max` it gives the point of the range.
+#' @param fun For `mark_summary()`, the aggregation function or its name
+#'   (default `"mean"`). With `fun.min` / `fun.max` it gives the point of the
+#'   range. A function given by name (`"median"`) keeps the plot's spec
+#'   serialisable ([spec_to_json()]) and exportable to Vega-Lite.
+#' @param geom For `mark_summary()`, the mark that draws the summaries:
+#'   `"pointrange"`, `"point"`, `"line"`, `"errorbar"`, `"crossbar"`,
+#'   `"linerange"`, `"bar"`, `"area"` or `"ribbon"`, as ggplot2's
+#'   `stat_summary(geom = )`. `NULL` (default) draws points, or points with
+#'   ranges when a range is given. A mark that draws a range (`"pointrange"`,
+#'   `"errorbar"`, `"crossbar"`, `"linerange"`, `"ribbon"`) with none of
+#'   `fun`, `fun.data`, `fun.min` and `fun.max` given draws the mean and its
+#'   standard error (`fun.data = "mean_se"`), as ggplot2 does; with only `fun`
+#'   it is an error. Its settings go in `...` (`width = 0.2` for error bars,
+#'   `group = 1` to join one line across the categories).
 #' @param fun.data For `mark_summary()`, a summary giving a point and a range
 #'   per category: `"mean_se"` (mean +/- one standard error), `"mean_cl_normal"`
 #'   (mean with a t-based confidence interval), `"mean_sdl"` (mean +/- two
@@ -4182,6 +4195,10 @@ mark_hex <- function(
 #' vplot(mtcars) |> mark_boxplot(x = mpg, y = factor(cyl))
 #' # mean and standard error per category
 #' vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg, fun.data = "mean_se")
+#' # the means joined by a line, over error bars
+#' vplot(mtcars) |>
+#'   mark_summary(x = factor(cyl), y = mpg, geom = "errorbar", width = 0.2) |>
+#'   mark_summary(x = factor(cyl), y = mpg, geom = "line", group = 1)
 #' # horizontal error bars
 #' est <- data.frame(term = c("a", "b", "c"), lo = c(-1, 0.2, 1), hi = c(1, 1.5, 2.4))
 #' vplot(est) |> mark_errorbar(y = term, xmin = lo, xmax = hi, width = 0.3)
@@ -4338,16 +4355,20 @@ mark_summary <- function(
   plot,
   ...,
   position = "identity",
-  fun = mean,
+  fun = "mean",
   fun.data = NULL,
   fun.min = NULL,
   fun.max = NULL,
   fun.args = list(),
+  geom = NULL,
   blend = NULL,
   sketch = NULL,
   data = NULL
 ) {
   .check_plot(plot)
+  if (!is.null(geom)) {
+    geom <- rlang::arg_match0(geom, .SUMMARY_GEOMS, "geom")
+  }
   if (is.character(fun.data)) {
     fun.data <- rlang::arg_match(
       fun.data,
@@ -4363,9 +4384,25 @@ mark_summary <- function(
     cli::cli_abort("{.arg fun.args} must be a list.")
   }
   ranged <- !is.null(fun.data) || !is.null(fun.min) || !is.null(fun.max)
+  if (!ranged && isTRUE(geom %in% .SUMMARY_RANGE_GEOMS)) {
+    if (!missing(fun)) {
+      cli::cli_abort(
+        c(
+          "{.code mark_summary(geom = \"{geom}\")} needs a range, and {.arg fun} gives only a point.",
+          i = "Give {.arg fun.min} and {.arg fun.max}, or {.arg fun.data} (such as {.val mean_se})."
+        ),
+        class = "vellumplot_summary_geom"
+      )
+    }
+    # a range mark with no summary given draws the mean and its standard
+    # error, as ggplot2's `stat_summary()` does
+    fun.data <- "mean_se"
+    ranged <- TRUE
+  }
+  mark <- geom %||% if (ranged) "pointrange" else "point"
   .add_layer(
     plot,
-    if (ranged) "pointrange" else "point",
+    mark,
     rlang::enquos(...),
     stat = if (ranged) "summary" else "aggregate",
     stat_params = list(
@@ -4381,6 +4418,27 @@ mark_summary <- function(
     position = position
   )
 }
+
+# The marks `mark_summary(geom = )` draws its summaries with, and those of
+# them that draw a range, from `ymin` to `ymax`.
+.SUMMARY_GEOMS <- c(
+  "pointrange",
+  "point",
+  "line",
+  "errorbar",
+  "crossbar",
+  "linerange",
+  "bar",
+  "area",
+  "ribbon"
+)
+.SUMMARY_RANGE_GEOMS <- c(
+  "pointrange",
+  "errorbar",
+  "crossbar",
+  "linerange",
+  "ribbon"
+)
 
 #' @rdname mark_boxplot
 #' @details
