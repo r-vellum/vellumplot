@@ -1637,6 +1637,7 @@ NULL
   })
   panels <- .share_dodge_n(panels)
   panels <- .share_varwidth_max(panels)
+  panels <- .share_slab_peak(panels, spec)
 
   all_res <- unlist(lapply(panels, function(p) p$resolved), recursive = FALSE)
   zero_x <- .needs_zero(all_res, "x")

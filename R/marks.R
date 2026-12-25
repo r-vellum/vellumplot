@@ -3858,6 +3858,13 @@ mark_dotplot <- function(
 #' @param point Central summary: `"median"` (default) or `"mean"`.
 #' @param adjust `mark_halfeye()` density bandwidth multiplier.
 #' @param scale Slab width as a fraction of the category band (`mark_halfeye()`).
+#' @param normalize How `mark_halfeye()` scales its slabs' heights, as
+#'   \pkg{ggdist}'s `normalize`: `"all"` (default) draws the tallest density of
+#'   the layer, over every facet panel, at the full `scale` and every other
+#'   slab in proportion to it, so slabs compare as densities do; `"panels"`
+#'   does so within each panel; `"xy"` within each category; `"groups"` draws
+#'   each slab to its own peak; `"none"` draws the density as it is, a
+#'   density of 1 spanning the full `scale`.
 #' @param orientation `NA` (default) to infer it from the data (horizontal when
 #'   `y` is discrete and `x` is not, as in ggplot2), `"x"` for vertical intervals
 #'   along a discrete `x` (the slab to the right of each), or `"y"` for
@@ -3882,6 +3889,7 @@ mark_halfeye <- function(
   point = "median",
   adjust = 1,
   scale = 0.9,
+  normalize = c("all", "panels", "xy", "groups", "none"),
   orientation = NA,
   blend = NULL,
   sketch = NULL,
@@ -3890,6 +3898,7 @@ mark_halfeye <- function(
   .check_plot(plot)
   .check_positive(adjust)
   .check_positive(scale)
+  normalize <- rlang::arg_match(normalize)
   dots <- rlang::enquos(...)
   .reject_width_arg(dots)
   .add_layer(
@@ -3901,6 +3910,7 @@ mark_halfeye <- function(
       point = point,
       adjust = adjust,
       scale = scale,
+      normalize = normalize,
       orientation = .check_orientation(orientation)
     ),
     blend = blend,

@@ -596,9 +596,95 @@ NULL
 .RIDGE_HEIGHT <- 1.4 # default ridge height as a multiple of the row band
 .SLAB_WIDTH <- 0.9 # default halfeye slab width as a fraction of the band
 
-# Normalise a kernel density's heights to a drawable extent (peak maps to
-# `extent`); the first step of a halfeye slab polygon, scaled to its own peak.
-.density_offset <- function(d, extent) (d$y / max(d$y)) * extent
+# A half-eye slab's heights: its kernel density `d` divided by `peak` (the
+# density `.slab_peaks()` gives the slab's full `extent`), times `extent`.
+.density_offset <- function(d, extent, peak = max(d$y)) (d$y / peak) * extent
+
+# The density each half-eye slab of one panel (`dens`, NULL for a slab not
+# drawn, at category levels `level`) is divided by, by
+# `mark_halfeye(normalize =)`, as ggdist's `normalize` scales its slabs'
+# thickness: "all" by the tallest density of the layer, over every facet
+# panel (`L$slab_peak`, `.share_slab_peak()`); "panels" by the panel's
+# tallest; "xy" by the tallest at the slab's category; "groups" by its own
+# peak; "none" not at all, so a density of 1 spans the full slab width.
+.slab_peaks <- function(dens, level, normalize, layer_peak = NULL) {
+  peak <- vapply(
+    dens,
+    function(d) if (is.null(d)) NA_real_ else max(d$y),
+    numeric(1)
+  )
+  top <- function(p) if (any(!is.na(p))) max(p, na.rm = TRUE) else NA_real_
+  switch(
+    normalize,
+    all = rep(layer_peak %||% top(peak), length(peak)),
+    panels = rep(top(peak), length(peak)),
+    xy = stats::ave(peak, level, FUN = top),
+    groups = peak,
+    none = rep(1, length(peak))
+  )
+}
+
+# The tallest slab density of each `mark_halfeye(normalize = "all")` layer,
+# over every facet panel's copy of it, given to each copy as `L$slab_peak`:
+# ggdist scales every slab of a layer against its tallest. The densities are
+# estimated as `.emit_slabinterval()` estimates them, on the value axis's
+# native values (`.native_fn()`, from the scales `spec` sets).
+.share_slab_peak <- function(panels, spec) {
+  if (!length(panels)) {
+    return(panels)
+  }
+  nl <- length(panels[[1]]$resolved)
+  same <- vapply(panels, function(p) length(p$resolved) == nl, logical(1))
+  if (!nl || !all(same)) {
+    return(panels)
+  }
+  for (j in seq_len(nl)) {
+    L1 <- panels[[1]]$resolved[[j]]
+    if (
+      !identical(L1$mark, "halfeye") ||
+        !identical(.slab_normalize(L1), "all")
+    ) {
+      next
+    }
+    native <- .native_fn(spec, .dist_axes(.dist_orient(L1))[["val"]])
+    top <- max(
+      vapply(panels, function(p) .slab_peak_max(p$resolved[[j]], native), 1)
+    )
+    if (top > 0) {
+      for (i in seq_along(panels)) {
+        panels[[i]]$resolved[[j]]$slab_peak <- top
+      }
+    }
+  }
+  panels
+}
+
+# The tallest slab density of half-eye layer `L` in one panel (0 for none),
+# its slabs split as `.by_category()` splits them, its values taken to native
+# units by `native`.
+.slab_peak_max <- function(L, native) {
+  if (!isTRUE(L$n > 0L)) {
+    return(0)
+  }
+  ca <- .dist_axes(.dist_orient(L))
+  cv <- as.character(rep_len(L$values[[ca[["cat"]]]], L$n))
+  v <- native(rep_len(L$values[[ca[["val"]]]], L$n))
+  g <- .group_key(L)
+  key <- if (is.null(g)) cv else paste(cv, as.character(g), sep = "\r")
+  adjust <- .density_param(L, "adjust")
+  peaks <- vapply(
+    split(seq_len(L$n), key),
+    function(rows) {
+      d <- .density_of(v[rows], adjust)
+      if (is.null(d)) 0 else max(d$y)
+    },
+    numeric(1)
+  )
+  max(peaks, 0)
+}
+
+# A half-eye layer's `normalize` (`mark_halfeye()`), "all" by default.
+.slab_normalize <- function(L) L$stat_params$normalize %||% "all"
 
 # Native-coordinate vertices of a filled density polygon. `support` is the
 # density support (`d$x`) already mapped to native on its own axis; `offset` is
@@ -868,7 +954,7 @@ NULL
   if (!length(todo)) {
     return(base)
   }
-  native <- .ridge_native(base)
+  native <- .native_fn(base, "x")
   for (i in todo) {
     rule <- base@layers[[i]]@stat_params$bw %||% .DENSITY_PARAMS$bw$default
     pooled <- list()
@@ -909,12 +995,12 @@ NULL
   L
 }
 
-# A function taking a ridgeline's `x` values to the native units its density
-# is estimated in (`.native_values()`), from the x scale `spec` sets, before
-# that scale is trained: through the scale's transform, or as they are on a
-# binned axis.
-.ridge_native <- function(spec) {
-  ss <- .scale_for(spec, "x")
+# A function taking the values of position `axis` to the native units a
+# density is estimated in (`.native_values()`), from the scale `spec` sets,
+# before that scale is trained: through the scale's transform, or as they are
+# on a binned axis.
+.native_fn <- function(spec, axis) {
+  ss <- .scale_for(spec, axis)
   if (!is.null(ss) && identical(ss@type, "binned")) {
     return(as.numeric)
   }
@@ -965,14 +1051,34 @@ NULL
   # inner intervals thick, outer thin; drawn widest-first so the thick bar is on top
   lwd_by_width <- seq(4, 1.5, length.out = length(widths))
   cells <- .by_category(L, scales, ca, span = .SLAB_WIDTH * band)
+  # A point-interval summarises a distribution: a cell with fewer than 2
+  # finite observations (a single/absent value has no interval and would
+  # otherwise feed NA coordinates into the grobs) is skipped, matching
+  # `.stat_density`.
+  enough <- vapply(
+    cells,
+    function(cl) sum(is.finite(yv[cl$rows])) >= 2L,
+    logical(1)
+  )
+  # the slabs' densities first, so `normalize` can scale them together
+  dens <- lapply(seq_along(cells), function(k) {
+    if (slab && enough[k]) {
+      .density_of(.native_values(scales[[va]], raw[cells[[k]]$rows]), adjust)
+    }
+  })
+  peaks <- if (slab) {
+    .slab_peaks(
+      dens,
+      vapply(cells, function(cl) cl$level, integer(1)),
+      .slab_normalize(L),
+      L$slab_peak
+    )
+  }
 
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
     sel <- cl$rows
-    # A point-interval summarises a distribution: skip a cell with fewer than 2
-    # finite observations (a single/absent value has no interval and would
-    # otherwise feed NA coordinates into the grobs), matching `.stat_density`.
-    if (sum(is.finite(yv[sel])) < 2L) {
+    if (!enough[k]) {
       cli::cli_warn(
         "Skipping {.field {cl$label}}: {.fn {mrk}} needs at least 2 points."
       )
@@ -981,16 +1087,14 @@ NULL
     xc <- cl$centre
     ccol <- colv[sel[1]]
     a <- alpha[sel[1]]
-    d <- if (slab) {
-      .density_of(.native_values(scales[[va]], raw[sel]), adjust)
-    }
+    d <- dens[[k]]
 
     if (!is.null(d)) {
       # up the flat left edge, down the bulge
       poly <- .density_polygon(
         d$x,
         xc,
-        .density_offset(d, hw0 * cl$share),
+        .density_offset(d, hw0 * cl$share, peaks[k]),
         "slab"
       )
       xy <- .dist_xy(scales, orient, poly$perp, poly$supp)

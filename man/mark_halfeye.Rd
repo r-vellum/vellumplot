@@ -13,6 +13,7 @@ mark_halfeye(
   point = "median",
   adjust = 1,
   scale = 0.9,
+  normalize = c("all", "panels", "xy", "groups", "none"),
   orientation = NA,
   blend = NULL,
   sketch = NULL,
@@ -59,6 +60,14 @@ does.}
 \item{adjust}{\code{mark_halfeye()} density bandwidth multiplier.}
 
 \item{scale}{Slab width as a fraction of the category band (\code{mark_halfeye()}).}
+
+\item{normalize}{How \code{mark_halfeye()} scales its slabs' heights, as
+\pkg{ggdist}'s \code{normalize}: \code{"all"} (default) draws the tallest density of
+the layer, over every facet panel, at the full \code{scale} and every other
+slab in proportion to it, so slabs compare as densities do; \code{"panels"}
+does so within each panel; \code{"xy"} within each category; \code{"groups"} draws
+each slab to its own peak; \code{"none"} draws the density as it is, a
+density of 1 spanning the full \code{scale}.}
 
 \item{orientation}{\code{NA} (default) to infer it from the data (horizontal when
 \code{y} is discrete and \code{x} is not, as in ggplot2), \code{"x"} for vertical intervals

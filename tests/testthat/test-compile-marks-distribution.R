@@ -791,6 +791,83 @@ test_that("a halfeye extends the x domain to the right of the last category", {
   expect_gt(sc$x$domain[2], 3)
 })
 
+# the drawn width of each half-eye slab, from its flat edge at the category
+slab_widths <- function(p) {
+  vapply(
+    drawn_polygons(p),
+    function(poly) diff(range(poly$x)),
+    numeric(1)
+  )
+}
+
+test_that("mark_halfeye() scales its slabs to the layer's tallest density by default", {
+  set.seed(1)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 500),
+    v = c(rnorm(500, 0, 1), rnorm(500, 0, 4))
+  )
+  peak <- vapply(
+    split(d$v, d$g),
+    function(v) max(stats::density(v)$y),
+    numeric(1)
+  )
+  w <- slab_widths(vplot(d) |> mark_halfeye(x = g, y = v))
+  # the tallest slab spans the full scale of the band; the other in
+  # proportion to its density, as ggdist's normalize = "all"
+  expect_equal(max(w), 0.9, tolerance = 1e-6)
+  expect_equal(w[2] / w[1], peak[[2]] / peak[[1]], tolerance = 1e-6)
+  # each slab at its own peak
+  w_g <- slab_widths(
+    vplot(d) |> mark_halfeye(x = g, y = v, normalize = "groups")
+  )
+  expect_equal(w_g, c(0.9, 0.9), tolerance = 1e-6)
+  # the density as it is: a density of 1 spans the scale
+  w_n <- slab_widths(vplot(d) |> mark_halfeye(x = g, y = v, normalize = "none"))
+  expect_equal(w_n, 0.9 * unname(peak), tolerance = 1e-6)
+  expect_error(
+    vplot(d) |> mark_halfeye(x = g, y = v, normalize = "nope"),
+    "normalize"
+  )
+})
+
+test_that("mark_halfeye(normalize =) scales across panels, within a panel or within a category", {
+  set.seed(2)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 400),
+    h = rep(c("p", "q"), 400),
+    f = rep(c("one", "two"), each = 400),
+    v = c(rnorm(400, 0, 1), rnorm(400, 0, 3))
+  )
+  d$v[d$h == "q"] <- d$v[d$h == "q"] * 2
+  # one category per panel: "all" scales panel two by panel one's slab
+  base <- vplot(d) |> facet_wrap(~f)
+  w_all <- slab_widths(base |> mark_halfeye(x = g, y = v))
+  w_pan <- slab_widths(base |> mark_halfeye(x = g, y = v, normalize = "panels"))
+  expect_equal(max(w_all), 0.9, tolerance = 1e-6)
+  expect_lt(min(w_all), 0.5)
+  expect_equal(w_pan, c(0.9, 0.9), tolerance = 1e-6)
+  # dodged groups: "xy" scales the two slabs at a category together
+  dd <- d[d$f == "one", ]
+  dodged <- function(normalize) {
+    slab_widths(
+      vplot(dd) |>
+        mark_halfeye(
+          x = g,
+          y = v,
+          fill = h,
+          position = "dodge",
+          normalize = normalize
+        )
+    )
+  }
+  w_xy <- dodged("xy")
+  w_grp <- dodged("groups")
+  expect_equal(w_grp[1], w_grp[2], tolerance = 1e-6)
+  # the wider-spread group "q" is drawn lower than "p" at the same category
+  expect_equal(max(w_xy), max(w_grp), tolerance = 1e-6)
+  expect_lt(w_xy[2], w_xy[1])
+})
+
 test_that("mark_interval does not widen the x domain (no slab)", {
   set.seed(1)
   d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))
