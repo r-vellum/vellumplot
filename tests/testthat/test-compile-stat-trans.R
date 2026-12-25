@@ -610,14 +610,15 @@ dist_lognormal <- function() {
   d
 }
 
-# The `.box_stats()` results of each box `p` draws, in drawing order, as a
-# data frame of ggplot2's `layer_data()` columns plus the outlier count.
+# The summary each box `p` draws is drawn from (`.box_cell_stats()`), in
+# drawing order, as a data frame of ggplot2's `layer_data()` columns plus the
+# outlier count.
 box_summaries <- function(p) {
   seen <- list()
-  box_stats <- .box_stats
+  box_cell_stats <- .box_cell_stats
   local_mocked_bindings(
-    .box_stats = function(v, w = NULL) {
-      r <- box_stats(v, w)
+    .box_cell_stats = function(...) {
+      r <- box_cell_stats(...)
       seen[[length(seen) + 1L]] <<- r
       r
     }

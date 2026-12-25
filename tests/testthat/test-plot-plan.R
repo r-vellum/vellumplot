@@ -243,8 +243,7 @@ pp_draw_stubbed <- function(p) {
     .legend_stack_height = measured,
     .legend_inside_box = measured,
     .legend_pack = measured,
-    .legend_fit_v = measured,
-    .legend_fit_h = measured,
+    .legend_fit = measured,
     .legend_columns = measured,
     .legend_rows = measured
   )

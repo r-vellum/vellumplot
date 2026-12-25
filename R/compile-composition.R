@@ -428,14 +428,14 @@ NULL
 
   # --- rows ----------------------------------------------------------------
   H <- .tracks()
-  band <- function(label, el) {
+  band <- function(label, kind) {
     if (is.null(label)) {
       return(NA_integer_)
     }
-    .tk_add(H, .track_h_band(rt0[[el]], label, band_w))
+    .tk_add(H, .track_h_band(.band_el(rt0, kind), label, band_w))
   }
-  figtitle_row <- band(comp@labels$title, "plot.title")
-  figsubtitle_row <- band(comp@labels$subtitle, "plot.subtitle")
+  figtitle_row <- band(comp@labels$title, "title")
+  figsubtitle_row <- band(comp@labels$subtitle, "subtitle")
   figlegend_row <- NA_integer_
   if (has_fig && identical(figside, "top")) {
     figlegend_row <- .tk_add(H, vellum::vl_unit(fig_pack$height, "mm"))
@@ -448,7 +448,7 @@ NULL
       ctag_row[r] <- .tk_add(
         H,
         .umax(lapply(in_row(r), function(i) {
-          .track_h_band(rt0[["plot.tag"]], ctags[i], NA_real_)
+          .track_h_band(.band_el(rt0, "tag"), ctags[i], NA_real_)
         }))
       )
     }
@@ -459,7 +459,7 @@ NULL
     .tk_add(H, gap)
     figlegend_row <- .tk_add(H, vellum::vl_unit(fig_pack$height, "mm"))
   }
-  figcaption_row <- band(comp@labels$caption, "plot.caption")
+  figcaption_row <- band(comp@labels$caption, "caption")
 
   map <- lapply(seq_along(plans), function(i) {
     e <- cell[[i]]
@@ -754,8 +754,9 @@ NULL
   # as a lone plot's do; NA: unknown, one line)
   band_w <- glo$band_w %||% NA_real_
   if (!is.na(glo$figtitle_row)) {
-    scene <- .draw_title(
+    scene <- .draw_band_kind(
       scene,
+      "title",
       glo$figtitle_row,
       glo$ncol_total,
       comp@labels$title,
@@ -764,8 +765,9 @@ NULL
     )
   }
   if (!is.na(glo$figsubtitle_row)) {
-    scene <- .draw_subtitle(
+    scene <- .draw_band_kind(
       scene,
+      "subtitle",
       glo$figsubtitle_row,
       glo$ncol_total,
       comp@labels$subtitle,
@@ -774,8 +776,9 @@ NULL
     )
   }
   if (!is.na(glo$figcaption_row)) {
-    scene <- .draw_caption(
+    scene <- .draw_band_kind(
       scene,
+      "caption",
       glo$figcaption_row,
       glo$ncol_total,
       comp@labels$caption,
@@ -1510,9 +1513,9 @@ NULL
   col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
   changed <- FALSE
   bands <- list(
-    title = list(row = "title_row", el = "plot.title"),
-    subtitle = list(row = "subtitle_row", el = "plot.subtitle"),
-    caption = list(row = "caption_row", el = "plot.caption")
+    title = list(row = "title_row", kind = "title"),
+    subtitle = list(row = "subtitle_row", kind = "subtitle"),
+    caption = list(row = "caption_row", kind = "caption")
   )
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
@@ -1525,8 +1528,8 @@ NULL
     w <- sum(col_mm[gm$first_col:gm$last_col], na.rm = TRUE)
     # (a band aligned with the panels wraps to their columns)
     pw <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
-    tw <- if (.band_on_panels(pl$rt, "plot.title")) pw else w
-    cw <- if (.band_on_panels(pl$rt, "plot.caption")) pw else w
+    tw <- if (.band_on_panels(pl$rt, "title")) pw else w
+    cw <- if (.band_on_panels(pl$rt, "caption")) pw else w
     if (
       identical(lay$band_w, w) &&
         identical(lay$title_w, tw) &&
@@ -1536,9 +1539,9 @@ NULL
     }
     for (b in bands[has]) {
       h <- .track_h_band(
-        pl$rt[[b$el]],
-        pl$spec@labels[[sub("_row$", "", b$row)]],
-        if (identical(b$el, "plot.caption")) cw else tw
+        .band_el(pl$rt, b$kind),
+        pl$spec@labels[[b$kind]],
+        if (identical(b$kind, "caption")) cw else tw
       )
       old <- vellum::vl_convert(lay$heights[lay[[b$row]]], "mm")
       if (!isTRUE(all.equal(old, vellum::vl_convert(h, "mm")))) {
@@ -1977,7 +1980,7 @@ NULL
 # A composition's auto-tag labels, one per sub-plot, or NULL when it has none
 # (no `tag_levels`, or a blank plot.tag element).
 .comp_tags <- function(comp, n, rt) {
-  if (is.null(comp@tag) || .is_blank(rt[["plot.tag"]])) {
+  if (is.null(comp@tag) || .is_blank(.band_el(rt, "tag"))) {
     return(NULL)
   }
   .format_tags(n, comp@tag)
@@ -1989,5 +1992,5 @@ NULL
 # angle as the plot tag is.
 .draw_tag_corner <- function(scene, gm, text, rt) {
   ncol <- gm$last_col - gm$first_col + 1L
-  .draw_tag(scene, gm$ctag_row, ncol, text, rt, col = gm$first_col)
+  .draw_band_kind(scene, "tag", gm$ctag_row, ncol, text, rt, col = gm$first_col)
 }
