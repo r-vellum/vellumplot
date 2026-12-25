@@ -629,6 +629,79 @@ test_that("a frequency polygon keeps a link constant per line through its aggreg
   expect_identical(vl$transform[[4]]$groupby, list("k"))
 })
 
+test_that("a frequency polygon drops a link or tooltip that varies along its line", {
+  # constant within each bin but not along each line: vellumplot keeps one
+  # per bin, but in Vega-Lite the field would split each line into one per
+  # value
+  d <- data.frame(
+    v = c(1.1, 1.9, 2.1, 3.2, 1.2, 2.2, 2.3, 3.1),
+    k = rep(c("p", "q"), each = 4)
+  )
+  d$u <- paste0("https://x.org/bin", round(d$v))
+  d$site <- rep(c("https://a.org", "https://b.org"), 4)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, color = k, href = u, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  expect_identical(vl$transform[[4]]$groupby, list("k"))
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, color = k, tooltip = u, binwidth = 1)
+    ),
+    "tooltip (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$tooltip)
+  # one line with no group: any link that varies splits it
+  expect_warning(
+    spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, href = site, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+})
+
+test_that("a missing link counts as a value within a box or a bin with rows", {
+  b <- data.frame(
+    g = rep(c("a", "b"), each = 4),
+    y = c(1:4, 3:6),
+    h = rep(c("https://a.org", "https://b.org"), each = 4)
+  )
+  b$h[2] <- NA
+  expect_warning(
+    vl <- spec_to_vegalite(vplot(b) |> mark_boxplot(x = g, y = y, href = h)),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  # a bin of the line whose only row has no link: Vega-Lite would split it
+  fp <- data.frame(
+    v = c(1.1, 1.2, 2.1, 3.2, 1.2, 2.2, 2.3, 3.1),
+    k = rep(c("p", "q"), each = 4)
+  )
+  fp$u <- paste0("https://x.org/", fp$k)
+  fp$u[3] <- NA
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(fp) |> mark_freqpoly(x = v, color = k, href = u, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  # the empty bins that pad the line have no link and do not count
+  fp$u <- paste0("https://x.org/", fp$k)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(fp) |> mark_freqpoly(x = v, color = k, href = u, binwidth = 1)
+  ))
+  expect_identical(vl$encoding$href$field, "u")
+})
+
 test_that("an exported tooltip types its fields", {
   d <- data.frame(a = c(1, 2), g = c("u", "v"), b = c(3, 4))
   vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, tooltip = g))

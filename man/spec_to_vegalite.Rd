@@ -372,9 +372,11 @@ any other expression is reported. Both import back as the layer's \code{href};
 a conditional link imports as its default field or value, and its
 \code{condition} is reported.
 A tooltip or link field that varies within the rows one aggregated element
-stands for (a counted bar, a bin, a frequency polygon's line, a box) is
-left out and reported, as vellumplot drops it; one constant within each
-element is kept. Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
+stands for (a counted bar, a bin) is left out and reported, as vellumplot
+drops it too. A box plot's box and a frequency polygon's whole line are one
+element in Vega-Lite, where vellumplot keeps a box's first link and one per
+bin: a field that varies within a box or along a line would split it, so
+it is left out and reported. One constant within each element is kept. Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
 
 A scale's explicit \code{breaks} are the \code{values} of its axis or legend (dates
 as DateTime objects in UTC), and read back as its breaks on import. A
