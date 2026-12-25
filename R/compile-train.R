@@ -2463,7 +2463,11 @@ NULL
   # numeric variable: ggplot2 refuses it, rather than giving every distinct
   # number its own colour.
   if (explicit_type && identical(type, "discrete")) {
-    .check_discrete_colour(resolved, channels, aes)
+    # each linked channel on its own: one mapping a number is refused even
+    # when the other maps a factor
+    for (ch in channels) {
+      .check_discrete_colour(resolved, ch, aes)
+    }
   }
   title <- titles$title[[aes]]
 

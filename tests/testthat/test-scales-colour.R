@@ -847,6 +847,8 @@ test_that("colour and fill linked by aesthetics = train on the values of both", 
   expect_identical(vl$encoding$fill$scale$domain, c("a", "b", "c"))
   # a later fill scale unlinks fill: each trains on its own values again
   q <- p |> scale_fill_viridis_d()
+  expect_null(q@scales[[1]]@aesthetics)
+  expect_null(q@scales[[2]]@aesthetics)
   sc <- train_scales(q)
   expect_identical(sc$color$levels, c("a", "b"))
   expect_identical(sc$fill$levels, c("b", "c"))
@@ -868,9 +870,48 @@ test_that("colour and fill linked by aesthetics = pool their continuous ranges",
     mark_point(x = x, y = y, fill = w, shape = "circle filled") |>
     scale_colour_gradient(aesthetics = c("colour", "fill"))
   expect_null(train_scales(only_fill)$color)
+  # Vega-Lite spans the values of both on each channel
+  vl <- spec_to_vegalite(p)
+  expect_equal(vl$encoding$stroke$scale$domain, c(1, 40))
+  expect_equal(vl$encoding$fill$scale$domain, c(1, 40))
+  vl <- spec_to_vegalite(
+    vplot(d) |>
+      mark_point(x = x, y = y, colour = u, fill = w, shape = "circle filled") |>
+      scale_colour_viridis_c(aesthetics = c("colour", "fill"))
+  )
+  expect_equal(vl$encoding$stroke$scale$domain, c(1, 40))
+  expect_equal(vl$encoding$fill$scale$domain, c(1, 40))
+  # a binned scale with explicit breaks bins both alike
+  b <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y, colour = u, fill = w, shape = "circle filled") |>
+      scale_color_binned(
+        aesthetics = c("colour", "fill"),
+        breaks = c(5, 15, 25)
+      )
+  )
+  expect_identical(b$color$breaks, b$fill$breaks)
+  expect_identical(b$color$map(c(1, 10, 40)), b$fill$map(c(1, 10, 40)))
   expect_error(
     ScaleSpec(aesthetic = "color", aesthetics = c("color", "size")),
     "aesthetics"
+  )
+})
+
+test_that("a discrete scale linked across colour and fill refuses a numeric mapping on either", {
+  d <- data.frame(x = 1:4, y = 1:4, a = c("a", "b", "a", "b"), w = 1:4)
+  linked <- function(...) {
+    vplot(d) |>
+      mark_point(x = x, y = y, ..., shape = "circle filled") |>
+      scale_colour_hue(aesthetics = c("colour", "fill"))
+  }
+  expect_error(
+    train_scales(linked(colour = a, fill = w)),
+    "fill.*numeric variable"
+  )
+  expect_error(
+    train_scales(linked(colour = w, fill = a)),
+    "color.*numeric variable"
   )
 })
 

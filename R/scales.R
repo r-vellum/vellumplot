@@ -155,6 +155,19 @@ derive <- function() structure(list(), class = "derived")
     scale@sec_guide <- scale@sec_guide %||% old@sec_guide
   }
   plot@scales <- c(plot@scales[keep], list(scale))
+  # a scale linked to this aesthetic by another declaration
+  # (`aesthetics = c("colour", "fill")`) is linked no longer: this one
+  # replaces its partner
+  for (i in seq_along(plot@scales)) {
+    s <- plot@scales[[i]]
+    if (
+      scale@aesthetic %in%
+        s@aesthetics &&
+        !identical(s@aesthetics, scale@aesthetics)
+    ) {
+      plot@scales[[i]]@aesthetics <- NULL
+    }
+  }
   plot
 }
 
