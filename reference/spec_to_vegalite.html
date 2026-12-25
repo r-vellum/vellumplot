@@ -139,7 +139,11 @@ aligns it with: <code>"group"</code>, the data area, for <code>"panel"</code> an
 the whole view with its axes, for <code>"plot"</code>. On import a title's <code>frame</code>
 sets <code>plot.title.position</code>; a title with none takes the frame Vega-Lite
 gives it (a single or layered view's group, a faceted view's bounds). A
-blank title (<code>labs(title = NULL)</code> or <code>""</code>) exports no <code>title</code>.</p>
+blank title (<code>labs(title = NULL)</code> or <code>""</code>) exports no <code>title</code>. A subtitle
+exports as the title's <code>subtitle</code> (under a blank title text when the plot
+has no title, as Vega draws no title with an empty text) and reads back;
+a title or subtitle given as an array of lines imports joined by newlines. Vega-Lite has no place for a caption or a
+tag, so they are reported and left out.</p>
 <p>On import the <code>config</code> block sets the theme where it can: the font size
 (in px, read at 96 to the inch as points) and colour of the axis labels
 and titles (<code>axis</code>, <code>axisX</code>, <code>axisY</code>), the legend labels and title

@@ -67,7 +67,11 @@ The plot title exports with the frame
 import a title's `frame` sets `plot.title.position`; a title with none
 takes the frame Vega-Lite gives it (a single or layered view's group, a
 faceted view's bounds). A blank title (`labs(title = NULL)` or `""`)
-exports no `title`.
+exports no `title`. A subtitle exports as the title's `subtitle` (under
+a blank title text when the plot has no title, as Vega draws no title
+with an empty text) and reads back; a title or subtitle given as an
+array of lines imports joined by newlines. Vega-Lite has no place for a
+caption or a tag, so they are reported and left out.
 
 On import the `config` block sets the theme where it can: the font size
 (in px, read at 96 to the inch as points) and colour of the axis labels
