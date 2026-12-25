@@ -718,8 +718,8 @@ NULL
   )
 }
 
-# Per-row legend membership: for each discrete colour/fill/shape scale the layer
-# maps, the element's series key(s) "<aes>:<value>". Returns a character vector
+# Per-row legend membership: for each discrete (or binned) legend scale the
+# layer maps, the element's series key(s) "<aes>:<value>". Returns a character vector
 # (one key per row) for a single aesthetic, a list (one character vector per
 # row) for several, or NULL when the layer maps no discrete legend
 # aesthetic. Matches the `legend_for` a discrete legend swatch carries. A fill
@@ -732,7 +732,8 @@ NULL
 # draws an NA key (the data has missing values and the guide is a class
 # legend, not `guide_bins()`, the stepped colour bar or `guide_legend()`'s
 # keys at the breaks, which draw none), and is left out of the series
-# otherwise.
+# otherwise. The other legend aesthetics (size, alpha, line width, line type,
+# pattern and the edge ones) key by `.keyed_legend_values()`.
 .legend_membership <- function(L, scales) {
   n <- L$n
   cols <- list()
@@ -770,6 +771,25 @@ NULL
       as.character(rep_len(L$values$shape, n))
     )
   }
+  for (e in .AES_REGISTRY[.aes_legend_keys()]) {
+    if (identical(e$guide, "color") || e$name == "shape") {
+      next
+    }
+    sc <- scales[[e$name]]
+    if (is.null(sc) || isTRUE(sc$no_guide) || !.aes_serves_mark(e, L$mark)) {
+      next
+    }
+    ch <- intersect(e$aliases, names(L$values))
+    if (!length(ch)) {
+      next
+    }
+    vals <- .keyed_legend_values(sc, rep_len(L$values[[ch[[1L]]]], n))
+    if (!is.null(vals)) {
+      key <- paste0(e$name, ":", vals)
+      key[is.na(vals) & isTRUE(sc$bins)] <- NA_character_
+      cols[[e$name]] <- key
+    }
+  }
   if (!length(cols)) {
     return(NULL)
   }
@@ -789,6 +809,20 @@ NULL
     cols,
     NULL
   )
+}
+
+# The legend key each value of a non-colour legend scale `sc` joins, as text,
+# or NULL when its legend keys no rows. A discrete scale keys a value by
+# itself; a binned one (`scale_size_binned()`, or `guide_bins()` on a
+# continuous scale) by the label of the class it falls in (`class_label()`),
+# so a key stands for the rows in its bin. A continuous legend's keys sit at
+# breaks no row falls on, so it keys none.
+.keyed_legend_values <- function(sc, v) {
+  if (is.function(sc$class_label)) {
+    as.character(sc$class_label(v))
+  } else if (identical(sc$type, "discrete")) {
+    as.character(v)
+  }
 }
 
 # The [xscale, yscale] a blend/effect wrapper viewport carries so native

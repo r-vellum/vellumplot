@@ -450,5 +450,16 @@ guide_bins <- function(
   for (f in field) {
     tr[[f]] <- key(cb$values)
   }
+  # The bin each value falls in, named as its key (`.legend_membership()`),
+  # closed as the key labels read: "[lo, b1]", then "(b1, b2]", ...
+  bounds <- cb$bounds
+  bin_keys <- cb$levels
+  tr$class_label <- function(x) {
+    x <- as.numeric(x)
+    out <- bin_keys[.class_index(x, bounds, right = TRUE)]
+    out[!is.finite(x) | x < bounds[[1L]] | x > bounds[[length(bounds)]]] <-
+      NA_character_
+    out
+  }
   .validate_trained_scale(tr)
 }
