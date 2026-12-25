@@ -181,6 +181,9 @@ with a constant <code>size</code> is drawn at, default 1 – an unsized point's
 radius – so tiny points keep readable keys; a size legend keeps its
 mapped sizes), <code>legend.spacing</code> (gap between stacked guides, mm), and <code>legend.margin</code>
 (inset around the legend block, one or four millimetres, <code>t, r, b, l</code>).
+<code>panel.spacing</code> (mm, default 1.6) is the room between facet panels;
+as in ggplot2, <code>panel.spacing.x</code> sets it between the panel columns and
+<code>panel.spacing.y</code> between the rows (<code>NULL</code>: <code>panel.spacing</code>).
 <code>strip.clip</code> sets whether facet strip text is clipped to its strip, as
 in ggplot2: <code>"inherit"</code> (the default) and <code>"on"</code> clip it at the strip's
 edge; <code>"off"</code> lets it run past the strip (a neighbouring strip drawn
