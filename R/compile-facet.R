@@ -1783,6 +1783,10 @@ NULL
     )
   }
 
+  # a half-eye layer's slabs share its tallest density over the panels,
+  # estimated on the trained scales they are drawn on
+  panels <- .share_slab_peak(panels, shared)
+
   # One "Removed n rows" warning per layer, for the rows removed before the
   # stat (missing or censored positions), the elements censored after it, and
   # those drawn without a mark because their size is missing, which needs the

@@ -793,6 +793,174 @@ test_that("a halfeye extends the x domain to the right of the last category", {
   expect_gt(sc$x$domain[2], 3)
 })
 
+# the drawn width of each half-eye slab, from its flat edge at the category
+slab_widths <- function(p) {
+  vapply(
+    drawn_polygons(p),
+    function(poly) diff(range(poly$x)),
+    numeric(1)
+  )
+}
+
+test_that("mark_halfeye() scales its slabs to the layer's tallest density by default", {
+  set.seed(1)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 500),
+    v = c(rnorm(500, 0, 1), rnorm(500, 0, 4))
+  )
+  peak <- vapply(
+    split(d$v, d$g),
+    function(v) max(stats::density(v)$y),
+    numeric(1)
+  )
+  w <- slab_widths(vplot(d) |> mark_halfeye(x = g, y = v))
+  # the tallest slab spans the full scale of the band; the other in
+  # proportion to its density, as ggdist's normalize = "all"
+  expect_equal(max(w), 0.9, tolerance = 1e-6)
+  expect_equal(w[2] / w[1], peak[[2]] / peak[[1]], tolerance = 1e-6)
+  # each slab at its own peak
+  w_g <- slab_widths(
+    vplot(d) |> mark_halfeye(x = g, y = v, normalize = "groups")
+  )
+  expect_equal(w_g, c(0.9, 0.9), tolerance = 1e-6)
+  # the density as it is: a density of 1 spans the scale
+  w_n <- slab_widths(vplot(d) |> mark_halfeye(x = g, y = v, normalize = "none"))
+  expect_equal(w_n, 0.9 * unname(peak), tolerance = 1e-6)
+  expect_error(
+    vplot(d) |> mark_halfeye(x = g, y = v, normalize = "nope"),
+    "normalize"
+  )
+})
+
+test_that("mark_halfeye(normalize =) scales across panels, within a panel or within a category", {
+  set.seed(2)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 400),
+    h = rep(c("p", "q"), 400),
+    f = rep(c("one", "two"), each = 400),
+    v = c(rnorm(400, 0, 1), rnorm(400, 0, 3))
+  )
+  d$v[d$h == "q"] <- d$v[d$h == "q"] * 2
+  # panel one holds a narrow "a" and a wide "b", panel two a middling "a"
+  pf <- data.frame(
+    f = rep(c("one", "one", "two"), each = 300),
+    g = rep(c("a", "b", "a"), each = 300),
+    v = c(rnorm(300, 0, 1), rnorm(300, 0, 3), rnorm(300, 0, 2))
+  )
+  peak <- vapply(
+    split(pf$v, paste(pf$f, pf$g)),
+    function(v) max(stats::density(v)$y),
+    numeric(1)
+  )
+  base <- vplot(pf) |> facet_wrap(~f)
+  widths <- function(normalize) {
+    slab_widths(base |> mark_halfeye(x = g, y = v, normalize = normalize))
+  }
+  # slabs in drawing order: panel one's "a", "b", then panel two's "a"
+  expect_equal(widths("all"), 0.9 * unname(peak) / max(peak), tolerance = 1e-6)
+  expect_equal(
+    widths("panels"),
+    0.9 *
+      c(
+        peak[["one a"]] / peak[["one a"]],
+        peak[["one b"]] / peak[["one a"]],
+        1
+      ),
+    tolerance = 1e-6
+  )
+  # one slab per category: each fills the scale
+  expect_equal(widths("xy"), rep(0.9, 3), tolerance = 1e-6)
+  # dodged groups: "xy" scales the two slabs at a category together
+  dd <- d[d$f == "one", ]
+  dodged <- function(normalize) {
+    slab_widths(
+      vplot(dd) |>
+        mark_halfeye(
+          x = g,
+          y = v,
+          fill = h,
+          position = "dodge",
+          normalize = normalize
+        )
+    )
+  }
+  w_xy <- dodged("xy")
+  w_grp <- dodged("groups")
+  expect_equal(w_grp[1], w_grp[2], tolerance = 1e-6)
+  # the wider-spread group "q" is drawn lower than "p" at the same category
+  expect_equal(max(w_xy), max(w_grp), tolerance = 1e-6)
+  expect_lt(w_xy[2], w_xy[1])
+})
+
+test_that("mark_halfeye() scales its slabs on the values it draws, squished or infinite", {
+  set.seed(1)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 200),
+    v = c(rnorm(200), rnorm(200, 0, 3))
+  )
+  squished <- vplot(d) |>
+    mark_halfeye(x = g, y = v) |>
+    scale_y_continuous(limits = c(-1, 1), oob = scales::oob_squish)
+  expect_equal(max(slab_widths(squished)), 0.9, tolerance = 1e-9)
+  # infinite values are drawn at the axis edge, and counted there
+  d_inf <- rbind(d, data.frame(g = "a", v = c(Inf, Inf, Inf)))
+  w <- suppressWarnings(slab_widths(vplot(d_inf) |> mark_halfeye(x = g, y = v)))
+  expect_equal(max(w), 0.9, tolerance = 1e-9)
+})
+
+test_that("an animated mark_halfeye() keeps one slab height scale over its keyframes", {
+  set.seed(1)
+  d <- data.frame(
+    s = rep(c("s1", "s2"), each = 400),
+    g = rep(rep(c("a", "b"), each = 200), 2),
+    v = c(rnorm(200), rnorm(200, 0, 3), rnorm(200), rnorm(200, 0, 0.3))
+  )
+  peaks <- numeric(0)
+  local_mocked_bindings(
+    .density_offset = function(d, extent, peak = max(d$y)) {
+      peaks <<- c(peaks, peak)
+      (d$y / peak) * extent
+    }
+  )
+  suppressWarnings(animate(
+    vplot(d) |> mark_halfeye(x = g, y = v) |> transition_states(s),
+    nframes = 4
+  ))
+  # every keyframe divides by the tallest density over both states: the
+  # narrow "b" of state s2
+  expect_length(unique(round(peaks, 10)), 1L)
+  expect_equal(
+    peaks[[1]],
+    max(stats::density(d$v[d$s == "s2" & d$g == "b"])$y),
+    tolerance = 1e-6
+  )
+})
+
+test_that("each transition_reveal() frame scales mark_halfeye()'s slabs on its own", {
+  set.seed(1)
+  d <- data.frame(
+    t = 1:400,
+    g = rep(c("a", "b"), 200),
+    v = rnorm(400) * rep(c(1, 3), 200)
+  )
+  ratios <- numeric(0)
+  local_mocked_bindings(
+    .density_offset = function(d, extent, peak = max(d$y)) {
+      ratios <<- c(ratios, max(d$y) / peak)
+      (d$y / peak) * extent
+    }
+  )
+  suppressWarnings(animate(
+    vplot(d) |> mark_halfeye(x = g, y = v) |> transition_reveal(t),
+    nframes = 4
+  ))
+  # no slab reaches past the scale, and in each frame drawn (two slabs) the
+  # taller fills it
+  expect_gt(length(ratios), 2L)
+  expect_true(all(ratios <= 1 + 1e-9))
+  expect_equal(sum(abs(ratios - 1) < 1e-9), length(ratios) / 2)
+})
+
 test_that("mark_interval does not widen the x domain (no slab)", {
   set.seed(1)
   d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))

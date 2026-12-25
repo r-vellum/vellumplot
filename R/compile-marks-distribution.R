@@ -609,9 +609,148 @@ NULL
 .RIDGE_HEIGHT <- 1.4 # default ridge height as a multiple of the row band
 .SLAB_WIDTH <- 0.9 # default halfeye slab width as a fraction of the band
 
-# Normalise a kernel density's heights to a drawable extent (peak maps to
-# `extent`); the first step of a halfeye slab polygon, scaled to its own peak.
-.density_offset <- function(d, extent) (d$y / max(d$y)) * extent
+# A half-eye slab's heights: its kernel density `d` divided by `peak` (the
+# density `.slab_peaks()` gives the slab's full `extent`), times `extent`.
+.density_offset <- function(d, extent, peak = max(d$y)) (d$y / peak) * extent
+
+# The density each half-eye slab of one panel (`dens`, NULL for a slab not
+# drawn, at category levels `level`) is divided by, by
+# `mark_halfeye(normalize =)`, as ggdist's `normalize` scales its slabs'
+# thickness: "all" by the tallest density of the layer, over every facet
+# panel (`L$slab_peak`, `.share_slab_peak()`); "panels" by the panel's
+# tallest; "xy" by the tallest at the slab's category; "groups" by its own
+# peak; "none" not at all, so a density of 1 spans the full slab width.
+.slab_peaks <- function(dens, level, normalize, layer_peak = NULL) {
+  peak <- vapply(
+    dens,
+    function(d) if (is.null(d)) NA_real_ else max(d$y),
+    numeric(1)
+  )
+  top <- function(p) if (all(is.na(p))) NA_real_ else max(p, na.rm = TRUE)
+  switch(
+    normalize,
+    all = rep(layer_peak %||% top(peak), length(peak)),
+    panels = rep(top(peak), length(peak)),
+    xy = stats::ave(peak, level, FUN = top),
+    groups = peak,
+    none = rep(1, length(peak))
+  )
+}
+
+# The tallest slab density of each `mark_halfeye(normalize = "all")` layer,
+# over every facet panel's copy of it, given to each copy as `L$slab_peak`:
+# ggdist scales every slab of a layer against its tallest. It runs once the
+# panels' scales are trained (`shared`, or a panel's own `x_sc` / `y_sc`), so
+# the densities are those `.emit_slabinterval()` draws, on the same native
+# values. A peak an animation froze (`.freeze_slab_peak()`) is kept.
+.share_slab_peak <- function(panels, shared) {
+  if (!length(panels)) {
+    return(panels)
+  }
+  nl <- length(panels[[1]]$resolved)
+  same <- vapply(panels, function(p) length(p$resolved) == nl, logical(1))
+  if (!nl || !all(same)) {
+    return(panels)
+  }
+  for (j in seq_len(nl)) {
+    L1 <- panels[[1]]$resolved[[j]]
+    if (!.slab_shares_peak(L1) || !is.null(L1$stat_params$slab_peak)) {
+      next
+    }
+    va <- .dist_axes(.dist_orient(L1))[["val"]]
+    top <- max(vapply(
+      panels,
+      function(p) {
+        .slab_peak_max(
+          p$resolved[[j]],
+          p[[paste0(va, "_sc")]] %||% shared[[va]]
+        )
+      },
+      numeric(1)
+    ))
+    if (top > 0) {
+      for (i in seq_along(panels)) {
+        panels[[i]]$resolved[[j]]$slab_peak <- top
+      }
+    }
+  }
+  panels
+}
+
+# Does layer `L` scale its slabs against the layer's tallest
+# (`mark_halfeye(normalize = "all")`)?
+.slab_shares_peak <- function(L) {
+  identical(L$mark, "halfeye") && identical(.slab_normalize(L), "all")
+}
+
+# `base` (an animation's spec) with the tallest slab density of each
+# `mark_halfeye(normalize = "all")` layer settled over every keyframe, as
+# its `slab_peak`: the most `.slab_peak_max()` over the panels of `builds`
+# (each keyframe's `.build_panels()`), on the frozen scales `frozen` the
+# keyframes draw with. A slab then keeps its height from keyframe to
+# keyframe, as the frozen scales keep the axes; ggdist under gganimate scales
+# each frame on its own instead. Only the state and time transitions freeze
+# it: a reveal's early frames hold fewer rows, and taller densities, than
+# the whole data.
+.freeze_slab_peak <- function(base, builds, frozen) {
+  for (j in seq_along(base@layers)) {
+    lay <- base@layers[[j]]
+    if (
+      !identical(lay@mark, "halfeye") ||
+        !identical(lay@stat_params$normalize %||% "all", "all")
+    ) {
+      next
+    }
+    top <- 0
+    for (bp in builds) {
+      for (p in bp$panels) {
+        L <- p$resolved[[j]]
+        if (is.null(L)) {
+          next
+        }
+        va <- .dist_axes(.dist_orient(L))[["val"]]
+        top <- max(top, .slab_peak_max(L, frozen[[va]]))
+      }
+    }
+    if (top > 0) {
+      base@layers[[j]]@stat_params$slab_peak <- top
+    }
+  }
+  base
+}
+
+# The tallest slab density of half-eye layer `L` in one panel (0 for none),
+# its slabs split as `.by_category()` splits them and estimated as
+# `.emit_slabinterval()` estimates them on the trained value scale `sc`.
+.slab_peak_max <- function(L, sc) {
+  if (!isTRUE(L$n > 0L) || is.null(sc)) {
+    return(0)
+  }
+  ca <- .dist_axes(.dist_orient(L))
+  cv <- as.character(rep_len(L$values[[ca[["cat"]]]], L$n))
+  raw <- rep_len(L$values[[ca[["val"]]]], L$n)
+  v <- .native_values(sc, raw)
+  yv <- .summary_values(sc, raw)
+  g <- .group_key(L)
+  key <- if (is.null(g)) cv else paste(cv, as.character(g), sep = "\r")
+  adjust <- .density_param(L, "adjust")
+  peaks <- vapply(
+    split(seq_len(L$n), key),
+    function(rows) {
+      # a cell the emitter skips draws no slab
+      if (sum(is.finite(yv[rows])) < 2L) {
+        return(0)
+      }
+      d <- .density_of(v[rows], adjust)
+      if (is.null(d)) 0 else max(d$y)
+    },
+    numeric(1)
+  )
+  max(peaks, 0)
+}
+
+# A half-eye layer's `normalize` (`mark_halfeye()`), "all" by default.
+.slab_normalize <- function(L) L$stat_params$normalize %||% "all"
 
 # Native-coordinate vertices of a filled density polygon. `support` is the
 # density support (`d$x`) already mapped to native on its own axis; `offset` is
@@ -983,14 +1122,34 @@ NULL
   # inner intervals thick, outer thin; drawn widest-first so the thick bar is on top
   lwd_by_width <- seq(4, 1.5, length.out = length(widths))
   cells <- .by_category(L, scales, ca, span = .SLAB_WIDTH * band)
+  # A point-interval summarises a distribution: a cell with fewer than 2
+  # finite observations (a single/absent value has no interval and would
+  # otherwise feed NA coordinates into the grobs) is skipped, matching
+  # `.stat_density`.
+  enough <- vapply(
+    cells,
+    function(cl) sum(is.finite(yv[cl$rows])) >= 2L,
+    logical(1)
+  )
+  # the slabs' densities first, so `normalize` can scale them together
+  dens <- lapply(seq_along(cells), function(k) {
+    if (slab && enough[k]) {
+      .density_of(.native_values(scales[[va]], raw[cells[[k]]$rows]), adjust)
+    }
+  })
+  peaks <- if (slab) {
+    .slab_peaks(
+      dens,
+      vapply(cells, function(cl) cl$level, integer(1)),
+      .slab_normalize(L),
+      L$stat_params$slab_peak %||% L$slab_peak
+    )
+  }
 
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
     sel <- cl$rows
-    # A point-interval summarises a distribution: skip a cell with fewer than 2
-    # finite observations (a single/absent value has no interval and would
-    # otherwise feed NA coordinates into the grobs), matching `.stat_density`.
-    if (sum(is.finite(yv[sel])) < 2L) {
+    if (!enough[k]) {
       cli::cli_warn(
         "Skipping {.field {cl$label}}: {.fn {mrk}} needs at least 2 points."
       )
@@ -999,16 +1158,14 @@ NULL
     xc <- cl$centre
     ccol <- colv[sel[1]]
     a <- alpha[sel[1]]
-    d <- if (slab) {
-      .density_of(.native_values(scales[[va]], raw[sel]), adjust)
-    }
+    d <- dens[[k]]
 
     if (!is.null(d)) {
       # up the flat left edge, down the bulge
       poly <- .density_polygon(
         d$x,
         xc,
-        .density_offset(d, hw0 * cl$share),
+        .density_offset(d, hw0 * cl$share, peaks[k]),
         "slab"
       )
       xy <- .dist_xy(scales, orient, poly$perp, poly$supp)
