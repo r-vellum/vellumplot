@@ -530,8 +530,8 @@ test_that("density marks say they do not support after_stat()", {
   d <- data.frame(g = c("a", "a", "b"), y = c(1, 2, 3))
   expect_error(
     build_panels(
-      vplot(d) |> mark_violin(x = g, y = y, tooltip = after_stat(n))
+      vplot(d) |> mark_ridgeline(x = y, y = g, tooltip = after_stat(n))
     ),
-    "`mark_violin\\(\\)` does not support"
+    "`mark_ridgeline\\(\\)` does not support"
   )
 })

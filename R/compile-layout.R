@@ -1543,6 +1543,7 @@ NULL
   strip_wrap_mm = NA_real_,
   dropped_tracks = character()
 ) {
+  rt <- .rt_dropping(rt, dropped_tracks)
   place <- function(wrap) {
     .build_layout_once(
       built,
@@ -2115,7 +2116,10 @@ NULL
     .strip_probe(fa$row_labels, rt[["strip.text"]]),
     .margin_h(rt[["strip.text"]])
   )
-  gap <- vellum::vl_unit(rt[["panel.spacing"]], "mm")
+  # (between the panel columns, and the rows: `panel.spacing.x` and
+  # `panel.spacing.y`, each `panel.spacing` unless set)
+  gap <- vellum::vl_unit(rt[["panel.spacing.x"]], "mm")
+  gap_y <- vellum::vl_unit(rt[["panel.spacing.y"]], "mm")
 
   # Only grid facets get a dedicated column-strip row here (wrap strips flow
   # through the per-panel wrapstrip_row instead).
@@ -2631,7 +2635,7 @@ NULL
     }
     if (r == 1L && has_top) {
       marg_top_row <- .tk_add(H, marg)
-      .tk_add(H, gap)
+      .tk_add(H, gap_y)
     }
     panel_row[r] <- .tk_add(H, row_u[[r]])
     if (own_x) {
@@ -2640,7 +2644,7 @@ NULL
     if (pside == "bottom" && r < R) {
       add_pleg_row(r)
     }
-    if (r < R) .tk_add(H, gap)
+    if (r < R) .tk_add(H, gap_y)
   }
   shared_xl <- if (!own_x) .tk_add(H, xl) else NA_integer_
   if (!own_x) {

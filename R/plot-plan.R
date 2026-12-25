@@ -592,8 +592,7 @@ NULL
   ) {
     r_el <- paste0("axis.text.", if (co@theta == "x") "y" else "x")
     radius <- !.is_blank(rt[[r_el]])
-    rt[[paste0("axis.text.", co@theta)]] <- element_blank()
-    rt[[r_el]] <- element_blank()
+    lay$dropped_tracks <- union(lay$dropped_tracks, "polar-labels")
     told <- c(
       told,
       .overrun_label(if (radius) "polar_labels" else "angle_labels", box = box)
