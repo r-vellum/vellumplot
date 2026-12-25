@@ -236,6 +236,17 @@ NULL
   )
 }
 
+# The outline width of each row of a distribution mark (box plot, violin,
+# ridgeline, half-eye interval): a mapped `linewidth` through its scale, else
+# a constant one, else 1. A shape draws its whole outline at the width of its
+# first row, so a mapped width varies by group, as ggplot2's `geom_boxplot()`
+# and `geom_violin()` draw it. A width its scale censors is not finite and
+# draws no outline.
+.dist_linewidth <- function(L, scales) {
+  .mapped_linewidth(L, scales, L$n) %||%
+    rep_len(.aes_param(L, "linewidth", 1), L$n)
+}
+
 # Significance brackets (ggsignif/ggpubr style): for each precomputed bracket row
 # draw a ┌──┐ over the two groups it spans (`x` .. `.x2` at height `y`, short
 # down-ticks of `tip_length` of the y span) and its p-value label above.
@@ -349,6 +360,7 @@ NULL
   )
   pt <- .dist_paint(L, scales, "white")
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
+  lwv <- .dist_linewidth(L, scales)
   sk <- .mark_sketch(L, scales)
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
@@ -394,7 +406,8 @@ NULL
     i0 <- sel[1]
     a <- alpha[i0]
     stroke <- pt$col[i0]
-    line_gp <- vellum::vl_gpar(col = stroke, lwd = 1, alpha = gp_alpha(a))
+    lwd <- lwv[i0]
+    line_gp <- vellum::vl_gpar(col = stroke, lwd = lwd, alpha = gp_alpha(a))
     skj <- .sketch_bump(sk, k)
 
     vc <- (q1 + q3) / 2
@@ -415,7 +428,7 @@ NULL
         gp = vellum::vl_gpar(
           fill = .pattern_at(L, scales, i0) %||% .paint_or(L, pt$fill[i0]),
           col = stroke,
-          lwd = 1,
+          lwd = lwd,
           alpha = gp_alpha(a)
         )
       ),
@@ -633,6 +646,7 @@ NULL
   yv <- rep_len(as.numeric(L$values[[va]]), L$n)
   pt <- .dist_paint(L, scales, "grey70")
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
+  lwv <- .dist_linewidth(L, scales)
   adjust <- .density_param(L, "adjust")
   trim <- isTRUE(.density_param(L, "trim"))
   w <- .stat_weights(L)
@@ -684,7 +698,7 @@ NULL
         gp = vellum::vl_gpar(
           fill = .pattern_at(L, scales, i0) %||% .paint_or(L, pt$fill[i0]),
           col = pt$col[i0],
-          lwd = 1,
+          lwd = lwv[i0],
           alpha = gp_alpha(alpha[i0])
         )
       ),
@@ -747,6 +761,7 @@ NULL
   band <- scales$y$band_width %||% 1
   scale_h <- (L$stat_params$height %||% .RIDGE_HEIGHT) * band
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
+  lwv <- .dist_linewidth(L, scales)
   sk <- .mark_sketch(L, scales)
   # Sub-groups share their category's baseline and overlap (ridges are compared
   # by outline, not set side by side).
@@ -787,7 +802,7 @@ NULL
         gp = vellum::vl_gpar(
           fill = .pattern_at(L, scales, i0) %||% .paint_or(L, pt$fill[i0]),
           col = pt$col[i0],
-          lwd = 1,
+          lwd = lwv[i0],
           alpha = gp_alpha(alpha[i0])
         )
       ),
@@ -962,6 +977,9 @@ NULL
   hw0 <- (L$stat_params$scale %||% .SLAB_WIDTH) * band
   sk <- .mark_sketch(L, scales)
   mrk <- if (slab) "mark_halfeye" else "mark_interval"
+  has_lwd <- !is.null(L$params$linewidth) ||
+    (!is.null(scales$linewidth) && !is.null(L$values$linewidth))
+  lwv <- .dist_linewidth(L, scales)
   # inner intervals thick, outer thin; drawn widest-first so the thick bar is on top
   lwd_by_width <- seq(4, 1.5, length.out = length(widths))
   cells <- .by_category(L, scales, ca, span = .SLAB_WIDTH * band)
@@ -1013,6 +1031,9 @@ NULL
     }
 
     pit <- .point_interval(yv[sel], widths, point)
+    # a set or mapped `linewidth` draws every interval of the cell at that
+    # width, as ggdist draws it
+    lwd_k <- if (has_lwd) rep(lwv[sel[1]], length(widths)) else lwd_by_width
     # widest first (widths is sorted ascending) so the thick inner bar draws last
     for (wi in rev(seq_along(widths))) {
       lo <- pit$ints[[wi]][1]
@@ -1027,7 +1048,7 @@ NULL
           ab$y[2],
           gp = vellum::vl_gpar(
             col = ccol,
-            lwd = lwd_by_width[wi],
+            lwd = lwd_k[wi],
             alpha = gp_alpha(a)
           )
         ),
