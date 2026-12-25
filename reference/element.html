@@ -119,7 +119,18 @@ in the theme tree. <code>element_blank()</code> draws nothing.</p>
 <dl><dt id="arg-family-face-size-cex-colour-color-hjust-vjust-angle-lineheight-margin">family, face, size, cex, colour, color, hjust, vjust, angle, lineheight, margin<a class="anchor" aria-label="anchor" href="#arg-family-face-size-cex-colour-color-hjust-vjust-angle-lineheight-margin"></a></dt>
 <dd><p>Text properties. <code>color</code> is an alias for <code>colour</code>; <code>size</code> is in points and
 <code>cex</code> is a relative multiplier on the inherited <code>size</code>; <code>margin</code> is a
-numeric vector of millimetres (recycled to length 4).</p></dd>
+numeric vector of millimetres (recycled to length 4: top, right, bottom,
+left), the room around the text of <code>plot.title</code>, <code>plot.subtitle</code>,
+<code>plot.caption</code>, <code>plot.tag</code>, <code>axis.title.x</code>, <code>axis.title.y</code> and
+<code>strip.text</code>. A <code><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">ggplot2::margin()</a></code> (or any absolute grid unit) is
+converted to millimetres, so <code>margin(t = 20)</code> is 20 pt, about 7.03 mm.
+Set it on those elements themselves: as in ggplot2's complete themes,
+each of them sets its own margin, so one set on a parent element such
+as <code>axis.title</code> does not reach them. A secondary axis title mirrors its
+axis's margin (vellumplot has no <code>axis.title.x.top</code>: the top x title
+takes the bottom one's top margin below it). Unset, each keeps the room
+vellumplot has always given it (for example 1.4 mm above and below the
+plot title). Tick labels and legend text do not take a margin.</p></dd>
 
 
 <dt id="arg-weight">weight<a class="anchor" aria-label="anchor" href="#arg-weight"></a></dt>

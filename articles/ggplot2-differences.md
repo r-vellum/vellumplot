@@ -801,6 +801,31 @@ apart.
 
 ## Drawing
 
+### Text margins are millimetres, with vellumplot’s own defaults
+
+`element_text(margin =)` takes a numeric vector of millimetres (top,
+right, bottom, left), or a
+[`ggplot2::margin()`](https://ggplot2.tidyverse.org/reference/element.html),
+which is converted from points. It applies to the plot title, subtitle,
+caption and tag, the axis titles and the facet strip text, when set on
+the element itself. That matches ggplot2’s complete themes, where each
+of these elements sets its own margin, so one set on a parent such as
+`axis.title` does not reach them. vellumplot has no `axis.title.x.top`
+or `axis.title.y.right`: a secondary axis title mirrors its axis’s title
+margin, so the top x title takes the bottom one’s top margin below it,
+and the right y title the left one’s right margin on its left. Unset,
+they keep vellumplot’s spacing rather than ggplot2 4.x’s: 1.4 mm above
+and below the title (ggplot2: 5.5 pt, about 1.9 mm, below it only), 0.7
+mm above and below the subtitle, caption and tag, 0.7 mm either side of
+an axis title (ggplot2: 2.75 pt, about 1 mm, on the panel side only) and
+1.4 mm around strip text (ggplot2: 4.4 pt, about 1.6 mm). Axis tick
+labels and legend text take no margin; their spacing is fixed.
+
+Why: adopting ggplot2’s defaults would move every plot’s titles and
+panels by a fraction of a millimetre. To match a ggplot2 layout, set
+them, for example
+`theme(plot.title = element_text(margin = c(0, 0, 1.93, 0)))`.
+
 ### A plot given a size keeps it when printed
 
 Printing a plot lays it out for the device it is drawn in, like ggplot2:
