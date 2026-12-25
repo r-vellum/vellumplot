@@ -4039,6 +4039,14 @@ mark_hex <- function(
 #'
 #' `mark_boxplot()` draws a box-and-whisker per `x` category from the raw `y`
 #' values (box = Q1-Q3, median line, 1.5*IQR whiskers, outlier points).
+#' Its stat gives every row the summary of its box, which [after_stat()]
+#' reads, with ggplot2's `stat_boxplot()` names: `lower`, `middle`, `upper`,
+#' `ymin` and `ymax` (the whisker ends), `notchlower` and `notchupper`, `n`
+#' (the number of values, or their total weight) and `relvarwidth` (its
+#' square root), plus `outlier`, `TRUE` for a row that is one of its box's
+#' outliers. A horizontal box plot names the first five `xlower`, `xmiddle`,
+#' `xupper`, `xmin` and `xmax`. They are in data units on a transformed axis
+#' too, so `fill = after_stat(middle)` colours each box by its median.
 #' `mark_errorbar()` draws vertical bars from `ymin` to `ymax` with horizontal
 #' caps; `mark_linerange()` omits the caps. `mark_summary()` aggregates `y` per
 #' `x` with `fun` (default mean) and draws the result as points; give it

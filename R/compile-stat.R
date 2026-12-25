@@ -209,6 +209,11 @@ NULL
   if (identical(L$mark, "bar") && stat == "identity" && is.null(L$values$y)) {
     stat <- "count"
   }
+  if (stat == "identity") {
+    # a mark whose stat is its own (a box plot's summary) computes it under
+    # the identity stat a layer stores
+    stat <- .mark_stat(L$mark) %||% stat
+  }
   if (identical(stat, "bin")) {
     .check_bin_input(L)
   }
@@ -222,8 +227,9 @@ NULL
     L <- .drop_varying_shape_style(L)
   }
   if (stat == "identity") {
-    # the distribution marks compute their summaries while drawing, with no
-    # stat output for an `after_stat()` to read (yet)
+    # the density marks (violin, ridgeline, half-eye) estimate their
+    # densities while drawing, with no stat output for an `after_stat()` to
+    # read (yet)
     if (
       (length(L$after) || length(L$meta$after)) &&
         .mark_has(L$mark, "draw_stat")
@@ -240,6 +246,10 @@ NULL
       )
     }
     return(L)
+  }
+  spec <- .stat_spec(stat)
+  if (isTRUE(spec$keeps_rows)) {
+    return(.apply_kept_rows_stat(L, stat, spec, trans))
   }
   # A structurally-empty input (e.g. an unpopulated facet_grid cell) has no rows
   # to aggregate. The binning/density stats abort on empty input, which would
@@ -259,7 +269,6 @@ NULL
   }
   outside <- integer(0)
   # the computing function the stat registry names for the stat
-  spec <- .stat_spec(stat)
   if (is.null(spec)) {
     cli::cli_abort("Unknown stat {.val {stat}}.")
   }
@@ -289,6 +298,36 @@ NULL
     breaks = as.integer(outside)
   )
   out
+}
+
+# The stat of `.apply_stat_xy()` for a stat that keeps its input rows
+# (`keeps_rows`): it computes from the layer's values in data units, with the
+# position transforms `trans` at hand (`L$stat_axis_trans`) for a stat that
+# summarises in an axis's native units, and adds its columns to the rows
+# (`.merge_kept_rows()`). It removes no rows, so the rows it cannot use are
+# the ones the compile already counts. Its positions stay the layer's: an
+# `after_stat()` cannot replace them, as the mark draws from the stat's own
+# columns.
+.apply_kept_rows_stat <- function(L, stat, spec, trans) {
+  pos <- intersect(names(L$after), c("x", "y"))
+  if (length(pos)) {
+    fn <- .L_constructor(L)
+    cli::cli_abort(
+      c(
+        "{.fn {fn}} cannot take {.fn after_stat} on {.field {pos}}.",
+        i = "It draws from its stat's own columns; map {.fn after_stat} to another aesthetic, such as {.field fill}."
+      ),
+      call = NULL
+    )
+  }
+  n <- if (length(L$values)) max(lengths(L$values)) else 0L
+  if (n == 0L) {
+    return(.merge_kept_rows(L, data.frame(), stat))
+  }
+  L$stat_axis_trans <- trans
+  sdf <- spec$compute(L)
+  L$stat_axis_trans <- NULL
+  .merge_kept_rows(L, sdf, stat)
 }
 
 # The orientation of a layer, as ggplot2 infers it (`flipped_aes`): `"x"`
@@ -4385,4 +4424,128 @@ NULL
     oy[[i]] <- v[i] + expand * sin(a)
   }
   list(x = unlist(ox) * sx, y = unlist(oy) * sy)
+}
+
+# The box plot stat (`mark_boxplot()`): per box -- a category on the
+# category axis and `.group_key()` sub-group, the cells `.dist_cells()` gives
+# the emitter -- the quartiles, Tukey whisker ends and outliers of its values
+# (`.box_stats()`), its notches, its number of values `n` (their total weight
+# when weighted) and `relvarwidth`, the square root of n that
+# `mark_boxplot(varwidth = TRUE)` sizes it by (`.box_relwidth()`).
+#
+# The stat keeps its input rows, one to one and in order (`keeps_rows` in
+# the registry): every row carries the summary of the box it belongs to, and
+# `outlier` says whether the row itself is one of its box's outliers. So the
+# layer's positions still train the axes and its rows stay its provenance
+# keys and its dodge input, as they were before any stat. The public columns
+# are named as ggplot2's `stat_boxplot()` names them (`xlower`, `xmin`, ...
+# for horizontal boxes) and are in data units, as the other stats' position
+# outputs are; `after_stat()` reads them.
+#
+# The summary is computed in the value axis's native units, as the scale maps
+# them: through its transform, but a reversed axis unnegated, since it is
+# drawn flipped rather than negated. The emitter draws from the native
+# columns (`.box_q1`, ...; `.box_value` is the native value of each row the
+# summary used, NA for one it left out), so a box is drawn from what this stat
+# computed. Weights its quartiles cannot use are recorded per box as a cause
+# (`.box_skip`) for the emitter to warn about when it skips the box.
+.stat_boxplot <- function(L) {
+  n <- L$n %||% max(0L, lengths(L$values))
+  orient <- .dist_orient(L)
+  ax <- .dist_axes(orient)
+  tr <- L$stat_axis_trans[[ax[["val"]]]]
+  if (identical(tr, .STAT_REVERSE)) {
+    tr <- NULL
+  }
+  native <- as.numeric(rep_len(L$values[[ax[["val"]]]], n))
+  if (!is.null(tr)) {
+    native <- suppressWarnings(as.numeric(tr$transform(native)))
+  }
+  native[!is.finite(native)] <- NA_real_
+  w <- .stat_weights(L)
+  if (!is.null(w)) {
+    .need_pkg("quantreg", "a weighted {.fn mark_boxplot}")
+  }
+  q1 <- med <- q3 <- lo <- hi <- rel <- nn <- rep(NA_real_, n)
+  out <- rep(FALSE, n)
+  skip <- rep(NA_character_, n)
+  for (cl in .dist_cells(L, ax[["cat"]])) {
+    sel <- cl$rows
+    # (negative weights have no square root; their box is skipped below)
+    rel[sel] <- suppressWarnings(.box_relwidth(native[sel], w[sel]))
+    sel_fin <- sel[!is.na(native[sel])]
+    if (!length(sel_fin)) {
+      next
+    }
+    wi <- if (!is.null(w)) w[sel_fin]
+    bs <- .box_stats(native[sel_fin], wi)
+    if (is.character(bs)) {
+      skip[sel] <- bs
+      next
+    }
+    q1[sel] <- bs$q[1]
+    med[sel] <- bs$q[2]
+    q3[sel] <- bs$q[3]
+    lo[sel] <- bs$lo
+    hi[sel] <- bs$hi
+    nn[sel] <- if (is.null(wi)) length(sel_fin) else sum(wi)
+    out[sel_fin[bs$out]] <- TRUE
+  }
+  # ggplot2's notches: the median +/- 1.58 IQR / sqrt(n)
+  notch <- 1.58 * (q3 - q1) / sqrt(nn)
+  to_data <- function(v) if (is.null(tr)) v else tr$inverse(v)
+  sdf <- data.frame(
+    ymin = to_data(lo),
+    lower = to_data(q1),
+    middle = to_data(med),
+    upper = to_data(q3),
+    ymax = to_data(hi),
+    notchlower = to_data(med - notch),
+    notchupper = to_data(med + notch),
+    n = nn,
+    relvarwidth = rel,
+    outlier = out,
+    .box_value = native,
+    .box_q1 = q1,
+    .box_med = med,
+    .box_q3 = q3,
+    .box_lo = lo,
+    .box_hi = hi,
+    .box_out = out,
+    .box_rel = rel,
+    .box_skip = skip
+  )
+  if (identical(orient, "y")) {
+    names(sdf)[1:5] <- c("xmin", "xlower", "xmiddle", "xupper", "xmax")
+  }
+  sdf
+}
+
+# Fold the output of a stat that keeps its input rows (`keeps_rows` in the
+# stat registry: one output row per input row, in order) into the layer: its
+# `after_stat()` channels are evaluated against the stat's public columns,
+# its internal (dot-named) columns join the layer's values for the emitter,
+# and everything else -- positions, aesthetics, the rows' provenance -- stays
+# as it was, as under the identity stat.
+.merge_kept_rows <- function(L, sdf, stat) {
+  pub <- sdf[!startsWith(names(sdf), ".")]
+  n <- nrow(sdf)
+  for (nm in names(L$after)) {
+    if (n) {
+      .check_stat_variables(L$after[[nm]], pub, stat, nm)
+    }
+    v <- if (n) rlang::eval_tidy(L$after[[nm]], data = pub) else logical(0)
+    L$values[[nm]] <- if (length(v) == 1L && n != 1L) rep(v, n) else v
+    L$types[[nm]] <- .infer_type(L$values[[nm]])
+  }
+  for (nm in names(L$meta$after)) {
+    if (n) {
+      .check_stat_variables(L$meta$after[[nm]], pub, stat, nm)
+    }
+  }
+  L <- .after_stat_meta(L, pub)
+  for (nm in names(sdf)[startsWith(names(sdf), ".")]) {
+    L$values[[nm]] <- sdf[[nm]]
+  }
+  L
 }
