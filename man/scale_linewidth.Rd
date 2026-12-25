@@ -52,8 +52,9 @@ range), or a \verb{function(x, range)}.}
 The modified \link{PlotSpec}.
 }
 \description{
-Declare the scale for a mapped \code{linewidth} aesthetic on a stroked mark --
-\code{mark_line()}, \code{mark_step()}, or \code{mark_segment()}. Data values are rescaled
+Declare the scale for a mapped \code{linewidth} aesthetic on a stroked or
+outlined mark -- \code{mark_line()}, \code{mark_segment()}, \code{mark_bar()},
+\code{mark_polygon()} and the others. Data values are rescaled
 linearly onto a line-width \code{range} (in \code{lwd} units, as everywhere else in the
 package) and a line-width legend is drawn automatically.
 }
@@ -73,6 +74,14 @@ drawn with a sketch theme, or has a missing width. That fallback emits one
 path element per segment, worth knowing before combining those with tens of
 thousands of rows. \code{mark_segment()} is already one element per row and takes
 one width per segment.
+
+The other marks draw one width per element or group, as ggplot2 does: each
+bar, tile, rectangle, hexagon, error bar, cross-bar (whose middle line is
+2.5 times its outline), rule and rug tick its own row's width, and each
+polygon, hull, ellipse, area or ribbon outline, smooth, contour and sf
+feature its group's. An area or ribbon is one polygon, so its width may not
+vary along it, as in ggplot2. On these marks a missing width strokes no
+outline, and the fill is still drawn.
 
 A mapped \code{linewidth} on any mark trains this scale, except on the graph edges
 of \code{mark_edges()}, \code{mark_edge_bundle()} and \code{mark_flow_map()}, which train

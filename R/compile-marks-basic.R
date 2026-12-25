@@ -702,6 +702,7 @@ NULL
   fo <- .fill_and_outline(L, scales, "grey20", n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.5)
+  lwv <- .mapped_linewidth(L, scales, n)
   lty <- .resolve_lty(L, scales, n)
   sub <- L$values$subgroup
   sub <- if (is.null(sub)) rep(1L, n) else rep_len(sub, n)
@@ -710,7 +711,7 @@ NULL
   for (idx in .series_groups(
     L,
     n,
-    list(fill = fo$fill, col = fo$col, alpha = alpha, lty = lty)
+    list(fill = fo$fill, col = fo$col, alpha = alpha, lty = lty, lwd = lwv)
   )) {
     i0 <- idx[1]
     ring <- match(sub[idx], unique(sub[idx]))
@@ -733,7 +734,7 @@ NULL
         gp = vellum::vl_gpar(
           fill = .pattern_at(L, scales, i0) %||% .paint_or(L, fo$fill[i0]),
           col = fo$col[i0],
-          lwd = lwd,
+          lwd = .lwd_at(lwv, lwd, i0),
           lty = if (is.null(lty)) NULL else lty[i0],
           alpha = gp_alpha(alpha[i0])
         )
@@ -758,6 +759,7 @@ NULL
   col <- rep_len(.aes_colour(L, scales, "#3366bb"), n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.6)
+  lwv <- .mapped_linewidth(L, scales, n)
   lty <- .resolve_lty(L, scales, n)
   piece <- L$values$.piece
   sk <- .mark_sketch(L, scales)
@@ -771,7 +773,7 @@ NULL
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),
-        gp = .gp_stroke(col, alpha, idx[1], lwd, lty)
+        gp = .gp_stroke(col, alpha, idx[1], .lwd_at(lwv, lwd, idx[1]), lty)
       ),
       rows = idx
     )
@@ -794,6 +796,7 @@ NULL
   fill <- fo$fill
   col <- fo$col
   lwd <- .aes_param(L, "linewidth", 0.5)
+  lwv <- .mapped_linewidth(L, scales, n)
   lty <- .resolve_lty(L, scales, n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   piece <- L$values$.piece
@@ -815,7 +818,7 @@ NULL
         gp = vellum::vl_gpar(
           fill = fill[idx[1]],
           col = col[idx[1]],
-          lwd = if (!is.na(col[idx[1]])) lwd,
+          lwd = if (!is.na(col[idx[1]])) .lwd_at(lwv, lwd, idx[1]),
           lty = if (!is.null(lty)) lty[idx[1]],
           alpha = gp_alpha(a)
         )
@@ -835,6 +838,7 @@ NULL
 .emit_rule <- function(scene, L, scales) {
   col <- .aes_colour(L, scales, "grey40")
   lwd <- .aes_param(L, "linewidth", 1)
+  lwv <- .mapped_linewidth(L, scales, L$n)
   lty <- .aes_linetype(L, scales, NULL)
   alpha <- .aes_alpha(L, scales, NA_real_)
   sk <- .mark_sketch(L, scales)
@@ -848,6 +852,7 @@ NULL
     colk <- rep_len(col, k)
     alphak <- rep_len(alpha, k)
     ltyk <- if (!is.null(lty)) rep_len(lty, k)
+    lwvk <- if (!is.null(lwv)) rep_len(lwv, k)
     per_row <- identical(k, L$n)
     # an intercept its scale censored is missing: not drawn
     idx <- which(is.finite(v))
@@ -866,7 +871,8 @@ NULL
         gp = .gp_stroke(colk, alphak, idx[1], lwd, ltyk),
         col = .varying(colk[idx]),
         alpha = .varying(alphak[idx]),
-        lty = if (!is.null(ltyk)) .varying(ltyk[idx])
+        lty = if (!is.null(ltyk)) .varying(ltyk[idx]),
+        lwd = if (!is.null(lwvk)) lwvk[idx]
       ),
       # PROVENANCE: one rule per layer row when the intercept is mapped.
       rows = if (per_row) idx
@@ -880,7 +886,18 @@ NULL
     # sweep), one on the angle aesthetic a spoke from the inner to the outer
     # radius. Cartesian segments would land outside the [-1, 1] polar panel
     # and be clipped away.
-    return(.emit_rule_polar(scene, L, scales, xi, yi, col, lwd, lty, alpha, sk))
+    return(.emit_rule_polar(
+      scene,
+      L,
+      scales,
+      xi,
+      yi,
+      col,
+      lwv %||% lwd,
+      lty,
+      alpha,
+      sk
+    ))
   }
   if (!is.null(yi)) {
     scene <- draw_family(
@@ -952,6 +969,7 @@ NULL
     colk <- rep_len(col, k)
     alphak <- rep_len(alpha, k)
     ltyk <- if (!is.null(lty)) rep_len(lty, k)
+    lwdk <- rep_len(lwd, k)
     per_row <- identical(k, L$n)
     on_r <- identical(aes, r_aes)
     dom <- range(if (on_r) ctx$r_dom else ctx$theta_dom)
@@ -976,7 +994,7 @@ NULL
           xy$x,
           xy$y,
           sketch = .sketch_bump(sk, bump),
-          gp = .gp_stroke(colk, alphak, i, lwd, ltyk)
+          gp = .gp_stroke(colk, alphak, i, lwdk[i], ltyk)
         ),
         # PROVENANCE: one rule per layer row when the intercept is mapped.
         rows = if (per_row) i
@@ -1002,6 +1020,7 @@ NULL
   xd <- scales$x$domain
   col <- rep_len(.aes_colour(L, scales, "grey40"), k)
   lwd <- .aes_param(L, "linewidth", 1)
+  lwv <- .mapped_linewidth(L, scales, k)
   lty <- .aes_linetype(L, scales, NULL)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), k)
   sk <- .mark_sketch(L, scales)
@@ -1025,7 +1044,13 @@ NULL
         s$x1,
         s$y1,
         sketch = .sketch_bump(sk, i),
-        gp = .gp_stroke(col, alpha, i, lwd, if (is.null(lty)) NULL else lty)
+        gp = .gp_stroke(
+          col,
+          alpha,
+          i,
+          .lwd_at(lwv, lwd, i),
+          if (is.null(lty)) NULL else lty
+        )
       )
     )
   }
@@ -1051,7 +1076,11 @@ NULL
     return(scene)
   }
   col <- .aes_colour(L, scales, "grey20")[1]
-  lwd <- .aes_param(L, "linewidth", 1)
+  lwd <- .lwd_at(
+    .mapped_linewidth(L, scales, 1L),
+    .aes_param(L, "linewidth", 1),
+    1L
+  )
   lty <- .aes_linetype(L, scales, NULL)
   alpha <- .aes_alpha(L, scales, NA_real_)[1]
   sk <- .mark_sketch(L, scales)
@@ -1118,6 +1147,7 @@ NULL
   fill <- fo$fill
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.5)
+  lwv <- .mapped_linewidth(L, scales, n)
   band <- scales[[ca]]$band_width %||% .resolution(xp)
   on_theta <- identical(ctx$theta_aes, ca)
   w <- .polar_bar_width(L, band, n, theta = on_theta)
@@ -1201,7 +1231,8 @@ NULL
       col = .one_or_all(col),
       alpha = .elem_alpha(rep_len(alpha, n)),
       sketch = sk,
-      gp = vellum::vl_gpar(lwd = if (!all(is.na(col))) lwd)
+      gp = vellum::vl_gpar(lwd = if (!all(is.na(col))) lwd),
+      lwd = if (!all(is.na(col))) lwv
     ),
     rows = seq_len(n)
   )
@@ -1211,7 +1242,8 @@ NULL
 # tile, rect): group by fill/alpha/pattern, then draw one `rect_grob` per group
 # from the precomputed centre (`xc`, `yc`) and size (`w`, `h`) vectors. `paint` is
 # a constant fill (e.g. a gradient) that overrides the per-group pattern object.
-# `col` (per row, or NULL for no outline) strokes the rects at width `lwd`.
+# `col` (per row, or NULL for no outline) strokes the rects at width `lwd`
+# (one, or one per row: a mapped `linewidth`).
 .emit_rect_groups <- function(
   scene,
   L,
@@ -1257,7 +1289,11 @@ NULL
       paint %||% .pattern_obj(scales, pkey, idx[1])
     )
     if (!is.null(col)) {
-      gp <- vellum::vl_gpar(fill = gp@fill, col = col[idx[1]], lwd = lwd)
+      gp <- vellum::vl_gpar(
+        fill = gp@fill,
+        col = col[idx[1]],
+        lwd = lwd[if (length(lwd) > 1L) idx[1] else 1L]
+      )
     }
     if (plain) {
       gp@fill <- NULL
@@ -1274,6 +1310,7 @@ NULL
         gp = gp,
         col = if (!is.null(col)) .one_or_all(col[idx]),
         fill = if (plain) .one_or_all(fill[idx]),
+        lwd = if (!is.null(col) && length(lwd) > 1L) lwd[idx],
         alpha = .elem_alpha(alpha[idx])
       ),
       rows = idx
@@ -1415,7 +1452,7 @@ NULL
   # `fill` fills and `color` outlines; a lone `color` still fills
   fo <- .fill_and_outline(L, scales, "grey35", n)
   fill <- if (is.null(grad)) fo$fill
-  lwd <- .aes_param(L, "linewidth", 0.5)
+  lwd <- .mapped_linewidth(L, scales, n) %||% .aes_param(L, "linewidth", 0.5)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   band <- scales[[ca]]$band_width %||% .layer_resolution(L, ca, xp)
 
@@ -1447,8 +1484,9 @@ NULL
         gp = vellum::vl_gpar(
           fill = grad,
           col = fo$col[1],
-          lwd = if (!is.na(fo$col[1])) lwd
-        )
+          lwd = if (!is.na(fo$col[1])) lwd[1]
+        ),
+        lwd = if (!is.na(fo$col[1]) && length(lwd) > 1L) lwd[keep]
       ),
       rows = keep
     ))
@@ -1481,6 +1519,7 @@ NULL
   # line honours a `linewidth` param (its own default weight is 1.5)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 1.5)
+  lwv <- .mapped_linewidth(L, scales, n)
   lty <- .resolve_lty(L, scales, n)
   sk <- .mark_sketch(L, scales)
   has_se <- !is.null(L$values$ymin)
@@ -1488,7 +1527,11 @@ NULL
   ymax <- if (has_se) scales$y$map(L$values$ymax)
 
   gi <- 0L
-  for (idx in .series_groups(L, n, list(col = col, alpha = alpha, lty = lty))) {
+  for (idx in .series_groups(
+    L,
+    n,
+    list(col = col, alpha = alpha, lty = lty, lwd = lwv)
+  )) {
     o <- idx[order(xn[idx])]
     cc <- col[idx[1]]
     a <- alpha[idx[1]]
@@ -1519,7 +1562,11 @@ NULL
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, gi + 50L),
-        gp = vellum::vl_gpar(col = cc, lwd = lwd, lty = lty[idx[1]])
+        gp = vellum::vl_gpar(
+          col = cc,
+          lwd = .lwd_at(lwv, lwd, idx[1]),
+          lty = lty[idx[1]]
+        )
       ),
       rows = o,
       keyed = FALSE
@@ -1585,10 +1632,12 @@ NULL
   sk <- .mark_sketch(L, scales)
   fo <- .fill_and_outline(L, scales, "grey20", n)
   lwd <- .aes_param(L, "linewidth", 0.5)
-  # The boundary line(s) of a series, stroked in colour `cc`. `runs` are its
-  # x-ordered rows between missing values (`.band_runs()`): one line per
-  # boundary, broken (NA) between runs, so a series stays one object.
-  stroke <- function(scene, runs, cc, a, gi) {
+  lwv <- .mapped_linewidth(L, scales, n)
+  # The boundary line(s) of a series, stroked in colour `cc` at width `lw`.
+  # `runs` are its x-ordered rows between missing values (`.band_runs()`):
+  # one line per boundary, broken (NA) between runs, so a series stays one
+  # object.
+  stroke <- function(scene, runs, cc, a, gi, lw = lwd) {
     if (is.na(cc)) {
       return(scene)
     }
@@ -1602,7 +1651,7 @@ NULL
           ln$x,
           ln$y,
           sketch = .sketch_bump(sk, gi + 50L),
-          gp = vellum::vl_gpar(col = cc, lwd = lwd, alpha = gp_alpha(a))
+          gp = vellum::vl_gpar(col = cc, lwd = lw, alpha = gp_alpha(a))
         ),
         rows = unlist(runs)
       )
@@ -1653,7 +1702,7 @@ NULL
       sk,
       vellum::vl_gpar(fill = grad, col = NA)
     )
-    return(stroke(scene, runs, fo$col[1], NA_real_, 0L))
+    return(stroke(scene, runs, fo$col[1], NA_real_, 0L, .lwd_at(lwv, lwd, 1L)))
   }
 
   .check_band_style(L, scales, n)
@@ -1671,7 +1720,7 @@ NULL
   for (idx in .series_groups(
     L,
     n,
-    list(fill = fill, alpha = alpha, col = fo$col)
+    list(fill = fill, alpha = alpha, col = fo$col, lwd = lwv)
   )) {
     runs <- .band_runs(idx[order(xn[idx])], xn, ya, yb)
     if (length(runs)) {
@@ -1681,7 +1730,14 @@ NULL
         .sketch_bump(sk, gi),
         .gp_fill(fill, fill_alpha, idx[1])
       )
-      scene <- stroke(scene, runs, fo$col[idx[1]], alpha[idx[1]], gi)
+      scene <- stroke(
+        scene,
+        runs,
+        fo$col[idx[1]],
+        alpha[idx[1]],
+        gi,
+        .lwd_at(lwv, lwd, idx[1])
+      )
     }
     gi <- gi + 1L
   }
@@ -1730,7 +1786,10 @@ NULL
   av <- if (!is.null(scales$alpha) && is.numeric(L$values$alpha)) {
     rep_len(L$values$alpha, n)
   }
-  if (is.null(cv) && is.null(av)) {
+  lv <- if (!is.null(scales$linewidth) && is.numeric(L$values$linewidth)) {
+    rep_len(L$values$linewidth, n)
+  }
+  if (is.null(cv) && is.null(av) && is.null(lv)) {
     return(invisible())
   }
   # Series = explicit `group`, then any *discrete* style still in play; the
@@ -1745,7 +1804,8 @@ NULL
       if (!is.null(cv) && varies(cv, idx)) {
         if (!is.null(L$values$color)) "color" else "fill"
       },
-      if (!is.null(av) && varies(av, idx)) "alpha"
+      if (!is.null(av) && varies(av, idx)) "alpha",
+      if (!is.null(lv) && varies(lv, idx)) "linewidth"
     )
     if (length(bad)) {
       fn <- .L_constructor(L)
@@ -1982,6 +2042,7 @@ NULL
   fillv <- rep_len(fillv, n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 1)
+  lwv <- .mapped_linewidth(L, scales, n)
   piece <- L$values$.piece
   sk <- .mark_sketch(L, scales)
   gi <- 0L
@@ -1998,7 +2059,7 @@ NULL
         gp = vellum::vl_gpar(
           fill = .pattern_at(L, scales, i0) %||% .paint_or(L, fillv[i0]),
           col = stroke[i0],
-          lwd = lwd,
+          lwd = .lwd_at(lwv, lwd, i0),
           alpha = gp_alpha(alpha[i0])
         )
       ),

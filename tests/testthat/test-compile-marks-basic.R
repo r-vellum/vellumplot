@@ -1051,16 +1051,6 @@ df <- data.frame(
   grp = rep(c("a", "b"), each = 3)
 )
 
-# The stroke widths of the mark layer's own paths, in draw order. Split on the
-# vellum group tags and keep the pieces belonging to this layer, so a polar
-# panel (whose mark group wraps its paths in a clip `<g>`) counts the same way.
-mark_widths <- function(plot, layer = "layer-1") {
-  parts <- strsplit(scene_svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
-  mine <- parts[startsWith(parts, paste0('id="', layer, "-"))]
-  w <- regmatches(mine, gregexpr('stroke-width="[0-9.]+"', mine))
-  as.numeric(sub('"$', "", sub('stroke-width="', "", unlist(w))))
-}
-
 # The grobs a mark layer hands to `.draw()`, with the layer rows each records,
 # captured while the plot compiles. Lets a test read a ribbon's `lwd_profile`
 # (a filled outline in SVG, so it has no `stroke-width` to parse).

@@ -175,6 +175,16 @@ keyed_elements <- function(x) {
 svg_text <- function(p) paste(plot_svg(p), collapse = "")
 scene_svg_of <- function(x) vellum::vl_scene_svg(vellum::as_vellum_scene(x))
 
+# The stroke widths of a mark layer's own paths, in draw order. Split on the
+# vellum group tags and keep the pieces belonging to this layer, so a polar
+# panel (whose mark group wraps its paths in a clip `<g>`) counts the same way.
+mark_widths <- function(plot, layer = "layer-1") {
+  parts <- strsplit(scene_svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
+  mine <- parts[startsWith(parts, paste0('id="', layer, "-"))]
+  w <- regmatches(mine, gregexpr('stroke-width="[0-9.]+"', mine))
+  as.numeric(sub('"$', "", sub('stroke-width="', "", unlist(w))))
+}
+
 # A plot's SVG as render_plot() writes it, with the per-render ids made
 # stable so two renders compare equal.
 svg_file_of <- function(p) {
