@@ -81,7 +81,7 @@ test_that("mark_summary(geom = ) refuses a range mark given only a point", {
   )
   expect_error(
     vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg, geom = "tile"),
-    "must be one of"
+    "`geom` must be one of"
   )
 })
 
@@ -99,7 +99,6 @@ test_that("mark_summary() with its default and with `geom` round-trips through J
     expect_identical(scene_digest(back), scene_digest(p))
   }
 })
-
 
 test_that("mark_rect() outlines with color when a fill is given", {
   fo <- function(...) {

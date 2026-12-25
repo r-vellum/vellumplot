@@ -4367,7 +4367,7 @@ mark_summary <- function(
 ) {
   .check_plot(plot)
   if (!is.null(geom)) {
-    geom <- rlang::arg_match0(geom, .SUMMARY_GEOMS, "geom")
+    geom <- rlang::arg_match(geom, .SUMMARY_GEOMS)
   }
   if (is.character(fun.data)) {
     fun.data <- rlang::arg_match(
