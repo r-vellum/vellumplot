@@ -581,6 +581,21 @@ test_that("the vellumplot.knit_widget option and chunk option keep the inline SV
   expect_match(knit_html(tip), "^<svg")
 })
 
+test_that("an interactive plot knits as inline SVG to a markdown target", {
+  skip_if_not_installed("knitr")
+  tip <- vplot(mtcars) |> mark_point(x = wt, y = mpg, tooltip = cyl)
+  local_mocked_bindings(.knit_widget_installed = function() TRUE)
+  # github_document: knitr counts gfm as HTML unless it is excluded
+  testthat::local_mocked_bindings(
+    is_html_output = function(fmt = "gfm", excludes = NULL) {
+      !fmt %in% excludes
+    },
+    .package = "knitr"
+  )
+  expect_false(vellumplot:::.knit_widget_wanted(tip))
+  expect_match(as.character(vellumplot:::.knit_print_plot(tip)), "^<svg")
+})
+
 test_that("an interactive plot knits as inline SVG without vellumwidget", {
   skip_if_not_installed("knitr")
   tip <- vplot(mtcars) |> mark_point(x = wt, y = mpg, tooltip = cyl)
@@ -592,9 +607,11 @@ test_that("a knitted widget is laid out at the chunk's figure size", {
   skip_if_not_installed("knitr")
   skip_if_not_installed("vellumwidget")
   seen <- NULL
+  seen_width <- NULL
   local_mocked_bindings(
-    as_widget = function(x, ...) {
+    as_widget = function(x, width = NULL, ...) {
       seen <<- x
+      seen_width <<- width
       knitr::asis_output("widget")
     },
     .package = "vellumwidget"
@@ -602,6 +619,10 @@ test_that("a knitted widget is laid out at the chunk's figure size", {
   tip <- vplot(mtcars) |> mark_point(x = wt, y = mpg, tooltip = cyl)
   knit_html(tip, fig.width = 3, fig.height = 2)
   expect_identical(c(seen@width, seen@height), c(3, 2))
+  expect_null(seen_width)
+  # a chunk's out-width sizes the widget
+  knit_html(tip, out.width = "50%")
+  expect_identical(seen_width, "50%")
   # a plot given a size keeps it
   knit_html(
     vplot(mtcars, width = 5, height = 4) |>

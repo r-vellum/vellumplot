@@ -411,8 +411,15 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
 # composition with interactivity a static SVG cannot act on (a tooltip, a
 # data_id, a selection, a filter, a condition() or a scale bind), when
 # vellumwidget is installed and neither the chunk option nor the option
-# `vellumplot.knit_widget` is FALSE (the chunk's wins).
+# `vellumplot.knit_widget` is FALSE (the chunk's wins). Markdown targets
+# (`github_document`'s gfm and the like) count as HTML to knitr but cannot
+# run a widget: knitr would replace it with a screenshot, so they keep the
+# SVG.
 .knit_widget_wanted <- function(x) {
+  markdown <- c("gfm", "commonmark", "markdown")
+  if (!isTRUE(knitr::is_html_output(excludes = markdown))) {
+    return(FALSE)
+  }
   opt <- knitr::opts_current$get("vellumplot.knit_widget")
   if (is.null(opt)) {
     opt <- getOption("vellumplot.knit_widget", TRUE)
@@ -438,7 +445,8 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
 }
 
 # The widget an interactive plot knits to, laid out at the chunk's figure size
-# where the plot was given none, as the inline SVG is (`.knit_dims()`).
+# where the plot was given none, as the inline SVG is (`.knit_dims()`), and as
+# wide as a chunk's `out-width` asks.
 .knit_widget <- function(x, ...) {
   dims <- .knit_dims(x)
   if (!is.null(dims$width)) {
@@ -447,7 +455,8 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
   if (!is.null(dims$height)) {
     x <- S7::set_props(x, height = dims$height)
   }
-  knitr::knit_print(vellumwidget::as_widget(x), ...)
+  w <- vellumwidget::as_widget(x, width = dims$fs$out_width)
+  knitr::knit_print(w, ...)
 }
 
 # The size a knit lays a plot out at, in inches: the chunk's figure size
