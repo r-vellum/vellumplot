@@ -718,3 +718,34 @@ test_that("a pure graph plot stays fully unclipped (no overlay split, unchanged)
   # no overlay split -- byte-identical to the previous behaviour.
   expect_error(vellum::vl_why_size(sc, "panel-1-1-overlay"))
 })
+
+test_that("the panel border lies outside the group a widget pans, clipped to the panel", {
+  skip_if_not_installed("xml2")
+  frame_of <- function(p) {
+    doc <- xml2::read_xml(vellum::vl_scene_svg(vellum::as_vellum_scene(p)))
+    xml2::xml_ns_strip(doc)
+    list(
+      in_pan = xml2::xml_find_all(
+        doc,
+        "//g[@data-vellum-pan]//path[@stroke='#333333' and @fill='none']"
+      ),
+      clipped = xml2::xml_find_all(
+        doc,
+        "//g[@clip-path and not(@data-vellum-panel)]/path[@stroke='#333333' and @fill='none']"
+      )
+    )
+  }
+  # one frame per panel, none of them in a pan group
+  f <- frame_of(cars_pts() |> theme_bw())
+  expect_length(f$in_pan, 0L)
+  expect_length(f$clipped, 1L)
+  f <- frame_of(cars_pts() |> facet_wrap(~cyl) |> theme_bw())
+  expect_length(f$in_pan, 0L)
+  expect_length(f$clipped, 3L)
+  # a theme with no border draws no frame viewport
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(cars_pts()))
+  expect_no_match(
+    svg,
+    "<g clip-path=\"[^\"]*\"><path[^>]*fill=\"none\"[^>]*/></g>"
+  )
+})

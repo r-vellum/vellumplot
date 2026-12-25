@@ -649,10 +649,14 @@ NULL
         panel = mkey,
         layer_index = which(!boundary)
       )
-      # (the frame in the clipped panel viewport, under the boundary marks,
-      # so its stroke is cut at the panel's edge as everywhere else)
-      scene <- .draw_panel_border(scene, rt)
       scene <- vellum::vl_pop(scene) # leave the clipped panel viewport
+      # (the frame under the boundary marks)
+      scene <- .draw_panel_frame(
+        scene,
+        rt,
+        lay$panel_row[p$r],
+        lay$panel_col[p$c]
+      )
       scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
@@ -674,12 +678,33 @@ NULL
       scene <- vellum::vl_pop(scene) # leave the overlay
     } else {
       scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
-      # (an unclipped panel, a graph plot's, clips its frame alone)
-      scene <- .draw_panel_border(scene, rt, clip = !this_clip)
       scene <- vellum::vl_pop(scene)
+      scene <- .draw_panel_frame(
+        scene,
+        rt,
+        lay$panel_row[p$r],
+        lay$panel_col[p$c]
+      )
     }
   }
   scene
+}
+
+# The panel's frame (`panel.border`) in a viewport of its own over the panel
+# cell at `row`, `col`, clipped to it, so its stroke is cut at the panel's
+# edge. It lies outside the panel viewport, and so outside the group a host
+# (vellumwidget) pans and zooms: the frame stays put, as the axes do, while
+# the marks move. A blank border draws nothing.
+.draw_panel_frame <- function(scene, rt, row, col) {
+  if (.is_blank(rt[["panel.border"]] %||% element_blank())) {
+    return(scene)
+  }
+  scene <- vellum::vl_push(
+    scene,
+    vellum::new_vl_viewport(row = row, col = col, clip = TRUE)
+  )
+  scene <- .draw_panel_border(scene, rt)
+  vellum::vl_pop(scene)
 }
 
 # Cartesian axes down the left / along the bottom: per panel when a facet_wrap
