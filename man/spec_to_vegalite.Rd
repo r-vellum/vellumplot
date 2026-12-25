@@ -48,8 +48,9 @@ the whole view with its axes, for \code{"plot"}. On import a title's \code{frame
 sets \code{plot.title.position}; a title with none takes the frame Vega-Lite
 gives it (a single or layered view's group, a faceted view's bounds). A
 blank title (\code{labs(title = NULL)} or \code{""}) exports no \code{title}. A subtitle
-exports as the title's \code{subtitle} (under an empty title text when the plot
-has no title) and reads back. Vega-Lite has no place for a caption or a
+exports as the title's \code{subtitle} (under a blank title text when the plot
+has no title, as Vega draws no title with an empty text) and reads back;
+a title or subtitle given as an array of lines imports joined by newlines. Vega-Lite has no place for a caption or a
 tag, so they are reported and left out.
 
 On import the \code{config} block sets the theme where it can: the font size

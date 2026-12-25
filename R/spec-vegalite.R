@@ -3388,6 +3388,20 @@ NULL
   Filter(varies, c("tooltip", "href"))
 }
 
+# A Vega-Lite title or subtitle text as one string: an array of lines
+# joined by newlines, as vellumplot draws a label with them; NULL when it is
+# none or blank.
+.vl_title_text <- function(x) {
+  if (is.list(x)) {
+    x <- unlist(x, use.names = FALSE)
+  }
+  if (!is.character(x) || !length(x)) {
+    return(NULL)
+  }
+  x <- paste(x, collapse = "\n")
+  if (nzchar(trimws(x))) x
+}
+
 # The reverse: an href channel's field as the column, its value as the
 # constant link; NULL for none (or one this does not read, such as a
 # condition).
@@ -3884,8 +3898,9 @@ NULL
 #' sets `plot.title.position`; a title with none takes the frame Vega-Lite
 #' gives it (a single or layered view's group, a faceted view's bounds). A
 #' blank title (`labs(title = NULL)` or `""`) exports no `title`. A subtitle
-#' exports as the title's `subtitle` (under an empty title text when the plot
-#' has no title) and reads back. Vega-Lite has no place for a caption or a
+#' exports as the title's `subtitle` (under a blank title text when the plot
+#' has no title, as Vega draws no title with an empty text) and reads back;
+#' a title or subtitle given as an array of lines imports joined by newlines. Vega-Lite has no place for a caption or a
 #' tag, so they are reported and left out.
 #'
 #' On import the `config` block sets the theme where it can: the font size
@@ -5174,7 +5189,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   }
   # A blank title (`labs(title = NULL)` or `""`) draws none, so it writes
   # no `title` rather than an empty one. A subtitle is the title's
-  # `subtitle`, under an empty title text when the plot has no title.
+  # `subtitle`; with no title it sits under a blank title text, as Vega
+  # draws no title at all, subtitle included, when its text is empty.
   drawn <- function(x) {
     is.character(x) && length(x) == 1L && !is.na(x) && nzchar(trimws(x))
   }
@@ -5185,7 +5201,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # the plot's data area (Vega-Lite's group), "plot" the whole plot with
     # its axes (Vega-Lite's bounds, its default)
     position <- if (!is.null(theme)) theme[["plot.title.position"]]
-    out$title <- list(text = if (drawn(title)) title else "")
+    out$title <- list(text = if (drawn(title)) title else " ")
     if (drawn(subtitle)) {
       out$title$subtitle <- subtitle
     }
@@ -6998,13 +7014,15 @@ spec_from_vegalite <- function(
     ir$resolve <- resolve_ir
   }
   # a title is its text, or a title object's, with its subtitle; its frame
-  # is read below. An empty text holds only a subtitle.
-  title <- if (is.list(vl$title)) vl$title$text else vl$title
-  subtitle <- if (is.list(vl$title)) vl$title$subtitle
-  if (is.character(title) && length(title) == 1L && nzchar(title)) {
+  # is read below. A blank text (the export's " " above a subtitle alone)
+  # is no title.
+  title_obj <- is.list(vl$title) && !is.null(names(vl$title))
+  title <- .vl_title_text(if (title_obj) vl$title$text else vl$title)
+  subtitle <- if (title_obj) .vl_title_text(vl$title$subtitle)
+  if (!is.null(title)) {
     ir$labels$title <- title
   }
-  if (is.character(subtitle) && length(subtitle) == 1L && nzchar(subtitle)) {
+  if (!is.null(subtitle)) {
     ir$labels$subtitle <- subtitle
   }
   if (!is.null(data)) {
@@ -7056,8 +7074,8 @@ spec_from_vegalite <- function(
   # its group with the panel, vellumplot's default. With no frame given,
   # Vega-Lite frames a single or layered view's title by its group and a
   # faceted view's by its bounds.
-  if (is.character(title)) {
-    frame <- if (is.list(vl$title)) vl$title$frame
+  if (!is.null(title) || !is.null(subtitle)) {
+    frame <- if (title_obj) vl$title$frame
     frame <- frame %||% if (!is.null(facet_ir)) "bounds" else "group"
     if (identical(frame, "bounds")) {
       out <- theme(out, plot.title.position = "plot")
