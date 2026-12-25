@@ -1917,11 +1917,9 @@ NULL
     }
   }
   glyphs <- c(colour_glyph, fill_glyph)
-  # a colour key that already draws a line over a filled layer's swatch
-  overlay <- intersect(glyphs, c("square+line", "outline+line"))
   has_line <- !is.null(style$linetypes) ||
     !is.null(style$linewidths) ||
-    any(c("line", overlay) %in% glyphs)
+    "line" %in% glyphs
   has_point <- !is.null(style$shapes) ||
     !is.null(style$sizes_mm) ||
     any(glyphs %in% c("point", "circle")) ||
@@ -1934,15 +1932,11 @@ NULL
   # colour members paint the rectangle, as they paint the marks.
   filled_key <- !is.null(kf) &&
     !has_point &&
-    !any(c("line", "point", "circle", overlay) %in% glyphs)
+    !any(c("line", "point", "circle") %in% glyphs)
   glyph <- if (filled_key) {
     "filled"
   } else if (has_line && has_point) {
     "line+point"
-  } else if (
-    length(overlay) && is.null(style$linetypes %||% style$linewidths)
-  ) {
-    overlay[[1]]
   } else if (has_line && identical(fill_glyph, "square")) {
     "square+line"
   } else if (has_line) {
@@ -2890,15 +2884,6 @@ NULL
   edge <- ov$color %||% ks$col %||% (if (!is.null(ks$fill)) col)
   alpha <- ov$alpha %||% ka$alpha
   glyph <- if (!is.null(ov$shape)) "point" else (glyph %||% "square")
-  # a line layer and a filled one sharing the legend: the filled layer's
-  # swatch with the line over it (`.key_glyph_for_aes()`)
-  if (glyph %in% c("square+line", "outline+line")) {
-    base <- sub("+line", "", glyph, fixed = TRUE)
-    return(c(
-      .grob_list(.colour_key_grob(base, col, m, sketch, ov, ks, ka, kp)),
-      .grob_list(.colour_key_grob("line", col, m, sketch, ov, ks, ka, kp))
-    ))
-  }
   sp <- .shape_parts(.pch_to_shape(
     ov$shape %||% (if (identical(glyph, "point")) kp$shape) %||% "circle"
   ))
