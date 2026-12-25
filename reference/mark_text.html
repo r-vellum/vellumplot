@@ -210,8 +210,9 @@ repulsion.</p></dd>
 
 
 <dt id="arg-point-padding">point_padding<a class="anchor" aria-label="anchor" href="#arg-point-padding"></a></dt>
-<dd><p>Retained for back-compatibility and currently ignored:
-the repulsion solver is deterministic and pads uniformly.</p></dd>
+<dd><p>Ignored, with a warning when given: the repulsion
+solver pads every label by <code>box_padding</code>. Kept so code ported from ggrepel
+runs.</p></dd>
 
 
 <dt id="arg-min-segment-length">min_segment_length<a class="anchor" aria-label="anchor" href="#arg-min-segment-length"></a></dt>
@@ -220,8 +221,9 @@ that barely moved gets none.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Retained for back-compatibility and currently a no-op: the repel
-layout is deterministic, so there is nothing for a seed to vary.</p></dd>
+<dd><p>Ignored, with a warning when given: the repel layout is
+deterministic, so there is nothing for a seed to vary. Kept so code ported
+from ggrepel runs.</p></dd>
 
 
 <dt id="arg-effects">effects<a class="anchor" aria-label="anchor" href="#arg-effects"></a></dt>

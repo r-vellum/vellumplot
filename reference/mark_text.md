@@ -148,8 +148,8 @@ mark_label(
 
 - point_padding:
 
-  Retained for back-compatibility and currently ignored: the repulsion
-  solver is deterministic and pads uniformly.
+  Ignored, with a warning when given: the repulsion solver pads every
+  label by `box_padding`. Kept so code ported from ggrepel runs.
 
 - min_segment_length:
 
@@ -158,8 +158,9 @@ mark_label(
 
 - seed:
 
-  Retained for back-compatibility and currently a no-op: the repel
-  layout is deterministic, so there is nothing for a seed to vary.
+  Ignored, with a warning when given: the repel layout is deterministic,
+  so there is nothing for a seed to vary. Kept so code ported from
+  ggrepel runs.
 
 - effects:
 
