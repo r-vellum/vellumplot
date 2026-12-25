@@ -1361,6 +1361,17 @@ test_that("varwidth boxes in facets on a log axis count the values the axis show
   )
 })
 
+test_that("varwidth boxes with an infinite value are sized against the widest box drawn", {
+  # the infinite value sits on the panel edge and counts in box a, so a
+  # holds 10 values and is the full 0.75 wide, and b's 4 values make it
+  # sqrt(4 / 10) of that
+  d <- data.frame(g = rep(c("a", "b"), c(10, 4)), y = c(1:9, Inf, 1:4))
+  r <- d2_x(d2_rects(
+    vplot(d) |> mark_boxplot(x = g, y = y, varwidth = TRUE)
+  ))
+  expect_equal(r$xmax - r$xmin, 0.75 * c(1, sqrt(4 / 10)), tolerance = 1e-3)
+})
+
 # Each drawn violin's centre and width along x, in data units, from the
 # outlines in the SVG (the violins are the only paths with many vertices).
 violin_spans <- function(p) {

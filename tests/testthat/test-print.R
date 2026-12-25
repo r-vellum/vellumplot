@@ -611,6 +611,43 @@ test_that("an interactive plot knits as inline SVG without vellumwidget", {
   expect_match(knit_html(tip), "^<svg")
 })
 
+test_that("knitted widgets take the knit's SVG id prefix, so copies keep apart ids", {
+  skip_if_not_installed("knitr")
+  skip_if_not_installed("vellumwidget")
+  skip_if_not(.widget_takes_id_prefix())
+  old <- knitr::opts_knit$get("rmarkdown.pandoc.to")
+  knitr::opts_knit$set(rmarkdown.pandoc.to = "html")
+  withr::defer(knitr::opts_knit$set(rmarkdown.pandoc.to = old))
+  tip <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, tooltip = cyl) |>
+    labs(title = "A")
+  title_ids <- function(html) {
+    regmatches(html, gregexpr('id=\\\\"[^"\\\\]+-t\\\\"', html))[[1]]
+  }
+  one <- knit_html(tip, label = "wid")
+  two <- knit_html(tip, label = "wid")
+  expect_match(one, "html-widget", fixed = TRUE)
+  expect_length(title_ids(one), 1L)
+  expect_match(title_ids(one), "vp-wid-[0-9]+-t")
+  expect_false(identical(title_ids(one), title_ids(two)))
+})
+
+test_that("a knitted widget leaves its ids to an older vellumwidget", {
+  skip_if_not_installed("knitr")
+  skip_if_not_installed("vellumwidget")
+  args <- NULL
+  local_mocked_bindings(.widget_takes_id_prefix = function() FALSE)
+  local_mocked_bindings(
+    as_widget = function(x, ...) {
+      args <<- list(...)
+      knitr::asis_output("widget")
+    },
+    .package = "vellumwidget"
+  )
+  knit_html(vplot(mtcars) |> mark_point(x = wt, y = mpg, tooltip = cyl))
+  expect_false("render" %in% names(args))
+})
+
 test_that("a knitted widget is laid out at the chunk's figure size", {
   skip_if_not_installed("knitr")
   skip_if_not_installed("vellumwidget")
