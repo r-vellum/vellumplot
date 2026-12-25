@@ -1028,3 +1028,28 @@ test_that("a base text size or colour the config carries is not reported as drop
     fixed = TRUE
   )
 })
+
+test_that("strip text with its own size and colour does not report the base text as dropped", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+  base <- element_text(size = 16, colour = "grey20")
+  # the strips set both, so the base size and colour reach no text outside
+  # the config: only the strip styling is lost
+  w <- character()
+  withCallingHandlers(
+    spec_to_vegalite(
+      p |>
+        theme(text = base, strip.text = element_text(size = 9, colour = "blue"))
+    ),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_match(w, "Dropped custom theme elements (strip.text)", fixed = TRUE)
+  # strips that take the base size still report it
+  expect_warning(
+    spec_to_vegalite(p |> theme(text = base)),
+    "Dropped custom theme elements (text)",
+    fixed = TRUE
+  )
+})
