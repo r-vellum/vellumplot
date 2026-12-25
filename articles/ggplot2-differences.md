@@ -535,16 +535,29 @@ each data row’s own value. ggplot2’s `stat_ydensity()` returns a grid of
 512 points per violin instead, and
 [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
 reads the density at those. A violin is drawn in the fill of its first
-row, as ggplot2 draws it in the fill of its first grid point. `n`,
-`width` and the shape are the same in both; `density`, `scaled`, `count`
-and `violinwidth` are the same curve, read at other points. ggplot2’s
-`wdensity` and `quantile` are not provided. As in ggplot2, a density on
-a transformed axis is per transformed unit.
+row, as ggplot2 draws it in the fill of its first grid point. `width` is
+the same in both, and so are `n` and the shape, as long as every value
+lies inside the scale’s limits; `density`, `scaled`, `count` and
+`violinwidth` are then the same curve, read at other points. A value the
+scale squishes onto a limit, or an infinite value, is counted and
+estimated where it is drawn, on the limit or the panel edge, where
+ggplot2 estimates from the values before the scale moves them and leaves
+an infinite value out: a violin with two infinite values has an `n` two
+higher than ggplot2’s. ggplot2’s `wdensity` and `quantile` are not
+provided. As in ggplot2, a density on a transformed axis is per
+transformed unit.
 
 Why: the violin stat keeps the layer’s rows, so they stay the violin’s
 tooltip and selection keys and train the axes as the data does.
 
 For a value that is the same over the whole violin, map `after_stat(n)`.
+
+[`mark_ridgeline()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+and
+[`mark_halfeye()`](https://r-vellum.github.io/vellumplot/reference/mark_halfeye.md)
+read their densities the same way: each row’s `density`, `scaled` (and
+its alias `ndensity`), `count` and `n` are its ridge’s or slab’s, at the
+row’s own value, where ggridges and ggdist return a grid of points.
 
 ## Coordinates
 
@@ -692,7 +705,10 @@ The defaults are chosen in lwd. Lines
 default to 1.5, close to ggplot2’s 0.5 mm (1.4 lwd) line; ggplot2’s
 smoother is twice as wide. Outlines of filled shapes (bars, tiles,
 rectangles, polygons, areas, ribbons, filled contour bands) default to
-0.5, thinner than ggplot2’s 0.5 mm (1.4 lwd).
+0.5, thinner than ggplot2’s 0.5 mm (1.4 lwd). A mapped `linewidth` spans
+0.5 to 4 lwd, and the levels of a discrete one
+([`scale_linewidth_discrete()`](https://r-vellum.github.io/vellumplot/reference/scale_linewidth.md))
+1 to 4 lwd, where ggplot2 spans 1 to 6 mm and 2 to 6 mm.
 
 Why: lwd is the unit of grid, base R and vellum, and thin outlines keep
 the fill in front.

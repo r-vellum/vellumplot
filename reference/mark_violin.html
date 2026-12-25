@@ -251,7 +251,12 @@ share of the band a violin may take, 0.8). ggplot2's <code>wdensity</code> and
 transformed unit, as in ggplot2. A violin is drawn in the fill of its
 first row. Where the trained scale moves a value (<code>oob = "squish"</code>, an
 infinite value on the panel edge), the variables are those of the violin
-drawn from the moved values.</p>
+drawn from the moved values.
+<code>mark_ridgeline()</code>'s stat likewise gives every row its ridge's <code>density</code>
+at the row's value, <code>scaled</code> (over the ridge's peak), <code>ndensity</code> (the same
+as <code>scaled</code>), <code>count</code> (density times <code>n</code>) and <code>n</code>; ggplot2's <code>wdensity</code> is
+not provided. Where the trained scale moves a value, the variables are
+those of the ridges drawn from the moved values.</p>
     </div>
 
     <div class="section level2">

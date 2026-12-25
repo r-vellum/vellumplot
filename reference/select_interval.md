@@ -93,7 +93,8 @@ plot the data range applies to every panel, so brushing one facet
 selects matching rows in all of them.
 
 The selection lives in the plot spec, so it is **inert on a static
-render** and is enacted by a capable host (`vellumwidget::as_widget()`)
+render** and is enacted by a capable host
+([`vellumwidget::as_widget()`](https://r-vellum.github.io/vellumwidget/reference/as_widget.html))
 without Shiny. Under Shiny the members are reported in
 `input$<id>_selected` and the brushed data range in `input$<id>_brush`.
 

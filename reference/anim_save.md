@@ -59,6 +59,10 @@ no encoder for them among vellum's dependencies. Save an APNG or GIF and
 convert it, e.g. `ffmpeg -i anim.png -pix_fmt yuv420p anim.mp4`, or
 `magick::image_write(magick::image_read("anim.gif"), "anim.webp")`.
 
+The file name comes first, as in `gganimate::anim_save()`. The other
+order, `anim_save(animation, filename)`, still writes the file, with a
+warning; it will become an error.
+
 ## See also
 
 [`animate()`](https://r-vellum.github.io/vellumplot/reference/animate.md)

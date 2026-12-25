@@ -152,6 +152,18 @@ Intervals are equal-tailed quantile intervals at the `.width`
 probabilities (widest drawn thinnest). Supply many draws per `x` (e.g.
 posterior samples).
 
+`mark_halfeye()`'s stat estimates one density per slab and gives every
+row its slab's `density` at the row's own value, `scaled` (the density
+over the slab's peak), `ndensity` (the same as `scaled`), `count`
+(density times `n`) and `n` (the slab's number of values), which
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+reads. These are named as in ggplot2's `stat_density()`, whose
+`wdensity` is not provided. A density on a transformed axis is per
+transformed unit. A slab is drawn in the fill of its first row. Where
+the trained scale moves a value (`oob = "squish"`, an infinite value on
+the panel edge), the variables are those of the slab drawn from the
+moved values.
+
 ## Examples
 
 ``` r

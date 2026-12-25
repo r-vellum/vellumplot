@@ -45,9 +45,12 @@ set_theme(
 - plot:
 
   A
-  [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
-  `theme()` also accepts a `PlotComposition`, setting the figure-level
-  chrome (title bands, collected legend, panel spacing, tags).
+  [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md),
+  or a
+  [`vtable()`](https://r-vellum.github.io/vellumplot/reference/vtable.md),
+  which takes its colours and font from the theme. `theme()` also
+  accepts a `PlotComposition`, setting the figure-level chrome (title
+  bands, collected legend, panel spacing, tags).
 
 - base_size:
 

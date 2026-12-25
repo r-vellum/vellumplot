@@ -161,6 +161,17 @@ cells are numeric vectors.</p></dd>
     <p>A <code>VTable</code> (renders via <code><a href="render_plot.html">render_plot()</a></code>).</p>
     </div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A theme constructor or <code><a href="theme_gray.html">theme()</a></code> piped onto the table sets its colours and
+font, as on a plot: <code>vtable(df) |&gt; theme_cyberpunk()</code>. The background is
+the theme's <code>plot.background</code> fill, the text its <code>text</code> colour mixed a
+little towards that background, and the header rule its <code>axis.line</code> colour
+where the theme draws an axis line, else the text colour mixed further
+towards the background. Sparklines that set no mark colours of their own
+draw in the theme's (<code><a href="element_geom.html">element_geom()</a></code>). Without a theme the table takes the
+default theme's, the brand's under <code>options(vellumplot.brand)</code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="vsparkline.html">vsparkline()</a></code></p></div>
     </div>
@@ -171,6 +182,8 @@ cells are numeric vectors.</p></dd>
 <span class="r-in"><span><span class="va">df</span><span class="op">$</span><span class="va">trend</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">20</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">20</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">20</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">vtable</span><span class="op">(</span><span class="va">df</span>, spark <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>trend <span class="op">=</span> <span class="st">"line"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="vtable-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">vtable</span><span class="op">(</span><span class="va">df</span>, spark <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>trend <span class="op">=</span> <span class="st">"line"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="theme_gray.html">theme_cyberpunk</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="vtable-2.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

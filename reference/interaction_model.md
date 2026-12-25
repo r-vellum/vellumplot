@@ -4,8 +4,9 @@ Returns the serialisable declaration block a host needs to enact a
 plot's declarative interactivity (selections, conditional encodings,
 filters, and scale-domain binds), or `NULL` when the plot declares none.
 This is the plot-level companion to the per-element metadata carried on
-the compiled scene; `vellumwidget::as_widget()` reads it to wire
-gestures to reactions.
+the compiled scene;
+[`vellumwidget::as_widget()`](https://r-vellum.github.io/vellumwidget/reference/as_widget.html)
+reads it to wire gestures to reactions.
 
 ## Usage
 

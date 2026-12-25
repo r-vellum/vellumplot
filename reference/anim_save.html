@@ -121,6 +121,9 @@ is dense enough that a raster format would likely be smaller.</p>
 encoder for them among vellum's dependencies. Save an APNG or GIF and
 convert it, e.g. <code>ffmpeg -i anim.png -pix_fmt yuv420p anim.mp4</code>, or
 <code>magick::image_write(magick::image_read("anim.gif"), "anim.webp")</code>.</p>
+<p>The file name comes first, as in <code>gganimate::anim_save()</code>. The other order,
+<code>anim_save(animation, filename)</code>, still writes the file, with a warning; it
+will become an error.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

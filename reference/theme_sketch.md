@@ -28,7 +28,9 @@ theme_sketch(
 - plot:
 
   A
-  [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
+  [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md)
+  or a
+  [`vtable()`](https://r-vellum.github.io/vellumplot/reference/vtable.md).
 
 - roughness, bowing, fill_style, seed:
 

@@ -10,6 +10,16 @@ and the others. Data values are rescaled linearly onto a line-width
 `range` (in `lwd` units, as everywhere else in the package) and a
 line-width legend is drawn automatically.
 
+A factor, character or logical mapped to `linewidth` trains a discrete
+scale, as in ggplot2. `scale_linewidth_manual()` sets the width of each
+level directly via `values` (named values match levels by name).
+`scale_linewidth_discrete()` / `scale_linewidth_ordinal()` spread the
+levels evenly over `range` (default `c(1, 4)`); the discrete form, also
+the default for categorical data, warns that a line width is not advised
+for an unordered variable, the ordinal form does not.
+`scale_linewidth_identity()` draws the data values as the widths, with
+no legend.
+
 ## Usage
 
 ``` r
@@ -32,6 +42,41 @@ scale_linewidth_continuous(
   labels = waiver(),
   oob = NULL
 )
+
+scale_linewidth_manual(
+  plot,
+  values,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+)
+
+scale_linewidth_discrete(
+  plot,
+  range = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+)
+
+scale_linewidth_ordinal(
+  plot,
+  range = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+)
+
+scale_linewidth_identity(plot)
 ```
 
 ## Arguments
@@ -76,6 +121,25 @@ scale_linewidth_continuous(
   in ggplot2: the width is missing, see above), `"squish"` (the width of
   the nearest limit), `"keep"` (extrapolated past the range), or a
   `function(x, range)`.
+
+- values:
+
+  For `scale_linewidth_manual()`, the widths, one per level (or named by
+  level: a level with no width gets no legend key, as in ggplot2).
+  Unnamed widths given with explicit `breaks` pair with the breaks in
+  order.
+
+- na.value:
+
+  For the discrete forms, the width drawn for missing values, or `NULL`
+  to draw none.
+
+- drop:
+
+  For the discrete forms, drop factor levels that no row uses (default
+  `TRUE`, as in ggplot2): they get no legend key and no width, so the
+  range is spread over the levels that remain. `FALSE` keeps every
+  level. `limits` overrides it.
 
 ## Value
 
@@ -152,4 +216,9 @@ without a width.
 vplot(pressure) |>
   mark_line(x = temperature, y = pressure, linewidth = pressure) |>
   scale_linewidth(range = c(0.5, 5))
+
+df <- data.frame(x = rep(1:5, 3), y = c(1:5, 2:6, 3:7), g = rep(c("a", "b", "c"), each = 5))
+vplot(df) |>
+  mark_line(x = x, y = y, linewidth = g) |>
+  scale_linewidth_manual(values = c(a = 0.5, b = 1.5, c = 3))
 ```

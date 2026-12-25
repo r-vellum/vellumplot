@@ -46,10 +46,11 @@ selection, and call `bind_scale()` twice (`"x"` and `"y"`) to follow a
 rectangular brush on both axes. The panel the brush is drawn in never
 zooms itself.
 
-Enacted by `vellumwidget::as_widget()` in SVG mode; under Shiny the
-detail's visible range is reported in `input$<id>_zoom$panels`. A
-composition names its panels per cell (`"cell-2-panel-1-1"`, ...), so
-each cell's range is addressable.
+Enacted by
+[`vellumwidget::as_widget()`](https://r-vellum.github.io/vellumwidget/reference/as_widget.html)
+in SVG mode; under Shiny the detail's visible range is reported in
+`input$<id>_zoom$panels`. A composition names its panels per cell
+(`"cell-2-panel-1-1"`, ...), so each cell's range is addressable.
 
 ## See also
 

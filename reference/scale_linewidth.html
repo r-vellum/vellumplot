@@ -9,11 +9,29 @@
 outlined mark – mark_line(), mark_segment(), mark_bar(),
 mark_polygon() and the others. Data values are rescaled
 linearly onto a line-width range (in lwd units, as everywhere else in the
-package) and a line-width legend is drawn automatically."><meta property="og:description" content="Declare the scale for a mapped linewidth aesthetic on a stroked or
+package) and a line-width legend is drawn automatically.
+A factor, character or logical mapped to linewidth trains a discrete
+scale, as in ggplot2. scale_linewidth_manual() sets the width of each
+level directly via values (named values match levels by name).
+scale_linewidth_discrete() / scale_linewidth_ordinal() spread the levels
+evenly over range (default c(1, 4)); the discrete form, also
+the default for categorical data, warns that a line width is not advised
+for an unordered variable, the ordinal form does not.
+scale_linewidth_identity() draws the data values as the widths, with no
+legend."><meta property="og:description" content="Declare the scale for a mapped linewidth aesthetic on a stroked or
 outlined mark – mark_line(), mark_segment(), mark_bar(),
 mark_polygon() and the others. Data values are rescaled
 linearly onto a line-width range (in lwd units, as everywhere else in the
-package) and a line-width legend is drawn automatically."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+package) and a line-width legend is drawn automatically.
+A factor, character or logical mapped to linewidth trains a discrete
+scale, as in ggplot2. scale_linewidth_manual() sets the width of each
+level directly via values (named values match levels by name).
+scale_linewidth_discrete() / scale_linewidth_ordinal() spread the levels
+evenly over range (default c(1, 4)); the discrete form, also
+the default for categorical data, warns that a line width is not advised
+for an unordered variable, the ordinal form does not.
+scale_linewidth_identity() draws the data values as the widths, with no
+legend."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -78,6 +96,15 @@ outlined mark – <code><a href="mark_point.html">mark_line()</a></code>, <code>
 <code><a href="mark_polygon.html">mark_polygon()</a></code> and the others. Data values are rescaled
 linearly onto a line-width <code>range</code> (in <code>lwd</code> units, as everywhere else in the
 package) and a line-width legend is drawn automatically.</p>
+<p>A factor, character or logical mapped to <code>linewidth</code> trains a discrete
+scale, as in ggplot2. <code>scale_linewidth_manual()</code> sets the width of each
+level directly via <code>values</code> (named values match levels by name).
+<code>scale_linewidth_discrete()</code> / <code>scale_linewidth_ordinal()</code> spread the levels
+evenly over <code>range</code> (default <code>c(1, 4)</code>); the discrete form, also
+the default for categorical data, warns that a line width is not advised
+for an unordered variable, the ordinal form does not.
+<code>scale_linewidth_identity()</code> draws the data values as the widths, with no
+legend.</p>
     </div>
 
     <div class="section level2">
@@ -100,7 +127,42 @@ package) and a line-width legend is drawn automatically.</p>
 <span>  name <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">scale_linewidth_manual</span><span class="op">(</span></span>
+<span>  <span class="va">plot</span>,</span>
+<span>  <span class="va">values</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  name <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  na.value <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  drop <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">scale_linewidth_discrete</span><span class="op">(</span></span>
+<span>  <span class="va">plot</span>,</span>
+<span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  name <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  na.value <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  drop <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">scale_linewidth_ordinal</span><span class="op">(</span></span>
+<span>  <span class="va">plot</span>,</span>
+<span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  name <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  na.value <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  drop <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">scale_linewidth_identity</span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -141,6 +203,24 @@ default) computes them and <code>NULL</code> hides them.</p></dd>
 default, as in ggplot2: the width is missing, see above), <code>"squish"</code>
 (the width of the nearest limit), <code>"keep"</code> (extrapolated past the
 range), or a <code>function(x, range)</code>.</p></dd>
+
+
+<dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
+<dd><p>For <code>scale_linewidth_manual()</code>, the widths, one per level (or
+named by level: a level with no width gets no legend key, as in ggplot2).
+Unnamed widths given with explicit <code>breaks</code> pair with the breaks in order.</p></dd>
+
+
+<dt id="arg-na-value">na.value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
+<dd><p>For the discrete forms, the width drawn for missing values,
+or <code>NULL</code> to draw none.</p></dd>
+
+
+<dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>
+<dd><p>For the discrete forms, drop factor levels that no row uses
+(default <code>TRUE</code>, as in ggplot2): they get no legend key and no width, so
+the range is spread over the levels that remain. <code>FALSE</code> keeps every
+level. <code>limits</code> overrides it.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -195,6 +275,11 @@ above.) Missing widths at either end of a series are removed with a
 <span class="r-in"><span>  <span class="fu"><a href="mark_point.html">mark_line</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">temperature</span>, y <span class="op">=</span> <span class="va">pressure</span>, linewidth <span class="op">=</span> <span class="va">pressure</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">scale_linewidth</span><span class="op">(</span>range <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="scale_linewidth-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="fl">3</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">6</span>, <span class="fl">3</span><span class="op">:</span><span class="fl">7</span><span class="op">)</span>, g <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="mark_point.html">mark_line</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span>, linewidth <span class="op">=</span> <span class="va">g</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">scale_linewidth_manual</span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>a <span class="op">=</span> <span class="fl">0.5</span>, b <span class="op">=</span> <span class="fl">1.5</span>, c <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="scale_linewidth-2.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

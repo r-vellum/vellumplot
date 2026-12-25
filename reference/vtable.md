@@ -92,6 +92,21 @@ vtable(
 A `VTable` (renders via
 [`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)).
 
+## Details
+
+A theme constructor or
+[`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
+piped onto the table sets its colours and font, as on a plot:
+`vtable(df) |> theme_cyberpunk()`. The background is the theme's
+`plot.background` fill, the text its `text` colour mixed a little
+towards that background, and the header rule its `axis.line` colour
+where the theme draws an axis line, else the text colour mixed further
+towards the background. Sparklines that set no mark colours of their own
+draw in the theme's
+([`element_geom()`](https://r-vellum.github.io/vellumplot/reference/element_geom.md)).
+Without a theme the table takes the default theme's, the brand's under
+`options(vellumplot.brand)`.
+
 ## See also
 
 [`vsparkline()`](https://r-vellum.github.io/vellumplot/reference/vsparkline.md)
@@ -102,4 +117,6 @@ A `VTable` (renders via
 df <- data.frame(name = c("A", "B", "C"), mean = c(3.1, 5.4, 2.2))
 df$trend <- list(cumsum(rnorm(20)), cumsum(rnorm(20)), cumsum(rnorm(20)))
 vtable(df, spark = list(trend = "line"))
+
+vtable(df, spark = list(trend = "line")) |> theme_cyberpunk()
 ```

@@ -10,7 +10,19 @@ first-class, serialisable piece of the plot.
 Everything on this page is **inert on a static render** — a plot with
 interactions compiles and draws exactly like one without (the figures
 below are the static renders). The interaction comes alive only when a
-host such as `vellumwidget::as_widget()` enacts it.
+host such as
+[`vellumwidget::as_widget()`](https://r-vellum.github.io/vellumwidget/reference/as_widget.html)
+enacts it.
+
+In an HTML knitr or Quarto document that host is picked for you: when
+vellumwidget is installed, a plot that declares interactivity (a
+`tooltip` or `data_id`, a selection, a filter, a
+[`condition()`](https://r-vellum.github.io/vellumplot/reference/condition.md)
+or a scale bind) knits as its widget, and a plot that declares none as
+an inline SVG. Set `options(vellumplot.knit_widget = FALSE)`, or the
+chunk option `vellumplot.knit_widget: false`, to knit the static render
+instead, as this page does. PDF and Word output always get the static
+render.
 
 ## Selections
 

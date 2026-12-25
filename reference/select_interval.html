@@ -156,7 +156,7 @@ values are tested; with <code>"x"</code> it spans the panel's full height and on
 value is tested; <code>"y"</code> is the transpose. In a faceted plot the data range applies to every
 panel, so brushing one facet selects matching rows in all of them.</p>
 <p>The selection lives in the plot spec, so it is <strong>inert on a static render</strong>
-and is enacted by a capable host (<code>vellumwidget::as_widget()</code>) without Shiny.
+and is enacted by a capable host (<code><a href="https://r-vellum.github.io/vellumwidget/reference/as_widget.html" class="external-link">vellumwidget::as_widget()</a></code>) without Shiny.
 Under Shiny the members are reported in <code>input$&lt;id&gt;_selected</code> and the brushed
 data range in <code>input$&lt;id&gt;_brush</code>.</p>
 <p>Like <code><a href="select_point.html">select_point()</a></code>, it is pipe-first (attach to the plot and return it) or

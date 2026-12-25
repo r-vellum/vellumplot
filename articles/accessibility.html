@@ -279,15 +279,15 @@
 <p>Now each bar is distinguished by hatch <em>and</em> colour: the plot survives the CVD preview above, and <code><a href="../reference/plot_lint.html">plot_lint()</a></code>’s contrast rule has less to complain about.</p>
 </section></section><section class="level2"><h2 id="the-interactive-widget">The interactive widget<a class="anchor" aria-label="anchor" href="#the-interactive-widget"></a>
 </h2>
-<p>A static image with alt text is enough for a picture, but an <em>interactive</em> chart must also be operable and explorable without a mouse. <code>vellumwidget::as_widget()</code> (accessibility on by default, <code>a11y = TRUE</code>) makes the widget a first-class interactive chart:</p>
+<p>A static image with alt text is enough for a picture, but an <em>interactive</em> chart must also be operable and explorable without a mouse. <code><a href="https://r-vellum.github.io/vellumwidget/reference/as_widget.html" class="external-link">vellumwidget::as_widget()</a></code> (accessibility on by default, <code>a11y = TRUE</code>) makes the widget a first-class interactive chart:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">vellumwidget</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-vellum.github.io/vellumwidget/" class="external-link">vellumwidget</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span>, tooltip <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span>, data_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/labs.html">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Fuel economy"</span>, alt <span class="op">=</span> <span class="st">"Fuel economy against weight for 32 cars."</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">as_widget</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://r-vellum.github.io/vellumwidget/reference/as_widget.html" class="external-link">as_widget</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>That widget:</p>
 <ul>

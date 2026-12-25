@@ -3,7 +3,8 @@
 Declare that a host should surface the **source data rows** behind an
 element when the user clicks (or hovers) it — the "click-to-source"
 affordance. It is inert on a static render; a host
-(`vellumwidget::as_widget()`) reads the compiled scene's provenance
+([`vellumwidget::as_widget()`](https://r-vellum.github.io/vellumwidget/reference/as_widget.html))
+reads the compiled scene's provenance
 ([`provenance_join()`](https://r-vellum.github.io/vellumplot/reference/provenance_join.md)
 /
 [`provenance_payload()`](https://r-vellum.github.io/vellumplot/reference/provenance_payload.md))

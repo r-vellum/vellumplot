@@ -305,6 +305,10 @@ Map data values to visual properties, with trained domains and guides.
   : Size scale
 - [`scale_linewidth()`](https://r-vellum.github.io/vellumplot/reference/scale_linewidth.md)
   [`scale_linewidth_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_linewidth.md)
+  [`scale_linewidth_manual()`](https://r-vellum.github.io/vellumplot/reference/scale_linewidth.md)
+  [`scale_linewidth_discrete()`](https://r-vellum.github.io/vellumplot/reference/scale_linewidth.md)
+  [`scale_linewidth_ordinal()`](https://r-vellum.github.io/vellumplot/reference/scale_linewidth.md)
+  [`scale_linewidth_identity()`](https://r-vellum.github.io/vellumplot/reference/scale_linewidth.md)
   : Line-width scale
 - [`scale_alpha()`](https://r-vellum.github.io/vellumplot/reference/scale_alpha.md)
   [`scale_alpha_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_alpha.md)

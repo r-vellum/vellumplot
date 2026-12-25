@@ -164,6 +164,11 @@ provided. A density on a transformed axis is per transformed unit, as in
 ggplot2. A violin is drawn in the fill of its first row. Where the
 trained scale moves a value (`oob = "squish"`, an infinite value on the
 panel edge), the variables are those of the violin drawn from the moved
+values. `mark_ridgeline()`'s stat likewise gives every row its ridge's
+`density` at the row's value, `scaled` (over the ridge's peak),
+`ndensity` (the same as `scaled`), `count` (density times `n`) and `n`;
+ggplot2's `wdensity` is not provided. Where the trained scale moves a
+value, the variables are those of the ridges drawn from the moved
 values.
 
 ## Examples

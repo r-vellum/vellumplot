@@ -290,8 +290,10 @@ contrast rule has less to complain about.
 
 A static image with alt text is enough for a picture, but an
 *interactive* chart must also be operable and explorable without a
-mouse. `vellumwidget::as_widget()` (accessibility on by default,
-`a11y = TRUE`) makes the widget a first-class interactive chart:
+mouse.
+[`vellumwidget::as_widget()`](https://r-vellum.github.io/vellumwidget/reference/as_widget.html)
+(accessibility on by default, `a11y = TRUE`) makes the widget a
+first-class interactive chart:
 
 ``` r
 
