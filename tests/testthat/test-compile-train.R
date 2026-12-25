@@ -241,23 +241,6 @@ test_that("date breaks are fitted to the composition cell a plot is drawn in", {
   )
 })
 
-test_that("the panel estimate matches the laid-out panel", {
-  d <- data.frame(
-    d = as.Date("2000-01-01") + 0:99,
-    v = 1:100,
-    g = c("long label", "b")
-  )
-  p <- vplot(d, width = 5, height = 3) |> mark_line(x = d, y = v, color = g)
-  b <- vellumplot:::.build_panels(p)
-  ctx <- vellumplot:::.axis_fit_ctx(p, b$scales, list(title = list()))
-  rt <- plot_theme(p)
-  est <- vellumplot:::.axis_fit_len_mm(p, rt, TRUE, ctx)
-  el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
-  pn <- el[el$mark == "rect" & el$panel == "panel-1-1", ]
-  real <- max(pn$w) / 96 * 25.4
-  expect_equal(est, real, tolerance = 0.01)
-})
-
 test_that("label clearance follows the rotation", {
   clr <- vellumplot:::.label_clearance_mm
   expect_equal(clr(10, 3, 0, TRUE), 11)

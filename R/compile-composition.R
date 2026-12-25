@@ -155,7 +155,7 @@ NULL
 # drawn into `page` (inches): its share of the null tracks once the tag
 # bands are taken (`.comp_cell_boxes()`), before the figure's title bands
 # and collected legend take theirs. The build only estimates its panel
-# length on it (the date-break fit, `.axis_fit_len_mm()`), and it is the
+# length on it (the date-break fit, `.axis_fit_panel_mm()`), and it is the
 # same box in every pass that builds the cell. NULL entries when `page` is
 # unknown.
 .comp_build_pages <- function(comp, page) {
