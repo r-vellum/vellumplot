@@ -116,6 +116,25 @@ NULL
   scene
 }
 
+# The panel's border (`panel.border`), drawn over its marks in the panel
+# viewport, as ggplot2 draws it in the panel's foreground. Its fill is
+# ignored, as in ggplot2 4.0: a border that filled would hide the marks.
+.draw_panel_border <- function(scene, rt) {
+  pb <- rt[["panel.border"]]
+  if (is.null(pb) || .is_blank(pb)) {
+    return(scene)
+  }
+  pb@fill <- NA_character_
+  vellum::vl_draw(
+    scene,
+    vellum::vl_rect_grob(
+      gp = .el_gpar_rect(pb),
+      sketch = .el_sketch(pb, 13L),
+      role = "presentation"
+    )
+  )
+}
+
 # The room (mm) an axis side's ticks take from its gutter, as ggplot2's axis
 # guide measures it: the longest tick the side draws, major (under
 # `guide_axis_logticks()` the longest log tick), or minor when the side draws

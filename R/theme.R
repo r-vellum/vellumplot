@@ -43,6 +43,9 @@ NULL
     rect = element_rect(fill = NA, colour = NA),
     plot.background = element_rect(fill = "white", colour = NA),
     panel.background = element_rect(fill = "grey92", colour = NA),
+    # (drawn over the panel's marks; blank but in the themes that frame
+    # their panels)
+    panel.border = element_blank(),
     strip.background = element_rect(fill = "grey85", colour = NA),
     legend.background = element_blank(),
     legend.key = element_blank()
@@ -249,7 +252,8 @@ NULL
 #'
 #' Control the non-data look of a plot. `theme_gray()` is the default (grey panel,
 #' white gridlines); `theme_minimal()` drops the panel fill for light gridlines on
-#' the page; `theme_bw()` is a white panel with light grey gridlines;
+#' the page; `theme_bw()` is a white panel with light grey gridlines in a
+#' dark grey frame (`theme_light()` and `theme_linedraw()` frame theirs too);
 #' `theme_classic()` has axis lines and no gridlines; `theme_void()` strips
 #' everything but the marks, legend, and titles, with no plot margin (as in
 #' ggplot2); `theme_cyberpunk()` is a dark
@@ -275,6 +279,8 @@ NULL
 #'   (`guide_legend(position = "panel")`) sit on the side `legend.position`
 #'   names, justified along the panel edge by `legend.justification` (e.g.
 #'   `"top"` aligns a legend right of a panel with the panel's top).
+#'   `panel.border` (an [element_rect()], blank by default) frames each
+#'   panel, drawn over its marks; as in ggplot2 4.0 its fill is ignored.
 #'   `geom = element_geom(ink, paper, accent)` sets the default colours of
 #'   unmapped marks (see [element_geom()]).
 #'   Axis ticks have an element per side, as in ggplot2: `axis.ticks.x.bottom`
@@ -380,7 +386,13 @@ theme_bw <- function(plot, base_size = 11, base_family = "") {
     .theme_gray_complete(base_size, base_family),
     list(
       panel.background = element_rect(fill = "white", colour = NA),
-      panel.grid = element_line(colour = "grey90")
+      panel.border = element_rect(colour = "grey20", linewidth = 1),
+      panel.grid = element_line(colour = "grey90"),
+      strip.background = element_rect(
+        fill = "grey85",
+        colour = "grey20",
+        linewidth = 1
+      )
     )
   )
   attr(plot@theme, "vp_preset") <- "bw"
@@ -435,6 +447,7 @@ theme_light <- function(plot, base_size = 11, base_family = "") {
     .theme_gray_complete(base_size, base_family),
     list(
       panel.background = element_rect(fill = "white", colour = NA),
+      panel.border = element_rect(colour = "grey70", linewidth = 1),
       panel.grid = element_line(colour = "grey87"),
       axis.ticks = element_line(colour = "grey70"),
       axis.text = element_text(colour = "grey30"),
@@ -470,6 +483,7 @@ theme_linedraw <- function(plot, base_size = 11, base_family = "") {
     .theme_gray_complete(base_size, base_family),
     list(
       panel.background = element_rect(fill = "white", colour = NA),
+      panel.border = element_rect(colour = "black", linewidth = 1),
       panel.grid = element_line(colour = "black", linewidth = 0.1),
       axis.ticks = element_line(colour = "black"),
       axis.text = element_text(colour = "black"),

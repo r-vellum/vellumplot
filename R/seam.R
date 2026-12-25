@@ -664,9 +664,11 @@ NULL
         panel = mkey,
         layer_index = which(boundary)
       )
+      scene <- .draw_panel_border(scene, rt)
       scene <- vellum::vl_pop(scene) # leave the overlay
     } else {
       scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
+      scene <- .draw_panel_border(scene, rt)
       scene <- vellum::vl_pop(scene)
     }
   }

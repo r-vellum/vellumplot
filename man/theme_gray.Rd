@@ -64,6 +64,8 @@ position) on that spot. Legends drawn beside each facet panel
 (\code{guide_legend(position = "panel")}) sit on the side \code{legend.position}
 names, justified along the panel edge by \code{legend.justification} (e.g.
 \code{"top"} aligns a legend right of a panel with the panel's top).
+\code{panel.border} (an \code{\link[=element_rect]{element_rect()}}, blank by default) frames each
+panel, drawn over its marks; as in ggplot2 4.0 its fill is ignored.
 \code{geom = element_geom(ink, paper, accent)} sets the default colours of
 unmapped marks (see \code{\link[=element_geom]{element_geom()}}).
 Axis ticks have an element per side, as in ggplot2: \code{axis.ticks.x.bottom}
@@ -126,7 +128,8 @@ The modified \link{PlotSpec}.
 \description{
 Control the non-data look of a plot. \code{theme_gray()} is the default (grey panel,
 white gridlines); \code{theme_minimal()} drops the panel fill for light gridlines on
-the page; \code{theme_bw()} is a white panel with light grey gridlines;
+the page; \code{theme_bw()} is a white panel with light grey gridlines in a
+dark grey frame (\code{theme_light()} and \code{theme_linedraw()} frame theirs too);
 \code{theme_classic()} has axis lines and no gridlines; \code{theme_void()} strips
 everything but the marks, legend, and titles, with no plot margin (as in
 ggplot2); \code{theme_cyberpunk()} is a dark
