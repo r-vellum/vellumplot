@@ -2142,7 +2142,10 @@ NULL
   # (a row strip's text is turned: its width takes the left and right
   # margins, as in ggplot2)
   row_strip <- .row_strip_w(fa$row_labels, rt[["strip.text.y"]])
-  gap <- vellum::vl_unit(rt[["panel.spacing"]], "mm")
+  # (between the panel columns, and the rows: `panel.spacing.x` and
+  # `panel.spacing.y`, each `panel.spacing` unless set)
+  gap <- vellum::vl_unit(rt[["panel.spacing.x"]], "mm")
+  gap_y <- vellum::vl_unit(rt[["panel.spacing.y"]], "mm")
 
   # Only grid facets get a dedicated column-strip row here (wrap strips flow
   # through the per-panel wrapstrip_row instead).
@@ -2658,7 +2661,7 @@ NULL
     }
     if (r == 1L && has_top) {
       marg_top_row <- .tk_add(H, marg)
-      .tk_add(H, gap)
+      .tk_add(H, gap_y)
     }
     panel_row[r] <- .tk_add(H, row_u[[r]])
     if (own_x) {
@@ -2667,7 +2670,7 @@ NULL
     if (pside == "bottom" && r < R) {
       add_pleg_row(r)
     }
-    if (r < R) .tk_add(H, gap)
+    if (r < R) .tk_add(H, gap_y)
   }
   shared_xl <- if (!own_x) .tk_add(H, xl) else NA_integer_
   if (!own_x) {

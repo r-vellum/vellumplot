@@ -508,7 +508,6 @@ NULL
         "outline",
         "series",
         "trans",
-        "draw_stat",
         "density_shape"
       ),
       aes = .FILLED_AES
