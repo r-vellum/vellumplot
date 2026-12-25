@@ -326,6 +326,11 @@ NULL
 #'   radius -- so tiny points keep readable keys; a size legend keeps its
 #'   mapped sizes), `legend.spacing` (gap between stacked guides, mm), and `legend.margin`
 #'   (inset around the legend block, one or four millimetres, `t, r, b, l`).
+#'   `legend.direction` (`"horizontal"` or `"vertical"`) lays every legend out
+#'   in that direction, as in ggplot2; `NULL` (the default) follows each
+#'   legend's place, horizontal above or below the panels and vertical beside
+#'   or inside them. A guide's own `direction =` ([guide_legend()] and the
+#'   other legend guides) outranks it.
 #'   `panel.spacing` (mm, default 1.6) is the room between facet panels;
 #'   as in ggplot2, `panel.spacing.x` sets it between the panel columns and
 #'   `panel.spacing.y` between the rows (`NULL`: `panel.spacing`).

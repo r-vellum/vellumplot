@@ -960,7 +960,11 @@ NULL
     } else {
       g$key_cols <- NULL
     }
-    if (!is.finite(avail)) {
+    # (a guide laid out across the legend's direction, `g$dir`, is not split)
+    g$dir <- g$dir %||%
+      .guide_direction(g, m, if (horizontal) "horizontal" else "vertical")
+    across <- .guide_horizontal(g) != horizontal
+    if (!is.finite(avail) || across) {
       return(g)
     }
     if (
@@ -976,7 +980,7 @@ NULL
       return(g)
     }
     size <- function() {
-      if (horizontal) .guide_width_mm(g, m) else .guide_height_mm(g, m)
+      if (horizontal) .guide_w_mm(g, m) else .guide_h_mm(g, m)
     }
     if (!.guide_keylist(g, horizontal = horizontal) || size() <= avail) {
       return(g)
@@ -1021,7 +1025,7 @@ NULL
   if (!is.finite(avail_h) || n == 1L) {
     return(list(seq_len(n)))
   }
-  hs <- vapply(guides, .guide_height_mm, 0, m = m)
+  hs <- vapply(guides, .guide_h_mm, 0, m = m)
   cols <- list()
   cur <- integer(0)
   cur_h <- 0
@@ -1087,9 +1091,10 @@ NULL
       if (!is.finite(avail_w)) {
         return(FALSE)
       }
-      g <- .legend_fit(groups[[sd]], m, avail_w, horizontal = TRUE)
+      g <- .guides_directed(groups[[sd]], m, "horizontal")
+      g <- .legend_fit(g, m, avail_w, horizontal = TRUE)
       length(g) > 0L &&
-        max(vapply(g, .guide_width_mm, 0, m = m)) > avail_w + 0.01
+        max(vapply(g, .guide_w_mm, 0, m = m)) > avail_w + 0.01
     },
     NA
   )
@@ -1159,6 +1164,42 @@ NULL
   page_height * 25.4 - m$margin[1] - m$margin[3]
 }
 
+# The direction legend guide `g` is laid out in: its own `direction =`,
+# else the theme's `legend.direction` (`m$direction`), else that of the
+# legend box it sits in (`orient`: horizontal above or below the panels,
+# vertical beside or inside them), as in ggplot2.
+.guide_direction <- function(g, m, orient) {
+  g$sc$guide_direction %||% m$direction %||% orient
+}
+
+# `guides`, each given the direction it is laid out in (`g$dir`,
+# `.guide_direction()`) in a legend box of direction `orient`. Recomputed on
+# every call, so a guide packed once and packed again in another box takes
+# that box's direction.
+.guides_directed <- function(guides, m, orient) {
+  lapply(guides, function(g) {
+    g$dir <- .guide_direction(g, m, orient)
+    g
+  })
+}
+
+# Is guide `g` laid out horizontally (`g$dir`, `.guides_directed()`)?
+.guide_horizontal <- function(g) identical(g$dir, "horizontal")
+
+# The width and the height (mm) guide `g` takes laid out in its direction
+# (`g$dir`): a horizontal guide's keys in a row under its title, a vertical
+# one's stacked.
+.guide_w_mm <- function(g, m) {
+  if (.guide_horizontal(g)) .guide_width_mm(g, m) else .guide_col_width(g, m)
+}
+.guide_h_mm <- function(g, m) {
+  if (.guide_horizontal(g)) {
+    .guide_height_h_mm(g, m)
+  } else {
+    .guide_height_mm(g, m)
+  }
+}
+
 # A legend's guides packed into the room its box has: the one packing that
 # sizes a legend's track and that `.draw_legends()` draws, so the drawn
 # legend always matches the room reserved for it. A vertical legend (beside
@@ -1185,7 +1226,8 @@ NULL
   m = .legend_metrics(rt),
   collected = FALSE
 ) {
-  guides <- .check_bar_label_position(guides, orient, collected)
+  guides <- .guides_directed(guides, m, orient)
+  guides <- .check_bar_label_position(guides, orient, collected, m)
   out <- if (identical(orient, "horizontal")) {
     .legend_pack_h(guides, m, avail)
   } else {
@@ -1198,27 +1240,37 @@ NULL
 }
 
 # The colour bars among `guides` checked to put their labels on a side of
-# their direction (`orient`: a vertical legend's bars run up, a horizontal
-# one's run right): "right" or "left" of a vertical bar, "top" or "bottom"
-# of a horizontal one. ggplot2 errors on any other side, and so does this,
-# rather than draw the labels where they were not asked for. A composition's
-# collected legend (`collected = TRUE`) packs its cells' guides in a
-# direction of its own, which a plot drawn alone may not share: there a
-# side across the bar falls back to the default side, as the plot's own
-# legend had no say in it. Returns the guides.
-.check_bar_label_position <- function(guides, orient, collected = FALSE) {
-  ok <- if (identical(orient, "horizontal")) {
-    c("top", "bottom")
-  } else {
-    c("right", "left")
-  }
+# their direction (`g$dir`, `.guide_direction()`, else the legend box's
+# `orient`: a vertical bar runs up, a horizontal one right): "right" or
+# "left" of a vertical bar, "top" or "bottom" of a horizontal one. ggplot2
+# errors on any other side, and so does this, rather than draw the labels
+# where they were not asked for. A composition's collected legend
+# (`collected = TRUE`) packs its cells' guides in a direction of its own,
+# which a plot drawn alone may not share: there a side across a bar whose
+# direction neither the guide nor the theme (`m$direction`) set falls back
+# to the default side, as the plot's own legend had no say in it. Returns
+# the guides.
+.check_bar_label_position <- function(
+  guides,
+  orient,
+  collected = FALSE,
+  m = NULL
+) {
   for (k in seq_along(guides)) {
     g <- guides[[k]]
+    dir <- g$dir %||% orient
+    ok <- if (identical(dir, "horizontal")) {
+      c("top", "bottom")
+    } else {
+      c("right", "left")
+    }
     pos <- g$sc$bar_label_pos
     if (is.null(pos) || pos %in% ok) {
       next
     }
-    if (collected) {
+    own_dir <- g$sc$guide_direction
+    theme_dir <- m$direction
+    if (collected && is.null(own_dir) && is.null(theme_dir)) {
       guides[[k]]$sc["bar_label_pos"] <- list(NULL)
       next
     }
@@ -1228,16 +1280,19 @@ NULL
       "guide_colourbar"
     }
     own <- .guide_position(g)
-    hint <- if (!is.null(own)) {
-      "The guide's own {.code position = {.val {own}}} makes the bar {orient}: give {.code {fn}(label.position = )} a side of it, or the guide another {.arg position}."
-    } else if (identical(orient, "horizontal")) {
-      "Give {.code {fn}(label.position = )} a side of the bar, or place the legend beside the panels."
+    other <- setdiff(c("horizontal", "vertical"), dir)
+    hint <- if (!is.null(own_dir)) {
+      "The guide's own {.code direction = {.val {dir}}} makes the bar {dir}: give {.code {fn}(label.position = )} a side of it, or the guide {.code direction = {.val {other}}}."
+    } else if (!is.null(theme_dir)) {
+      "{.code theme(legend.direction = {.val {dir}})} makes the bar {dir}: give {.code {fn}(label.position = )} a side of it, or the guide {.code direction = {.val {other}}}."
+    } else if (!is.null(own)) {
+      "The guide's own {.code position = {.val {own}}} makes the bar {dir}: give {.code {fn}(label.position = )} a side of it, or the guide {.code direction = {.val {other}}}."
     } else {
-      "Give {.code {fn}(label.position = )} a side of the bar, or place the legend above or below the panels (a legend inside the panels is always vertical)."
+      "Give {.code {fn}(label.position = )} a side of the bar, or the guide {.code direction = {.val {other}}}."
     }
     cli::cli_abort(
       c(
-        "On a {orient} colour bar, {.arg label.position} must be {.or {.val {ok}}}, not {.val {pos}}.",
+        "On a {dir} colour bar, {.arg label.position} must be {.or {.val {ok}}}, not {.val {pos}}.",
         i = hint
       ),
       class = "vellumplot_error_label_position",
@@ -1252,10 +1307,10 @@ NULL
     guides <- .legend_fit(guides, m, avail_h)
   }
   cols <- .legend_columns(guides, m, avail_h)
-  stacks <- vapply(guides, .guide_height_mm, 0, m = m)
+  stacks <- vapply(guides, .guide_h_mm, 0, m = m)
   colw <- vapply(
     cols,
-    function(idx) max(vapply(guides[idx], .guide_col_width, 0, m = m)),
+    function(idx) max(vapply(guides[idx], .guide_w_mm, 0, m = m)),
     0
   )
   col_h <- vapply(
@@ -1284,11 +1339,11 @@ NULL
   room <- avail_w - m$margin[2] - m$margin[4]
   guides <- .legend_fit(guides, m, room, horizontal = TRUE)
   rows <- .legend_rows(guides, m, room)
-  stacks <- vapply(guides, .guide_width_mm, 0, m = m)
+  stacks <- vapply(guides, .guide_w_mm, 0, m = m)
   hs <- vapply(
     rows,
     function(idx) {
-      max(0, vapply(guides[idx], .guide_height_h_mm, 0, m = m))
+      max(0, vapply(guides[idx], .guide_h_mm, 0, m = m))
     },
     0
   )
@@ -1358,7 +1413,8 @@ NULL
 # needs.
 .legend_stack_height <- function(guides, rt) {
   m <- .legend_metrics(rt)
-  hs <- vapply(guides, .guide_height_mm, 0, m = m)
+  guides <- .guides_directed(guides, m, "vertical")
+  hs <- vapply(guides, .guide_h_mm, 0, m = m)
   sum(hs) + (length(hs) - 1L) * m$spacing + m$margin[1] + m$margin[3]
 }
 
@@ -1402,7 +1458,7 @@ NULL
   if (!is.finite(avail_w) || n == 1L) {
     return(list(seq_len(n)))
   }
-  ws <- vapply(guides, .guide_width_mm, 0, m = m)
+  ws <- vapply(guides, .guide_w_mm, 0, m = m)
   rows <- list()
   cur <- integer(0)
   cur_w <- 0

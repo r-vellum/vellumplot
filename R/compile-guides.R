@@ -2140,7 +2140,10 @@ NULL
     pad = .LEGEND_INNER_PAD_MM,
     # inset (t, r, b, l) around the whole legend block
     margin = rep_len(rt[["legend.margin"]], 4L),
-    show_title = !no_title
+    show_title = !no_title,
+    # every legend's direction (`theme(legend.direction = )`), NULL to
+    # follow the legend's place (`.guide_direction()`)
+    direction = rt[["legend.direction"]]
   )
 }
 
@@ -4115,6 +4118,37 @@ NULL
 
 # --- legend assembly --------------------------------------------------------
 
+# Draw guide `g` into its cell of a legend box of direction `orient`, in the
+# guide's own direction (`g$dir`, `.guide_direction()`). A guide laid out
+# across the box (a vertical guide in a row of guides, a horizontal one in a
+# column) draws in a block of its own measured size at the cell's top left,
+# where ggplot2's default `legend.box.just` puts it; one along the box fills
+# its cell, as the box sized it.
+.draw_guide_cell <- function(scene, g, m, rt, orient) {
+  box_h <- identical(orient, "horizontal")
+  horiz <- if (is.null(g$dir)) box_h else .guide_horizontal(g)
+  draw <- if (horiz) .draw_guide_h else .draw_guide_v
+  if (horiz == box_h) {
+    return(draw(scene, g, m, rt))
+  }
+  vp <- if (horiz) {
+    w <- .guide_w_mm(g, m)
+    vellum::vl_viewport(
+      x = vellum::vl_unit(w / 2, "mm"),
+      width = vellum::vl_unit(w, "mm")
+    )
+  } else {
+    h <- .guide_h_mm(g, m)
+    vellum::vl_viewport(
+      y = vellum::vl_unit(1, "npc") - vellum::vl_unit(h / 2, "mm"),
+      height = vellum::vl_unit(h, "mm")
+    )
+  }
+  scene <- vellum::vl_push(scene, vp)
+  scene <- draw(scene, g, m, rt)
+  vellum::vl_pop(scene)
+}
+
 # Justify a legend block of `size_mm` along one axis ("x" / "y") of the current
 # cell: `just` 0 is the left / bottom edge, 1 the right / top, 0.5 (the
 # default, and what every legend area uses) centred -- which pushes nothing:
@@ -4255,7 +4289,7 @@ NULL
           scene,
           vellum::vl_viewport(row = 1, col = 2L * i - 1L)
         )
-        scene <- .draw_guide_h(scene, gs[[i]], m, rt)
+        scene <- .draw_guide_cell(scene, gs[[i]], m, rt, "horizontal")
         scene <- vellum::vl_pop(scene)
       }
       scene <- vellum::vl_pop(scene)
@@ -4329,7 +4363,7 @@ NULL
           scene,
           vellum::vl_viewport(row = 2L * i - 1L, col = 1)
         )
-        scene <- .draw_guide_v(scene, guides[[idx[i]]], m, rt)
+        scene <- .draw_guide_cell(scene, guides[[idx[i]]], m, rt, "vertical")
         scene <- vellum::vl_pop(scene)
       }
       scene <- vellum::vl_pop(scene) # this column's stack

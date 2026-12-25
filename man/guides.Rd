@@ -19,7 +19,8 @@ guide_legend(
   reverse = FALSE,
   override.aes = NULL,
   nested = FALSE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 )
 
 guide_colourbar(
@@ -31,7 +32,8 @@ guide_colourbar(
   label.position = NULL,
   n.breaks = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 )
 
 guide_colorbar(
@@ -43,7 +45,8 @@ guide_colorbar(
   label.position = NULL,
   n.breaks = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  direction = NULL
 )
 
 guide_coloursteps(
@@ -55,7 +58,8 @@ guide_coloursteps(
   label.position = NULL,
   reverse = FALSE,
   position = NULL,
-  show.limits = NULL
+  show.limits = NULL,
+  direction = NULL
 )
 
 guide_colorsteps(
@@ -67,7 +71,8 @@ guide_colorsteps(
   label.position = NULL,
   reverse = FALSE,
   position = NULL,
-  show.limits = NULL
+  show.limits = NULL,
+  direction = NULL
 )
 }
 \arguments{
@@ -113,9 +118,14 @@ shared scale placed \code{"panel"} repeats its legend beside every panel. \code{
 independent scale). A guide's own position overrides the theme for
 that legend only, as in ggplot2 3.5, so legends can sit on different sides
 of one plot; legends at one position stack as usual. A legend at the top or
-bottom is laid out horizontally. \code{theme(legend.position = "none")} still
+bottom is laid out horizontally by default. \code{theme(legend.position = "none")} still
 hides every legend. Two legends that would merge (one variable, one title)
 only merge when they share a position.}
+
+\item{direction}{The legend's own direction: \code{"vertical"} (keys stacked
+top to bottom, a colour bar running up) or \code{"horizontal"} (keys in a row,
+a bar running right). \code{NULL} (default) follows \code{theme(legend.direction = )}, and without that the legend's place: horizontal above or below the
+panels, vertical beside or inside them.}
 
 \item{barwidth, barheight}{The colour bar's own width and height, in millimetres
 (\code{guide_colourbar()}). \code{barheight} sets the bar's \strong{length} on the default
@@ -130,8 +140,9 @@ thickness (and the bar length on a horizontal legend). \code{NULL} auto-sizes.}
 \item{label.position}{Which side of the colour bar the labels sit:
 \code{"right"} (default) or \code{"left"} of a vertical bar (a legend beside the
 panels), \code{"bottom"} (default) or \code{"top"} of a horizontal one (a legend
-above or below them). The break ticks reach in from the labels' side. A
-side that does not fit the bar's direction is an error, as in ggplot2.}
+above or below them, or one given \code{direction = "horizontal"}). The break
+ticks reach in from the labels' side. A side that does not fit the bar's
+direction is an error, as in ggplot2.}
 
 \item{n.breaks}{Roughly how many ticks (and labels) to put on a \strong{continuous}
 colour bar --- a target, not a promise: the break algorithm prefers round

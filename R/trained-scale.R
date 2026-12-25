@@ -71,7 +71,8 @@ NULL
 #   sets on a legend scale -- `no_guide`, `nested` (size only), `stepped`
 #   (binned or continuous colour only), `reverse_bar`, `bins` / `bins_limits` / `bins_axis`
 #   (guide_bins(), with the boundaries in `bin_breaks`), and `guide_position`
-#   (a guide's `position =`, a single string) -- plus `na`, `breaks_asked`,
+#   (a guide's `position =`, a single string), `guide_direction` (its
+#   `direction =`, "horizontal" or "vertical") -- plus `na`, `breaks_asked`,
 #   `labels_asked`. Every flag is a single TRUE/FALSE. Position scales carry no
 #   guide flags (guides() never reaches an axis).
 # ---------------------------------------------------------------------------
@@ -190,6 +191,9 @@ trained_scale <- function(aesthetic, type, map, name = NULL, ...) {
   }
   if (!is.null(sc$guide_position) && !.is_string(sc$guide_position)) {
     bad("`guide_position` is not a single string")
+  }
+  if (!is.null(sc$guide_direction) && !.is_string(sc$guide_direction)) {
+    bad("`guide_direction` is not a single string")
   }
   for (f in intersect(.TRAINED_SCALE_FLAGS, names(sc))) {
     if (!is.null(sc[[f]]) && !.is_flag(sc[[f]])) {

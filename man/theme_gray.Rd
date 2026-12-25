@@ -108,6 +108,11 @@ with a constant \code{size} is drawn at, default 1 -- an unsized point's
 radius -- so tiny points keep readable keys; a size legend keeps its
 mapped sizes), \code{legend.spacing} (gap between stacked guides, mm), and \code{legend.margin}
 (inset around the legend block, one or four millimetres, \verb{t, r, b, l}).
+\code{legend.direction} (\code{"horizontal"} or \code{"vertical"}) lays every legend out
+in that direction, as in ggplot2; \code{NULL} (the default) follows each
+legend's place, horizontal above or below the panels and vertical beside
+or inside them. A guide's own \verb{direction =} (\code{\link[=guide_legend]{guide_legend()}} and the
+other legend guides) outranks it.
 \code{panel.spacing} (mm, default 1.6) is the room between facet panels;
 as in ggplot2, \code{panel.spacing.x} sets it between the panel columns and
 \code{panel.spacing.y} between the rows (\code{NULL}: \code{panel.spacing}).

@@ -134,6 +134,9 @@ NULL
   legend.position = "right", # or "inside" / c(x, y): over the panels
   legend.position.inside = NULL, # c(x, y) panel npc for "inside"
   legend.justification = "center", # anchor point of an inside legend
+  # "horizontal" / "vertical": every legend's direction; NULL follows its
+  # place (horizontal above or below the panels, else vertical)
+  legend.direction = NULL,
   legend.key.size = 4, # mm; default legend key / swatch side
   legend.key.point.min = 1, # mm; smallest point-key radius
   legend.spacing = 3.5, # mm; gap between stacked guides
@@ -631,6 +634,10 @@ NULL
             call = call
           )
         }
+      } else if (nm == "legend.direction") {
+        if (!is.null(args[[nm]])) {
+          .check_legend_choice(args[[nm]], nm, call)
+        }
       } else if (nm == "strip.clip") {
         .check_strip_clip(args[[nm]], call = call)
       } else if (nm == "strip.placement") {
@@ -781,6 +788,18 @@ NULL
     }
   }
   invisible(args)
+}
+
+# A `legend.direction` (or `legend.box`): "horizontal" or "vertical".
+.check_legend_choice <- function(val, nm, call) {
+  ok <- c("horizontal", "vertical")
+  if (!.is_string(val) || !val %in% ok) {
+    cli::cli_abort(
+      "{.field {nm}} must be {.or {.val {ok}}}, or {.code NULL}.",
+      call = call
+    )
+  }
+  invisible(val)
 }
 
 # A numeric c(x, y) pair of finite panel fractions.
