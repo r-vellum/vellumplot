@@ -142,16 +142,27 @@ set_theme(
   below the panels and vertical beside or inside them. A guide's own
   `direction =`
   ([`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
-  and the other legend guides) outranks it. `panel.spacing` (mm, default
-  1.6) is the room between facet panels; as in ggplot2,
-  `panel.spacing.x` sets it between the panel columns and
-  `panel.spacing.y` between the rows (`NULL`: `panel.spacing`).
-  `strip.clip` sets whether facet strip text is clipped to its strip, as
-  in ggplot2: `"inherit"` (the default) and `"on"` clip it at the
-  strip's edge; `"off"` lets it run past the strip (a neighbouring strip
-  drawn after it still paints over it, as in ggplot2). With clipping on,
-  a plain label wider than its wrap or column strip wraps to the strip's
-  width, and the strip grows to fit it (see "Long strip labels" in
+  and the other legend guides) outranks it. `legend.box` (`"horizontal"`
+  or `"vertical"`) sets how the legends on one side are arranged: in a
+  row or in a column. `NULL` (the default) follows the side, as in
+  ggplot2: a row above or below the panels, a column beside or inside
+  them. A row of legends beside the panels (or a column above or below
+  them) does not wrap, and sits as one block justified along its side.
+  `legend.box.just` places each legend across that arrangement, as
+  `legend.justification` places the legend (`"top"`, `"bottom"`,
+  `"left"`, `"right"`, `"center"` or a numeric `c(x, y)`): `"bottom"`
+  aligns the feet of a row of legends, `"right"` the right edges of a
+  column. `NULL` (the default) aligns the tops of a row and the left
+  edges of a column. `panel.spacing` (mm, default 1.6) is the room
+  between facet panels; as in ggplot2, `panel.spacing.x` sets it between
+  the panel columns and `panel.spacing.y` between the rows (`NULL`:
+  `panel.spacing`). `strip.clip` sets whether facet strip text is
+  clipped to its strip, as in ggplot2: `"inherit"` (the default) and
+  `"on"` clip it at the strip's edge; `"off"` lets it run past the strip
+  (a neighbouring strip drawn after it still paints over it, as in
+  ggplot2). With clipping on, a plain label wider than its wrap or
+  column strip wraps to the strip's width, and the strip grows to fit it
+  (see "Long strip labels" in
   [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   for when it cannot); with `"off"` it stays on one line.
   `labeller = label_wrap_gen()` wraps by character count instead. As in
