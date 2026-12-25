@@ -207,6 +207,16 @@ label wider than its wrap or column strip wraps to the strip's width,
 and the strip grows to fit it (see "Long strip labels" in
 <code><a href="facet_wrap.html">facet_wrap()</a></code> for when it cannot); with <code>"off"</code> it stays on one line. <code>labeller = label_wrap_gen()</code> wraps by
 character count instead.
+As in ggplot2, <code>strip.text.x</code> and <code>strip.background.x</code> style the
+strips of <code><a href="facet_wrap.html">facet_wrap()</a></code> and the column strips of <code><a href="facet_wrap.html">facet_grid()</a></code>, and
+<code>strip.text.y</code> and <code>strip.background.y</code> its row strips, each inheriting
+from <code>strip.text</code> or <code>strip.background</code>. A row strip's text is turned by
+<code>strip.text.y</code>'s <code>angle</code>: 90 by default (reading up), <code>-90</code> reading
+down as in ggplot2, <code>0</code> level, its strip as wide as its widest label;
+<code>strip.text.x</code>'s <code>angle</code> turns the wrap and column strips likewise, the
+strip as tall as its tallest turned label (a turned label does not
+wrap). A margin set on <code>strip.text</code> reaches both unless one sets its
+own, and fills the sides one leaves <code>NA</code>.
 <code>strip.placement</code> sets where the top facet strips go when the plot has a
 secondary x axis on top, and the right strips of <code><a href="facet_wrap.html">facet_grid()</a></code> when it
 has a secondary y axis, as in ggplot2: <code>"inside"</code> (the default) puts

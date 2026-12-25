@@ -140,7 +140,19 @@ set_theme(
   (see "Long strip labels" in
   [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   for when it cannot); with `"off"` it stays on one line.
-  `labeller = label_wrap_gen()` wraps by character count instead.
+  `labeller = label_wrap_gen()` wraps by character count instead. As in
+  ggplot2, `strip.text.x` and `strip.background.x` style the strips of
+  [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  and the column strips of
+  [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md),
+  and `strip.text.y` and `strip.background.y` its row strips, each
+  inheriting from `strip.text` or `strip.background`. A row strip's text
+  is turned by `strip.text.y`'s `angle`: 90 by default (reading up),
+  `-90` reading down as in ggplot2, `0` level, its strip as wide as its
+  widest label; `strip.text.x`'s `angle` turns the wrap and column
+  strips likewise, the strip as tall as its tallest turned label (a
+  turned label does not wrap). A margin set on `strip.text` reaches both
+  unless one sets its own, and fills the sides one leaves `NA`.
   `strip.placement` sets where the top facet strips go when the plot has
   a secondary x axis on top, and the right strips of
   [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
