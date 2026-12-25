@@ -110,3 +110,32 @@ test_that("a horizontal colour bar with its labels on top ticks it from the top"
   )
   expect_true(all(by[2, ] < by[1, ]))
 })
+
+test_that("a collected legend packs a label.position across its bars at the default side", {
+  a <- cbar_base |>
+    theme(legend.position = "bottom") |>
+    guides(color = guide_colourbar(label.position = "top"))
+  # (alone, the plot's horizontal bar takes it)
+  expect_no_error(vellum::as_vellum_scene(a))
+  b <- vplot(pressure) |>
+    mark_point(x = temperature, y = pressure, color = pressure)
+  # collected beside the cells, the bar is vertical: no error, default side
+  expect_no_error(vellum::as_vellum_scene(concat(a, b)))
+})
+
+test_that("the label.position error names a guide's own position and inside legends", {
+  expect_snapshot(error = TRUE, {
+    vellum::as_vellum_scene(
+      cbar_base |>
+        theme(legend.position = "bottom") |>
+        guides(
+          color = guide_colourbar(label.position = "top", position = "right")
+        )
+    )
+    vellum::as_vellum_scene(
+      cbar_base |>
+        theme(legend.position = "inside") |>
+        guides(color = guide_colourbar(label.position = "bottom"))
+    )
+  })
+})
