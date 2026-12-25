@@ -1093,12 +1093,13 @@ scale_y_reverse <- function(plot, ...) {
   TRUE
 }
 
-# `layer` marked with its `.discrete_position_channels()`, which
-# `.resolve_layer()` then evaluates as categories.
-.mark_discrete_positions <- function(spec, layer) {
+# What `.resolve_layer()` needs to know about the plot `spec` that `layer`
+# sits in: `discrete_pos`, the position channels whose numbers it evaluates as
+# categories (`.discrete_position_channels()`). Every caller passes it, so a
+# layer resolves the same way wherever it is resolved.
+.resolve_ctx <- function(spec, layer) {
   chans <- .discrete_position_channels(spec, layer)
-  attr(layer, "vp_discrete_pos") <- if (length(chans)) chans
-  layer
+  list(discrete_pos = if (length(chans)) chans)
 }
 
 # Does position scale `sc` restrict a discrete axis to explicit `limits`?

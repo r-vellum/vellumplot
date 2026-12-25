@@ -3490,7 +3490,9 @@ NULL
   if (length(rows) == length(inp$idx)) {
     return(.largest_group(inp$L))
   }
-  .largest_group(.resolve_layer(inp$layer, data[rows, , drop = FALSE]))
+  .largest_group(
+    .resolve_layer(inp$layer, data[rows, , drop = FALSE], inp$rctx)
+  )
 }
 
 # Per layer of `spec`, the row count of its largest group over the panels'

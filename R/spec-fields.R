@@ -153,8 +153,10 @@ spec_fields <- function(data, n_examples = 3L) {
     mask <- mask & is.na(why)
     why[which(mask)] <<- reason
   }
-  layer <- .mark_discrete_positions(plot, layer)
-  L <- tryCatch(.resolve_layer(layer, ld), error = function(e) NULL)
+  L <- tryCatch(
+    .resolve_layer(layer, ld, .resolve_ctx(plot, layer)),
+    error = function(e) NULL
+  )
   if (is.null(L)) {
     return(why)
   }
@@ -299,7 +301,10 @@ spec_fields <- function(data, n_examples = 3L) {
 .layer_oob_rows <- function(plot, layer, ld) {
   n <- nrow(ld)
   oob <- rep(FALSE, n)
-  L <- tryCatch(.resolve_layer(layer, ld), error = function(e) NULL)
+  L <- tryCatch(
+    .resolve_layer(layer, ld, .resolve_ctx(plot, layer)),
+    error = function(e) NULL
+  )
   if (is.null(L)) {
     return(list(oob = oob))
   }
@@ -586,7 +591,10 @@ spec_fields <- function(data, n_examples = 3L) {
   # that cannot even be evaluated is left to the compile step to report.
   resolved <- lapply(plot@layers, function(layer) {
     ld <- layer@data %||% plot@data
-    tryCatch(.resolve_layer(layer, ld), error = function(e) NULL)
+    tryCatch(
+      .resolve_layer(layer, ld, .resolve_ctx(plot, layer)),
+      error = function(e) NULL
+    )
   })
   resolved <- Filter(Negate(is.null), resolved)
   # `color` and `fill` are separate scales; each gets the two checks.

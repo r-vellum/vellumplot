@@ -183,14 +183,16 @@ NULL
 # Evaluate one layer's stage-1 (data) channel expressions against the data.
 # `after_stat()` channels are deferred (kept as quosures in `after`) and
 # evaluated later against the stat output. Returns the resolved values, types,
-# the deferred after-channels, and the layer's stat/position config.
-.resolve_layer <- function(layer, data) {
+# the deferred after-channels, and the layer's stat/position config. `ctx` is
+# the plot's resolve context (`.resolve_ctx()`), NULL for a layer outside a
+# plot.
+.resolve_layer <- function(layer, data, ctx) {
   values <- list()
   types <- list()
   after <- list()
   conditions <- list()
-  # numeric positions drawn as categories (`.mark_discrete_positions()`)
-  as_disc <- attr(layer, "vp_discrete_pos")
+  # numeric positions drawn as categories
+  as_disc <- ctx$discrete_pos
   disc_numbers <- character(0)
   for (nm in names(layer@encoding)) {
     ch <- layer@encoding[[nm]]
@@ -689,7 +691,10 @@ NULL
     ld <- layer@data %||% data
     trans <- .stat_trans(spec)
     res <- .apply_position(
-      .apply_stat(.resolve_layer(layer, ld), trans = trans),
+      # no resolve context: the Vega-Lite export reads the layers' own
+      # values, numbers on a discrete axis included, which Vega-Lite orders
+      # itself
+      .apply_stat(.resolve_layer(layer, ld, NULL), trans = trans),
       trans = trans
     )
     res$selgroup <- .realign_row_value(

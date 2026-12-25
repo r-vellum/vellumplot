@@ -158,7 +158,8 @@ test_that("mark_dotplot() bins and stacks one dot per observation", {
   d <- data.frame(v = c(1, 1, 1, 2, 5))
   L <- vellumplot:::.resolve_layer(
     (vplot(d) |> mark_dotplot(x = v, binwidth = 0.5))@layers[[1]],
-    d
+    d,
+    NULL
   )
   sdf <- vellumplot:::.apply_stat(L)
   # one row per observation, each at y = 0 with its place in the stack
@@ -691,7 +692,7 @@ test_that("dodged violins share the area scale of their panel", {
 test_that("mark_ecdf() computes a cumulative step", {
   df <- data.frame(v = c(3, 1, 2, 4))
   p <- vplot(df) |> mark_ecdf(x = v)
-  L <- vellumplot:::.resolve_layer(p@layers[[1]], df)
+  L <- vellumplot:::.resolve_layer(p@layers[[1]], df, NULL)
   sdf <- vellumplot:::.apply_stat(L)
   # x is sorted; y is the cumulative proportion 1/n..1
   expect_equal(sdf$values$x, c(1, 2, 3, 4))
@@ -738,7 +739,8 @@ test_that("mark_qq() maps sample to theoretical vs observed quantiles", {
   df <- data.frame(s = qnorm(ppoints(50)) * 2 + 1) # linear in normal quantiles
   L <- vellumplot:::.resolve_layer(
     (vplot(df) |> mark_qq(sample = s))@layers[[1]],
-    df
+    df,
+    NULL
   )
   sdf <- vellumplot:::.apply_stat(L)
   # x = theoretical quantiles (roughly symmetric about 0), y = sorted sample
