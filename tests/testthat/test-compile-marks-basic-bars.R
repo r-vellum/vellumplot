@@ -35,3 +35,21 @@ test_that("bars with a discrete length at one x overlap rather than stack", {
   expect_equal(r$ymin, c(0, 0))
   expect_equal(r$ymax, c(1, 2))
 })
+
+test_that("mark_bar() draws its line type on the bar outlines", {
+  d <- data.frame(x = c("a", "b", "c"), y = c(3, 5, 2), g = c("p", "q", "q"))
+  dashes <- function(p) {
+    s <- plot_svg(p)
+    regmatches(s, gregexpr("stroke-dasharray=\"[^\"]*\"", s))[[1]]
+  }
+  # a constant line type dashes every outline
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y, linetype = "dashed", fill = "white", color = "black")
+  expect_length(dashes(p), 3L)
+  # a mapped one dashes the bars of its dashed level, plus that level's key
+  q <- vplot(d) |>
+    mark_bar(x = x, y = y, linetype = g, fill = "white", color = "black")
+  expect_length(dashes(q), 3L)
+  # without an outline colour there is nothing to dash
+  expect_length(dashes(vplot(d) |> mark_bar(x = x, y = y)), 0L)
+})
