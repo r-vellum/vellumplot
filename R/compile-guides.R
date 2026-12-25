@@ -2820,14 +2820,11 @@ NULL
   glyph <- sc$glyph %||% "point"
   if (.is_overlay_glyph(glyph)) {
     # each filled swatch, then the line over them; the line in its own
-    # layer's opacity when the colour member keys a line over filled layers
-    # (`.key_alpha_overlay()`)
+    # layer's opacity (`.key_alpha_overlay()`), never the filled layers'
     parts <- strsplit(glyph, "+", fixed = TRUE)[[1]]
-    line_alpha <- if (!is.null(sc$key_alpha$line) || is.null(alpha)) {
-      ov$alpha %||% pick(sc$alphas, NULL) %||% sc$key_alpha$line$alpha
-    } else {
-      alpha
-    }
+    line_alpha <- ov$alpha %||%
+      pick(sc$alphas, NULL) %||%
+      sc$key_alpha$line$alpha
     return(unlist(
       lapply(parts, function(part) {
         if (part == "line") list(line(line_alpha)) else .grob_list(swatch(part))

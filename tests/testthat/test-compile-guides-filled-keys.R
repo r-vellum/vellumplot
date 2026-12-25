@@ -207,3 +207,30 @@ test_that("a line over two kinds of filled layers keys both swatches", {
   # per key: the square, the outlined box, the line
   expect_identical(grepl("Z\"", keys), rep(c(TRUE, TRUE, FALSE), 2))
 })
+
+test_that("a merged overlaid key draws its line in the line layer's opacity", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  # the colour legend merged with the line layer's line-type legend
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y, color = g, alpha = 0.3, stat = "identity") |>
+    mark_line(x = x, y = y, color = g, linetype = g, group = 1)
+  # the colour legend merged with the bar layer's fill legend
+  q <- vplot(d) |>
+    mark_bar(
+      x = x,
+      y = y,
+      color = g,
+      fill = g,
+      alpha = 0.3,
+      stat = "identity"
+    ) |>
+    mark_line(x = x, y = y, color = g, group = 1)
+  for (plot in list(p, q)) {
+    keys <- overlay_keys(plot)
+    rect <- grepl("Z\"", keys)
+    expect_true(any(rect))
+    expect_true(any(!rect))
+    expect_true(all(grepl('opacity="0.3', keys[rect])))
+    expect_false(any(grepl("opacity=", keys[!rect])))
+  }
+})
