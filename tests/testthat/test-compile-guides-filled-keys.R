@@ -1,7 +1,8 @@
 # Line-width and line-type legends of filled marks key what the marks draw:
 # an outlined rectangle for bars, tiles and polygons, a dot outlined in the
 # line type for a dot plot, as ggplot2's draw_key_polygon() and
-# draw_key_dotplot() do.
+# draw_key_dotplot() do; a legend shared by a line layer and a filled one
+# overlays both keys.
 
 filled_legend_svg <- function(p) {
   svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
@@ -113,4 +114,80 @@ test_that("a point or line layer keeps its line key beside a filled mark", {
     mark_line(x = x, y = y, linewidth = w) |>
     mark_bar(x = x, y = y, linewidth = w, stat = "identity")
   expect_null(.train_scales(p, .resolve_layers(p))$linewidth$key_fill)
+})
+
+test_that("a fill legend merged with a line-type legend of bars keys outlined rectangles", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  p <- vplot(d) |>
+    mark_bar(
+      x = x,
+      y = y,
+      fill = g,
+      linetype = g,
+      color = "black",
+      stat = "identity"
+    )
+  gl <- .legend_guides(.build_panels(p)$scales)
+  expect_length(gl, 1L)
+  expect_identical(gl[[1]]$sc$glyph, "filled")
+  legend <- filled_legend_svg(p)
+  keys <- regmatches(legend, gregexpr("<path [^>]*>", legend))[[1]]
+  # each key a rectangle filled by the fill scale and outlined in the
+  # layer's black, the second one dashed; no line drawn through it
+  fills <- sub('.*fill="(#[0-9a-f]{6})".*', "\\1", keys[grepl('fill="#', keys)])
+  expect_identical(fills, tolower(gl[[1]]$sc$fills))
+  expect_true(all(grepl('stroke="#000000"', keys[grepl("stroke=", keys)])))
+  expect_match(legend, "stroke-dasharray", fixed = TRUE)
+  expect_false(any(grepl('d="M[0-9. ]+L[0-9. ]+"', keys)))
+})
+
+test_that("a colour legend merged with a line-type legend of bars outlines the rectangles", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  p <- vplot(d) |>
+    mark_bar(
+      x = x,
+      y = y,
+      color = g,
+      linetype = g,
+      fill = "white",
+      stat = "identity"
+    )
+  gl <- .legend_guides(.build_panels(p)$scales)
+  expect_identical(gl[[1]]$sc$glyph, "filled")
+  g2 <- .merged_key_grob(gl[[1]]$sc, 2L, list(key = 5), NULL, list())
+  expect_identical(g2@gp@fill, "white")
+  expect_identical(g2@gp@col, gl[[1]]$sc$cols[[2]])
+  expect_identical(g2@gp@lty, "dashed")
+})
+
+test_that("a legend shared by a line and a bar layer overlays both keys", {
+  d <- data.frame(x = c("a", "b"), y = 1:2, g = c("u", "v"))
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y, color = g, stat = "identity") |>
+    mark_line(x = x, y = y, color = g, group = 1)
+  sc <- .train_scales(p, .resolve_layers(p))$color
+  expect_identical(sc$key_glyph, "square+line")
+  legend <- filled_legend_svg(p)
+  keys <- regmatches(legend, gregexpr("<path [^>]*>", legend))[[1]]
+  # per key a swatch, then a line over it, in the key's colour
+  rect <- grepl("Z\"", keys)
+  expect_identical(rect, rep(c(TRUE, FALSE), 2))
+  expect_identical(
+    sub('.*fill="(#[0-9a-f]{6})".*', "\\1", keys[rect]),
+    sub('.*stroke="(#[0-9a-f]{6})".*', "\\1", keys[!rect])
+  )
+  # a bar outlined by its mapped colour keys an outlined box under the line
+  q <- vplot(d) |>
+    mark_bar(x = x, y = y, color = g, fill = "white", stat = "identity") |>
+    mark_line(x = x, y = y, color = g, group = 1)
+  expect_identical(
+    .train_scales(q, .resolve_layers(q))$color$key_glyph,
+    "outline+line"
+  )
+  # a point layer still wins: its key is the point
+  r <- p |> mark_point(x = x, y = y, color = g)
+  expect_identical(
+    .train_scales(r, .resolve_layers(r))$color$key_glyph,
+    "point"
+  )
 })

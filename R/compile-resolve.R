@@ -1030,7 +1030,10 @@ NULL
 # The key glyph for a scale, from the marks of the layers that map `aesthetic`.
 # A point-drawing layer wins (the common scatter case), then a line-drawing
 # layer, else the square swatch -- so a legend key matches what the plot
-# actually draws (e.g. circles for a point layer, not squares).
+# actually draws (e.g. circles for a point layer, not squares). A line layer
+# sharing the legend with a filled one (a bar, an area, a box plot) keys both,
+# the line over the filled layer's swatch ("square+line", "outline+line"),
+# as ggplot2 overlays the keys of every layer.
 .key_glyph_for_aes <- function(resolved, aesthetic) {
   glyphs <- character(0)
   for (L in resolved) {
@@ -1052,6 +1055,10 @@ NULL
   }
   if ("point" %in% glyphs) {
     "point"
+  } else if ("line" %in% glyphs && "outline" %in% glyphs) {
+    "outline+line"
+  } else if ("line" %in% glyphs && "square" %in% glyphs) {
+    "square+line"
   } else if ("line" %in% glyphs) {
     "line"
   } else if (length(glyphs) && all(glyphs == "outline")) {
