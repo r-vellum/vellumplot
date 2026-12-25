@@ -10,6 +10,55 @@ NULL
 # padding, so the other half stays between the labels and the axis title.
 .AXIS_LABEL_GAP_MM <- .PAD_MM / 2
 
+# The text margins (mm, t / r / b / l) the titles, axis titles and strip
+# text take when their element sets none (`element_text(margin =)`): the
+# room around their text. Each of these elements takes its own margin, not
+# one set on a parent element, which matches ggplot2's complete themes,
+# where each of them sets its own. A secondary axis title mirrors its
+# axis's (the top x title takes the bottom one's top margin below it).
+.TEXT_MARGINS <- list(
+  plot.title = c(1, 0, 1, 0) * .PAD_MM,
+  plot.subtitle = c(1, 0, 1, 0) * .PAD_MM / 2,
+  plot.caption = c(1, 0, 1, 0) * .PAD_MM / 2,
+  plot.tag = c(1, 0, 1, 0) * .PAD_MM / 2,
+  axis.title.x = c(1, 0, 1, 0) * .PAD_MM / 2,
+  axis.title.y = c(0, 1, 0, 1) * .PAD_MM / 2,
+  strip.text = c(1, 1, 1, 1) * .PAD_MM
+)
+
+# The margins (mm, t / r / b / l) of a resolved text element `el`; none for
+# a blank one.
+.el_margin <- function(el) {
+  if (.is_blank(el) || is.null(el@margin)) {
+    return(c(0, 0, 0, 0))
+  }
+  rep_len(as.numeric(el@margin), 4L)
+}
+
+# The room a text element's margins add across its text: above and below
+# (`.margin_v()`) or left and right (`.margin_h()`).
+.margin_v <- function(el) sum(.el_margin(el)[c(1L, 3L)])
+.margin_h <- function(el) sum(.el_margin(el)[c(2L, 4L)])
+
+# Where a text element's margins move its text from the centre of its box
+# (mm, `c(x, y)`, y up): half the difference of the opposite margins.
+.margin_shift <- function(el) {
+  m <- .el_margin(el)
+  c((m[4] - m[2]) / 2, (m[3] - m[1]) / 2)
+}
+
+# A text element `el` with its margins mirrored across (`"v"`: top and
+# bottom swapped, for the secondary x axis title above the panels; `"h"`:
+# left and right, for the secondary y axis title on the right).
+.mirror_margin <- function(el, dir) {
+  if (.is_blank(el) || is.null(el@margin)) {
+    return(el)
+  }
+  m <- rep_len(as.numeric(el@margin), 4L)
+  el@margin <- if (dir == "v") m[c(3, 2, 1, 4)] else m[c(1, 4, 3, 2)]
+  el
+}
+
 .LEGEND_BAR_MM <- 6 # colour-bar thickness
 .LEGEND_ROW_GAP_MM <- 1.4 # vertical gap between key rows
 .LEGEND_TITLE_GAP_MM <- 1.2 # gap below a guide title
@@ -204,7 +253,7 @@ NULL
     },
     numeric(1)
   )
-  max(hs) + 2 * .PAD_MM
+  max(hs) + .margin_v(el)
 }
 
 # The width the wrap / column strip labels `labs` wrap to (theme `rt`) on
@@ -221,11 +270,11 @@ NULL
     !length(labs) ||
       .is_blank(el) ||
       identical(rt[["strip.clip"]], "off") ||
-      !isTRUE(per_mm > 2 * .PAD_MM)
+      !isTRUE(per_mm > .margin_h(el))
   ) {
     return(NA_real_)
   }
-  w <- per_mm - 2 * .PAD_MM
+  w <- per_mm - .margin_h(el)
   gp <- .el_gpar_text(el)
   wraps <- vapply(labs, function(l) .strip_wraps(l, 0, gp, w), logical(1))
   if (!any(wraps) || isTRUE(.strip_wrapped_h(labs, el, w) > cap_mm)) {
@@ -577,17 +626,19 @@ NULL
 }
 
 # Height (mm) of a full-width title/subtitle/caption band. `band_w` is the mm
-# width the band spans; when finite the label wraps to it, so a long band grows
-# to as many lines as it needs. Measured through the *same* grob the drawer uses
-# (`.band_text_grob`), so the reserved height and the drawn text never disagree.
-.track_h_band <- function(el, label, pad_mm, band_w) {
+# width the band spans; when finite the label wraps to it (less the
+# element's left and right margins), so a long band grows to as many lines
+# as it needs, and its top and bottom margins add to it. Measured through the
+# *same* grob the drawer uses (`.band_text_grob`), so the reserved height and
+# the drawn text never disagree.
+.track_h_band <- function(el, label, band_w) {
   if (.is_blank(el)) {
     return(vellum::vl_unit(0, "mm"))
   }
   h <- .measure_mm("band", list(label, el, band_w), function() {
     vellum::vl_grob_height(.band_text_grob(label, el, band_w))
   })
-  vellum::vl_unit(h + pad_mm, "mm")
+  vellum::vl_unit(h + .margin_v(el), "mm")
 }
 
 # Height (mm) of the x tick-label row. Measured through the *same* grob the axis
@@ -998,46 +1049,115 @@ NULL
   page_height * 25.4 - m$margin[1] - m$margin[3]
 }
 
-# Width (mm) a vertical legend reserves: guides pack into as many columns as it
-# takes to fit `avail_h`, and the reserved width is the sum of the per-column
-# widths (+ inter-column spacing). `.draw_legends()` repeats the same packing so
-# the drawn columns match the reserved width exactly.
-.legend_width <- function(guides, rt, avail_h = Inf) {
-  m <- .legend_metrics(rt)
-  guides <- .legend_fit_v(guides, m, avail_h)
-  cols <- .legend_columns(guides, m, avail_h)
-  if (!length(cols)) {
-    return(vellum::vl_unit(m$margin[2] + m$margin[4], "mm"))
+# A legend's guides packed into the room its box has: the one packing that
+# sizes a legend's track and that `.draw_legends()` draws, so the drawn
+# legend always matches the room reserved for it. A vertical legend (beside
+# the panels, `orient = "vertical"`) packs its guides into as many columns
+# as it takes to fit `avail` mm of height (`.legend_columns()`), a guide
+# taller than that alone splitting its keys into columns
+# (`.legend_fit_v()`; `fit = FALSE`: not split); a horizontal one (above or
+# below them) into rows that fit `avail` mm of width less the legend's side
+# margins (`.legend_rows()`, `.legend_fit_h()`). Inf packs one column (row).
+# Returns a `vellumplot_legend_pack`: `orient`, the metrics `m`, the packed
+# `guides`, `groups` (the guides' indices per column, or per row), `sizes`
+# (each column's width, or each row's height, mm), `stacks` (each guide's
+# height in a vertical legend, its width in a horizontal one, mm), `tallest`
+# (a vertical legend's tallest column, mm, margins left out) and the box
+# (`width`, `height`, mm, the legend margins included). `m` is the legend
+# metrics of the theme `rt` (`.legend_metrics()`).
+.legend_pack <- function(
+  guides,
+  rt,
+  orient = "vertical",
+  avail = Inf,
+  fit = TRUE,
+  m = .legend_metrics(rt)
+) {
+  out <- if (identical(orient, "horizontal")) {
+    .legend_pack_h(guides, m, avail)
+  } else {
+    .legend_pack_v(guides, m, avail, fit)
   }
+  structure(
+    c(list(orient = orient, m = m), out),
+    class = "vellumplot_legend_pack"
+  )
+}
+
+.legend_pack_v <- function(guides, m, avail_h, fit = TRUE) {
+  if (fit) {
+    guides <- .legend_fit_v(guides, m, avail_h)
+  }
+  cols <- .legend_columns(guides, m, avail_h)
+  stacks <- vapply(guides, .guide_height_mm, 0, m = m)
   colw <- vapply(
     cols,
     function(idx) max(vapply(guides[idx], .guide_col_width, 0, m = m)),
     0
   )
-  total <- sum(colw) + (length(cols) - 1L) * m$spacing
-  vellum::vl_unit(total + m$margin[2] + m$margin[4], "mm")
+  col_h <- vapply(
+    cols,
+    function(idx) sum(stacks[idx]) + (length(idx) - 1L) * m$spacing,
+    0
+  )
+  inner_w <- if (length(cols)) {
+    sum(colw) + (length(cols) - 1L) * m$spacing
+  } else {
+    0
+  }
+  tallest <- max(0, col_h)
+  list(
+    guides = guides,
+    groups = cols,
+    sizes = colw,
+    stacks = stacks,
+    tallest = tallest,
+    width = inner_w + m$margin[2] + m$margin[4],
+    height = tallest + m$margin[1] + m$margin[3]
+  )
+}
+
+.legend_pack_h <- function(guides, m, avail_w) {
+  room <- avail_w - m$margin[2] - m$margin[4]
+  guides <- .legend_fit_h(guides, m, room)
+  rows <- .legend_rows(guides, m, room)
+  stacks <- vapply(guides, .guide_width_mm, 0, m = m)
+  hs <- vapply(
+    rows,
+    function(idx) {
+      max(0, vapply(guides[idx], .guide_height_h_mm, 0, m = m))
+    },
+    0
+  )
+  row_w <- vapply(
+    rows,
+    function(idx) sum(stacks[idx]) + (length(idx) - 1L) * m$spacing,
+    0
+  )
+  h <- if (length(hs)) sum(hs) + (length(hs) - 1L) * m$spacing else 0
+  list(
+    guides = guides,
+    groups = rows,
+    sizes = hs,
+    stacks = stacks,
+    tallest = NA_real_,
+    width = max(0, row_w) + m$margin[2] + m$margin[4],
+    height = h + m$margin[1] + m$margin[3]
+  )
+}
+
+# Width (mm) a vertical legend reserves on `avail_h` mm of height: its
+# packed box (`.legend_pack()`).
+.legend_width <- function(guides, rt, avail_h = Inf) {
+  vellum::vl_unit(.legend_pack(guides, rt, "vertical", avail_h)$width, "mm")
 }
 
 # The height (mm) of the tallest column a vertical legend's guides pack into
-# on `avail_h` mm (`.legend_columns()`), `m` its metrics: more than
+# on `avail_h` mm (`.legend_pack()`), `m` its metrics: more than
 # `avail_h` only when a guide alone is taller even with its keys split into
-# columns (`.legend_fit_v()`; `fit = FALSE`: not split).
+# columns (`fit = FALSE`: not split).
 .legend_tallest_mm <- function(guides, m, avail_h, fit = TRUE) {
-  if (fit) {
-    guides <- .legend_fit_v(guides, m, avail_h)
-  }
-  cols <- .legend_columns(guides, m, avail_h)
-  max(
-    0,
-    vapply(
-      cols,
-      function(idx) {
-        hs <- vapply(guides[idx], .guide_height_mm, 0, m = m)
-        sum(hs) + (length(hs) - 1L) * m$spacing
-      },
-      0
-    )
-  )
+  .legend_pack(guides, NULL, "vertical", avail_h, fit = fit, m = m)$tallest
 }
 
 # The widest block (mm) that, centred on the tracks `span[1]` to `span[2]` of
@@ -1134,23 +1254,11 @@ NULL
   c(rows, list(cur))
 }
 
-# Height of a horizontal legend (top/bottom): its guides packed into rows
-# that fit `avail_w` mm less the legend's side margins (`.legend_rows()`;
-# one row by default), each as tall as its tallest guide, the rows
-# `legend.spacing` apart. `.draw_legends()` repeats the same packing.
+# Height of a horizontal legend (top/bottom) on `avail_w` mm of width: its
+# packed box (`.legend_pack()`), its guides in rows (one by default), each
+# as tall as its tallest guide, the rows `legend.spacing` apart.
 .legend_height <- function(guides, rt, avail_w = Inf) {
-  m <- .legend_metrics(rt)
-  guides <- .legend_fit_h(guides, m, avail_w - m$margin[2] - m$margin[4])
-  rows <- .legend_rows(guides, m, avail_w - m$margin[2] - m$margin[4])
-  hs <- vapply(
-    rows,
-    function(idx) {
-      max(0, vapply(guides[idx], .guide_height_h_mm, 0, m = m))
-    },
-    0
-  )
-  h <- if (length(hs)) sum(hs) + (length(hs) - 1L) * m$spacing else 0
-  vellum::vl_unit(h + m$margin[1] + m$margin[3], "mm")
+  vellum::vl_unit(.legend_pack(guides, rt, "horizontal", avail_w)$height, "mm")
 }
 
 # Where a legend guide asked to go (`guide_legend(position =)` & co.), or NULL
@@ -1606,7 +1714,13 @@ NULL
 # The text grob of an axis title, turned `rot` degrees and, when `wrap_mm`
 # is finite, wrapped to lines no longer than that. Shared by the
 # drawer and the layout's measure.
-.axis_title_grob <- function(name, el, rot, wrap_mm = NA_real_) {
+.axis_title_grob <- function(
+  name,
+  el,
+  rot,
+  wrap_mm = NA_real_,
+  shift = c(0, 0)
+) {
   wrap <- length(wrap_mm) == 1L && is.finite(wrap_mm) && wrap_mm > 0
   # (rich titles and CJK break too. A word longer than the line
   # keeps it on a turned title, which the layout leaves out instead; an
@@ -1614,8 +1728,17 @@ NULL
   if (wrap) {
     name <- .prewrap_label(name, el, wrap_mm, force = rot == 0)
   }
+  at <- function(off) {
+    if (off == 0) {
+      0.5
+    } else {
+      vellum::vl_unit(0.5, "npc") + vellum::vl_unit(off, "mm")
+    }
+  }
   vellum::new_vl_text_grob(
     name,
+    x = at(shift[1]),
+    y = at(shift[2]),
     rot = rot,
     width = if (wrap) vellum::new_vl_unit(wrap_mm, "mm") else NULL,
     align = if (wrap) "centre" else "left",
@@ -1826,9 +1949,9 @@ NULL
         ))
       }
     )
-    vellum::vl_unit(w + .PAD_MM, "mm")
+    vellum::vl_unit(w + .margin_h(yt_el), "mm")
   } else {
-    .track_w(yt_el, vsc$name, .PAD_MM, rot = 90)
+    .track_w(yt_el, vsc$name, .margin_h(yt_el), rot = 90)
   }
   yl <- if (.axis_shows_labels(vsc)) {
     .track_w_axis(
@@ -1847,7 +1970,7 @@ NULL
   } else {
     rt[["axis.title.x"]]
   }
-  xt <- .track_h(xt_el, hsc$name, .PAD_MM)
+  xt <- .track_h(xt_el, hsc$name, .margin_v(xt_el))
   # Secondary axes (opposite edge): a right-column pair for the vertical scale's
   # sec axis, a top-row pair for the horizontal scale's. Only sized when present,
   # so a plot without a secondary axis keeps its original track layout.
@@ -1903,9 +2026,9 @@ NULL
           ))
         }
       )
-      vellum::vl_unit(w + .PAD_MM, "mm")
+      vellum::vl_unit(w + .margin_h(el2), "mm")
     } else {
-      .track_w(el2, y_sec$name, .PAD_MM, rot = 90)
+      .track_w(el2, y_sec$name, .margin_h(el2), rot = 90)
     }
   }
   x2l <- if (has_x_sec && !.axis_shows_labels(x_sec)) {
@@ -1921,7 +2044,8 @@ NULL
     )
   }
   x2t <- if (has_x_sec) {
-    .track_h(rt[["axis.title.x"]], x_sec$name, .PAD_MM)
+    el2 <- rt[["axis.title.x"]]
+    .track_h(el2, x_sec$name, .margin_v(el2))
   }
   # (a secondary axis whose labels the layout solve gave back keeps its
   # title; its ticks go with the labels, as the primary axes' do)
@@ -1943,12 +2067,14 @@ NULL
   strip <- .track_h(
     rt[["strip.text"]],
     .strip_probe(c(fa$wrap_labels, fa$col_labels), rt[["strip.text"]]),
-    2 * .PAD_MM
+    .margin_v(rt[["strip.text"]])
   )
+  # (a row strip's text is turned: its width takes the left and right
+  # margins, as in ggplot2)
   row_strip <- .track_h(
     rt[["strip.text"]],
     .strip_probe(fa$row_labels, rt[["strip.text"]]),
-    2 * .PAD_MM
+    .margin_h(rt[["strip.text"]])
   )
   gap <- vellum::vl_unit(rt[["panel.spacing"]], "mm")
 
@@ -1982,13 +2108,13 @@ NULL
     lm <- .legend_metrics(rt)
     # the bands, top to bottom above the panels, then the caption: each its
     # height (mm) and the stretch of the band's width its text covers
-    band <- function(lab, el, pad, hjust) {
+    band <- function(lab, el, hjust) {
       if (is.null(lab) || .is_blank(rt[[el]])) {
         return(NULL)
       }
       tag <- identical(el, "plot.tag")
       bw <- if (tag) NA_real_ else band_w
-      h <- vellum::vl_convert(.track_h_band(rt[[el]], lab, pad, bw), "mm")
+      h <- vellum::vl_convert(.track_h_band(rt[[el]], lab, bw), "mm")
       tw <- .measure_mm(
         "w",
         list(lab, rt[[el]], .el_rot(rt[[el]])),
@@ -2003,12 +2129,12 @@ NULL
     top <- Filter(
       Negate(is.null),
       list(
-        band(labels$tag, "plot.tag", .PAD_MM, 0),
-        band(labels$title, "plot.title", 2 * .PAD_MM, 0),
-        band(labels$subtitle, "plot.subtitle", .PAD_MM, 0)
+        band(labels$tag, "plot.tag", 0),
+        band(labels$title, "plot.title", 0),
+        band(labels$subtitle, "plot.subtitle", 0)
       )
     )
-    cap <- band(labels$caption, "plot.caption", .PAD_MM, 1)
+    cap <- band(labels$caption, "plot.caption", 1)
     # does band `b`'s text reach a legend `lw` mm wide on side `sd`? (a
     # band that wraps, or on an unknown width, fills it)
     reaches <- function(b, sd, lw) {
@@ -2385,14 +2511,14 @@ NULL
   H <- .tracks()
   tag_row <- if (!is.null(labels$tag)) {
     # measured as drawn, rotated by the element's angle
-    .tk_add(H, .track_h_band(rt[["plot.tag"]], labels$tag, .PAD_MM, NA_real_))
+    .tk_add(H, .track_h_band(rt[["plot.tag"]], labels$tag, NA_real_))
   } else {
     NA_integer_
   }
   title_row <- if (!is.null(labels$title)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.title"]], labels$title, 2 * .PAD_MM, title_w)
+      .track_h_band(rt[["plot.title"]], labels$title, title_w)
     )
   } else {
     NA_integer_
@@ -2400,7 +2526,7 @@ NULL
   subtitle_row <- if (!is.null(labels$subtitle)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.subtitle"]], labels$subtitle, .PAD_MM, title_w)
+      .track_h_band(rt[["plot.subtitle"]], labels$subtitle, title_w)
     )
   } else {
     NA_integer_
@@ -2514,7 +2640,7 @@ NULL
   }
   if (is.finite(xtitle_wrap_mm)) {
     xtitle_h <- .xtitle_height(hsc$name, xt_el, xtitle_wrap_mm)
-    xt <- vellum::vl_unit(xtitle_h + .PAD_MM, "mm")
+    xt <- vellum::vl_unit(xtitle_h + .margin_v(xt_el), "mm")
   }
   xtitle_row <- .tk_add(H, xt)
   if (pside == "bottom") {
@@ -2529,7 +2655,7 @@ NULL
   caption_row <- if (!is.null(labels$caption)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.caption"]], labels$caption, .PAD_MM, caption_w)
+      .track_h_band(rt[["plot.caption"]], labels$caption, caption_w)
     )
   } else {
     NA_integer_
@@ -2544,7 +2670,7 @@ NULL
   # its edge, so this settles in a few rounds.
   if (respect) {
     rows <- list(
-      list(row = title_row, el = "plot.title", lab = labels$title, pad = 2),
+      list(row = title_row, el = "plot.title", lab = labels$title),
       list(row = subtitle_row, el = "plot.subtitle", lab = labels$subtitle),
       list(row = caption_row, el = "plot.caption", lab = labels$caption)
     )
@@ -2596,7 +2722,6 @@ NULL
           H$u[[b$row]] <- .track_h_band(
             rt[[b$el]],
             b$lab,
-            (b$pad %||% 1) * .PAD_MM,
             w
           )
         }

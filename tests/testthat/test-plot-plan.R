@@ -241,7 +241,12 @@ pp_draw_stubbed <- function(p) {
     .legend_width = measured,
     .legend_height = measured,
     .legend_stack_height = measured,
-    .legend_inside_box = measured
+    .legend_inside_box = measured,
+    .legend_pack = measured,
+    .legend_fit_v = measured,
+    .legend_fit_h = measured,
+    .legend_columns = measured,
+    .legend_rows = measured
   )
   scene <- vellum::vl_scene(
     width = p@width,
@@ -279,7 +284,49 @@ test_that("drawing a plan measures nothing", {
     pp_base() |> theme(legend.position = "inside"),
     ctx = NULL
   )
-  expect_length(inside$lay$legend_inside_box, 2L)
+  expect_length(inside$lay$legend_inside_box, 3L)
+  expect_s3_class(inside$lay$legend_inside_box$pack, "vellumplot_legend_pack")
+  # legends beside, above and below the panels, and per panel, are drawn
+  # as the plan packed them
+  pp_draw_stubbed(pp_base(height = 2) |> theme(legend.position = "bottom"))
+  pp_draw_stubbed(
+    vplot(pp_mt) |>
+      mark_point(x = wt, y = mpg, color = fcyl) |>
+      facet_wrap(~am) |>
+      resolve_scale(color = "independent")
+  )
+})
+
+test_that("a legend's packing sizes its track and is what the plan stores", {
+  two <- vplot(pp_mt) |>
+    mark_point(x = wt, y = mpg, color = factor(carb), shape = factor(gear))
+  plan <- pp_plan(two)
+  pack <- plan$lay$legend_packs$right
+  expect_s3_class(pack, "vellumplot_legend_pack")
+  expect_identical(pack$orient, "vertical")
+  expect_length(pack$guides, 2L)
+  # the legend's column is exactly as wide as its packed box
+  expect_equal(pp_track(plan, "legend-right")$mm, pack$width)
+  expect_equal(
+    pack$width,
+    vellum::vl_convert(
+      .legend_width(
+        plan$lay$legend_groups$right,
+        plan$rt,
+        plan$lay$legend_side_avail_h[["right"]]
+      ),
+      "mm"
+    )
+  )
+  # on a height that holds the taller guide alone, the two guides pack into
+  # two columns, each guide in one, and the box widens to hold both
+  g <- plan$lay$legend_groups$right
+  tall <- max(pack$stacks)
+  cols <- .legend_pack(g, plan$rt, "vertical", tall + 0.01)
+  expect_length(cols$groups, 2L)
+  expect_setequal(unlist(cols$groups), seq_along(cols$guides))
+  expect_length(cols$sizes, 2L)
+  expect_gt(cols$width, pack$width)
 })
 
 test_that("an aligned cell's plan is the same object, kept in step", {
