@@ -567,7 +567,8 @@ test_that("a partial polar arc is shaped for the rim its small panel pulls in", 
   d <- data.frame(x = pp_greek, y = c(3, 5, 2, 4, 6))
   plan <- pp_plan(pp_gauge(d, 1.2, 1.2))
   rim <- plan$lay$polar_rmax
-  expect_equal(rim, 0.5644, tolerance = 1e-3)
+  # (pulled in from 0.8; how far depends on the platform's font metrics)
+  expect_lt(rim, .POLAR_RMAX - 0.1)
   # the panel takes the shape of the box around the arc with that rim
   mm <- .lay_panel_mm(plan$lay, c(1.2, 1.2), plan$rt)
   bb <- .polar_bbox(plan$co, rim)
@@ -576,7 +577,9 @@ test_that("a partial polar arc is shaped for the rim its small panel pulls in", 
     diff(bb$y) / diff(bb$x),
     tolerance = 1e-6
   )
-  expect_gt(diff(bb$y) / diff(bb$x), 0.55)
+  # (taller than the box a rim at 0.8 gives)
+  bb0 <- .polar_bbox(plan$co)
+  expect_gt(diff(bb$y) / diff(bb$x), diff(bb0$y) / diff(bb0$x) + 0.01)
   # and drawn on that box, the panel pulls its rim in to the same radius
   expect_equal(pp_polar_rims(plan), rim, tolerance = 1e-3)
 
@@ -592,7 +595,7 @@ test_that("faceted polar panels are shaped for the smallest rim among them", {
   plan <- pp_plan(p)
   rims <- pp_polar_rims(plan)
   expect_equal(plan$lay$polar_rmax, min(rims), tolerance = 1e-3)
-  expect_equal(plan$lay$polar_rmax, 0.5904, tolerance = 1e-3)
+  expect_lt(plan$lay$polar_rmax, .POLAR_RMAX - 0.1)
   # the panel with the short labels keeps a wider rim of its own
   expect_gt(max(rims), plan$lay$polar_rmax + 0.1)
 })
