@@ -420,20 +420,24 @@ test_that("direct series labels keep the plot's provenance", {
 # Node glyphs are hard obstacles: a repelled node label never ends on a pie
 # or marker, its own node's included.
 
-# How many repelled labels' boxes overlap a node glyph's box (device px).
-labels_on_glyphs <- function(p) {
+# How many repelled labels' boxes touch a node glyph, each glyph a disc
+# centred on a node marker (device px). The disc's radius is `r` mm, or the
+# marker's own where `r` is NULL: a pie is located by a tiny marker under it.
+labels_on_glyphs <- function(p, r = NULL) {
   sc <- vellum::as_vellum_scene(p)
   labs <- grep("^repel:", vellum::vl_node_names(sc), value = TRUE)
   b <- vellum::vl_place(sc, labels = labs, avoid = labs, max_shift = 0)
   el <- vellum::vl_scene_model(sc)$elements
-  g <- el[!is.na(el$id) & grepl("-(nodes|node_pie)-", el$id), ]
+  pt <- el[el$mark == "point" & !is.na(el$id) & grepl("-nodes-", el$id), ]
+  cx <- (pt$x0 + pt$x1) / 2
+  cy <- (pt$y0 + pt$y1) / 2
+  rad <- if (is.null(r)) (pt$x1 - pt$x0) / 2 else r * sc@dpi / 25.4
   sum(vapply(
     seq_len(nrow(b)),
     function(i) {
-      any(
-        pmin(b$x1[i], g$x1) - pmax(b$x0[i], g$x0) > 0 &
-          pmin(b$y1[i], g$y1) - pmax(b$y0[i], g$y0) > 0
-      )
+      qx <- pmin(pmax(cx, b$x0[i]), b$x1[i])
+      qy <- pmin(pmax(cy, b$y0[i]), b$y1[i])
+      any((qx - cx)^2 + (qy - cy)^2 < rad^2)
     },
     logical(1)
   ))
@@ -465,8 +469,9 @@ test_that("repelled node labels never end on a node pie", {
   for (w in c(3, 4)) {
     p <- crowded_graph(w) |>
       mark_node_pie(cols = c("a", "b"), size = 3) |>
+      mark_nodes(size = 0.01) |>
       mark_node_text(repel = TRUE, size = 8)
-    expect_no_warning(n <- labels_on_glyphs(p))
+    expect_no_warning(n <- labels_on_glyphs(p, r = 3))
     expect_identical(n, 0L)
   }
 })
@@ -509,32 +514,55 @@ test_that("a node label with no clear spot off the glyphs warns once per layer",
   )
 })
 
-test_that("passing point_padding or seed to a text mark warns that it is ignored", {
-  p <- vplot(mtcars)
-  expect_warning(
-    mark_text(p, x = wt, y = mpg, label = "a", repel = TRUE, point_padding = 2),
-    "ignores `point_padding`",
-    class = "vellumplot_repel_ignored_arg"
-  )
-  expect_warning(
-    mark_label(p, x = wt, y = mpg, label = "a", seed = 1),
-    "ignores `seed`",
-    class = "vellumplot_repel_ignored_arg"
-  )
-  expect_snapshot(
-    invisible(
-      mark_text(p, x = wt, y = mpg, label = "a", point_padding = 2, seed = 1)
-    )
-  )
-  expect_no_warning(mark_text(p, x = wt, y = mpg, label = "a", repel = TRUE))
+# How many repelled labels' boxes reach past the page's edge.
+labels_off_page <- function(p) {
+  sc <- vellum::as_vellum_scene(p)
+  labs <- grep("^repel:", vellum::vl_node_names(sc), value = TRUE)
+  b <- vellum::vl_place(sc, labels = labs, avoid = labs, max_shift = 0)
+  px <- sc@dpi / 25.4
+  w <- vellum::vl_convert(sc@width, "mm") * px
+  h <- vellum::vl_convert(sc@height, "mm") * px
+  sum(b$x0 < -0.5 | b$y0 < -0.5 | b$x1 > w + 0.5 | b$y1 > h + 0.5)
+}
+
+named_ring <- function(n, prefix) {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_ring(n)
+  igraph::V(g)$name <- sprintf("%s%02d", prefix, seq_len(n))
+  g
+}
+
+test_that("node labels moved off their glyphs stay on the page", {
+  p <- vgraph(named_ring(20, "Node"), width = 3, height = 3) |>
+    mark_nodes(size = 5) |>
+    mark_node_text(repel = TRUE, size = 9)
+  n <- labels_off_page(suppressWarnings(p))
+  expect_identical(n, 0L)
 })
 
-test_that("mark_node_text() warns that point_padding and seed are ignored", {
+test_that("node labels may leave the graph's hull for room on the page", {
+  # the page is far wider than the graph, so every label comes clear
+  p <- vgraph(named_ring(8, "Station"), width = 6, height = 2) |>
+    mark_nodes(size = 5) |>
+    mark_node_text(repel = TRUE, size = 9)
+  expect_no_warning(n <- labels_on_glyphs(p))
+  expect_identical(n, 0L)
+})
+
+test_that("a fully transparent node glyph is no obstacle", {
   skip_if_not_installed("igraph")
-  net <- vgraph(igraph::make_ring(3))
+  g <- igraph::make_ring(2)
+  igraph::V(g)$name <- c("Aaaaaaaa", "Bbbbbbbb")
+  shown <- vgraph(g, width = 1.5, height = 1.5) |>
+    mark_nodes(size = 30) |>
+    mark_node_text(repel = TRUE, size = 8)
   expect_warning(
-    mark_node_text(net, repel = TRUE, point_padding = 3, seed = 1),
-    class = "vellumplot_repel_ignored_arg"
+    vellum::as_vellum_scene(shown),
+    class = "vellumplot_repel_on_glyph"
   )
-  expect_no_warning(mark_node_text(net, repel = TRUE))
+  hidden <- vgraph(g, width = 1.5, height = 1.5) |>
+    mark_nodes(size = 30, alpha = 0) |>
+    mark_node_text(repel = TRUE, size = 8)
+  w <- testthat::capture_warnings(vellum::as_vellum_scene(hidden))
+  expect_false(any(grepl("node glyph", w)))
 })

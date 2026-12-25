@@ -615,6 +615,10 @@ NULL
         )
       )
       scene <- .draw_panel_bg(scene, hsc, vsc, rt_bg)
+      # where this panel's node glyphs sit, for the repel pass
+      if (!flip) {
+        .repel_note_panel_glyphs(vname, psc$node_glyphs)
+      }
       if (identical(co@kind, "sf") && !is.null(co@graticule)) {
         scene <- .draw_graticule(
           scene,

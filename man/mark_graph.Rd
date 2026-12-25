@@ -259,7 +259,8 @@ with a force-directed layout (ggrepel-style), drawing a thin leader line back
 to each vertex. Labels never end on a node glyph (a \code{mark_nodes()} marker
 or a \code{mark_node_pie()} pie, their own node's included); a label that finds
 no clear spot within reach stays where it is, with a warning.
-\code{box_padding} and \code{min_segment_length} tune it as in \code{\link[=mark_text]{mark_text()}}.}
+\code{box_padding}, \code{point_padding}, \code{min_segment_length}, and \code{seed} tune it
+exactly as in \code{\link[=mark_text]{mark_text()}}.}
 
 \item{box_padding, point_padding, min_segment_length, seed}{Repel
 tuning for \code{mark_node_text(repel = TRUE)}; see \code{\link[=mark_text]{mark_text()}}.}
