@@ -1288,12 +1288,12 @@ NULL
 # vellum's text metrics in the theme's axis text font. They are drawn at the
 # axis guide's `angle` (`guide_axis(angle =)`), else the theme element's,
 # and `guide_axis(n.dodge =)` staggers them over rows, so neighbours in one row
-# are `n.dodge` breaks apart. The axis length is estimated by
-# `.axis_fit_len_mm()`, since the panel is laid out only after training, from
-# `ctx` (`.axis_fit_ctx()`, or a function returning it, called only if the fit
-# is used). NULL
-# (no thinning) for polar and other non-cartesian coordinates, blank axis text,
-# or an axis without labels (`guides(x = "none")`).
+# are `n.dodge` breaks apart. The axis length comes from a provisional
+# layout (`.axis_fit_panel_mm()`), since the panel is laid out only after
+# training, from `ctx` (`.axis_fit_ctx()`, or a function returning it,
+# called only if the fit is used). NULL (no thinning) for polar and other
+# non-cartesian coordinates, blank axis text, or an axis without labels
+# (`guides(x = "none")`).
 .axis_label_fit <- function(spec, aes, ctx = NULL) {
   co <- .coord_of(spec)
   if (!co@kind %in% c("cartesian", "flip", "fixed")) {
@@ -1320,7 +1320,7 @@ NULL
   len_mm <- NULL
   function(breaks, labels, domain) {
     if (is.null(len_mm)) {
-      len_mm <<- .axis_fit_len_mm(
+      len_mm <<- .axis_fit_panel_mm(
         spec,
         rt,
         horiz,
@@ -1399,102 +1399,6 @@ NULL
   min(need(w, along), need(h, across))
 }
 
-# Estimated length (mm) of one panel along the axis being fitted, before the
-# layout runs: the width (height, for a vertical axis such as x under
-# coord_flip()) of the box the plot is drawn into (its plot context's page:
-# a composition cell's share, an inset's or a sparkline's box, else the
-# plot's own size) less the plot margins, the legends beside (above / below) the
-# panels, the other axis's title and label gutter -- or the title, subtitle and
-# caption bands and this axis's own gutter, for a vertical axis -- and the
-# panel spacing, shared among the facet columns (rows). `ctx`
-# (`.axis_fit_ctx()`) carries the trained legends' extents and the vertical
-# axis's labels; without it they count as absent / a short number. The layout
-# measures the same tracks, so this tracks the real panel closely; facet strips
-# and secondary axes are not counted.
-.axis_fit_len_mm <- function(spec, rt, horiz, ctx = NULL) {
-  grid <- .ctx_plot()$layout$panel_grid %||% c(R = 1L, C = 1L)
-  page <- .fit_page(spec)
-  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
-  leg <- ctx$legend %||% c(top = 0, right = 0, bottom = 0, left = 0)
-  mm <- function(u) vellum::vl_convert(u, "mm")
-  gap <- rt[[if (horiz) "panel.spacing.x" else "panel.spacing.y"]] %||%
-    rt[["panel.spacing"]] %||%
-    0
-  if (horiz) {
-    v <- ctx$vertical
-    tick <- v$tick_room %||% .axis_tick_room(rt, "y.left", list())
-    yl <- if (isFALSE(v$shows_labels)) {
-      0
-    } else {
-      mm(.track_w_axis(
-        rt[["axis.text.y"]],
-        .axis_probe(v$labels %||% "00.0", rt[["axis.text.y"]]),
-        tick + .margin_h(rt[["axis.text.y"]]),
-        rot = v$rot %||% .el_rot(rt[["axis.text.y"]]),
-        n_dodge = v$n_dodge %||% 1L,
-        tick_mm = tick
-      ))
-    }
-    yt <- mm(.track_w(
-      rt[["axis.title.y"]],
-      v$name,
-      .margin_h(rt[["axis.title.y"]]),
-      rot = 90
-    ))
-    total <- page[[1]] *
-      25.4 -
-      pm[2] -
-      pm[4] -
-      leg[["left"]] -
-      leg[["right"]] -
-      yl -
-      yt -
-      (grid[["C"]] - 1) * gap
-    n <- grid[["C"]]
-  } else {
-    labs <- spec@labels
-    band <- function(el, label) {
-      # a title band is rotated by its element's angle, as it draws, and
-      # takes its margins
-      if (is.null(label) || is.null(rt[[el]])) {
-        0
-      } else if (startsWith(el, "plot.")) {
-        mm(.track_h_band(rt[[el]], label, NA_real_))
-      } else {
-        mm(.track_h(rt[[el]], label, .margin_v(rt[[el]])))
-      }
-    }
-    # (the horizontal axis is the one being fitted: no guide yet, so its
-    # blank or inward ticks count, its minor or log ticks do not)
-    tick <- .axis_tick_room(rt, "x.bottom", list())
-    xl <- if (.is_blank(rt[["axis.text.x"]])) {
-      tick
-    } else {
-      mm(.track_h(
-        rt[["axis.text.x"]],
-        "0",
-        tick + .margin_v(rt[["axis.text.x"]])
-      ))
-    }
-    xt <- band("axis.title.x", ctx$horizontal_name)
-    total <- page[[2]] *
-      25.4 -
-      pm[1] -
-      pm[3] -
-      leg[["top"]] -
-      leg[["bottom"]] -
-      xl -
-      xt -
-      band(.BANDS$title$el, labs$title) -
-      band(.BANDS$subtitle$el, labs$subtitle) -
-      band(.BANDS$caption$el, labs$caption) -
-      (grid[["R"]] - 1) * gap
-    n <- grid[["R"]]
-  }
-  # never below a sliver, so a cramped plot still thins rather than erroring
-  max(total, 10) / n
-}
-
 # The box (inches, w / h) the plot being built is drawn into: its plot
 # context's page, else its own size.
 .fit_page <- function(spec) {
@@ -1503,38 +1407,14 @@ NULL
 }
 
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel
-# from: the extent (mm) of the legends on each side, measured from the
-# trained legend scales exactly as the layout sizes them, and the vertical
-# axis's labels, name and guide (its label gutter narrows the panels).
-# `scales` holds the trained legend scales, and the vertical position scale
-# when it is trained; `titles` the axis titles.
+# from: the legends (`guides`), built from the trained legend scales as the
+# layout places them, and the vertical axis's labels, name and guide (its
+# label gutter narrows the panels). `scales` holds the trained legend
+# scales, and the vertical position scale when it is trained; `titles` the
+# axis titles.
 .axis_fit_ctx <- function(spec, scales, titles, flip = FALSE) {
   rt <- .resolve_theme(.theme_of(spec))
-  leg <- c(top = 0, right = 0, bottom = 0, left = 0)
   guides <- tryCatch(.legend_guides(scales), error = function(e) list())
-  if (length(guides)) {
-    groups <- .legend_groups(guides, rt)
-    page <- .fit_page(spec)
-    avail_h <- .legend_avail_h(page[[2]], rt)
-    side_across <- .legend_across_mm(page[[1]], rt, "w")
-    row_across <- .legend_across_mm(page[[2]], rt, "h")
-    for (sd in c("left", "right")) {
-      if (length(groups[[sd]])) {
-        leg[[sd]] <- vellum::vl_convert(
-          .legend_width(groups[[sd]], rt, avail_h, side_across),
-          "mm"
-        )
-      }
-    }
-    for (sd in c("top", "bottom")) {
-      if (length(groups[[sd]])) {
-        leg[[sd]] <- vellum::vl_convert(
-          .legend_height(groups[[sd]], rt, across = row_across),
-          "mm"
-        )
-      }
-    }
-  }
   va <- if (flip) "x" else "y"
   ha <- if (flip) "y" else "x"
   vsc <- scales[[va]]
@@ -1550,7 +1430,7 @@ NULL
     )
   }
   list(
-    legend = leg,
+    guides = guides,
     vertical = vertical,
     horizontal_name = titles$title[[ha]]
   )
