@@ -677,25 +677,29 @@ NULL
       groups$left,
       rt,
       "vertical",
-      lay$legend_side_avail_h[["left"]] %||% lay$legend_avail_h %||% Inf
+      lay$legend_side_avail_h[["left"]] %||% lay$legend_avail_h %||% Inf,
+      across = lay$legend_side_across %||% Inf
     ),
     right = .legend_pack(
       groups$right,
       rt,
       "vertical",
-      lay$legend_side_avail_h[["right"]] %||% lay$legend_avail_h %||% Inf
+      lay$legend_side_avail_h[["right"]] %||% lay$legend_avail_h %||% Inf,
+      across = lay$legend_side_across %||% Inf
     ),
     top = .legend_pack(
       groups$top,
       rt,
       "horizontal",
-      lay$legend_row_avail_w %||% Inf
+      lay$legend_row_avail_w %||% Inf,
+      across = lay$legend_row_across %||% Inf
     ),
     bottom = .legend_pack(
       groups$bottom,
       rt,
       "horizontal",
-      lay$legend_row_avail_w %||% Inf
+      lay$legend_row_avail_w %||% Inf,
+      across = lay$legend_row_across %||% Inf
     )
   )
   inside <- lay$legend_groups$inside

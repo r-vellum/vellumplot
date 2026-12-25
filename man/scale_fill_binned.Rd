@@ -327,9 +327,9 @@ keys only the breaks, as in ggplot2, whatever \code{show.limits} says.}
 
 \item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
 \code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
-fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
-apart, each on the variable it maps (see the ggplot2 differences
-article).}
+fill one scale, as ggplot2's \code{aesthetics} does. Both are
+trained on the values of both, so a level has one colour in either,
+as in ggplot2.}
 
 \item{low, mid, high, midpoint}{For \verb{scale_*_steps()}, the end colours \code{low}
 and \code{high}; for \verb{scale_*_steps2()}, the end and midpoint colours and the

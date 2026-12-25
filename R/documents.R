@@ -17,46 +17,55 @@ NULL
   pages
 }
 
-# Split a faceted PlotSpec into one plot per facet cell: the facet is removed,
-# the plot data filtered to that cell, and the cell's label used as the title
-# (unless one is already set). The pages are named after their cells. A layer
-# with its own data keeps the rows its facet panel would draw
-# (`.layer_panel_idx()`, `.graph_panel_edges()`): those matching the facet
-# variables its data carries, all of them when it carries none (a reference
-# line). Reuses the compiler's own facet-key logic, so wrap and grid facets
-# split the same way. Each page trains its own scales.
+# Split a faceted PlotSpec into one plot per facet panel: the facet is
+# removed, the plot data filtered to that panel's rows, and the panel's label
+# used as the title (unless one is already set). The pages are the panels
+# the faceted plot draws (`.facet_assign()`) that hold data in at least one
+# layer, named after their labels: a cell that only a layer's own data
+# reaches is a page, an empty cell of a grid is not. A layer with its own
+# data keeps the rows its facet panel would draw (`.layer_panel_idx()`,
+# `.graph_panel_edges()`): those matching the facet variables its data
+# carries, all of them when it carries none (a reference line). Only a layer
+# whose data carries every facet variable places rows in one cell, so only
+# its rows (or the plot data's) make a cell a page; a layer repeated across
+# cells is drawn on the pages but makes none. Each page trains its own scales.
 .facet_split <- function(spec) {
   facet <- spec@facet
   data <- spec@data
-  quos <- c(facet@rows, facet@cols)
-  key <- .facet_key(quos, data)
-  levs <- levels(key)
-  own <- any(vapply(spec@layers, function(L) !is.null(L@data), NA))
-  panels <- if (own) .facet_assign(spec)$panels
-  pages <- lapply(levs, function(lev) {
+  facet_vars <- unique(unlist(lapply(c(facet@rows, facet@cols), .quo_vars)))
+  panels <- .facet_assign(spec)$panels
+  labels <- vapply(
+    panels,
+    function(panel) {
+      lv <- unlist(panel$lvl, use.names = FALSE)
+      paste(lv[nzchar(lv)], collapse = ", ")
+    },
+    ""
+  )
+  pages <- lapply(seq_along(panels), function(k) {
+    panel <- panels[[k]]
     sub <- spec
-    rows <- which(!is.na(key) & key == lev)
-    sub@data <- data[rows, , drop = FALSE]
-    # the facet panel holding the page's rows
-    panel <- if (own && length(rows)) {
-      Find(function(p) rows[1] %in% p$idx, panels)
-    }
-    if (!is.null(panel)) {
-      for (i in seq_along(sub@layers)) {
-        L <- sub@layers[[i]]
-        if (is.null(L@data)) {
-          next
-        }
-        idx <- .layer_panel_idx(facet, L@data, panel)
-        idx <- .graph_panel_edges(spec, L, panel, idx)
-        sub@layers[[i]]@data <- L@data[idx, , drop = FALSE]
+    sub@data <- data[panel$idx, , drop = FALSE]
+    held <- length(panel$idx) > 0L
+    for (i in seq_along(sub@layers)) {
+      L <- sub@layers[[i]]
+      if (is.null(L@data)) {
+        next
       }
+      idx <- .layer_panel_idx(facet, L@data, panel)
+      idx <- .graph_panel_edges(spec, L, panel, idx)
+      sub@layers[[i]]@data <- L@data[idx, , drop = FALSE]
+      held <- held || (length(idx) > 0L && all(facet_vars %in% names(L@data)))
+    }
+    if (!held) {
+      return(NULL)
     }
     sub@facet <- NULL
     if (is.null(sub@labels$title) && is.null(sub@labels$subtitle)) {
-      sub@labels <- c(sub@labels, list(title = as.character(lev)))
+      sub@labels <- c(sub@labels, list(title = labels[[k]]))
     }
     sub
   })
-  stats::setNames(pages, levs)
+  keep <- !vapply(pages, is.null, NA)
+  stats::setNames(pages[keep], labels[keep])
 }

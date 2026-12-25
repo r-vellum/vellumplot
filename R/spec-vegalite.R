@@ -1950,6 +1950,16 @@ NULL
       }
     } else if (!is.null(scale$domain)) {
       sc$domain <- scale$domain
+    } else if (
+      length(scale$aesthetics) > 1L &&
+        is.numeric(trained$range) &&
+        length(trained$range) == 2L &&
+        all(is.finite(trained$range))
+    ) {
+      # a continuous colour scale linked across colour and fill
+      # (`aesthetics = c("colour", "fill")`) spans the values of both, where
+      # Vega-Lite would give each channel its own field's extent
+      sc$domain <- as.numeric(trained$range)
     }
     if (!is.null(scale$trans)) {
       t <- .vl_get(.VL_SCALE_TYPE, scale$trans) %||% NA_character_
@@ -2490,14 +2500,19 @@ NULL
 # tag -- and that take their size or colour from the root `text` element.
 # Through them that size or colour still shows beyond what the config
 # carries; an element that sets both itself (`strip.text =
-# element_text(size = 9, colour = "blue")`) does not pass them on.
+# element_text(size = 9, colour = "blue")`) does not pass them on. The
+# strips read their side's element: `strip.text.x` for the wrap and column
+# strips, `strip.text.y` for a grid's row strips.
 .vl_text_outside_config <- function(plot) {
   given <- function(nm) {
     lab <- plot@labels[[nm]]
     !is.null(lab) && !identical(lab, "") && !.is_na_label(lab)
   }
+  facet <- plot@facet
+  grid <- !is.null(facet) && identical(facet@type, "grid")
   drawn <- c(
-    if (!is.null(plot@facet)) "strip.text",
+    if (!is.null(facet) && (!grid || length(facet@cols))) "strip.text.x",
+    if (grid && length(facet@rows)) "strip.text.y",
     if (given("caption")) "plot.caption",
     if (given("tag")) "plot.tag"
   )
@@ -3660,6 +3675,134 @@ NULL
 # (`.vl_freqpoly_transforms()`).
 .VL_FREQPOLY <- "vellumplot_freqpoly_"
 
+# The stats besides the bin and count stats that `.vl_stat_transforms()`
+# writes as Vega-Lite transforms or aggregates, where it can.
+.VL_STATS <- c("density", "aggregate", "summary")
+
+# The Vega-Lite aggregate ops of the summary functions vellumplot names, by
+# R name.
+.VL_AGGREGATE_OPS <- c(
+  mean = "mean",
+  median = "median",
+  min = "min",
+  max = "max",
+  sum = "sum",
+  var = "variance",
+  sd = "stdev",
+  length = "count"
+)
+
+# The Vega-Lite aggregate op of summary function `fun`, by name (a spec
+# holds a function only by its name), or NULL for one Vega-Lite has none for.
+.vl_aggregate_op <- function(fun) {
+  if (
+    is.character(fun) && length(fun) == 1L && fun %in% names(.VL_AGGREGATE_OPS)
+  ) {
+    .VL_AGGREGATE_OPS[[fun]]
+  }
+}
+
+# A layer's density or summary stat (`.VL_STATS`) as Vega-Lite computes it,
+# on the exported layer `res`: a density as a `density` transform over the
+# binned axis (grouped by the layer's discrete channels, its bandwidth when
+# given as a number) whose estimate is the other position; a summary as an
+# aggregate of the value axis (`mean`, `median`, ...), and a mean with its
+# standard error (`mean_se`) as an error bar's `stderr` extent. Vega-Lite
+# picks its own bandwidth (Scott's rule) where vellumplot's default is R's
+# `"nrd0"`, and evaluates a density over the data's extent rather than the
+# scale's. A stat it cannot express is reported as dropped, and the layer
+# draws its rows as they are.
+.vl_stat_transforms <- function(res, L, notes, facets = NULL) {
+  stat <- L[["stat"]] %||% "identity"
+  if (!.is_string(stat) || !stat %in% .VL_STATS) {
+    return(res)
+  }
+  enc <- res$encoding
+  flipped <- identical(L$stat_params$orientation, "y")
+  ca <- if (flipped) "y" else "x"
+  va <- if (flipped) "x" else "y"
+  dropped <- function(what = stat) {
+    .vl_note(notes, paste0("stat '", what, "'"))
+    res
+  }
+  if (identical(stat, "density")) {
+    field <- enc[[ca]]$field
+    va_ch <- L$encoding[[va]]
+    if (
+      !is.character(field) ||
+        (!is.null(va_ch) &&
+          !(isTRUE(va_ch$after_stat) && identical(va_ch$field, "density")))
+    ) {
+      return(dropped())
+    }
+    tr <- list(density = field)
+    by <- unlist(lapply(
+      enc[setdiff(names(enc), c("x", "y", "x2", "y2", "tooltip", "href"))],
+      function(d) {
+        if (
+          is.list(d) &&
+            is.character(d$field) &&
+            d$type %in% c("nominal", "ordinal")
+        ) {
+          d$field
+        }
+      }
+    ))
+    by <- c(by, facets[is.character(facets)])
+    if (length(by)) {
+      tr$groupby <- as.list(unique(unname(by)))
+    }
+    bw <- L$stat_params$bw
+    if (is.numeric(bw)) {
+      tr$bandwidth <- bw * (L$stat_params$adjust %||% 1)
+    }
+    tr$as <- list(field, "density")
+    res$transform <- c(list(tr), res$transform)
+    res$encoding[[va]] <- list(
+      field = "density",
+      type = "quantitative",
+      title = enc[[va]]$title %||% "density"
+    )
+    # Vega-Lite stacks grouped areas, where vellumplot overlays them unless
+    # the layer stacks
+    pos <- L$position %||% "identity"
+    if (identical(pos, "fill")) {
+      res$encoding[[va]]$stack <- "normalize"
+    } else if (!identical(pos, "stack")) {
+      res$encoding[[va]]["stack"] <- list(NULL)
+    }
+    return(res)
+  }
+  if (!is.character(enc[[va]]$field)) {
+    return(dropped())
+  }
+  sp <- L$stat_params
+  if (identical(stat, "summary") && !is.null(sp$fun.data)) {
+    ok <- identical(sp$fun.data, "mean_se") && !length(sp$fun.args)
+    if (ok && identical(L$mark, "errorbar")) {
+      res$mark$extent <- "stderr"
+      return(res)
+    }
+    if (!ok || !L$mark %in% c("point", "line", "step", "area", "bar")) {
+      return(dropped())
+    }
+    op <- "mean"
+  } else {
+    if (
+      identical(stat, "summary") &&
+        (!is.null(sp$fun.min) || !is.null(sp$fun.max))
+    ) {
+      return(dropped())
+    }
+    op <- .vl_aggregate_op(sp$fun %||% "mean")
+    if (is.null(op)) {
+      return(dropped())
+    }
+  }
+  res$encoding[[va]]$aggregate <- op
+  res
+}
+
 # A frequency polygon (`mark_freqpoly()`, an exported line with a binned
 # position and a count on the other) as explicit transforms, so Vega-Lite
 # draws its empty bins at zero as vellumplot does: binned and counted on its
@@ -4327,6 +4470,15 @@ NULL
 #' equivalent, a jittered or sina position — is **reported** via a warning listing the dropped features, never
 #' silently diverged.
 #'
+#' A stat exports where Vega-Lite computes it: the bin stat as `bin`, the
+#' count stat as a `count` aggregate, the density stat as a `density`
+#' transform (with Vega-Lite's own bandwidth unless `bw` is a number), and a
+#' summary by a named function (`fun = "mean"`, `"median"`, `"min"`, `"max"`,
+#' `"sum"`, `"var"`, `"sd"`) as an aggregate of the value axis, its mean and
+#' standard error (`fun.data = "mean_se"`) on an error bar as the
+#' `"stderr"` extent. This holds for a stat drawn by another mark
+#' (`mark_line(stat = "density")`) too. Other stats are reported.
+#'
 #' A layer's own data (a layer's `data =`) exports as that layer's `data`:
 #' its rows inline as `values`, up to the size the plot's data is written
 #' inline at, else by name (`"layer2"`), as the plot's data is. A faceted
@@ -4551,7 +4703,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # one), as does a bar with no length mapped (`mark_bar(x = )` counts its
     # rows along y, `mark_bar(y = )` along x); a `weight` sums instead
     ca <- if (identical(.vl_bin_axis(L), "y")) "x" else "y"
-    counts <- identical(lstat, "bin") ||
+    counts <- lstat %in%
+      c("bin", "count") ||
       (identical(L$mark, "bar") &&
         identical(lstat, "identity") &&
         !ca %in% names(L$encoding))
@@ -5024,7 +5177,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         list(aggregate = "sum", field = wfield)
       }
       enc[[ca]] <- title_to(enc[[ca]], ca)
-    } else if (!lstat %in% c("identity", "bin")) {
+    } else if (!lstat %in% c("identity", "bin", "count", .VL_STATS)) {
       .vl_note(notes, paste0("stat '", lstat, "'"))
     }
     if (identical(L$mark, "bar") && !is.null(RL) && .bar_horizontal(RL)) {
@@ -5260,6 +5413,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       cols = if (S7::S7_inherits(plot, PlotSpec)) {
         names(plot@layers[[i]]@data %||% plot@data)
       }
+    )
+    res <- .vl_stat_transforms(
+      res,
+      L,
+      notes,
+      unlist(c(spec$facet$rows, spec$facet$cols))
     )
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not

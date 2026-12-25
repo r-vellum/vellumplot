@@ -241,28 +241,27 @@ read as a scale.
 To keep every label, give fewer `breaks`, a larger figure or a smaller
 `axis.text` size.
 
-### Only colour and fill scales take `aesthetics`, and train each apart
+### Only colour and fill scales take `aesthetics`
 
 ggplot2's scales all take `aesthetics`, so one scale can set several
 aesthetics. vellumplot's colour and fill scales take it, for colour and fill:
 `scale_colour_manual(values = ..., aesthetics = c("colour", "fill"))` gives
-both one palette, and one legend where they map the same variable. The other
-scales (size, alpha, line width, shape, line type) set their own aesthetic
-only.
+both one palette, trained on the values of both, so a level has the same
+colour in either, as in ggplot2. The other scales (size, alpha, line width,
+shape, line type) set their own aesthetic only.
 
-Where colour and fill map different variables, vellumplot declares the same
-scale for each and trains each on its own variable: the palette starts over
-for each, and each draws its own legend. ggplot2 trains its one scale on all
-the values both map, so the levels of both share one palette and one
-legend.
+Where colour and fill have different titles (they map different variables
+and the scale has no `name`), vellumplot draws a legend for each, each
+listing all the levels. ggplot2's one scale draws one legend, titled after
+the first aesthetic.
 
 Why: one scale for colour and fill is the common use; a size scale that
-also sets line width mixes units (mm and lwd). Training the two apart keeps
-each a scale of its own, as a spec stores it.
+also sets line width mixes units (mm and lwd). The legends merge as any two
+legends do, when their titles and keys match.
 
-To give two other aesthetics the same mapping, declare a scale for each. To
-share levels between colour and fill that map different variables, give the
-scale `limits` that hold them all.
+To give two other aesthetics the same mapping, declare a scale for each. For
+one legend, give the scale a `name` or give colour and fill the same title
+with `labs()`.
 
 ## Positions
 
@@ -287,6 +286,18 @@ Why: equal slots keep each box centred over its own place in the group, and
 boxes never overlap.
 
 There is no option for the ggplot2 layout.
+
+### A box plot counts an infinite value on the panel edge
+
+`mark_boxplot()` draws an infinite value on the panel edge and counts it in
+its box's summary, so `varwidth = TRUE` sizes that box by one more value,
+and the other boxes against it. ggplot2 leaves infinite values out of the
+summary and of `varwidth`.
+
+Why: the box summarises the values as the panel draws them, as a value the
+scale squishes onto a limit is summarised on the limit.
+
+For the ggplot2 result, drop the infinite values from the data first.
 
 ### Bars with a discrete length do not stack
 
@@ -463,6 +474,30 @@ d <- data.frame(x = c(1, 1 + 1e-15, 2), y = c(1, 3, 5))
 d$id <- match(d$x, unique(d$x))
 vplot(d) |> mark_summary(x = x, y = y, group = id)
 ```
+
+### `stat =` works on the cartesian marks only
+
+A ggplot2 geom takes any stat whose output it can draw. vellumplot's
+cartesian marks take one the same way (`mark_line(x = mpg, stat =
+"density")`, `mark_errorbar(stat = "summary")`; see the Stats section of
+`?mark_point`), but the marks that compute a stat of their own
+(`mark_histogram()`, `mark_smooth()`, ...) and the graph, spatial and layout
+marks take none, and the box plot, violin, ridgeline and half-eye stats draw
+only through their own marks: `mark_point(stat = "boxplot")` is an error,
+where ggplot2 tries it. A stat whose output lacks an aesthetic the mark
+needs (`mark_errorbar(stat = "aggregate")`) is an error naming it, where
+ggplot2 reports the missing aesthetic when it draws.
+
+The summary stats (`stat = "summary"`, `"aggregate"`) summarise `y` per
+`x` on every mark, as `mark_summary()` does: `orientation = "y"` does not
+turn them to summarise `x` per `y`, as ggplot2's `stat_summary()` does.
+
+Why: the marks that compute their own stat, and the box plot and violin
+stats, which keep the layer's rows, have no other output a second mark
+could draw.
+
+For a box plot's numbers on another mark, compute them with your own summary
+and draw them with an identity mark.
 
 ### `mark_signif()` shows more digits near a star threshold
 
@@ -880,3 +915,13 @@ Why: every vellum and vellumplot function that writes a file
 (`vellum::vl_render()`, `anim_frame()`) uses `scale` this way, the retina
 idiom. For ggsave's effect, give `render_plot()` a bigger `width` and
 `height`.
+
+### `render_plot()` writes a JPEG at quality 90
+
+`render_plot(p, "x.jpg")` compresses at `quality = 90`, where `ggsave()`'s
+JPEG device (`grDevices::jpeg()` or `ragg::agg_jpeg()`) uses 75. A
+transparent background is flattened on white, as JPEG has no alpha.
+
+Why: at 90 and above the colour is not subsampled, so thin coloured lines
+and small text keep their colour and edges, which matters more for a plot
+than for a photograph. Pass `quality = 75` for ggsave's file size.

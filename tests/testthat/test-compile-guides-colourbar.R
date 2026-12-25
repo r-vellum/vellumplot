@@ -123,7 +123,7 @@ test_that("a collected legend packs a label.position across its bars at the defa
   expect_no_error(vellum::as_vellum_scene(concat(a, b)))
 })
 
-test_that("the label.position error names a guide's own position and inside legends", {
+test_that("the label.position error names a guide's own position and suggests a direction", {
   expect_snapshot(error = TRUE, {
     vellum::as_vellum_scene(
       cbar_base |>

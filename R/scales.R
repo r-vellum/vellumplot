@@ -155,6 +155,19 @@ derive <- function() structure(list(), class = "derived")
     scale@sec_guide <- scale@sec_guide %||% old@sec_guide
   }
   plot@scales <- c(plot@scales[keep], list(scale))
+  # a scale linked to this aesthetic by another declaration
+  # (`aesthetics = c("colour", "fill")`) is linked no longer: this one
+  # replaces its partner
+  for (i in seq_along(plot@scales)) {
+    s <- plot@scales[[i]]
+    if (
+      scale@aesthetic %in%
+        s@aesthetics &&
+        !identical(s@aesthetics, scale@aesthetics)
+    ) {
+      plot@scales[[i]]@aesthetics <- NULL
+    }
+  }
   plot
 }
 
@@ -244,6 +257,14 @@ derive <- function() structure(list(), class = "derived")
     identical(sc@guide, old@guide) &&
     identical(sc@sec_guide, old@sec_guide)
   out <- if (own %in% aes || is.null(before)) plot else before
+  # the scales of one declaration train together, on the values of all the
+  # aesthetics it sets (`.linked_channels()`)
+  sc@aesthetics <- if (length(aes) > 1L) aes
+  if (own %in% aes) {
+    i <- which(vapply(out@scales, function(s) identical(s@aesthetic, own), NA))
+    i <- i[length(i)]
+    out@scales[[i]]@aesthetics <- sc@aesthetics
+  }
   for (a in setdiff(aes, own)) {
     cp <- sc
     cp@aesthetic <- a
@@ -2006,9 +2027,9 @@ ylim <- function(plot, ...) {
 #'   level. `limits` overrides it.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
-#'   apart, each on the variable it maps (see the ggplot2 differences
-#'   article).
+#'   fill one scale, as ggplot2's `aesthetics` does. Both are
+#'   trained on the values of both, so a level has one colour in either,
+#'   as in ggplot2.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |>
@@ -2438,9 +2459,9 @@ scale_fill_gradient2 <- function(
 #'   level. `limits` overrides it.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
-#'   apart, each on the variable it maps (see the ggplot2 differences
-#'   article).
+#'   fill one scale, as ggplot2's `aesthetics` does. Both are
+#'   trained on the values of both, so a level has one colour in either,
+#'   as in ggplot2.
 #' @return The modified [PlotSpec].
 #' @seealso [scale_color_discrete()], [scale_viridis]
 #' @examples
@@ -2895,9 +2916,9 @@ scale_fill_ordinal <- function(
 #'   level. `limits` overrides it.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
-#'   apart, each on the variable it maps (see the ggplot2 differences
-#'   article).
+#'   fill one scale, as ggplot2's `aesthetics` does. Both are
+#'   trained on the values of both, so a level has one colour in either,
+#'   as in ggplot2.
 #' @return The modified [PlotSpec].
 #' @seealso [scale_color_continuous()]
 #' @examples
@@ -4661,9 +4682,9 @@ scale_pattern <- function(plot, values = NULL, name = waiver()) {
 #' @param plot A [PlotSpec].
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
 #'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
-#'   fill one scale, as ggplot2's `aesthetics` does. The two are trained
-#'   apart, each on the variable it maps (see the ggplot2 differences
-#'   article).
+#'   fill one scale, as ggplot2's `aesthetics` does. Both are
+#'   trained on the values of both, so a level has one colour in either,
+#'   as in ggplot2.
 #' @return The modified [PlotSpec].
 #' @examples
 #' df <- data.frame(x = 1:3, y = 1:3, col = c("red", "green", "blue"))

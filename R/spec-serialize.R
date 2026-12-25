@@ -714,7 +714,8 @@ NULL
   "expand",
   "drop",
   "oob",
-  "show_limits"
+  "show_limits",
+  "aesthetics"
 )
 
 # A rich label cannot be serialized: one message for labs(), scale names,
