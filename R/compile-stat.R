@@ -1191,7 +1191,9 @@ NULL
       next
     }
     if (!is.null(out_group) && !anyNA(out_group)) {
-      if (identical(v, g_in)) {
+      # (a number that is the key keeps its values, and so its continuous
+      # scale, as each group's own value below)
+      if (identical(v, g_in) && !is.numeric(v)) {
         L$values[[nm]] <- sgroup
         next
       }
