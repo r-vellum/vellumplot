@@ -1014,7 +1014,8 @@ compose_annotation <- function(
         spec = plan$spec,
         built = plan$built,
         rt = plan$rt,
-        guides = plan$guides
+        guides = plan$guides,
+        dropped_tracks = plan$dropped_tracks
       )
       steps <- Filter(
         function(s) s$kind %in% before,
