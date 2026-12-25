@@ -442,7 +442,7 @@ test_that("stacked aligned cells' legends pack or go rather than overlap", {
   expect_identical(sum(t$label == "level1"), 2L)
 })
 
-test_that("identical stacked cells keep or leave out their side legends together", {
+test_that("identical side legends stacked in a column are kept or left out alike", {
   d <- data.frame(x = 1:8, y = 1:8, g = factor(sprintf("c%02d label", 1:8)))
   a <- vplot(d) |> mark_point(x = x, y = y, color = g)
   s <- layout_scene(vconcat(a, a, width = 3, height = 4, guides = "keep"))
@@ -450,6 +450,14 @@ test_that("identical stacked cells keep or leave out their side legends together
   # neither cell keeps its legend, rather than the second alone
   expect_identical(sum(t$label == "c01 label"), 0L)
   expect_match(scene_warnings(s), "cell legends", fixed = TRUE)
+  # an unequal pair keeps what fits: the tall cell keeps its legend on its
+  # own room, the short one leaves its own out
+  s <- layout_scene(
+    vconcat(a, a, heights = c(3, 1), width = 3, height = 4, guides = "keep")
+  )
+  t <- drawn_text(s)
+  expect_identical(sum(t$label == "c01 label"), 1L)
+  expect_lt(t$y0[t$label == "c01 label"], 2 * 96)
   # a cell with another legend keeps it once its neighbour's is left out
   b <- vplot(d) |> mark_point(x = x, y = y, color = factor(x))
   s <- layout_scene(vconcat(a, b, width = 3, height = 4, guides = "keep"))

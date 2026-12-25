@@ -1365,6 +1365,51 @@ NULL
   side_key <- if (what == "legend") {
     vapply(plans, .comp_side_legend_key, "")
   }
+  # Does cell `i`'s legend beside its panels fit the room its column gives
+  # it, with the side legends of `ps` (the cells' plans) in place? `drop`
+  # when it does not fit even packed into key columns (or packing makes it
+  # too wide), else `avail`, the height it packs into (NULL: it fits as
+  # it is).
+  side_fit <- function(i, ps) {
+    pl <- plans[[i]]
+    gm <- glo$map[[i]]
+    cols_w <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
+    groups <- .legend_groups(pl$guides, pl$rt)
+    lmet <- .legend_metrics(pl$rt)
+    bounds <- .comp_legend_bounds(ps, glo, i, top_of, m)
+    avail <- bounds[[2]] - bounds[[1]] - lmet$margin[1] - lmet$margin[3]
+    tall <- function(g, h) .legend_tallest_mm(g, lmet, h, fit = is.finite(h))
+    sides <- list(groups$left, groups$right)
+    over <- vapply(
+      sides,
+      function(g) length(g) > 0L && tall(g, Inf) > avail + 0.01,
+      NA
+    )
+    if (!any(over)) {
+      return(list(drop = FALSE))
+    }
+    fits <- vapply(
+      sides,
+      function(g) {
+        if (!length(g)) {
+          return(TRUE)
+        }
+        w1 <- vellum::vl_convert(.legend_width(g, pl$rt), "mm")
+        wn <- vellum::vl_convert(.legend_width(g, pl$rt, avail), "mm")
+        # (the panels lose what packing adds to the legend's width)
+        tall(g, avail) <= avail + 0.01 &&
+          !.legend_split_too_wide(wn, w1, cols_w + w1)
+      },
+      NA
+    )
+    if (avail > 0 && all(fits)) {
+      list(drop = FALSE, avail = avail)
+    } else {
+      list(drop = TRUE)
+    }
+  }
+  # (the plans as they enter the stage, side legends and all)
+  entered <- plans
   leg_gone <- integer()
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
@@ -1386,37 +1431,11 @@ NULL
     fit <- list()
     leg_drop <- FALSE
     if (what == "legend" && .comp_side_legend(pl) && is.finite(one[["h"]])) {
-      groups <- .legend_groups(pl$guides, pl$rt)
-      lmet <- .legend_metrics(pl$rt)
-      bounds <- .comp_legend_bounds(plans, glo, i, top_of, m)
-      avail <- bounds[[2]] - bounds[[1]] - lmet$margin[1] - lmet$margin[3]
-      tall <- function(g, h) .legend_tallest_mm(g, lmet, h, fit = is.finite(h))
-      sides <- list(groups$left, groups$right)
-      over <- vapply(
-        sides,
-        function(g) length(g) > 0L && tall(g, Inf) > avail + 0.01,
-        NA
-      )
-      if (any(over)) {
-        fits <- vapply(
-          sides,
-          function(g) {
-            if (!length(g)) {
-              return(TRUE)
-            }
-            w1 <- vellum::vl_convert(.legend_width(g, pl$rt), "mm")
-            wn <- vellum::vl_convert(.legend_width(g, pl$rt, avail), "mm")
-            # (the panels lose what packing adds to the legend's width)
-            tall(g, avail) <= avail + 0.01 &&
-              !.legend_split_too_wide(wn, w1, cols_w + w1)
-          },
-          NA
-        )
-        if (avail > 0 && all(fits)) {
-          fit$legend <- avail
-        } else {
-          leg_drop <- TRUE
-        }
+      sf <- side_fit(i, plans)
+      if (isTRUE(sf$drop)) {
+        leg_drop <- TRUE
+      } else if (!is.null(sf$avail)) {
+        fit$legend <- sf$avail
       }
     }
     # the facet strips above the panel columns
@@ -1536,11 +1555,13 @@ NULL
     plans[[i]] <- pl
     changed <- TRUE
   }
-  # Identical cells stacked in one column keep or leave out their side
-  # legends together: once one is left out, the room it frees would let a
-  # neighbour keep the same legend, and the column would look lopsided. So a
-  # cell whose side legend is identical to one left out in its column drops
-  # its own too (which only frees room).
+  # Identical side legends stacked in one column are kept or left out
+  # alike: once one is left out, the room it frees would let a neighbour
+  # keep the same legend where it would not fit beside it, and the column
+  # would look lopsided. So a cell whose side legend is identical to one
+  # left out in its column drops its own too when it would not fit with
+  # those neighbours' legends still in place (which only frees room); one
+  # that fits there on its own room keeps it.
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (i %in% leg_gone || !.comp_side_legend(pl)) {
@@ -1552,6 +1573,11 @@ NULL
           glo$map[[i]]$cell$c
     ]
     if (!length(alike)) {
+      next
+    }
+    with_alike <- plans
+    with_alike[alike] <- entered[alike]
+    if (!isTRUE(side_fit(i, with_alike)$drop)) {
       next
     }
     pl <- .comp_drop_side_legend(pl)
