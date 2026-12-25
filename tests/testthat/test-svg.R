@@ -41,6 +41,19 @@ test_that("plot_svg() takes its size in units", {
     plot_svg(cars_pts(dpi = 50), width = 150, height = 100, units = "px"),
     plot_svg(cars_pts(dpi = 50), width = 3, height = 2)
   )
+  # a composition and a table count pixels at their own dpi
+  comp <- concat(cars_pts(), cars_pts())
+  comp@dpi <- 300
+  expect_identical(
+    plot_svg(comp, width = 900, height = 600, units = "px"),
+    plot_svg(comp, width = 3, height = 2)
+  )
+  tab <- vtable(head(mtcars, 3))
+  tab@dpi <- 150
+  expect_identical(
+    plot_svg(tab, width = 450, height = 300, units = "px"),
+    plot_svg(tab, width = 3, height = 2)
+  )
   expect_error(plot_svg(p, width = 3, units = "pt"), "units")
   expect_error(plot_svg(p, width = -1), "width")
 })
