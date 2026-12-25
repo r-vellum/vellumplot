@@ -38,6 +38,7 @@ Suggests:
     gapminder,
     ggplot2,
     graphlayouts (>= 1.2.5),
+    grid,
     gt,
     hms,
     igraph,
