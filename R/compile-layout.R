@@ -313,18 +313,19 @@ NULL
 # `.X_WRAP_MAX_SHARE` of `avail_h` (mm: the page height less its margins, or
 # a composition row's share of it)? The row is measured as `.x_track_h()`
 # sizes it, with `tick` (mm) the room of the axis's ticks
-# (`.axis_tick_room()`).
+# (`.axis_tick_room()`); `top` measures the secondary (top) labels.
 .x_wrap_fits <- function(
   rt,
   labs,
   wrap_mm,
   avail_h,
-  tick = .axis_tick_room(rt, "x.bottom", list())
+  tick = .axis_tick_room(rt, "x.bottom", list()),
+  top = FALSE
 ) {
   if (!.any_wrap(wrap_mm) || !is.finite(avail_h)) {
     return(TRUE)
   }
-  h <- .x_track_h(rt, labs, tick, 0, wrap_mm)
+  h <- .x_track_h(rt, labs, tick, 0, wrap_mm, top = top)
   vellum::vl_convert(h, "mm") <= .X_WRAP_MAX_SHARE * avail_h
 }
 
@@ -333,7 +334,8 @@ NULL
 # fit, or wrapped they would take more than their share of `avail_h`
 # (`.x_wrap_fits()`). `natural` and `widths` as for `.x_wrap_budget()`
 # (measured only when needed); `engaged` keeps wrapping once engaged; `tick`
-# the room of the axis's ticks (a secondary axis's: the top side's). The
+# the room of the axis's ticks (a secondary axis's: the top side's), `top`
+# whether the labels are a secondary axis's (`axis.text.x.top`). The
 # one wrap measure of a plot (`.build_layout()`) and of an aligned
 # composition's cells (`.comp_wrap_x()`).
 .x_wrap_at <- function(
@@ -341,13 +343,14 @@ NULL
   rt,
   per_mm,
   avail_h,
-  natural = .tick_natural_mm(sc$labels, rt[["axis.text.x"]]),
-  widths = function() .tick_widths_mm(sc$labels, rt[["axis.text.x"]]),
+  natural = .tick_natural_mm(sc$labels, .x_text_el(rt, top)),
+  widths = function() .tick_widths_mm(sc$labels, .x_text_el(rt, top)),
   engaged = FALSE,
-  tick = .axis_tick_room(rt, "x.bottom", sc)
+  tick = .axis_tick_room(rt, if (top) "x.top" else "x.bottom", sc),
+  top = FALSE
 ) {
   out <- .x_wrap_budget(sc, per_mm, natural, widths, engaged = engaged)
-  if (!.x_wrap_fits(rt, sc$labels, out, avail_h, tick)) {
+  if (!.x_wrap_fits(rt, sc$labels, out, avail_h, tick, top = top)) {
     return(NA_real_)
   }
   out
@@ -1554,23 +1557,38 @@ NULL
 
 # The x tick-label row height for labels `labs` wrapped to `wrap_mm` (NA:
 # single-line; one per label, from `.x_wrap_budget()`), rotated `rot` and
-# staggered over `n_dodge` rows.
-.x_track_h <- function(rt, labs, tick, rot, wrap_mm, n_dodge = 1L) {
+# staggered over `n_dodge` rows; `top` for a secondary axis's labels.
+.x_track_h <- function(
+  rt,
+  labs,
+  tick,
+  rot,
+  wrap_mm,
+  n_dodge = 1L,
+  top = FALSE
+) {
+  el <- .x_text_el(rt, top)
   .track_h_axis(
-    rt[["axis.text.x"]],
+    el,
     # wrapped labels: the one with the most lines need not be the longest
     # (short words wrap more), so measure them all
     if (.any_wrap(wrap_mm)) {
       labs
     } else {
-      .axis_probe(labs, rt[["axis.text.x"]])
+      .axis_probe(labs, el)
     },
-    tick + .margin_v(rt[["axis.text.x"]]),
+    tick + .margin_v(el),
     rot = rot,
     wrap_mm = wrap_mm,
     n_dodge = n_dodge,
     tick_mm = tick
   )
+}
+
+# The x tick labels' element: the primary (bottom) axis's, or with `top` the
+# secondary (top) axis's.
+.x_text_el <- function(rt, top = FALSE) {
+  rt[[if (top) "axis.text.x.top" else "axis.text.x"]]
 }
 
 # Build the panel-grid layout for `built` (panels + scales + free flags). Returns
@@ -1776,7 +1794,7 @@ NULL
   page_height,
   sec = FALSE
 ) {
-  el <- rt[["axis.title.y"]]
+  el <- rt[[if (sec) "axis.title.y.right" else "axis.title.y"]]
   if (!sec && .track_dropped(lay$dropped_tracks, "axis-y-title")) {
     return(NULL)
   }
@@ -2087,8 +2105,8 @@ NULL
   # primary ones (tabular figures included), so they measure through the same
   # axis sizers, rotated and staggered by their own guide; under
   # `guide_none()` they take no room.
-  x2rot <- if (has_x_sec) .axis_rot(x_sec, rt[["axis.text.x"]])
-  y2rot <- if (has_y_sec) .axis_rot(y_sec, rt[["axis.text.y"]])
+  x2rot <- if (has_x_sec) .axis_rot(x_sec, rt[["axis.text.x.top"]])
+  y2rot <- if (has_y_sec) .axis_rot(y_sec, rt[["axis.text.y.right"]])
   x2dodge <- if (has_x_sec) .axis_guide_of(x_sec)$n.dodge %||% 1L
   # A free facet_grid() scale draws each row's (column's) own secondary axis:
   # its gutter fits the widest of their labels, as the primary's does.
@@ -2107,16 +2125,16 @@ NULL
     vellum::vl_unit(0, "mm")
   } else if (has_y_sec) {
     .track_w_axis(
-      rt[["axis.text.y"]],
-      .axis_probe(y2_labs, rt[["axis.text.y"]]),
-      tick_r + .margin_h(rt[["axis.text.y"]]),
+      rt[["axis.text.y.right"]],
+      .axis_probe(y2_labs, rt[["axis.text.y.right"]]),
+      tick_r + .margin_h(rt[["axis.text.y.right"]]),
       rot = y2rot,
       n_dodge = .axis_guide_of(y_sec)$n.dodge %||% 1L,
       tick_mm = tick_r
     )
   }
   y2t <- if (has_y_sec) {
-    el2 <- rt[["axis.title.y"]]
+    el2 <- rt[["axis.title.y.right"]]
     if (is.finite(y2title_wrap_mm) && !.is_blank(el2)) {
       # (wrapped to the panels' height, as the primary is)
       w <- .measure_mm(
@@ -2140,16 +2158,16 @@ NULL
     vellum::vl_unit(0, "mm")
   } else if (has_x_sec) {
     .track_h_axis(
-      rt[["axis.text.x"]],
-      .axis_probe(x2_labs, rt[["axis.text.x"]]),
-      tick_t + .margin_v(rt[["axis.text.x"]]),
+      rt[["axis.text.x.top"]],
+      .axis_probe(x2_labs, rt[["axis.text.x.top"]]),
+      tick_t + .margin_v(rt[["axis.text.x.top"]]),
       rot = x2rot,
       n_dodge = x2dodge,
       tick_mm = tick_t
     )
   }
   x2t <- if (has_x_sec) {
-    el2 <- rt[["axis.title.x"]]
+    el2 <- rt[["axis.title.x.top"]]
     .track_h(el2, x_sec$name, .margin_v(el2))
   }
   # (a secondary axis whose labels the layout solve gave back keeps its
@@ -2493,7 +2511,7 @@ NULL
     if (!can_wrap_x2 || !isTRUE(per_mm > 0)) {
       return(NA_real_)
     }
-    el_x <- rt[["axis.text.x"]]
+    el_x <- rt[["axis.text.x.top"]]
     natural_x2 <<- natural_x2 %||% .tick_natural_mm(x_sec$labels, el_x)
     out <- .x_wrap_at(
       x_sec,
@@ -2505,14 +2523,15 @@ NULL
         x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
       },
       engaged = x2_engaged,
-      tick = tick_t
+      tick = tick_t,
+      top = TRUE
     )
     x2_engaged <<- x2_engaged || .any_wrap(out)
     out
   }
   x2wrap_mm <- x2_wrap(per_panel_mm)
   if (.any_wrap(x2wrap_mm)) {
-    x2l <- .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm)
+    x2l <- .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm, top = TRUE)
   }
 
   # --- columns: [ legend(left)? | ytitle | (ylabels panel gap)xC |
@@ -2912,7 +2931,7 @@ NULL
       if (can_wrap_x2) {
         x2wrap_mm <<- x2_wrap(per_mm)
         H$u[[x2labels_row]] <<- if (.any_wrap(x2wrap_mm)) {
-          .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm)
+          .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm, top = TRUE)
         } else {
           x2l1
         }
@@ -3622,7 +3641,14 @@ NULL
   # faces another panel, not the page edge).
   add <- function(sc, el_name, rot, gjust, axis, lo, hi, wrap_mm = NA_real_) {
     el <- rt[[el_name]]
-    if (is.null(sc) || .is_blank(el) || !.axis_shows_labels(sc)) {
+    # (a secondary axis whose labels the layout solve gave back has none
+    # to overhang)
+    if (
+      is.null(sc) ||
+        .is_blank(el) ||
+        isTRUE(sc$labels_gone) ||
+        !.axis_shows_labels(sc)
+    ) {
       return()
     }
     guide <- .axis_guide_of(sc)
@@ -3675,13 +3701,13 @@ NULL
   }
   # Secondary axes (shared scales only), rotated by their own guides.
   hv <- .hv_roles(built$scales$x, built$scales$y, flip)
-  yr2 <- .axis_rot(hv$v$sec, rt[["axis.text.y"]])
-  xr2 <- .axis_rot(hv$h$sec, rt[["axis.text.x"]])
-  add(hv$v$sec, "axis.text.y", yr2, c("left", "centre"), "y", "b", "t")
+  yr2 <- .axis_rot(hv$v$sec, rt[["axis.text.y.right"]])
+  xr2 <- .axis_rot(hv$h$sec, rt[["axis.text.x.top"]])
+  add(hv$v$sec, "axis.text.y.right", yr2, c("left", "centre"), "y", "b", "t")
   # (the secondary x labels wrapped to `x2wrap_mm` as drawn)
   add(
     hv$h$sec,
-    "axis.text.x",
+    "axis.text.x.top",
     xr2,
     c("centre", "bottom"),
     "x",

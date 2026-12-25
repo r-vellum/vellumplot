@@ -287,6 +287,12 @@ NULL
 #'   background.
 #'   `geom = element_geom(ink, paper, accent)` sets the default colours of
 #'   unmapped marks (see [element_geom()]).
+#'   Tick labels, axis titles and axis lines have an element per side too:
+#'   `axis.text.x.bottom` and `axis.text.x.top`, `axis.text.y.left` and
+#'   `axis.text.y.right`, likewise `axis.title.*` and `axis.line.*`, each
+#'   inheriting from its axis's (`axis.text.x`, ...), so
+#'   `theme(axis.text.x.top = element_text(colour = "red"))` colours only a
+#'   secondary x axis's labels.
 #'   Axis ticks have an element per side, as in ggplot2: `axis.ticks.x.bottom`
 #'   and `axis.ticks.y.left` for the primary axes, `axis.ticks.x.top` and
 #'   `axis.ticks.y.right` for a secondary axis (`sec.axis =`), each inheriting

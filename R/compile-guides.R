@@ -747,13 +747,6 @@ NULL
     .axis_guide_of(sc)
   }
   is_y <- identical(axis, "y")
-  el <- rt[[if (is_y) "axis.text.y" else "axis.text.x"]]
-  # (a secondary axis's labels mirror the primary's margins, as its title
-  # does)
-  if (sec) {
-    el <- .mirror_margin(el, if (is_y) "h" else "v")
-  }
-  aline <- rt[[if (is_y) "axis.line.y" else "axis.line.x"]]
   side <- if (is_y) {
     if (sec) "y.right" else "y.left"
   } else if (sec) {
@@ -761,6 +754,12 @@ NULL
   } else {
     "x.bottom"
   }
+  # (each side's own elements: a secondary axis's labels and line are
+  # `axis.text.x.top`, `axis.line.y.right`, ...; the primary ones are
+  # `axis.text.x`, `axis.line.y`, ..., which their sides stand for,
+  # `.resolve_axis_sides()`)
+  el <- rt[[paste0("axis.text.", if (sec) side else axis)]]
+  aline <- rt[[paste0("axis.line.", if (sec) side else axis)]]
   # the tick room of this axis's side, which its gutter makes room for
   tick <- .axis_tick_room(rt, side, sc, sec)
   # (a secondary axis whose labels the layout solve gave back draws no
@@ -768,7 +767,11 @@ NULL
   ticks <- !identical(guide$kind, "none") &&
     (!.is_blank(rt[[paste0("axis.ticks.", side)]]) ||
       !.is_blank(rt[[paste0("axis.minor.ticks.", side)]]))
-  if (.is_blank(el) && .is_blank(aline) && !ticks) {
+  # (nothing to draw: no labels, line or ticks; a secondary axis whose
+  # labels the layout solve gave back draws no labels, whatever its
+  # element)
+  gone <- sec && isTRUE(sc$labels_gone)
+  if ((gone || .is_blank(el)) && .is_blank(aline) && !ticks) {
     return(scene)
   }
   geom <- if (is_y && !sec) {
@@ -1256,13 +1259,20 @@ NULL
   wrap_mm = NA_real_
 ) {
   is_y <- identical(axis, "y")
-  el <- rt[[paste0("axis.title.", axis)]]
+  # (a secondary title is `axis.title.x.top` or `axis.title.y.right`, its
+  # margins mirrored to face the panels, `.resolve_axis_sides()`)
+  el <- rt[[paste0(
+    "axis.title.",
+    if (!sec) {
+      axis
+    } else if (is_y) {
+      "y.right"
+    } else {
+      "x.top"
+    }
+  )]]
   if (.is_blank(el) || is.null(name)) {
     return(scene)
-  }
-  # (a secondary title mirrors its axis's margins: they face the panels)
-  if (sec) {
-    el <- .mirror_margin(el, if (is_y) "h" else "v")
   }
   vp_name <- .scope_name(
     scope,

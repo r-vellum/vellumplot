@@ -319,6 +319,29 @@ test_that("legend title and label margins set their gaps from the keys", {
   )
 })
 
+test_that("a secondary axis's elements style it alone", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = dup_axis()) |>
+    scale_y_continuous(sec.axis = dup_axis())
+  q <- p |>
+    theme(
+      axis.text.x.top = element_text(colour = "red"),
+      axis.title.y.right = element_text(margin = c(0, 0.7, 0, 5.7))
+    )
+  pn <- mg_panel(q)
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(q))
+  red <- regmatches(svg, gregexpr('<text[^>]*fill="#ff0000"[^>]*>[^<]*', svg))[[
+    1
+  ]]
+  # the four top labels, and no other text
+  expect_identical(sub(".*>", "", red), c("2", "3", "4", "5"))
+  # 5 mm more left of the right y title: the panel ends 5 mm further left
+  px <- 96 / 25.4
+  expect_equal(mg_panel(p)$x1 - pn$x1, 5 * px, tolerance = 1e-4)
+  expect_equal(mg_panel(p)$x0, pn$x0, tolerance = 1e-4)
+})
+
 test_that("a legend label's gap is its margin on the side facing the key", {
   m <- list(lab_gap = 4, text_margin = c(1, 2, 3, 4))
   expect_identical(.lab_gap(m), 4)
