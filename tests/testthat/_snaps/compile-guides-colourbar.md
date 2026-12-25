@@ -22,7 +22,7 @@
       ! On a vertical colour bar, `label.position` must be "right" or "left", not "bottom".
       i Give `guide_coloursteps(label.position = )` a side of the bar, or the guide `direction = "horizontal"`.
 
-# the label.position error names a guide's own position and inside legends
+# the label.position error names a guide's own position and suggests a direction
 
     Code
       vellum::as_vellum_scene(guides(theme(cbar_base, legend.position = "bottom"),

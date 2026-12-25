@@ -1514,18 +1514,24 @@ NULL
   guides <- tryCatch(.legend_guides(scales), error = function(e) list())
   if (length(guides)) {
     groups <- .legend_groups(guides, rt)
-    avail_h <- .legend_avail_h(.fit_page(spec)[[2]], rt)
+    page <- .fit_page(spec)
+    avail_h <- .legend_avail_h(page[[2]], rt)
+    side_across <- .legend_across_mm(page[[1]], rt, "w")
+    row_across <- .legend_across_mm(page[[2]], rt, "h")
     for (sd in c("left", "right")) {
       if (length(groups[[sd]])) {
         leg[[sd]] <- vellum::vl_convert(
-          .legend_width(groups[[sd]], rt, avail_h),
+          .legend_width(groups[[sd]], rt, avail_h, side_across),
           "mm"
         )
       }
     }
     for (sd in c("top", "bottom")) {
       if (length(groups[[sd]])) {
-        leg[[sd]] <- vellum::vl_convert(.legend_height(groups[[sd]], rt), "mm")
+        leg[[sd]] <- vellum::vl_convert(
+          .legend_height(groups[[sd]], rt, across = row_across),
+          "mm"
+        )
       }
     }
   }

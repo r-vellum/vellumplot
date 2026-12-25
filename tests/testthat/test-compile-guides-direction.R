@@ -133,3 +133,33 @@ test_that("a colour bar's label.position is checked against its own direction", 
     )
   })
 })
+
+test_that("a horizontal guide beside the panels wraps its keys into rows and keeps the panel on the page", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, size = hp) |>
+    theme(legend.position = "left", legend.direction = "horizontal")
+  s <- layout_scene(p)
+  expect_length(scene_warnings(s), 0L)
+  pan <- panels_of(p)[1, ]
+  expect_lte(pan$px1, 6 * 96 + 0.01)
+  pk <- solved_plan(p, page = c(6, 4))$lay$legend_packs$left
+  expect_gt(pk$guides[[1]]$key_rows, 1L)
+  # no wider than two thirds of the page inside its margins
+  pm <- vellumplot:::.resolve_theme(p@theme)[["plot.margin"]]
+  expect_lte(pk$width, 2 / 3 * (6 * 25.4 - pm[2] - pm[4]) + 0.01)
+  # on the right, the legend keeps clear of the panel
+  q <- p |> theme(legend.position = "right")
+  tx <- drawn_text(vellum::as_vellum_scene(q))
+  expect_gte(min(tx$x0[tx$label == "hp"]), panels_of(q)[1, ]$px1)
+})
+
+test_that("a long horizontal legend beside the panels wraps rather than drops", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, colour = factor(paste("category", carb))) |>
+    theme(legend.position = "left", legend.direction = "horizontal")
+  s <- layout_scene(p)
+  tx <- drawn_text(s)
+  expect_true(all(paste("category", c(1, 2, 3, 4, 6, 8)) %in% tx$label))
+  expect_lte(panels_of(p)[1, ]$px1, 6 * 96 + 0.01)
+  expect_gte(panels_of(p)[1, ]$px0, max(tx$x1[grepl("category", tx$label)]))
+})
