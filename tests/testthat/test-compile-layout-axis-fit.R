@@ -94,3 +94,27 @@ test_that("vertical date breaks fit beside a legend under a caption spanning the
     )
   }
 })
+
+test_that("date breaks fit a panel whose legend the layout leaves out", {
+  keyed <- transform(
+    two_months,
+    k = paste("a rather long legend key", rep(1:30, 2))
+  )
+  # (a legend too wide for the page goes first; the panel takes its room)
+  beside <- vplot(keyed, width = 2.2, height = 1.4) |>
+    mark_line(x = d, y = v, color = k)
+  expect_identical(
+    suppressWarnings(vellumplot:::.build_panels(beside))$scales$x$labels,
+    c("Jan", "Feb", "Mar")
+  )
+  # (a legend below, too tall with the x axis, goes after the axis title
+  # and labels, and the panel takes all of their room)
+  keyed$k <- paste0("key", rep(1:30, 2))
+  below <- vplot(keyed, width = 3, height = 2.5) |>
+    mark_line(x = v, y = d, color = k) |>
+    theme(legend.position = "bottom")
+  expect_identical(
+    suppressWarnings(vellumplot:::.build_panels(below))$scales$y$labels,
+    c("Jan 01", "Jan 15", "Feb 01", "Feb 15", "Mar 01")
+  )
+})

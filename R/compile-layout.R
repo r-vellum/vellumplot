@@ -4818,8 +4818,10 @@ NULL
 # w / h): what the panel tracks get once every fixed track and the plot margin
 # are taken, the panel's own share of them, in the locked aspect when there is
 # one. NULL when it cannot be known (no page, or no room left). For emitters
-# that fit text to the panel.
-.lay_panel_mm <- function(lay, page, rt) {
+# that fit text to the panel. `each = TRUE` keeps the size known in each
+# direction (NA in one with no room left): a panel without a locked aspect
+# has a width whatever its height, and a height whatever its width.
+.lay_panel_mm <- function(lay, page, rt, each = FALSE) {
   if (is.null(page) || length(page) != 2L || !all(is.finite(page))) {
     return(NULL)
   }
@@ -4838,6 +4840,10 @@ NULL
   # mm per null unit, so a panel on a lighter track (`facet_grid(space =
   # "free")`) or of a locked aspect finds its own size (`.panel_cell_mm()`)
   attr(out, "per_null") <- m
+  if (each) {
+    out[!is.finite(out) | out <= 0] <- NA_real_
+    return(out)
+  }
   if (!all(is.finite(out)) || any(out <= 0)) NULL else out
 }
 
@@ -4852,8 +4858,8 @@ NULL
 # trained (`ctx$vertical`), else a short number; the horizontal axis's a
 # single "0" and its name (`ctx$horizontal_name`). `horiz`: the length
 # along the horizontal axis (the panel's width), else along the vertical.
-# Never below a sliver, so a plot with no room for its panels even without
-# its caption, subtitle and title still thins rather than erroring.
+# Never below a sliver, so a plot with no room for its panels even with
+# the tracks the layout solve leaves out still thins rather than erroring.
 # A plot's free scales fit their breaks to the same panel, laid out once.
 .axis_fit_panel_mm <- function(spec, rt, horiz, ctx = NULL) {
   pctx <- .ctx_plot()
@@ -4934,40 +4940,60 @@ NULL
     free_x = .resolve_for(spec, "x") == "independent",
     free_y = .resolve_for(spec, "y") == "independent"
   )
-  panel_mm <- function(labels) {
-    lay <- .build_layout(
-      built,
-      ctx$guides %||% list(),
-      labels,
+  layout <- function(st) {
+    .build_layout(
+      st$built,
+      st$guides,
+      st$spec@labels,
       rt,
       flip,
       NULL,
       spec@marginal,
       page_height = box[[2]],
-      page_width = box[[1]]
+      page_width = box[[1]],
+      dropped_tracks = st$dropped_tracks
     )
-    .lay_panel_mm(lay, box, rt)
   }
-  # Panels left shorter than `.PANEL_MIN_MM` are ones the layout solve
-  # makes room for by leaving out the caption, then the subtitle, then the
-  # title (`.DROP_TABLE`), so the panel is fitted as it is drawn without
-  # them. (Panels too narrow lose side tracks instead, and keep the bands.)
-  labels <- spec@labels
-  pmm <- panel_mm(labels)
-  for (band in c("caption", "subtitle", "title")) {
-    if (!is.null(pmm) && pmm[["h"]] >= .PANEL_MIN_MM) {
+  st <- list(
+    spec = spec,
+    built = built,
+    rt = rt,
+    guides = ctx$guides %||% list(),
+    dropped_tracks = character()
+  )
+  lay <- layout(st)
+  # The layout solve's own steps, along the axis fitted: first a legend
+  # that runs off the page goes; then, while the panels are shorter (or
+  # narrower) than `.PANEL_MIN_MM`, the tracks of that direction in
+  # `.DROP_TABLE` order (the caption, subtitle and title first down the
+  # page). The panel is fitted as it is drawn without them. (Tracks the
+  # solve leaves out across the other way do not change its length.)
+  legends <- .overrun_kinds(.plan_tracks(lay), legends = TRUE)
+  if (length(legends)) {
+    for (kind in legends) {
+      st <- .drop_kind(st, kind, flip) %||% st
+    }
+    lay <- layout(st)
+  }
+  len_of <- function(lay) {
+    .lay_panel_mm(lay, box, rt, each = TRUE)[[if (horiz) "w" else "h"]]
+  }
+  len <- len_of(lay)
+  dir <- if (horiz) "col" else "row"
+  for (step in .plot_drop_steps(st, flip, FALSE)) {
+    if (isTRUE(len >= .PANEL_MIN_MM)) {
       break
     }
-    if (!is.null(labels[[band]])) {
-      labels[band] <- list(NULL)
-      pmm <- panel_mm(labels)
+    if (step$dir != dir || step$give_back) {
+      next
+    }
+    nxt <- step$apply(st)
+    if (!is.null(nxt)) {
+      st <- nxt
+      len <- len_of(layout(st))
     }
   }
-  out <- if (is.null(pmm)) {
-    sliver
-  } else {
-    max(pmm[[if (horiz) "w" else "h"]], sliver)
-  }
+  out <- if (is.na(len)) sliver else max(len, sliver)
   if (!is.null(pctx)) {
     .ctx_set_fit_panel(pctx, key, out)
   }
