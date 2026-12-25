@@ -4409,6 +4409,13 @@ NULL
 # (`.default_guide()`), and the key styles its legend takes from the layers.
 .train_legend_scale <- function(e, spec, resolved, titles) {
   sc <- .train_aes_scale(e, spec, resolved, titles)
+  # Blank layers (`expand_limits()`) widen the scale but draw nothing, so a
+  # scale that only they map keys no legend, and they take no part in the
+  # key styles below.
+  resolved <- Filter(function(L) !identical(L$mark, "blank"), resolved)
+  if (!is.null(sc) && !.aes_mapped_by(resolved, e)) {
+    sc <- .scale_set(sc, no_guide = TRUE)
+  }
   ss <- .scale_for(spec, e$name)
   g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc)
   if (!is.null(sc) && !is.null(g)) {
@@ -4456,6 +4463,15 @@ NULL
     }
   }
   sc
+}
+
+# Does a layer of `resolved` map an aesthetic of registry row `e`?
+.aes_mapped_by <- function(resolved, e) {
+  any(vapply(
+    resolved,
+    function(L) any(e$aliases %in% names(L$values)),
+    logical(1)
+  ))
 }
 
 # `scales` with the legend scales fed by the channels `changed` trained again

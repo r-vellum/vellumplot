@@ -285,6 +285,18 @@ vplot(mtcars) |>
   lims(x = c(0, 6), y = c(0, 40))
 ```
 
+To widen a scale to include some values without fixing its limits, use
+`expand_limits()`, as in ggplot2. It adds a blank layer holding the values,
+which trains the scales but draws nothing, so the scale still covers all the
+data and only grows to reach the values. It works on any aesthetic and, under
+facets, on every panel:
+
+```{r}
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg, color = hp) |>
+  expand_limits(y = 0, color = c(0, 400))
+```
+
 As in ggplot2, a value outside a position scale's limits is removed, with a
 "Removed n rows" warning: a statistic (a boxplot, a smooth) summarises only
 the rows inside them, and a bar that rises past them is left out. The scale's
