@@ -66,8 +66,6 @@ NULL
 #'   `-right` / `-bottom` / `-left` (end-tick overhang spacers).
 #' * `dir` (`"col"` or `"row"`) and `index`: where the track sits in
 #'   `lay$widths` / `lay$heights`.
-#' * `draws`: what is drawn in it (`"panel"`, `"x tick labels"`, `"legend"`,
-#'   `"gap"`, ...).
 #' * `mm`: its measured size, NA for a `null` (flexible) track, whose `null`
 #'   weight is `null`. An x tick-label row an aligned composition wrapped
 #'   (`.comp_wrap_x()`) has its wrapped height (`.lay_heights()`).
@@ -87,7 +85,8 @@ NULL
 #'   fits: a y-axis title too long for the panels' height, an x-axis title
 #'   too long for its room or too tall wrapped, a legend that runs off the
 #'   page even packed, per-panel legends that squeeze the panels. The
-#'   measure records it (`lay$overrun`); the solve gives the track back
+#'   layout records what it measured (`lay$fit`) and `.overrun_record()`
+#'   judges it; the solve gives the track back
 #'   (`.overrun_kinds()`).
 #'
 #' The layout solve (R/layout-solve.R) decides its drops over `id`, `dir`,
@@ -850,52 +849,48 @@ NULL
   nc <- length(widths)
   nr <- length(heights)
   cid <- rep(NA_character_, nc)
-  cdraw <- rep(NA_character_, nc)
   ck <- rep(1L, nc)
   rid <- rep(NA_character_, nr)
-  rdraw <- rep(NA_character_, nr)
   rk <- rep(1L, nr)
   # name the tracks at `idx` (NA and 0: none) role `id`, numbered 1, 2, ...
   # in the order given
-  name_col <- function(idx, id, draws) {
+  name_col <- function(idx, id) {
     k <- seq_along(idx)
     ok <- !is.na(idx) & idx > 0L
     cid[idx[ok]] <<- id
-    cdraw[idx[ok]] <<- draws
     ck[idx[ok]] <<- k[ok]
   }
-  name_row <- function(idx, id, draws) {
+  name_row <- function(idx, id) {
     k <- seq_along(idx)
     ok <- !is.na(idx) & idx > 0L
     rid[idx[ok]] <<- id
-    rdraw[idx[ok]] <<- draws
     rk[idx[ok]] <<- k[ok]
   }
   # spacers first: the role tracks overwrite nothing of theirs
   sp <- lay$spacer %||% c(t = 0, r = 0, b = 0, l = 0)
   if (sp[["t"]] > 0) {
-    name_row(1L, "spacer-top", "spacer")
+    name_row(1L, "spacer-top")
   }
   if (sp[["b"]] > 0) {
-    name_row(nr, "spacer-bottom", "spacer")
+    name_row(nr, "spacer-bottom")
   }
   if (sp[["l"]] > 0) {
-    name_col(1L, "spacer-left", "spacer")
+    name_col(1L, "spacer-left")
   }
   if (sp[["r"]] > 0) {
-    name_col(nc, "spacer-right", "spacer")
+    name_col(nc, "spacer-right")
   }
-  name_col(lay$panel_col, "panel-col", "panel")
-  name_row(lay$panel_row, "panel-row", "panel")
+  name_col(lay$panel_col, "panel-col")
+  name_row(lay$panel_row, "panel-row")
   # (one track when the scale is shared, one per panel column / row when free)
-  name_col(unique(lay$ylabels_col), "axis-y-labels", "y tick labels")
-  name_row(unique(lay$xlabels_row), "axis-x-labels", "x tick labels")
-  name_col(lay$ytitle_col, "axis-y-title", "y-axis title")
-  name_row(lay$xtitle_row, "axis-x-title", "x-axis title")
-  name_col(lay$y2labels_col, "axis-y2-labels", "secondary y tick labels")
-  name_col(lay$y2title_col, "axis-y2-title", "secondary y-axis title")
-  name_row(lay$x2labels_row, "axis-x2-labels", "secondary x tick labels")
-  name_row(lay$x2title_row, "axis-x2-title", "secondary x-axis title")
+  name_col(unique(lay$ylabels_col), "axis-y-labels")
+  name_row(unique(lay$xlabels_row), "axis-x-labels")
+  name_col(lay$ytitle_col, "axis-y-title")
+  name_row(lay$xtitle_row, "axis-x-title")
+  name_col(lay$y2labels_col, "axis-y2-labels")
+  name_col(lay$y2title_col, "axis-y2-title")
+  name_row(lay$x2labels_row, "axis-x2-labels")
+  name_row(lay$x2title_row, "axis-x2-title")
   # Strips placed outside a secondary axis (`strip.placement = "outside"`)
   # take ids of their own, so a composition merging them with a neighbour's
   # inside strips keeps each cell's order.
@@ -904,42 +899,42 @@ NULL
   out_row <- function(idx) !is.na(idx) & !is.na(x2) & idx > 0L & idx < x2
   ws <- lay$wrapstrip_row
   wout <- out_row(ws)
-  name_row(replace(ws, wout, NA_integer_), "strip-wrap", "strip")
-  name_row(replace(ws, !wout, NA_integer_), "strip-wrap-outside", "strip")
+  name_row(replace(ws, wout, NA_integer_), "strip-wrap")
+  name_row(replace(ws, !wout, NA_integer_), "strip-wrap-outside")
   cs_id <- if (any(out_row(lay$colstrip_row))) "strip-col-outside"
-  name_row(lay$colstrip_row, cs_id %||% "strip-col", "strip")
+  name_row(lay$colstrip_row, cs_id %||% "strip-col")
   rs <- lay$rowstrip_col
   rs_out <- !is.na(rs) & !is.na(y2) & rs > y2
-  name_col(rs, if (any(rs_out)) "strip-row-outside" else "strip-row", "strip")
+  name_col(rs, if (any(rs_out)) "strip-row-outside" else "strip-row")
   if (!is.na(lay$marg_top_row)) {
-    name_row(lay$marg_top_row, "marginal-top", "marginal")
-    name_row(lay$marg_top_row + 1L, "gap-marginal-top", "gap")
+    name_row(lay$marg_top_row, "marginal-top")
+    name_row(lay$marg_top_row + 1L, "gap-marginal-top")
   }
   if (!is.na(lay$marg_right_col)) {
-    name_col(lay$marg_right_col, "marginal-right", "marginal")
-    name_col(lay$marg_right_col - 1L, "gap-marginal-right", "gap")
+    name_col(lay$marg_right_col, "marginal-right")
+    name_col(lay$marg_right_col - 1L, "gap-marginal-right")
   }
   for (sd in c("left", "right")) {
-    name_col(lay$legend_cols[[sd]], paste0("legend-", sd), "legend")
+    name_col(lay$legend_cols[[sd]], paste0("legend-", sd))
   }
   for (sd in c("top", "bottom")) {
-    name_row(lay$legend_rows[[sd]], paste0("legend-", sd), "legend")
+    name_row(lay$legend_rows[[sd]], paste0("legend-", sd))
   }
   pl <- lay$panel_legends
   if (!is.null(pl)) {
-    name_col(pl$cols, "legend-panel-col", "legend")
-    name_row(pl$rows, "legend-panel-row", "legend")
+    name_col(pl$cols, "legend-panel-col")
+    name_row(pl$rows, "legend-panel-row")
   }
-  name_row(lay$tag_row, "tag", "tag")
-  name_row(lay$title_row, "title", "title")
-  name_row(lay$subtitle_row, "subtitle", "subtitle")
-  name_row(lay$caption_row, "caption", "caption")
+  name_row(lay$tag_row, "tag")
+  name_row(lay$title_row, "title")
+  name_row(lay$subtitle_row, "subtitle")
+  name_row(lay$caption_row, "caption")
   # what is left is the spacing between panels, one track per gap
   gaps <- which(is.na(cid))
-  name_col(gaps, "gap-col", "gap")
+  name_col(gaps, "gap-col")
   gaps <- which(is.na(rid))
-  name_row(gaps, "gap-row", "gap")
-  one <- function(units, id, k, draws, dir) {
+  name_row(gaps, "gap-row")
+  one <- function(units, id, k, dir) {
     n <- length(units)
     parts <- .unit_parts(units)
     weight <- parts$weight
@@ -976,7 +971,7 @@ NULL
     if (dir == "row") {
       min_mm[id == "panel-row"] <- .PANEL_MIN_MM
     }
-    over <- lay$overrun %||% character()
+    over <- .overrun_record(lay$fit)
     overrun <- unname(over[id])
     overrun[is.na(id)] <- NA_character_
     list(
@@ -984,7 +979,6 @@ NULL
       k = k,
       dir = rep(dir, n),
       index = seq_len(n),
-      draws = draws,
       mm = mm,
       null = weight,
       drop = drop,
@@ -1000,8 +994,8 @@ NULL
       overrun = overrun
     )
   }
-  cols <- one(widths, cid, ck, cdraw, "col")
-  rows <- one(heights, rid, rk, rdraw, "row")
+  cols <- one(widths, cid, ck, "col")
+  rows <- one(heights, rid, rk, "row")
   out <- Map(c, cols, rows)
   # (a plain data frame, built without `data.frame()`'s checks: one row per
   # track, columns as above; `respect`: an aspect-locked panel, whose

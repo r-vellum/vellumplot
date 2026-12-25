@@ -1136,49 +1136,6 @@ NULL
   isTRUE(wn > w1 + 0.01 && wn > .LEGEND_SPLIT_MAX_SHARE * total_mm + 0.01)
 }
 
-# The overrun record of a layout (`lay$overrun`): a named character vector,
-# track id to the direction the box runs short in, for the legends that
-# overrun (`leg_over`, `.legend_overruns()`), per-panel legends that squeeze
-# the panels (`squeeze`, on side `pside`) and an x-axis title too long for
-# its room even wrapped (`xtitle_overrun`) or too tall wrapped
-# (`xtitle_tall`).
-.layout_overrun <- function(
-  leg_over,
-  squeeze,
-  pside,
-  xtitle_overrun,
-  xtitle_tall
-) {
-  out <- character()
-  if (isTRUE(squeeze)) {
-    if (pside %in% c("top", "bottom")) {
-      out[["legend-panel-row"]] <- "row"
-    } else {
-      out[["legend-panel-col"]] <- "col"
-    }
-  }
-  if (isTRUE(xtitle_overrun)) {
-    out[["axis-x-title"]] <- "col"
-  }
-  if (isTRUE(xtitle_tall) && !isTRUE(attr(leg_over, "cols"))) {
-    out[["axis-x-title"]] <- "row"
-  }
-  for (sd in c("left", "right")) {
-    if (isTRUE(leg_over[[sd]])) {
-      # (one that goes for its width, `.legend_overruns()`, runs short in
-      # the columns)
-      wide <- sd %in% attr(leg_over, "wide")
-      out[[paste0("legend-", sd)]] <- if (wide) "col" else "row"
-    }
-  }
-  for (sd in c("top", "bottom")) {
-    if (isTRUE(leg_over[[sd]])) {
-      out[[paste0("legend-", sd)]] <- "col"
-    }
-  }
-  out
-}
-
 # Available height (mm) for a vertical legend that spans the whole figure height,
 # less its top/bottom margins. `NULL` page height -> Inf (single column).
 .legend_avail_h <- function(page_height, rt) {
@@ -1837,12 +1794,12 @@ NULL
 #
 # A y-axis title longer than the panels it spans are tall (on a known page)
 # wraps to their height, its column widening to the lines it takes, as a
-# lone plot's title band wraps to its width: the layout is placed
-# again with the title wrapped (`ytitle_wrap_mm`, which the drawer wraps
-# to), and once more when that changed the height. A title still longer
-# (one word longer than the panels), or one that would take more than
-# `.YTITLE_WRAP_MAX_LINES` lines, is recorded as overrunning its room
-# (`lay$overrun`, read into the track model by `.plan_tracks()`): the
+# lone plot's title band wraps to its width: the layout is placed again with
+# the title wrapped (`ytitle_wrap_mm`, which the drawer wraps to), and once
+# more when that changed the height (`.solve_ytitle_wraps()`). A title still
+# longer (one word longer than the panels), or one that would take more than
+# `.YTITLE_WRAP_MAX_LINES` lines, is recorded as not fitting (`lay$fit`),
+# which the track model turns into its overrun (`.overrun_record()`): the
 # layout solve leaves it out and says so (`.plan_solve()`). An aligned
 # composition decides its cells' wraps on its grid by the same rule
 # (`.ytitle_verdict()`, `.comp_wrap_titles()`) and passes them in
@@ -1889,51 +1846,22 @@ NULL
   # (an aligned composition cell, laid out on no box, is given its wraps,
   # `.comp_wrap_titles()`; the secondary y title
   # wraps and is left out as the primary is)
-  wrap <- c(ytitle_wrap_mm, y2title_wrap_mm)
-  over <- c(FALSE, FALSE)
-  lay <- place(wrap)
-  for (pass in 1:3) {
-    redo <- FALSE
-    for (j in 1:2) {
-      need <- if (!over[j]) {
-        .ytitle_need(
-          lay,
-          built,
-          rt,
-          flip,
-          coord,
-          page_width,
-          page_height,
-          sec = j == 2L
-        )
-      }
-      if (is.null(need)) {
-        next
-      }
-      verdict <- .ytitle_verdict(need, need$room)
-      if (verdict == "fits") {
-        next
-      }
-      if (verdict == "over" || pass == 3L || isTRUE(need$room <= 0)) {
-        over[j] <- TRUE
-        next
-      }
-      wrap[j] <- need$room
-      redo <- TRUE
+  .solve_ytitle_wraps(
+    place,
+    c(ytitle_wrap_mm, y2title_wrap_mm),
+    function(lay, sec) {
+      .ytitle_need(
+        lay,
+        built,
+        rt,
+        flip,
+        coord,
+        page_width,
+        page_height,
+        sec = sec
+      )
     }
-    if (!redo) {
-      break
-    }
-    lay <- place(wrap)
-  }
-  # (too long for the panels' height: short of height)
-  if (over[1]) {
-    lay$overrun[["axis-y-title"]] <- "row"
-  }
-  if (over[2]) {
-    lay$overrun[["axis-y2-title"]] <- "row"
-  }
-  lay
+  )
 }
 
 # The most lines a y-axis title wraps onto before it is left out.
@@ -3923,15 +3851,15 @@ NULL
 
   # An x title wider than the room it has, centred under the panels on a
   # known width (a narrow inset, a plot drawn as a mark, a small plot), wraps
-  # to that room, on as many lines as it takes, breaking a word
-  # longer than the room; when those rows leave the panels too short, the
-  # drop step leaves the title out, short of height, and so does the solve
-  # when the wrapped title would be taller than a panel row. A room
-  # narrower than three characters (`.xtitle_min_room_mm()`), where it
-  # would break into slivers, records it as overrunning short of width: the
-  # solve leaves it out (`lay$overrun`, `.plan_solve()`). An aligned composition
-  # cell, laid out on no box, is given the width to wrap to
-  # (`xtitle_wrap_mm`, `.comp_wrap_titles()`).
+  # to that room, on as many lines as it takes, breaking a word longer than
+  # the room; when those rows leave the panels too short, the drop step
+  # leaves the title out, short of height, and so does the solve when the
+  # wrapped title would be taller than a panel row. A room narrower than
+  # three characters (`.xtitle_min_room_mm()`), where it would break into
+  # slivers, records it as overrunning short of width: the solve leaves it
+  # out (`.overrun_record()`, `.plan_solve()`). An aligned composition cell,
+  # laid out on no box, is given the width to wrap to (`xtitle_wrap_mm`,
+  # `.comp_wrap_titles()`).
   xtf <- .layout_xtitle(
     xtitle_wrap_mm,
     polar,
@@ -4151,27 +4079,24 @@ NULL
         just = .legend_just(rt[["legend.justification"]]) %||% c(0.5, 0.5)
       )
     },
-    # What the measure found overrunning its room, by track id: the
-    # direction the box runs short in, which the track model carries
-    # (`.plan_tracks()`, its `overrun` column) and the layout solve reads
-    # (`.plan_solve()`). A legend that runs off the page even with its
-    # guides wrapped and its keys split into columns or rows: beside the
-    # panels (too tall: short of height) or above / below them (too wide);
-    # per-panel legends that would leave the panels narrower (shorter) than
-    # `.PANEL_LEGEND_MIN_MM`, which the plan collects; an x-axis title too
-    # long for its room even wrapped (short of width), or one that wrapped
-    # would be taller than a panel row on this box (a row, not all of them,
-    # so a faceted plot's title does not crowd out its rows either; short of
-    # height, judged once a legend beside the panels that goes has gone,
-    # since the panels widen and the title takes fewer lines).
-    overrun = .layout_overrun(
-      leg_over,
-      panel_legends_squeeze,
-      pside,
-      xtitle_overrun,
-      xtitle_tall = is.finite(xtitle_h) &&
-        length(short) > 0L &&
-        isTRUE(xtitle_h > short[["h"]])
+    # What the measure found about the tracks that may not fit their room,
+    # which the track model turns into its overrun column
+    # (`.overrun_record()`): the legends that run off the page even
+    # wrapped (`.legend_overruns()`), whether per-panel legends squeeze the
+    # panels and on which side they sit, whether the x-axis title's room is
+    # too narrow even to wrap to, its wrapped height (mm, NA on one line)
+    # and one panel row's extent on this box (mm, NA unknown), and whether
+    # the y-axis titles are too long for the panels' height even wrapped
+    # (set by `.solve_ytitle_wraps()`).
+    fit = list(
+      legends = leg_over,
+      panel_legends_squeeze = panel_legends_squeeze,
+      panel_legend_side = pside,
+      xtitle_overrun = xtitle_overrun,
+      xtitle_h = xtitle_h,
+      panel_h = if (length(short) > 0L) short[["h"]] else NA_real_,
+      ytitle_over = FALSE,
+      y2title_over = FALSE
     ),
     legend_avail_h = legend_avail_h,
     # the height a legend beside the panels wraps its guides to, per side
