@@ -1305,6 +1305,29 @@ test_that("a too-short aligned composition keeps secondary y axes", {
 # independent layout (each sub-plot drawn via .draw_plot, which projects sf
 # correctly).
 
+test_that("an inset over several cells leaves their panels aligned", {
+  pa <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pb <- vplot(mtcars) |> mark_point(x = wt, y = hp * 1000)
+  comp <- vconcat(pa, pb) |>
+    inset(pb, left = 0.6, right = 0.95, bottom = 0.6, top = 0.95)
+  expect_true(.comp_alignable(comp))
+  pn <- scene_model_of(comp)$panels
+  x0 <- pn$x0[pn$name %in% c("cell-1-panel-1-1", "cell-2-panel-1-1")]
+  expect_length(x0, 2L)
+  expect_equal(x0[1], x0[2])
+  # the inset is drawn, over the figure, under its own scope
+  ins <- pn[pn$name == "cell-1-inset-1-panel-1-1", ]
+  expect_identical(nrow(ins), 1L)
+  expect_gt(ins$x0, max(x0))
+  # behind the cells too, and an inset over one plot keeps its own layout
+  behind <- vconcat(pa, pb) |> inset(pb, on_top = FALSE)
+  expect_true(.comp_alignable(behind))
+  expect_true(
+    "cell-1-inset-1-panel-1-1" %in% scene_model_of(behind)$panels$name
+  )
+  expect_false(.comp_alignable(inset(pa, pb)))
+})
+
 test_that("a plain composition still uses the aligned path", {
   comp <- concat(
     vplot(mtcars) |> mark_point(x = wt, y = mpg),

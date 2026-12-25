@@ -31,13 +31,19 @@ NULL
 # like any other), unless its row (or column) puts a secondary axis
 # on its marginal's side (`.comp_marginal_sec_clash()`). An aspect-locked cell (polar, sf, fixed or a theme
 # `aspect.ratio`) still falls back: the shared null tracks would stretch its
-# panel (`.aspect_locked()`). So does a nested composition, a design, or an
-# inset.
+# panel (`.aspect_locked()`). So does a nested composition or a design.
+# Insets over a composition of several cells are drawn over the whole
+# figure after the grid (`.draw_composition()`), so they leave the cells
+# aligned; an inset over one plot is drawn inside that plot's own layout
+# (`.comp_insets_in_plot()`), which the independent layout gives it.
 .comp_alignable <- function(comp) {
   if (!length(comp@plots)) {
     return(FALSE)
   }
-  if (!is.null(comp@design) || length(comp@insets)) {
+  if (
+    !is.null(comp@design) ||
+      (length(comp@insets) && length(comp@plots) == 1L)
+  ) {
     return(FALSE)
   }
   ok <- function(p) {
@@ -486,15 +492,22 @@ NULL
   })
   panel_rows <- vapply(map, `[[`, 1, "panel_row")
   panel_cols <- vapply(map, `[[`, 1, "panel_col")
-  # A collected legend beside the cells spans their panel rows, so it wraps
-  # its guides into columns that fit the height those rows get: the figure's
-  # content height `avail_h` less the fixed rows above and below them (the
-  # figure bands, a row's own title, axis and strip rows) and the legend's
-  # own margins.
+  # The rows of the cells, from the first row's tag band to the last row:
+  # all but the figure's own bands (and a collected legend above or below).
+  cell_rows <- c(
+    min(c(ctag_row[1], grow[[1]]), na.rm = TRUE),
+    max(grow[[nr]])
+  )
+  # A collected legend beside the cells wraps its guides into columns that
+  # fit the height of the cells' rows, as an independent composition's
+  # does (`.comp_indep_leg_avail_h()`) and a lone plot's legend does beside
+  # its rows: the figure's content height `avail_h` less the figure bands
+  # and the legend's own margins. It is drawn centred on the cells' panel
+  # rows when it fits there, else on the cells' rows
+  # (`.draw_composition()`).
   leg_h <- avail_h
   if (!is.na(figlegend_col)) {
-    span <- range(panel_rows)
-    out <- setdiff(seq_along(H$u), span[1]:span[2])
+    out <- setdiff(seq_along(H$u), cell_rows[1]:cell_rows[2])
     hp <- .unit_parts(.tk_units(H))
     lm <- .legend_metrics(rt0)$margin
     leg_h <- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
@@ -518,6 +531,7 @@ NULL
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
     panel_row_span = range(panel_rows),
+    cell_row_span = cell_rows,
     panel_col_span = range(panel_cols),
     figtitle_row = figtitle_row,
     figsubtitle_row = figsubtitle_row,
@@ -855,6 +869,18 @@ NULL
   # plot does (`.dp_push_frame()`); without it the first row's panels would
   # touch the top edge and the last column's the right edge.
   m <- rep_len(rt0[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
+  # Its insets are placed in the whole figure, bands and legend included, as
+  # an independent composition's figure insets are: those with `on_top =
+  # FALSE` behind the cells, the rest over them once the grid is drawn.
+  box_mm <- if (!is.null(page)) page * 25.4
+  scene <- .draw_insets(
+    scene,
+    comp,
+    on_top = FALSE,
+    box_mm = box_mm,
+    scopes = scope$insets,
+    ctx = ctx
+  )
   # nested next to its parent's figure band: no margin on that side, and the
   # end tick labels of its cells there overhang into that band
   # (`.comp_trim_band_margins()`), as into a band of its own
@@ -913,6 +939,17 @@ NULL
   }
   if (collect && length(glo$figguides) && !is.na(glo$figlegend_col)) {
     span <- glo$panel_row_span
+    # (taller than the panel rows, it centres on the cells' rows, whose
+    # height it packed into, `.composition_grid()`)
+    if (!is.null(page)) {
+      one_h <- .comp_null_mm(glo, m, page)[["h"]]
+      hp <- .unit_parts(glo$heights)
+      row_mm <- ifelse(hp$weight > 0, hp$weight * one_h, hp$mm)
+      panel_h <- sum(row_mm[span[1]:span[2]], na.rm = TRUE)
+      if (isTRUE(glo$figlegend_pack$height > panel_h + 0.01)) {
+        span <- glo$cell_row_span
+      }
+    }
     scene <- .draw_legends(
       scene,
       list(
@@ -1044,7 +1081,15 @@ NULL
   for (i in seq_along(glo$tags)) {
     scene <- .draw_tag_corner(scene, glo$map[[i]], glo$tags[i], rt0)
   }
-  vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
+  scene <- vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
+  .draw_insets(
+    scene,
+    comp,
+    on_top = TRUE,
+    box_mm = box_mm,
+    scopes = scope$insets,
+    ctx = ctx
+  )
 }
 
 # The end-tick spacer (mm per side, t / r / b / l) an aligned composition
