@@ -190,7 +190,12 @@ test_that("a wide horizontal legend beside the panels squeezes them, and goes wh
     small <- vplot(mtcars) |>
       mark_point(x = wt, y = mpg, size = hp) |>
       theme(legend.position = side, legend.direction = "horizontal")
+    # (on a short page it may go for its height first, with some fonts)
     r <- laid_out(small, 3, 2)
+    expect_false(r$legend)
+    expect_lte(r$panel$px1, 3 * 96 + 0.01)
+    # on a tall narrow page only its width can fail
+    r <- laid_out(small, 3, 6)
     expect_false(r$legend)
     expect_match(r$warnings, "Not enough width", all = FALSE)
     expect_lte(r$panel$px1, 3 * 96 + 0.01)
