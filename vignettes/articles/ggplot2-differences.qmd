@@ -483,6 +483,10 @@ tooltip and selection keys and train the axes as the data does.
 
 For a value that is the same over the whole violin, map `after_stat(n)`.
 
+`mark_ridgeline()` and `mark_halfeye()` read their densities the same way:
+each row's `density`, `scaled`, `count` and `n` are its ridge's or slab's,
+at the row's own value, where ggridges and ggdist return a grid of points.
+
 ## Coordinates
 
 ### Polar bars fill the whole band

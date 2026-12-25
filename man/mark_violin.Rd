@@ -128,6 +128,9 @@ values), \code{violinwidth} (the violin's width there, by \code{scale}, as a
 fraction of the widest) and \code{width} (the share of the band a violin may
 take, 0.8). A density on a transformed axis is per transformed unit, as
 in ggplot2. A violin is drawn in the fill of its first row.
+\code{mark_ridgeline()}'s stat likewise gives every row its ridge's \code{density}
+at the row's value, \code{scaled} (over the ridge's peak), \code{count} and \code{n}, as
+ggplot2's \code{stat_density()} names them.
 }
 \examples{
 df <- data.frame(g = rep(letters[1:3], each = 50), v = rnorm(150))

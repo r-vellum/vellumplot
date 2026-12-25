@@ -3781,48 +3781,35 @@ NULL
 
 # Native-coordinate extent a density-shape mark (violin/ridgeline/halfeye) will
 # draw along one axis, so scale training can widen the panel to fit it. These
-# marks generate their geometry at emit time from `stats::density()`, which
-# extends past the raw data (the density support is padded ~3 bandwidths), and a
-# ridge additionally rises `scale * band` above its category baseline -- none of
+# marks draw the kernel densities their stats estimate, which extend past the
+# raw data (the density support is padded ~3 bandwidths), and a ridge
+# additionally rises `scale * band` above its category baseline -- none of
 # which the raw-data axis pool sees. `sc` is the trained scale of axis `aes`;
 # the result is `c(lo, hi)` in that scale's *native* (transformed) coordinates,
-# or `NULL` when the mark does not extend the axis. The density math mirrors the
-# emitters exactly (shared `.density_by_cat`, estimated on the native values from
-# `.native_values()`), so the trained domain matches what is drawn -- also on a
-# log/sqrt axis.
+# or `NULL` when the mark does not extend the axis. The densities are the ones
+# the emitters draw (`.footprint_support()`), so the trained domain matches
+# what is drawn -- also on a log/sqrt axis.
 .mark_footprint <- function(L, aes, sc) {
   # the mark registry's `footprint` for the mark
   fn <- .mark_fn(.mark_spec(L$mark), "footprint")
   if (is.null(fn)) NULL else fn(L, aes, sc)
 }
 
-# The density support of `vals` per category of `cats`, mapped to native, as
-# the violin, half-eye and ridgeline emitters estimate it. A violin's are the
-# densities it draws (`.violin_dens()`).
-.footprint_support <- function(L, sc, vals, cats) {
-  adjust <- .density_param(L, "adjust")
-  if (identical(L$mark, "violin")) {
-    ca <- .dist_axes(.dist_orient(L))[["cat"]]
-    dens <- .violin_dens(L, sc, .dist_cells(L, ca))$dens
-    return(.finite_range(unlist(lapply(dens, function(d) d$x))))
-  }
-  nv <- .native_values(sc, vals)
-  bw <- .density_param(L, "bw")
-  # a ridgeline's ridges share one bandwidth and one range, as
-  # `.emit_ridgeline()` draws them
+# The native extent of the densities density layer `L` draws on its trained
+# value scale `sc`: a violin's (`.violin_dens()`) and a half-eye's slabs'
+# (`.slab_dens()`) supports, or the range a ridgeline's ridges share
+# (`.ridge_dens()`).
+.footprint_support <- function(L, sc) {
   if (identical(L$mark, "ridgeline")) {
-    return(.ridge_range(nv, .ridge_bw(nv, cats, .group_key(L), bw), adjust))
+    return(attr(.ridge_dens(L, sc, .dist_cells(L, "y")), "range"))
   }
-  dens <- .density_by_cat(
-    nv,
-    cats,
-    .cat_levels(cats),
-    adjust,
-    .group_key(L),
-    trim = isTRUE(.density_param(L, "trim")),
-    bw = bw
-  )
-  .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
+  cells <- .dist_cells(L, .dist_axes(.dist_orient(L))[["cat"]])
+  dens <- if (identical(L$mark, "violin")) {
+    .violin_dens(L, sc, cells)$dens
+  } else {
+    .slab_dens(L, sc, cells)
+  }
+  .finite_range(unlist(lapply(dens, function(d) d$x)))
 }
 
 # The category positions of `cats` on discrete axis `aes`, widened by `lo` and
@@ -3842,12 +3829,7 @@ NULL
   # a violin's value axis is y, or x when it is horizontal
   ax <- .dist_axes(.dist_orient(L))
   if (identical(aes, ax[["val"]])) {
-    return(.footprint_support(
-      L,
-      sc,
-      L$values[[ax[["val"]]]],
-      L$values[[ax[["cat"]]]]
-    ))
+    return(.footprint_support(L, sc))
   }
   .footprint_cats(
     L,
@@ -3862,12 +3844,7 @@ NULL
 .footprint_halfeye <- function(L, aes, sc) {
   ax <- .dist_axes(.dist_orient(L))
   if (identical(aes, ax[["val"]])) {
-    return(.footprint_support(
-      L,
-      sc,
-      L$values[[ax[["val"]]]],
-      L$values[[ax[["cat"]]]]
-    ))
+    return(.footprint_support(L, sc))
   }
   # one-sided slab: extends to the right of (or above) each tick by its width
   .footprint_cats(
@@ -3882,7 +3859,7 @@ NULL
 
 .footprint_ridgeline <- function(L, aes, sc) {
   if (identical(aes, "x")) {
-    return(.footprint_support(L, sc, L$values$x, L$values$y))
+    return(.footprint_support(L, sc))
   }
   # a ridge rises `height * band` above its category baseline
   nud <- L$nudge_native[[aes]] %||% 0

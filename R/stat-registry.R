@@ -432,6 +432,22 @@ NULL
       keeps_rows = TRUE
     ),
     .stat_entry(
+      "density_ridges",
+      compute = .stat_density_ridges,
+      fn = "mark_ridgeline",
+      computed = c("density", "scaled", "count", "n"),
+      mark = "ridgeline",
+      keeps_rows = TRUE
+    ),
+    .stat_entry(
+      "slab",
+      compute = .stat_slab,
+      fn = "mark_halfeye",
+      computed = c("density", "scaled", "count", "n"),
+      mark = "halfeye",
+      keeps_rows = TRUE
+    ),
+    .stat_entry(
       "window",
       compute = .stat_window,
       computed = c("x", "y"),

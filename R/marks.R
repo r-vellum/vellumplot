@@ -3695,6 +3695,9 @@ mark_qq_line <- function(
 #' fraction of the widest) and `width` (the share of the band a violin may
 #' take, 0.8). A density on a transformed axis is per transformed unit, as
 #' in ggplot2. A violin is drawn in the fill of its first row.
+#' `mark_ridgeline()`'s stat likewise gives every row its ridge's `density`
+#' at the row's value, `scaled` (over the ridge's peak), `count` and `n`, as
+#' ggplot2's `stat_density()` names them.
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
@@ -3861,6 +3864,13 @@ mark_dotplot <- function(
 #'
 #' Intervals are equal-tailed quantile intervals at the `.width` probabilities
 #' (widest drawn thinnest). Supply many draws per `x` (e.g. posterior samples).
+#'
+#' `mark_halfeye()`'s stat estimates one density per slab and gives every row
+#' its slab's `density` at the row's own value, `scaled` (the density over
+#' the slab's peak), `count` (density times `n`) and `n` (the slab's number
+#' of values), as ggplot2's `stat_density()` names them, which [after_stat()]
+#' reads. A density on a transformed axis is per transformed unit. A slab is
+#' drawn in the fill of its first row.
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): a categorical `x` and the sample `y`

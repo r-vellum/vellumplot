@@ -232,19 +232,6 @@ NULL
     L <- .drop_varying_shape_style(L)
   }
   if (stat == "identity") {
-    # the density marks (ridgeline, half-eye) estimate their
-    # densities while drawing, with no stat output for an `after_stat()` to
-    # read (yet)
-    if (
-      (length(L$after) || length(L$meta$after)) &&
-        .mark_has(L$mark, "draw_stat")
-    ) {
-      fn <- .L_constructor(L)
-      cli::cli_abort(
-        "{.fn {fn}} does not support {.fn after_stat} yet.",
-        call = NULL
-      )
-    }
     if (length(L$after) || length(L$meta$after)) {
       cli::cli_abort(
         "{.fn after_stat} needs a statistical mark (e.g. {.fn mark_histogram})."
@@ -4802,4 +4789,125 @@ NULL
     violinwidth = vw,
     width = rep(2 * .VIOLIN_HALFWIDTH, n)
   )
+}
+
+# The ridgeline density stat (`mark_ridgeline()`), as ggridges'
+# `stat_density_ridges()` estimates it: per ridge -- a category on y and
+# `.group_key()` sub-group, the cells `.dist_cells()` gives the emitter -- one
+# kernel density of its x values in the axis's native units
+# (`.dist_stat_native()`). The ridges of a panel share one bandwidth
+# (`.ridge_bw()`; one an animation settled, `.ridge_panel_bw()`, is used as
+# given) and one range (`.ridge_range()`).
+#
+# Like the violin stat (`.stat_ydensity()`), it keeps its input rows: every
+# row carries its ridge's `density` at the row's own value, `scaled` (that
+# density over the ridge's peak), `count` (density times `n`) and `n` (the
+# ridge's number of finite values), which `after_stat()` reads. The
+# densities are kept with the layer as `L$dist_dens`, with the shared
+# bandwidth and range as its attributes `bw` and `range`; `.rd_cell` gives
+# each row's density there (NA for a ridge not drawn), `.rd_value` its
+# native value.
+.stat_density_ridges <- function(L) {
+  n <- L$n %||% max(0L, lengths(L$values))
+  native <- .dist_stat_native(L, "x", n)
+  attr(native, "trans") <- NULL
+  cells <- .dist_cells(L, "y")
+  dens <- .ridge_estimate(L, native, cells)
+  sdf <- .density_public(native, cells, dens)
+  sdf$.rd_value <- native
+  sdf$.rd_cell <- attr(sdf, "cell")
+  attr(sdf, "cell") <- NULL
+  attr(sdf, "dens") <- dens
+  sdf
+}
+
+# The kernel density of each ridge of `cells` (`.dist_cells()`) from the
+# native x values `native`, over the bandwidth and range the ridges share
+# (`.stat_density_ridges()`), which ride along as attributes `bw` and
+# `range`. A ridge with fewer than two finite values has none (NULL).
+.ridge_estimate <- function(L, native, cells) {
+  adjust <- .density_param(L, "adjust")
+  bw <- .ridge_bw(native, L$values$y, .group_key(L), .density_param(L, "bw"))
+  rng <- .ridge_range(native, bw, adjust)
+  dens <- lapply(cells, function(cl) {
+    .density_of(native[cl$rows], adjust, bw = bw, range = rng)
+  })
+  attr(dens, "bw") <- bw
+  attr(dens, "range") <- rng
+  dens
+}
+
+# The half-eye slab stat (`mark_halfeye()`): per slab -- a category on the
+# category axis and `.group_key()` sub-group, the cells `.dist_cells()` gives
+# the emitter -- one kernel density of its values in the value axis's native
+# units (`.dist_stat_native()`), for a slab with at least two finite values
+# (`.slab_estimate()`).
+#
+# Like the violin stat (`.stat_ydensity()`), it keeps its input rows: every
+# row carries its slab's `density` at the row's own value, `scaled`, `count`
+# and `n` (`.density_public()`), which `after_stat()` reads. The densities
+# are kept with the layer as `L$dist_dens`; `.sl_cell` gives each row's
+# density there (NA for a slab not drawn), `.sl_value` its native value.
+.stat_slab <- function(L) {
+  n <- L$n %||% max(0L, lengths(L$values))
+  ax <- .dist_axes(.dist_orient(L))
+  native <- .dist_stat_native(L, ax[["val"]], n)
+  attr(native, "trans") <- NULL
+  cells <- .dist_cells(L, ax[["cat"]])
+  dens <- .slab_estimate(L, native, cells)
+  sdf <- .density_public(native, cells, dens)
+  sdf$.sl_value <- native
+  sdf$.sl_cell <- attr(sdf, "cell")
+  attr(sdf, "cell") <- NULL
+  attr(sdf, "dens") <- dens
+  sdf
+}
+
+# The kernel density of each half-eye slab of `cells` (`.dist_cells()`) from
+# the native values `native`, or NULL for a slab with fewer than two finite
+# values, which the emitter skips.
+.slab_estimate <- function(L, native, cells) {
+  adjust <- .density_param(L, "adjust")
+  lapply(cells, function(cl) {
+    v <- native[cl$rows]
+    if (sum(is.finite(v)) >= 2L) .density_of(v, adjust)
+  })
+}
+
+# The public columns of a density stat whose shapes are one per cell
+# (`.stat_density_ridges()`, `.stat_slab()`), named as ggplot2's
+# `stat_density()` names them: per row, its cell's density `density` at the
+# row's native value `native` (per native unit, as ggplot2 leaves it on a
+# transformed axis), `scaled` (that density over the cell's peak), `count`
+# (density times `n`) and `n` (the cell's number of finite values). `dens`
+# holds each cell's density, NULL for one not drawn, whose rows get NA. Each
+# row's cell in `dens` rides along as attribute `cell`.
+.density_public <- function(native, cells, dens) {
+  n <- length(native)
+  density <- scaled <- nn <- rep(NA_real_, n)
+  cell <- rep(NA_integer_, n)
+  for (k in seq_along(cells)) {
+    d <- dens[[k]]
+    if (is.null(d)) {
+      next
+    }
+    rows <- cells[[k]]$rows
+    cell[rows] <- k
+    density[rows] <- stats::approx(
+      d$x,
+      d$y,
+      xout = native[rows],
+      ties = "ordered"
+    )$y
+    scaled[rows] <- density[rows] / max(d$y)
+    nn[rows] <- sum(is.finite(native[rows]))
+  }
+  out <- data.frame(
+    density = density,
+    scaled = scaled,
+    count = density * nn,
+    n = nn
+  )
+  attr(out, "cell") <- cell
+  out
 }
