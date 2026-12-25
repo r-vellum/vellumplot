@@ -2451,20 +2451,44 @@ NULL
   list(config = if (length(out)) out, complete = complete)
 }
 
-# The theme elements a plot draws text with that inherit from `text` and
-# have no key in a Vega-Lite `config` block (`.VL_CONFIG_THEME`): a facet's
-# strip labels, a caption, a tag. Through them the root `text` element's
-# size and colour still show beyond what the config carries.
+# The theme elements a plot draws text with that have no key in a Vega-Lite
+# `config` block (`.VL_CONFIG_THEME`) -- a facet's strip labels, a caption, a
+# tag -- and that take their size or colour from the root `text` element.
+# Through them that size or colour still shows beyond what the config
+# carries; an element that sets both itself (`strip.text =
+# element_text(size = 9, colour = "blue")`) does not pass them on.
 .vl_text_outside_config <- function(plot) {
   given <- function(nm) {
     lab <- plot@labels[[nm]]
     !is.null(lab) && !identical(lab, "") && !.is_na_label(lab)
   }
-  c(
+  drawn <- c(
     if (!is.null(plot@facet)) "strip.text",
     if (given("caption")) "plot.caption",
     if (given("tag")) "plot.tag"
   )
+  if (!length(drawn)) {
+    return(character(0))
+  }
+  # an element inherits from `text` when its resolved size or colour moves
+  # with the root's
+  rt <- .resolve_theme(.theme_of(plot))
+  probe <- theme(
+    plot,
+    text = element_text(size = 123.456, colour = "#010203")
+  )
+  rp <- .resolve_theme(.theme_of(probe))
+  inherits_text <- function(el) {
+    a <- rt[[el]]
+    b <- rp[[el]]
+    if (
+      !S7::S7_inherits(a, .element_text) || !S7::S7_inherits(b, .element_text)
+    ) {
+      return(FALSE)
+    }
+    !identical(a@size, b@size) || !identical(a@colour, b@colour)
+  }
+  drawn[vapply(drawn, inherits_text, logical(1))]
 }
 
 # The theme a plot read back from Vega-Lite starts from, which its `config`
