@@ -747,3 +747,17 @@ embeds it as an SVG laid out at the plot's own size (or at a `fig.width` /
 `fig.height` set on the chunk itself) and scaled to the column, while a PDF
 or Word document draws it on the chunk's device, laid out at the chunk's
 `fig.width` and `fig.height`, document defaults included.
+
+### `render_plot(scale =)` adds pixels, not size
+
+`render_plot()` takes `width`, `height`, `units` and `dpi` as
+`ggsave()` does, but its `scale` is vellum's resolution multiplier:
+`scale = 2` doubles the pixels of a PNG or TIFF and leaves the figure's
+physical size and layout alone, so text is just as big relative to the
+plot. `ggsave(scale = 2)` doubles the figure's width and height instead,
+so the text, which keeps its point size, gets relatively smaller.
+
+Why: every vellum and vellumplot function that writes a file
+(`vellum::vl_render()`, `anim_frame()`) uses `scale` this way, the retina
+idiom. For ggsave's effect, give `render_plot()` a bigger `width` and
+`height`.

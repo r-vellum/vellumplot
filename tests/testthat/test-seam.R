@@ -18,6 +18,88 @@ test_that("render_plot() writes a PNG; vl_render() dispatches through the seam",
   expect_true(file.exists(f2) && file.info(f2)$size > 0)
 })
 
+test_that("render_plot() writes the size it is given, in its units", {
+  skip_if_not_installed("png")
+  p <- cars_pts()
+  f <- local_tempfile(fileext = ".png")
+  png_dim <- function() dim(png::readPNG(f))[2:1]
+  render_plot(p, f, width = 10, height = 5, units = "cm", dpi = 254)
+  expect_identical(png_dim(), c(1000L, 500L))
+  render_plot(p, f, width = 50, height = 25, units = "mm", dpi = 254)
+  expect_identical(png_dim(), c(500L, 250L))
+  render_plot(p, f, width = 300, height = 200, units = "px", dpi = 100)
+  expect_identical(png_dim(), c(300L, 200L))
+  # pixels count at the plot's own dpi when none is given
+  render_plot(cars_pts(dpi = 50), f, width = 300, height = 200, units = "px")
+  expect_identical(png_dim(), c(300L, 200L))
+  # one dimension keeps the plot's other one (6 x 4 in at 96 dpi)
+  render_plot(p, f, width = 3)
+  expect_identical(png_dim(), c(288L, 384L))
+  # scale multiplies the pixels and keeps the layout
+  render_plot(p, f, width = 3, height = 2, scale = 2)
+  expect_identical(png_dim(), c(576L, 384L))
+  # a vector file takes the size too
+  g <- local_tempfile(fileext = ".svg")
+  render_plot(p, g, width = 3, height = 2)
+  expect_identical(
+    readChar(g, file.size(g), useBytes = TRUE),
+    plot_svg(p, width = 3, height = 2)
+  )
+  expect_error(render_plot(p, f, width = 0), "width")
+  expect_error(render_plot(p, f, units = "pt"), "units")
+  expect_error(render_plot(p, f, scale = -1), "scale")
+})
+
+test_that("render_plot() writes a TIFF and declines JPEG", {
+  p <- cars_pts(width = 2, height = 1)
+  f <- local_tempfile(fileext = ".tiff")
+  render_plot(p, f, dpi = 50)
+  expect_identical(rawToChar(readBin(f, "raw", 2)), "II")
+  expect_error(
+    render_plot(p, local_tempfile(fileext = ".jpg")),
+    "does not write JPEG"
+  )
+  expect_error(
+    render_plot(p, local_tempfile(fileext = ".gif")),
+    "for an animation"
+  )
+})
+
+test_that("render_plot() writes an HTML file of the plot's widget", {
+  skip_if_not_installed("vellumwidget")
+  p <- cars_pts(width = 3, height = 2) |>
+    mark_point(x = wt, y = mpg, tooltip = cyl)
+  dir <- withr::local_tempdir()
+  f <- file.path(dir, "p.html")
+  local_mocked_bindings(.pandoc_available = function() FALSE)
+  expect_message(render_plot(p, f), "_files")
+  expect_true(file.exists(f))
+  expect_true(dir.exists(file.path(dir, "p_files")))
+  expect_match(
+    paste(readLines(f, warn = FALSE), collapse = "\n"),
+    "vellumwidget",
+    fixed = TRUE
+  )
+})
+
+test_that("render_plot() writes a self-contained HTML file when pandoc is available", {
+  skip_if_not_installed("vellumwidget")
+  skip_if_not(vellumplot:::.pandoc_available())
+  dir <- withr::local_tempdir()
+  f <- file.path(dir, "p.html")
+  render_plot(cars_pts(width = 3, height = 2), f)
+  expect_true(file.exists(f))
+  expect_identical(list.files(dir), "p.html")
+})
+
+test_that("render_plot() says an HTML file needs vellumwidget", {
+  local_mocked_bindings(.has_vellumwidget = function() FALSE)
+  expect_error(
+    render_plot(cars_pts(), local_tempfile(fileext = ".html")),
+    "vellumwidget"
+  )
+})
+
 test_that("each render_plot() and plot_svg() of a plot in a missing font warns once", {
   fam <- "VellumplotNoSuchFamily"
   p <- cars_pts() |>
