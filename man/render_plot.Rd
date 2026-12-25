@@ -13,7 +13,8 @@ render_plot(
   width = NULL,
   height = NULL,
   units = c("in", "cm", "mm", "px"),
-  scale = 1
+  scale = 1,
+  quality = 90
 )
 }
 \arguments{
@@ -47,6 +48,12 @@ for this file. \code{NULL} (default) keeps the plot's.}
 \code{"mm"} or \code{"px"}.}
 
 \item{scale}{Resolution multiplier (default \code{1}); see \emph{Size}.}
+
+\item{quality}{JPEG quality, a whole number from 1 (smallest file) to 100
+(best picture). The default, 90, is higher than the 75 of \code{ggsave()}'s
+JPEG devices: at 90 and above the colour is not subsampled, so thin
+coloured lines and small text keep their colour. Ignored for other
+formats (see \code{\link[vellum:vl_render]{vellum::vl_render()}}).}
 }
 \value{
 \code{path}, invisibly.
@@ -60,6 +67,9 @@ file extension:
 \itemize{
 \item \code{.png} and \code{.tif}/\code{.tiff}: a raster at \code{dpi}. A TIFF is RGB on an opaque
 background (the form journals ask for) and RGBA otherwise.
+\item \code{.jpg}/\code{.jpeg}: the same raster, compressed lossily at \code{quality}, for
+the journals and upload forms that ask for JPEG. JPEG has no
+transparency, so a transparent background is flattened on white.
 \item \code{.svg} and \code{.pdf}: vector output, at the plot's physical size.
 \item \code{.pptx}: a one-slide PowerPoint file of editable shapes at the plot's
 size, with no other package needed. For several slides use
@@ -77,10 +87,10 @@ animated with \code{\link[=animate]{animate()}}'s defaults first, at the \code{w
 \code{dpi} and \code{scale} given here; call \code{\link[=animate]{animate()}} yourself to set the frames.
 }
 
-JPEG is not written: a plot's flat colours and sharp edges are what JPEG
-compresses worst, and PNG and TIFF are lossless. Neither is video
-(\code{.mp4}, \code{.webm}, \code{.mov}) or animated WebP; see \code{\link[=anim_save]{anim_save()}} for how to
-convert a GIF or APNG.
+Prefer PNG or TIFF to JPEG where you can: they are lossless, and a
+plot's flat colours and sharp edges are what JPEG compresses worst. Video
+(\code{.mp4}, \code{.webm}, \code{.mov}) and animated WebP are not written; see
+\code{\link[=anim_save]{anim_save()}} for how to convert a GIF or APNG.
 
 \code{\link[vellum:vl_render]{vellum::vl_render()}} also works on a plot directly, dispatching through
 the \code{as_vellum_scene()} seam.
@@ -113,6 +123,7 @@ render_plot(p, f)
 render_plot(p, f, dpi = 300) # denser raster, same physical size
 render_plot(p, f, width = 12, height = 8, units = "cm")
 render_plot(p, f, cvd = "deuteranopia") # preview for red-green colour blindness
+render_plot(p, tempfile(fileext = ".jpg")) # for a form that asks for JPEG
 
 # a one-slide PowerPoint file of editable shapes
 render_plot(p, tempfile(fileext = ".pptx"))
