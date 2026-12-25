@@ -67,7 +67,9 @@ else any clear spot, keeping 1 mm clear of the ink; where no spot is
 clear it goes on the right. A faceted plot's legend is placed on the
 panel area as a whole, so an empty facet slot can take it. ggplot2 has
 no \code{"auto"}; this follows matplotlib's \code{loc = "best"}. A plot in a
-composition has its auto legend on the right. Legends drawn beside each facet panel
+composition has its auto legend on the right; an animation places it
+once, from the whole plot, and keeps it there in every frame. Legends
+drawn beside each facet panel
 (\code{guide_legend(position = "panel")}) sit on the side \code{legend.position}
 names, justified along the panel edge by \code{legend.justification} (e.g.
 \code{"top"} aligns a legend right of a panel with the panel's top).

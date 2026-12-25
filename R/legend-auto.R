@@ -12,9 +12,10 @@
 # edges, the corners first, as matplotlib's `loc = "best"` does; the first
 # spot clear of ink takes it. Where none is clear, any spot on the probe's
 # grid that is clear will do, the one nearest a corner; where no spot is
-# clear the legend goes to the right. A faceted plot has its legend placed
-# in the panel area as a whole, as an inside legend is, so an empty facet
-# slot or the corner of a sparse panel can take it.
+# clear the legend goes to the right. An animation places its legend once,
+# from the whole plot, so it stays put through the frames. A faceted plot
+# has its legend placed in the panel area as a whole, as an inside legend
+# is, so an empty facet slot or the corner of a sparse panel can take it.
 
 # The probe's resolution (dots per inch): about half a millimetre a pixel.
 .AUTO_LEGEND_DPI <- 48
@@ -98,10 +99,12 @@
   px <- vellum::vl_scene_raster(scene)
   nx <- dim(px)[2]
   ny <- dim(px)[3]
-  x0 <- max(1L, floor(min(pan$x0)) + 1L)
-  x1 <- min(nx, ceiling(max(pan$x1)))
-  y0 <- max(1L, floor(min(pan$y0)) + 1L)
-  y1 <- min(ny, ceiling(max(pan$y1)))
+  # (the panels' viewports, not their ink: blanked, a panel may have none;
+  # a pixel in from each edge, past the ticks' antialiased ends)
+  x0 <- max(1L, ceiling(min(pan$px0)) + 1L)
+  x1 <- min(nx, floor(max(pan$px1)) - 1L)
+  y0 <- max(1L, ceiling(min(pan$py0)) + 1L)
+  y1 <- min(ny, floor(max(pan$py1)) - 1L)
   ink <- t(px[4, x0:x1, y0:y1, drop = FALSE][1, , ] > 0)
   mm <- 25.4 / scene@dpi
   structure(ink, w = (x1 - x0 + 1) * mm, h = (y1 - y0 + 1) * mm)

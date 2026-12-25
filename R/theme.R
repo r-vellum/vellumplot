@@ -285,7 +285,9 @@ NULL
 #'   clear it goes on the right. A faceted plot's legend is placed on the
 #'   panel area as a whole, so an empty facet slot can take it. ggplot2 has
 #'   no `"auto"`; this follows matplotlib's `loc = "best"`. A plot in a
-#'   composition has its auto legend on the right. Legends drawn beside each facet panel
+#'   composition has its auto legend on the right; an animation places it
+#'   once, from the whole plot, and keeps it there in every frame. Legends
+#'   drawn beside each facet panel
 #'   (`guide_legend(position = "panel")`) sit on the side `legend.position`
 #'   names, justified along the panel edge by `legend.justification` (e.g.
 #'   `"top"` aligns a legend right of a panel with the panel's top).
