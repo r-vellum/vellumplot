@@ -126,7 +126,6 @@ test_that("a margin is millimetres, or a ggplot2 margin() converted from points"
   expect_snapshot(error = TRUE, {
     element_text(margin = "a")
     element_text(margin = -1)
-    element_text(margin = c(1, NA, 1, 1))
     element_text(margin = 1:3)
     element_text(margin = grid::unit(1, "npc"))
     element_text(margin = grid::unit(-1, "pt"))
@@ -229,4 +228,14 @@ test_that("an aligned cell's y title goes when its margins take all of its rows"
   expect_identical(n, sort(n, decreasing = TRUE))
   expect_identical(n[3], 0L)
   expect_match(drawn(30)$warnings, "cell y-axis titles", fixed = TRUE)
+})
+
+test_that("an NA margin side keeps the element's own default margin", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  el <- element_text(margin = ggplot2::margin_part(t = 20))
+  expect_equal(el@margin, c(20 * 25.4 / 72.27, NA, NA, NA))
+  rt <- .resolve_theme((vplot(mtcars) |> theme(axis.title.x = el))@theme)
+  def <- .TEXT_MARGINS[["axis.title.x"]]
+  expect_equal(rt[["axis.title.x"]]@margin, c(20 * 25.4 / 72.27, def[2:4]))
+  expect_identical(.el_margin(element_text(margin = c(1, NA))), c(1, 0, 1, 0))
 })

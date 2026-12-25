@@ -2019,14 +2019,18 @@ NULL
 # Resolved legend geometry (all mm, except the two font sizes). The theme can
 # override the key size / spacings; the defaults live in `.SETTINGS_DEFAULTS`.
 .legend_metrics <- function(rt) {
+  # a blank legend title (`element_blank()`) is left out, as in ggplot2: it
+  # takes no room and is measured at no size
+  title <- rt[["legend.title"]]
+  no_title <- .is_blank(title)
   list(
     text_fs = rt[["legend.text"]]@size,
-    title_fs = rt[["legend.title"]]@size,
+    title_fs = if (no_title) 0 else title@size,
     # the resolved elements, so labels and titles measure in their own font
     text_el = rt[["legend.text"]],
-    title_el = rt[["legend.title"]],
+    title_el = title,
     text_h = .mm_th(rt[["legend.text"]]@size, rt[["legend.text"]]),
-    title_h = .mm_th(rt[["legend.title"]]@size, rt[["legend.title"]]),
+    title_h = if (no_title) 0 else .mm_th(title@size, title),
     key = rt[["legend.key.size"]],
     key_point_min = rt[["legend.key.point.min"]],
     bar_w = .LEGEND_BAR_MM,
@@ -2037,7 +2041,7 @@ NULL
     pad = .LEGEND_INNER_PAD_MM,
     # inset (t, r, b, l) around the whole legend block
     margin = rep_len(rt[["legend.margin"]], 4L),
-    show_title = !.is_blank(rt[["legend.title"]])
+    show_title = !no_title
   )
 }
 
