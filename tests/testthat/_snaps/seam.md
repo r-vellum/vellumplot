@@ -1,3 +1,13 @@
+# render_plot() declines a still plot as WebP and suggests a PNG
+
+    Code
+      render_plot(cars_pts(), "plot.webp")
+    Condition
+      Error in `render_plot()`:
+      ! `render_plot()` cannot write ".webp" files.
+      x WebP is not supported: vellum has no WebP encoder.
+      i Use ".png" (lossless) instead.
+
 # scatter with a discrete colour legend and a line overlay
 
     Code

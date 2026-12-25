@@ -681,7 +681,7 @@ theme <- function(plot, ...) {
     )
     return(plot)
   }
-  .check_themeable(plot)
+  .check_themeable(plot, composition = TRUE)
   # An unthemed plot stores the tweak, resolved onto the automatic (brand or
   # gray) default at compile time; a themed one merges now.
   plot@theme <- if (is.null(plot@theme) || .is_theme_tweak(plot@theme)) {
@@ -693,13 +693,20 @@ theme <- function(plot, ...) {
 }
 
 # The theme constructors take a plot or a table (`vtable()`), which draws
-# its colours and font from the theme it carries.
-.check_themeable <- function(plot, call = rlang::caller_env()) {
+# its colours and font from the theme it carries; `theme()` also takes a
+# composition (`composition = TRUE`), which its error then names.
+.check_themeable <- function(
+  plot,
+  composition = FALSE,
+  call = rlang::caller_env()
+) {
   if (!S7::S7_inherits(plot, PlotSpec) && !S7::S7_inherits(plot, VTable)) {
-    cli::cli_abort(
-      "{.arg plot} must be a {.cls PlotSpec} from {.fn vplot} or a table from {.fn vtable}.",
-      call = call
-    )
+    msg <- if (composition) {
+      "{.arg plot} must be a {.cls PlotSpec} from {.fn vplot}, a table from {.fn vtable} or a composition (such as {.fn hconcat})."
+    } else {
+      "{.arg plot} must be a {.cls PlotSpec} from {.fn vplot} or a table from {.fn vtable}."
+    }
+    cli::cli_abort(msg, call = call)
   }
 }
 

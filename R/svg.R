@@ -55,6 +55,15 @@ plot_svg <- function(
 ) {
   scaling <- match.arg(scaling)
   units <- rlang::arg_match(units)
+  if (
+    !S7::S7_inherits(plot, PlotSpec) &&
+      !S7::S7_inherits(plot, PlotComposition) &&
+      !S7::S7_inherits(plot, VTable)
+  ) {
+    cli::cli_abort(
+      "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition} or {.cls VTable}."
+    )
+  }
   plot <- .size_plot(plot, width, height, units, dpi = NULL)
   .plot_svg(plot, NULL, NULL, scaling, inline, recolor, text, manifest)
 }

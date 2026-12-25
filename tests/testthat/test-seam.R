@@ -83,7 +83,17 @@ test_that("render_plot() declines video and animated WebP for any plot", {
       "ffmpeg"
     )
   }
-  expect_error(render_plot(p, local_tempfile(fileext = ".webp")), "magick")
+  expect_error(
+    render_plot(transition_states(p, cyl), local_tempfile(fileext = ".webp")),
+    "magick"
+  )
+})
+
+test_that("render_plot() declines a still plot as WebP and suggests a PNG", {
+  expect_snapshot(
+    render_plot(cars_pts(), "plot.webp"),
+    error = TRUE
+  )
 })
 
 test_that("render_plot() writes a TIFF and declines JPEG", {

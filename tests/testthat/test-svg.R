@@ -21,6 +21,16 @@ test_that('scaling = "fit" makes the root svg fluid but keeps the viewBox', {
   expect_no_match(froot, "100%")
 })
 
+test_that("plot_svg() checks that it is given a plot before sizing it", {
+  for (u in c("px", "in")) {
+    expect_error(
+      plot_svg(mtcars, width = 100, units = u),
+      "must be a <PlotSpec>, <PlotComposition> or <VTable>"
+    )
+  }
+  expect_error(plot_svg(mtcars), "must be a <PlotSpec>")
+})
+
 test_that("plot_svg() takes its size in units", {
   p <- cars_pts()
   inches <- plot_svg(p, width = 3, height = 2)
