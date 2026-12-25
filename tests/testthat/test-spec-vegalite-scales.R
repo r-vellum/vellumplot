@@ -793,6 +793,22 @@ test_that("a discrete limits function exports the missing values' level as null"
   p <- vplot(d) |>
     mark_bar(x = g, y = y) |>
     scale_x_discrete(limits = function(l) setdiff(l, "b"))
-  vl <- suppressWarnings(spec_to_vegalite(p))
+  # the removed rows are reported once, as for vector limits
+  w <- collect_warnings(vl <- spec_to_vegalite(p))
+  expect_length(w, 1L)
+  expect_match(w, "Removed 1 row containing missing values")
   expect_identical(vl$encoding$x$scale$domain, c("a", NA))
+  # on a free axis too
+  d2 <- data.frame(
+    g = c("a", "b", "c", "a", "b", "d"),
+    f = rep(c("u", "w"), each = 3),
+    v = 1:6
+  )
+  w <- collect_warnings(spec_to_vegalite(
+    vplot(d2) |>
+      mark_point(x = g, y = v) |>
+      facet_wrap(~f, scales = "free_x") |>
+      scale_x_discrete(limits = function(l) l[-1])
+  ))
+  expect_identical(sum(grepl("^Removed", w)), 1L)
 })

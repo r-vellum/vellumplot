@@ -2589,7 +2589,11 @@ NULL
   if (!length(fun)) {
     return(ir_plot)
   }
-  trained <- tryCatch(.build_panels(plot)$scales, error = function(e) NULL)
+  # (its warnings come again from the export's own build of the plot)
+  trained <- tryCatch(
+    suppressWarnings(.build_panels(plot))$scales,
+    error = function(e) NULL
+  )
   for (i in fun) {
     s <- ir_plot@scales[[i]]
     aes <- s@aesthetic
