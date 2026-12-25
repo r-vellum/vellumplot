@@ -561,7 +561,11 @@ NULL
 ) {
   R <- built$fa$R
   C <- built$fa$C
-  half <- (rt[["panel.spacing"]] %||% 0) / 2
+  half <- c(
+    x = rt[["panel.spacing.x"]] %||% rt[["panel.spacing"]] %||% 0,
+    y = rt[["panel.spacing.y"]] %||% rt[["panel.spacing"]] %||% 0
+  ) /
+    2
   # Panels side by side are only the panel spacing apart when nothing is
   # drawn between them: a facet_wrap() with a free y scale draws a y axis
   # beside every panel, and facet_wrap() rows have each panel's strip (and,
@@ -573,30 +577,30 @@ NULL
   # the room of the panel at (`r`, `c`); NA for either: a shared scale's
   side_room <- function(r, c) {
     lo_x <- if (is.na(c)) {
-      if (C > 1L) half else Inf
+      if (C > 1L) half[["x"]] else Inf
     } else if (c > 1L) {
-      half
+      half[["x"]]
     } else {
       Inf
     }
     hi_x <- if (is.na(c)) {
-      if (C > 1L) half else Inf
+      if (C > 1L) half[["x"]] else Inf
     } else if (c < C) {
-      half
+      half[["x"]]
     } else {
       Inf
     }
     lo_y <- if (is.na(r)) {
-      if (R > 1L) half else Inf
+      if (R > 1L) half[["y"]] else Inf
     } else if (r < R) {
-      half
+      half[["y"]]
     } else {
       Inf
     }
     hi_y <- if (is.na(r)) {
-      if (R > 1L) half else Inf
+      if (R > 1L) half[["y"]] else Inf
     } else if (r > 1L) {
-      half
+      half[["y"]]
     } else {
       Inf
     }
