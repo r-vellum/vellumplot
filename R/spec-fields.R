@@ -351,11 +351,7 @@ spec_fields <- function(data, n_examples = 3L) {
 # (`.panel_limit_specs()`), which only the build computes?
 .can_drop_late <- function(plot, layer) {
   .can_drop_size(layer) ||
-    any(vapply(
-      plot@scales,
-      function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
-      logical(1)
-    )) ||
+    length(.limits_function_scales(plot)) > 0L ||
     (identical(layer@mark, "abline") &&
       (anyNA(layer@params$slope) || anyNA(layer@params$intercept))) ||
     (identical(layer@mark, "rule") &&
