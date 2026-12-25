@@ -199,9 +199,14 @@ date or date-time, where \code{bin: true} would let Vega-Lite pick its own; the
 extent spans a whole number of steps, so bins read back export the same
 numbers. These import
 as \code{binwidth} and \code{boundary}, and every imported bin as \code{closed = "left"},
-as Vega-Lite bins. A frequency polygon (\code{\link[=mark_freqpoly]{mark_freqpoly()}}) exports its
-bins the same way, less the empty bin its padding adds at each end, which
-Vega-Lite does not draw. Uneven \code{breaks}, bins on a transformed axis
+as Vega-Lite bins. A frequency polygon (\code{\link[=mark_freqpoly]{mark_freqpoly()}}) exports the
+same bins as explicit \code{bin}, \code{aggregate}, \code{impute} and \code{calculate}
+transforms, which count a bin with no data, and the empty bin its padding
+adds at each end, as 0, so Vega-Lite draws its line down to zero there as
+vellumplot does; these import as the frequency polygon, a weighted one
+with its \code{weight}. One over dates
+keeps the channel's \code{bin}, and Vega-Lite, which draws no point for an empty
+bin, joins the bins on either side of one: reported. Uneven \code{breaks}, bins on a transformed axis
 and bins of free facet panels have no such form and export \code{bin: true},
 reported. Vega-Lite's bins are closed on the left, so a value on an inner
 edge of bins closed on the right (the default) counts in the next bin
@@ -360,7 +365,10 @@ an array of fields (or \code{tooltip: true}) a "title: value" line per field.
 A layer's \verb{href =} is Vega-Lite's \code{href} channel, which a Vega view opens
 on a click: a column exports as that field and a string as the one link;
 any other expression is reported. Both import back as the layer's \code{href}.
-Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
+A tooltip or link field that varies within the rows one aggregated element
+stands for (a counted bar, a bin, a frequency polygon's line, a box) is
+left out and reported, as vellumplot drops it; one constant within each
+element is kept. Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
 
 A scale's explicit \code{breaks} are the \code{values} of its axis or legend (dates
 as DateTime objects in UTC), and read back as its breaks on import. A

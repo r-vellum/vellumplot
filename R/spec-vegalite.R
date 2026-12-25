@@ -3293,25 +3293,55 @@ NULL
   NULL
 }
 
-# Does vellumplot drop layer `i`'s link in any panel of `plot` (with its
-# interactivity), as it varies within the rows one element of a stat stands
-# for (`.realign_meta()`: a bar that counts its rows, a histogram's bin).
-.vl_href_dropped <- function(plot, i) {
-  if (!S7::S7_inherits(plot, PlotSpec)) {
-    return(FALSE)
+# The interactive channels vellumplot drops from each layer of `plot`, as
+# they vary within the rows one element of a stat stands for
+# (`.realign_meta()`: a bar that counts its rows, a histogram's bin, a
+# frequency polygon's group), by layer index: those across all panels. A box
+# plot, which vellumplot draws from all its rows, is a Vega-Lite aggregate:
+# a tooltip or link that varies within one box would split it, so it counts
+# as dropped too. The plot is built with its interactivity, which the export
+# takes off before its own build; only when a layer has some.
+.vl_interactivity_dropped <- function(plot) {
+  if (
+    !S7::S7_inherits(plot, PlotSpec) ||
+      !any(vapply(plot@layers, function(l) length(l@interactivity) > 0L, TRUE))
+  ) {
+    return(list())
   }
   built <- tryCatch(
     suppressWarnings(.build_panels(plot)),
     error = function(e) NULL
   )
-  any(vapply(
-    built$panels,
-    function(p) {
-      L <- if (i <= length(p$resolved)) p$resolved[[i]]
-      "href" %in% L$dropped_interactivity
-    },
-    logical(1)
-  ))
+  lapply(seq_along(plot@layers), function(i) {
+    unique(unlist(lapply(built$panels, function(p) {
+      RL <- if (i <= length(p$resolved)) p$resolved[[i]]
+      c(RL$dropped_interactivity, .vl_box_varying(RL))
+    })))
+  })
+}
+
+# The tooltip and link of a box plot layer (resolved, `RL`) that vary
+# within one box: its discrete position and its group.
+.vl_box_varying <- function(RL) {
+  if (!identical(RL$mark, "boxplot") || is.null(RL$meta)) {
+    return(NULL)
+  }
+  parts <- c(
+    Filter(Negate(is.numeric), RL$values[c("x", "y")]),
+    list(.group_key(RL))
+  )
+  parts <- Filter(length, parts)
+  varies <- function(nm) {
+    v <- RL$meta[[nm]]
+    if (length(v) <= 1L) {
+      return(FALSE)
+    }
+    key <- if (length(parts)) interaction(parts, drop = TRUE) else 1L
+    any(tapply(v, rep_len(key, length(v)), function(z) {
+      length(unique(z)) > 1L
+    }))
+  }
+  Filter(varies, c("tooltip", "href"))
 }
 
 # The reverse: an href channel's field as the column, its value as the
@@ -3384,8 +3414,8 @@ NULL
     tol <- 1e-8 * max(abs(top - lows[1]), 1e-12)
     lows <- lows[c(TRUE, diff(lows) > tol)]
     e <- c(lows, top)
-    # a padded frequency polygon adds an empty bin at each end, which
-    # Vega-Lite, binning the data, draws no point for
+    # a padded frequency polygon adds an empty bin at each end, which the
+    # export imputes (`.vl_freqpoly_transforms()`)
     if (isTRUE(sp$pad) && length(e) > 3L) {
       e <- e[-c(1L, length(e))]
     }
@@ -3480,6 +3510,231 @@ NULL
     list(extent = c(start, end), step = step, nice = FALSE),
     domain = domain
   )
+}
+
+# The prefix of the fields a frequency polygon's transforms compute
+# (`.vl_freqpoly_transforms()`).
+.VL_FREQPOLY <- "vellumplot_freqpoly_"
+
+# A frequency polygon (`mark_freqpoly()`, an exported line with a binned
+# position and a count on the other) as explicit transforms, so Vega-Lite
+# draws its empty bins at zero as vellumplot does: binned and counted on its
+# own, Vega-Lite has no row, and so no point, for a bin with no data, and
+# the line would cut across it. The bins (`.vl_bin_def()`'s) are numbered
+# from 0 and the count is imputed as 0 for every bin number from the first
+# to the last -- with the empty bin the padding adds at each end -- per group
+# (the fields of the other channels and the facets); each bin's centre is
+# then the position, under the binned field's own name. Bin numbers, not
+# their edges, key the imputation, so no edge computed in floating point
+# needs to match another. A weighted polygon sums its weight. A temporal
+# field (whose values Vega-Lite would need to parse before binning) keeps
+# the channel's own bin, and its empty bins are reported when it has any.
+.vl_freqpoly_transforms <- function(res, L, facets, panels, notes) {
+  if (!identical(L$mark, "line") || !identical(L$stat, "bin")) {
+    return(res)
+  }
+  enc <- res$encoding
+  ca <- if (is.list(enc$x$bin)) {
+    "x"
+  } else if (is.list(enc$y$bin)) {
+    "y"
+  }
+  if (is.null(ca)) {
+    return(res)
+  }
+  va <- setdiff(c("x", "y"), ca)
+  def <- enc[[ca]]
+  agg <- enc[[va]]
+  b <- def$bin
+  ok_agg <- identical(agg$aggregate, "count") ||
+    (identical(agg$aggregate, "sum") && is.character(agg$field))
+  if (
+    !is.character(def$field) ||
+      !ok_agg ||
+      !is.numeric(b$step) ||
+      length(unlist(b$extent)) != 2L
+  ) {
+    return(res)
+  }
+  if (!identical(def$type, "quantitative")) {
+    if (.vl_freqpoly_empty_bins(panels, va)) {
+      .vl_note_differ(
+        notes,
+        "frequency polygon over dates (Vega-Lite draws no point for an empty bin)"
+      )
+    }
+    return(res)
+  }
+  # A field channel left on the line is constant within each group (one
+  # that varies, vellumplot drops: `.vl_interactivity_dropped()`), so it
+  # joins the groups, where it splits none and its value outlives the
+  # aggregate. A tooltip can list several fields.
+  field_of <- function(d) {
+    if (is.list(d) && is.character(d$field) && is.null(d$aggregate)) {
+      d$field
+    }
+  }
+  others <- enc[setdiff(names(enc), c(ca, va))]
+  groups <- unique(c(
+    unlist(lapply(others, function(d) {
+      if (is.list(d) && is.null(names(d))) lapply(d, field_of) else field_of(d)
+    })),
+    facets
+  ))
+  nm <- function(x) paste0(.VL_FREQPOLY, x)
+  if (any(c(def$field, groups) %in% c("count", nm(c("bin", "index"))))) {
+    return(res)
+  }
+  ext <- unlist(b$extent)
+  start <- ext[1]
+  n <- as.integer(ceiling((ext[2] - start) / b$step - 1e-6))
+  pad <- isTRUE(L$stat_params$pad)
+  num <- function(x) format(x, digits = 15, trim = TRUE)
+  impute <- list(
+    impute = "count",
+    key = nm("index"),
+    keyvals = list(
+      start = if (pad) -1L else 0L,
+      stop = if (pad) n + 1L else n,
+      step = 1L
+    )
+  )
+  # `groupby` takes field paths, escaped as a channel's `field` is (the
+  # export escapes those at the end)
+  by <- vapply(groups, .vl_escape_field, character(1), USE.NAMES = FALSE)
+  if (length(groups)) {
+    impute$groupby <- as.list(by)
+  }
+  impute$value <- 0L
+  op <- if (identical(agg$aggregate, "sum")) {
+    list(op = "sum", field = agg$field, as = "count")
+  } else {
+    list(op = "count", as = "count")
+  }
+  tr <- list(
+    list(bin = b, field = def$field, as = nm("bin")),
+    list(aggregate = list(op), groupby = as.list(c(nm("bin"), by))),
+    list(
+      calculate = paste0(
+        "round((datum.",
+        nm("bin"),
+        " - ",
+        num(start),
+        ") / ",
+        num(b$step),
+        ")"
+      ),
+      as = nm("index")
+    ),
+    impute,
+    list(
+      calculate = paste0(
+        num(start),
+        " + (datum.",
+        nm("index"),
+        " + 0.5) * ",
+        num(b$step)
+      ),
+      as = def$field
+    )
+  )
+  def$bin <- NULL
+  agg$aggregate <- NULL
+  agg$field <- NULL
+  enc[[ca]] <- def
+  enc[[va]] <- c(list(field = "count", type = "quantitative"), agg)
+  # a line joins its points in x order: a vertical one, in the order of its
+  # bins
+  if (identical(ca, "y") && is.null(enc$order)) {
+    enc$order <- list(field = def$field, type = "quantitative")
+  }
+  res$encoding <- enc
+  res$transform <- c(res$transform, tr)
+  res
+}
+
+# Does a frequency polygon (its resolved layer in each panel, `panels`)
+# have an empty bin between two others in any group of any panel? Its
+# counts are on axis `va`, one line per group in bin order; the padding bins
+# at either end of each line do not count.
+.vl_freqpoly_empty_bins <- function(panels, va) {
+  for (RL in panels) {
+    counts <- RL$values[[va]]
+    if (!is.numeric(counts) || !length(counts)) {
+      next
+    }
+    g <- .group_key(RL)
+    g <- if (is.null(g)) rep("", length(counts)) else rep_len(g, length(counts))
+    for (idx in split(seq_along(counts), g)) {
+      inner <- counts[idx]
+      inner <- inner[-c(1L, length(inner))]
+      if (any(inner == 0)) {
+        return(TRUE)
+      }
+    }
+  }
+  FALSE
+}
+
+# The reverse, on import: a view whose transforms end with a frequency
+# polygon's (`.vl_freqpoly_transforms()`) as the binned channel and the
+# count it stands for, which the import reads as `mark_freqpoly()`; the
+# padding bins it imputes, when it does, are the polygon's padding.
+.vl_freqpoly_from_vl <- function(v) {
+  tr <- v$transform
+  if (!is.list(tr) || !is.null(names(tr)) || length(tr) < 5L) {
+    return(v)
+  }
+  k <- length(tr) - 4:0
+  t <- tr[k]
+  nm <- function(x) paste0(.VL_FREQPOLY, x)
+  is_tr <- function(x, key) is.list(x) && !is.null(x[[key]])
+  shaped <- is_tr(t[[1]], "bin") &&
+    identical(t[[1]]$as, nm("bin")) &&
+    is.character(t[[1]]$field) &&
+    is_tr(t[[2]], "aggregate") &&
+    is_tr(t[[3]], "calculate") &&
+    identical(t[[3]]$as, nm("index")) &&
+    is_tr(t[[4]], "impute") &&
+    identical(t[[4]]$key, nm("index")) &&
+    is_tr(t[[5]], "calculate") &&
+    identical(t[[5]]$as, t[[1]]$field)
+  if (!shaped) {
+    return(v)
+  }
+  enc <- v$encoding
+  ca <- if (identical(enc$x$field, t[[1]]$field)) {
+    "x"
+  } else if (identical(enc$y$field, t[[1]]$field)) {
+    "y"
+  }
+  va <- setdiff(c("x", "y"), ca)
+  op <- t[[2]]$aggregate[[1]]
+  if (is.null(ca) || !identical(enc[[va]]$field, "count") || !is.list(op)) {
+    return(v)
+  }
+  enc[[ca]]$bin <- t[[1]]$bin
+  cnt <- enc[[va]]
+  cnt$field <- NULL
+  cnt$type <- NULL
+  enc[[va]] <- c(
+    if (identical(op$op, "sum")) {
+      list(aggregate = "sum", field = op$field)
+    } else {
+      list(aggregate = "count")
+    },
+    cnt
+  )
+  if (identical(ca, "y") && identical(enc$order$field, t[[1]]$field)) {
+    enc$order <- NULL
+  }
+  v$encoding <- enc
+  v$transform <- if (length(tr) > 5L) tr[seq_len(length(tr) - 5L)]
+  attr(v, "vellumplot_freqpoly_pad") <- identical(
+    as.numeric(t[[4]]$keyvals$start),
+    -1
+  )
+  v
 }
 
 # Is a binned channel's scale domain the one `.vl_bin_def()` writes: from
@@ -3722,9 +3977,14 @@ NULL
 #' extent spans a whole number of steps, so bins read back export the same
 #' numbers. These import
 #' as `binwidth` and `boundary`, and every imported bin as `closed = "left"`,
-#' as Vega-Lite bins. A frequency polygon ([mark_freqpoly()]) exports its
-#' bins the same way, less the empty bin its padding adds at each end, which
-#' Vega-Lite does not draw. Uneven `breaks`, bins on a transformed axis
+#' as Vega-Lite bins. A frequency polygon ([mark_freqpoly()]) exports the
+#' same bins as explicit `bin`, `aggregate`, `impute` and `calculate`
+#' transforms, which count a bin with no data, and the empty bin its padding
+#' adds at each end, as 0, so Vega-Lite draws its line down to zero there as
+#' vellumplot does; these import as the frequency polygon, a weighted one
+#' with its `weight`. One over dates
+#' keeps the channel's `bin`, and Vega-Lite, which draws no point for an empty
+#' bin, joins the bins on either side of one: reported. Uneven `breaks`, bins on a transformed axis
 #' and bins of free facet panels have no such form and export `bin: true`,
 #' reported. Vega-Lite's bins are closed on the left, so a value on an inner
 #' edge of bins closed on the right (the default) counts in the next bin
@@ -3883,7 +4143,10 @@ NULL
 #' A layer's `href =` is Vega-Lite's `href` channel, which a Vega view opens
 #' on a click: a column exports as that field and a string as the one link;
 #' any other expression is reported. Both import back as the layer's `href`.
-#' Other interactive arguments (`data_id`, `onclick`, ...) are reported.
+#' A tooltip or link field that varies within the rows one aggregated element
+#' stands for (a counted bar, a bin, a frequency polygon's line, a box) is
+#' left out and reported, as vellumplot drops it; one constant within each
+#' element is kept. Other interactive arguments (`data_id`, `onclick`, ...) are reported.
 #'
 #' A scale's explicit `breaks` are the `values` of its axis or legend (dates
 #' as DateTime objects in UTC), and read back as its breaks on import. A
@@ -3938,7 +4201,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # Vega-Lite channel and are reported.
   tips <- list()
   hrefs <- list()
-  linked <- plot
+  ia_dropped <- .vl_interactivity_dropped(plot)
   if (S7::S7_inherits(plot, PlotSpec)) {
     for (i in seq_along(plot@layers)) {
       ia <- plot@layers[[i]]@interactivity
@@ -4547,19 +4810,26 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
     }
     tip <- if (i <= length(tips)) tips[[i]]
+    href <- if (i <= length(hrefs)) hrefs[[i]]
+    # A tooltip or link that varies within the rows one element of a stat
+    # stands for is dropped by vellumplot, which warns; in Vega-Lite its
+    # field would split the aggregate into an element per value.
+    dropped <- if (i <= length(ia_dropped)) ia_dropped[[i]]
+    if (!is.null(tip) && "tooltip" %in% dropped) {
+      .vl_note(notes, "tooltip (varies within an aggregated element)")
+      tip <- NULL
+    }
+    if (!is.null(href) && "href" %in% dropped) {
+      .vl_note(notes, "href (varies within an aggregated element)")
+      href <- NULL
+    }
     if (!is.null(tip)) {
       lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
         plot@layers[[i]]@data %||% plot@data
       }
       enc$tooltip <- .vl_type_tooltip(.tooltip_to_vl(tip, notes), lyr_data)
     }
-    href <- if (i <= length(hrefs)) hrefs[[i]]
-    if (!is.null(href) && .vl_href_dropped(linked, i)) {
-      # a link that varies within the rows one bar, bin or group stands for
-      # is dropped by vellumplot, which warns; in Vega-Lite the field would
-      # split the aggregate into an element per link
-      .vl_note(notes, "href (varies within an aggregated element)")
-    } else if (!is.null(href)) {
+    if (!is.null(href)) {
       enc$href <- .href_to_vl(href, notes)
     }
     if (counts && is.null(enc[[ca]])) {
@@ -4793,6 +5063,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     tr <- c(nudged$transform, na$transform, stack_order)
     res$transform <- if (length(tr)) tr
+    res <- .vl_freqpoly_transforms(
+      res,
+      L,
+      unlist(c(spec$facet$rows, spec$facet$cols)),
+      lapply(built$panels, function(p) {
+        if (i <= length(p$resolved)) p$resolved[[i]]
+      }),
+      notes
+    )
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not
     if (!length(res$encoding)) {
@@ -5560,8 +5839,13 @@ spec_from_vegalite <- function(
     top <- .vl_position_nudge_from_vl(
       list(encoding = vl$spec$encoding, transform = vl$transform)
     )
-    vl$spec$encoding <- top$view$encoding
-    vl$transform <- top$view$transform
+    fp <- .vl_freqpoly_from_vl(top$view)
+    vl$spec$encoding <- fp$encoding
+    vl$transform <- fp$transform
+    attr(vl$spec, "vellumplot_freqpoly_pad") <- attr(
+      fp,
+      "vellumplot_freqpoly_pad"
+    )
     top_shifts <- top$shifts
   }
   dropped <- character(0)
@@ -5707,7 +5991,11 @@ spec_from_vegalite <- function(
   hms_fields <- character(0)
   view_to_layer <- function(v) {
     nudged <- .vl_position_nudge_from_vl(v)
-    v <- nudged$view
+    pad <- attr(v, "vellumplot_freqpoly_pad")
+    v <- .vl_freqpoly_from_vl(nudged$view)
+    if (isTRUE(pad)) {
+      attr(v, "vellumplot_freqpoly_pad") <- TRUE
+    }
     .vl_note_transforms(v$transform, note_dropped)
     nudged$shifts <- c(nudged$shifts, top_shifts)
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
@@ -5991,9 +6279,10 @@ spec_from_vegalite <- function(
           next
         }
       }
+      # a frequency polygon's sum (`.vl_freqpoly_from_vl()`) is its weight
       if (
         identical(def$aggregate, "sum") &&
-          identical(mark, "bar") &&
+          (identical(mark, "bar") || (identical(mark, "line") && binned)) &&
           !is.null(def$field)
       ) {
         if (binned) {
@@ -6408,6 +6697,10 @@ spec_from_vegalite <- function(
       L$stat <- stat
       if (identical(stat, "bin") && length(bin_params)) {
         L$stat_params <- bin_params
+        # a frequency polygon's padding bins (`.vl_freqpoly_from_vl()`)
+        if (isTRUE(attr(v, "vellumplot_freqpoly_pad"))) {
+          L$stat_params$pad <- TRUE
+        }
       }
     }
     if (arc) {
