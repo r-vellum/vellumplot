@@ -4630,7 +4630,8 @@ NULL
 
 # A layer whose stat keeps its rows, refitted against the trained position
 # scales `scales`: a box plot (`.box_refit()`) or a density mark
-# (`.violin_refit()`, `.density_refit()`). Every other layer is returned as it is.
+# (`.violin_refit()`, `.density_refit()`). Every other layer is returned as
+# it is.
 .stat_refit <- function(L, scales) {
   switch(
     L$mark %||% "",
@@ -4841,9 +4842,10 @@ NULL
 # `density` at the row's native value `native` (per native unit, as ggplot2
 # leaves it on a transformed axis), `scaled` (that density over the violin's
 # peak; `ndensity` is the same, as in ggplot2), `count` (density times
-# `n`), `n` (the violin's number of finite values), `violinwidth` (the violin's half-width there as a fraction of the
-# widest the layer draws, by its `scale`, `widths`) and `width` (the share of
-# the band a violin may take). `cell` gives each row's violin in `dens` and
+# `n`), `n` (the violin's number of finite values), `violinwidth` (the
+# violin's half-width there as a fraction of the widest the layer draws, by
+# its `scale`, `widths`) and `width` (the share of the band a violin may
+# take). `cell` gives each row's violin in `dens` and
 # `widths`, NA for one not drawn, whose rows get NA.
 .violin_public <- function(native, cell, nn, dens, widths) {
   n <- length(native)

@@ -1780,10 +1780,11 @@ NULL
   # values (bins, a squish, an infinite value) is summarised or estimated
   # again from the mapped values (`.stat_refit()`), and its `after_stat()`
   # channels with it; the shared legend scales those channels feed are
-  # trained again, so they cover what the shapes draw. A frozen (animation) compile keeps its scales: the
-  # animation refitted its pooled layers against the frozen position scales
-  # and trained the legends from them (`.freeze_scales()`), as each keyframe
-  # refits its boxes here.
+  # trained again, so they cover what the shapes draw. A frozen (animation)
+  # compile keeps its scales: the animation refitted its pooled layers
+  # against the frozen position scales and trained the legends from them
+  # (`.freeze_scales()`), as each keyframe refits its boxes and density
+  # marks here.
   changed <- character()
   for (i in seq_along(panels)) {
     psc <- list(

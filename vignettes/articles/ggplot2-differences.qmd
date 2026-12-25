@@ -473,9 +473,14 @@ For the ggplot2 value, transform it yourself:
 data row's own value. ggplot2's `stat_ydensity()` returns a grid of 512
 points per violin instead, and `after_stat()` reads the density at those.
 A violin is drawn in the fill of its first row, as ggplot2 draws it in the
-fill of its first grid point. `n`, `width` and the shape are the same in
-both; `density`, `scaled`, `count` and `violinwidth` are the same curve,
-read at other points. ggplot2's `wdensity` and `quantile` are not provided.
+fill of its first grid point. `width` is the same in both, and so are `n`
+and the shape, as long as every value lies inside the scale's limits;
+`density`, `scaled`, `count` and `violinwidth` are then the same curve, read
+at other points. A value the scale squishes onto a limit, or an infinite
+value, is counted and estimated where it is drawn, on the limit or the
+panel edge, where ggplot2 estimates from the values before the scale moves
+them and leaves an infinite value out: a violin with two infinite values
+has an `n` two higher than ggplot2's. ggplot2's `wdensity` and `quantile` are not provided.
 As in ggplot2, a density on a transformed axis is per transformed unit.
 
 Why: the violin stat keeps the layer's rows, so they stay the violin's

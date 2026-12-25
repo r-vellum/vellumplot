@@ -135,7 +135,8 @@ drawn from the moved values.
 \code{mark_ridgeline()}'s stat likewise gives every row its ridge's \code{density}
 at the row's value, \code{scaled} (over the ridge's peak), \code{ndensity} (the same
 as \code{scaled}), \code{count} (density times \code{n}) and \code{n}; ggplot2's \code{wdensity} is
-not provided.
+not provided. Where the trained scale moves a value, the variables are
+those of the ridges drawn from the moved values.
 }
 \examples{
 df <- data.frame(g = rep(letters[1:3], each = 50), v = rnorm(150))
