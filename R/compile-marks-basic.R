@@ -170,6 +170,13 @@ NULL
   # that paints its rows in order, as ggplot2 does.
   idx <- which(pt_ok) # the built-in markers
   if (length(idx)) {
+    # A dot plot's dots take a line type for their outlines, as
+    # `geom_dotplot()`'s do; it rides along per dot like the colours.
+    lty <- if (!is.null(dots)) .resolve_lty(L, scales, n)
+    if (!is.null(lty)) {
+      # a missing line type draws no outline, as in ggplot2
+      lty[is.na(lty)] <- "blank"
+    }
     xy <- .dot_lift(.xy_units(scales, xn[idx], yn[idx]), dots, idx, scales)
     # PROVENANCE: `idx` are the layer rows the grob draws, one per point -- the
     # row-key refinement (DESIGN §4). This is the canonical example; other
@@ -184,7 +191,8 @@ NULL
       gp = vellum::vl_gpar(),
       col = col[idx],
       fill = fillv[idx],
-      alpha = alpha[idx]
+      alpha = alpha[idx],
+      lty = if (!is.null(lty)) lty[idx]
     )
     for (part in parts) {
       scene <- .draw(scene, part$grob, rows = idx[part$i])
