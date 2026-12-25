@@ -146,6 +146,9 @@ NULL
   # NULL: top of a row, left of a column
   legend.box.just = NULL,
   legend.key.size = 4, # mm; default legend key / swatch side
+  # mm; the keys' width and height, NULL for `legend.key.size`
+  legend.key.width = NULL,
+  legend.key.height = NULL,
   legend.key.point.min = 1, # mm; smallest point-key radius
   legend.spacing = 3.5, # mm; gap between stacked guides
   legend.margin = c(2, 2, 2, 2), # mm (t, r, b, l) inset around the legend block
@@ -726,6 +729,8 @@ NULL
         nm %in%
           c(
             "legend.key.size",
+            "legend.key.width",
+            "legend.key.height",
             "legend.key.point.min",
             "legend.spacing",
             "panel.spacing",
@@ -735,8 +740,18 @@ NULL
       ) {
         val <- args[[nm]]
         # (NULL unsets a per-direction spacing, which then takes
-        # `panel.spacing`)
-        if (is.null(val) && nm %in% c("panel.spacing.x", "panel.spacing.y")) {
+        # `panel.spacing`, and a key width or height, which then takes
+        # `legend.key.size`)
+        if (
+          is.null(val) &&
+            nm %in%
+              c(
+                "panel.spacing.x",
+                "panel.spacing.y",
+                "legend.key.width",
+                "legend.key.height"
+              )
+        ) {
           next
         }
         if (

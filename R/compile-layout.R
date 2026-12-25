@@ -875,7 +875,7 @@ NULL
     nc <- length(.key_col_widths(g, m))
     nc * m$pad + sum(.key_col_widths(g, m)) + (nc - 1L) * m$spacing
   } else {
-    m$pad + .guide_key_d(g, m) + m$lab_gap + lw
+    m$pad + .guide_key_w(g, m) + m$lab_gap + lw
   }
   tw <- if (m$show_title && !is.null(g$sc$name)) {
     .mm_tw_any(g$sc$name, m$title_fs, m$title_el)
@@ -919,7 +919,7 @@ NULL
 .key_col_widths <- function(g, m) {
   labs <- .guide_labels(g)
   kg <- .key_grid(length(labs), g)
-  key_d <- .guide_key_d(g, m)
+  key_d <- .guide_key_w(g, m)
   vapply(
     seq_len(kg$nc),
     function(j) {
@@ -935,7 +935,7 @@ NULL
 .key_cell_cols <- function(g, m) {
   labs <- .guide_labels(g)
   kg <- .key_grid(length(labs), g, horizontal = TRUE)
-  cellw <- .guide_key_d(g, m) +
+  cellw <- .guide_key_w(g, m) +
     m$lab_gap +
     vapply(labs, .mm_tw, 0, fs = m$text_fs, el = m$text_el) +
     m$spacing
@@ -1000,7 +1000,7 @@ NULL
     } else {
       0
     }
-    pitch <- max(.guide_key_d(g, m), m$text_h) + m$row_gap
+    pitch <- max(.guide_key_h(g, m), m$text_h) + m$row_gap
     per <- max(1L, floor((avail - th) / pitch))
     nc <- as.integer(ceiling(k / per))
     if (nc > 1L) {
@@ -1204,8 +1204,37 @@ NULL
 .guides_directed <- function(guides, m, orient) {
   lapply(guides, function(g) {
     g$dir <- .guide_direction(g, m, orient)
-    g
+    .bar_from_keys(g, m)
   })
+}
+
+# A colour bar or stepped bar (`g`, laid out in `g$dir`) sized by the
+# theme's key size where the theme sets it, as ggplot2 4 sizes its bars:
+# `legend.key.width` is a vertical bar's thickness and a fifth of a
+# horizontal one's length, `legend.key.height` a horizontal bar's
+# thickness and a fifth of a vertical one's length. The guide's own
+# `barwidth` / `barheight` (kept in `g$bar_own`, so a guide directed again
+# starts from them) win; a theme that sets neither leaves the bar sized to
+# its labels.
+.bar_from_keys <- function(g, m) {
+  if (!g$kind %in% c("color_continuous", "color_steps") || isTRUE(g$sc$bins)) {
+    return(g)
+  }
+  if (is.null(g$bar_own)) {
+    g$bar_own <- list(w = g$sc$bar_width, h = g$sc$bar_height)
+  }
+  horiz <- .guide_horizontal(g)
+  w <- g$bar_own$w
+  if (is.null(w) && isTRUE(m$key_w_set)) {
+    w <- m$key_w * (if (horiz) 5 else 1)
+  }
+  h <- g$bar_own$h
+  if (is.null(h) && isTRUE(m$key_h_set)) {
+    h <- m$key_h * (if (horiz) 1 else 5)
+  }
+  g$sc["bar_width"] <- list(w)
+  g$sc["bar_height"] <- list(h)
+  g
 }
 
 # Is guide `g` laid out horizontally (`g$dir`, `.guides_directed()`)?
@@ -1508,7 +1537,7 @@ NULL
       m$text_h +
       .lab_gap(m, identical(g$sc$bar_label_pos, "top"), horizontal = TRUE)
   } else {
-    th + nr * (max(.guide_key_d(g, m), m$text_h) + m$row_gap)
+    th + nr * (max(.guide_key_h(g, m), m$text_h) + m$row_gap)
   }
 }
 

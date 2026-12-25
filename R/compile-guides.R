@@ -2125,6 +2125,13 @@ NULL
     text_h = .mm_th(rt[["legend.text"]]@size, rt[["legend.text"]]),
     title_h = if (no_title) 0 else .mm_th(title@size, title),
     key = rt[["legend.key.size"]],
+    # the key glyphs' width and height (`legend.key.width`,
+    # `legend.key.height`, each `legend.key.size` unless set), and which of
+    # the two the theme set (they size the colour bars, `.bar_from_keys()`)
+    key_w = rt[["legend.key.width"]] %||% rt[["legend.key.size"]],
+    key_h = rt[["legend.key.height"]] %||% rt[["legend.key.size"]],
+    key_w_set = !is.null(rt[["legend.key.width"]]),
+    key_h_set = !is.null(rt[["legend.key.height"]]),
     key_point_min = rt[["legend.key.point.min"]],
     bar_w = .LEGEND_BAR_MM,
     row_gap = .LEGEND_ROW_GAP_MM,
@@ -2233,6 +2240,21 @@ NULL
   )
   max(cand)
 }
+
+# The drawn width and height (mm) of a guide's keys: `.guide_key_d()` with
+# the key side the theme's `legend.key.width` / `legend.key.height`
+# (`m$key_w`, `m$key_h`).
+.guide_key_w <- function(g, m) {
+  m$key <- m$key_w %||% m$key
+  .guide_key_d(g, m)
+}
+.guide_key_h <- function(g, m) {
+  m$key <- m$key_h %||% m$key
+  .guide_key_d(g, m)
+}
+
+# The theme's key box (mm, width and height) a key glyph fills.
+.key_box <- function(m) c(m$key_w %||% m$key, m$key_h %||% m$key)
 
 # The continuous colour-bar length (mm) for a vertical guide: long enough that
 # consecutive break labels never touch.
@@ -2414,7 +2436,7 @@ NULL
     th + 2 * max(g$sc$legend_sizes) + m$text_h
   } else {
     k <- length(.guide_labels(g))
-    pitch <- max(.guide_key_d(g, m), m$text_h) + m$row_gap
+    pitch <- max(.guide_key_h(g, m), m$text_h) + m$row_gap
     # (keys split into columns, `.legend_fit()`, take their longest column)
     th + .key_grid(k, g)$nr * pitch
   }
@@ -2455,7 +2477,7 @@ NULL
     # keys split into rows (`.legend_fit()`): the aligned key columns
     body <- sum(.key_cell_cols(g, m))
   } else {
-    key_d <- .guide_key_d(g, m)
+    key_d <- .guide_key_w(g, m)
     body <- sum(
       key_d +
         m$lab_gap +
@@ -2593,7 +2615,7 @@ NULL
 # (`.SVG_MARKER_MM`), so its key keeps filling the key box. A size legend's
 # mapped sizes and an `override.aes` size do not come through here.
 .key_point_size <- function(kp, m, shape = NULL) {
-  half <- m$key / 2
+  half <- min(.key_box(m)) / 2
   icon <- !is.null(shape) &&
     !is.na(.shape_svg_d(.shape_parts(.pch_to_shape(shape))$marker))
   if (!is.numeric(kp$size) || icon) {
@@ -2825,16 +2847,16 @@ NULL
       col <- if (is.na(fill)) .geom_paint("black") else fill
     }
     return(.key_marker_grob(
-      m$key / 4,
+      min(.key_box(m)) / 4,
       "circle",
       sk,
       vellum::vl_gpar(fill = fill, col = col, lwd = lwd, lty = lty, alpha = ka)
     ))
   }
-  side <- max(m$key - lwd * 25.4 / 96, 0)
+  side <- pmax(.key_box(m) - lwd * 25.4 / 96, 0)
   vellum::vl_rect_grob(
-    width = vellum::vl_unit(side, "mm"),
-    height = vellum::vl_unit(side, "mm"),
+    width = vellum::vl_unit(side[1], "mm"),
+    height = vellum::vl_unit(side[2], "mm"),
     sketch = sk,
     gp = vellum::vl_gpar(
       fill = fill,
@@ -3064,7 +3086,7 @@ NULL
     label = .label_key_grob(col, ks$label, sketch, ov, alpha),
     # An outlined box: the key of a box plot / violin coloured through `color`.
     outline = .swatch_key_grob(
-      m$key * 0.8,
+      .key_box(m) * 0.8,
       ov$fill %||% ks$fill %||% .geom_paint("white", "fill"),
       line_col,
       ov$linewidth %||% 1.5,
@@ -3075,8 +3097,8 @@ NULL
     ),
     if (is.null(ks$col)) {
       vellum::vl_rect_grob(
-        width = vellum::vl_unit(m$key, "mm"),
-        height = vellum::vl_unit(m$key, "mm"),
+        width = vellum::vl_unit(.key_box(m)[1], "mm"),
+        height = vellum::vl_unit(.key_box(m)[2], "mm"),
         sketch = sketch,
         gp = vellum::vl_gpar(
           fill = fill,
@@ -3086,7 +3108,7 @@ NULL
       )
     } else {
       .swatch_key_grob(
-        m$key,
+        .key_box(m),
         fill,
         edge,
         1,
@@ -3253,10 +3275,11 @@ NULL
   col_alpha,
   lty = NULL
 ) {
+  # (`size`: one side, or the width and the height)
   rect <- function(gp) {
     vellum::vl_rect_grob(
-      width = vellum::vl_unit(size, "mm"),
-      height = vellum::vl_unit(size, "mm"),
+      width = vellum::vl_unit(size[1], "mm"),
+      height = vellum::vl_unit(size[length(size)], "mm"),
       sketch = sketch,
       gp = gp
     )
@@ -3466,8 +3489,8 @@ NULL
   }
   labs <- .guide_labels(g)
   k <- length(labs)
-  key_d <- .guide_key_d(g, m)
-  pitch <- max(key_d, m$text_h) + m$row_gap
+  key_d <- .guide_key_w(g, m)
+  pitch <- max(.guide_key_h(g, m), m$text_h) + m$row_gap
   key_w <- m$pad + key_d + m$lab_gap
   # keys split into columns (`.legend_fit()`): a key and a label
   # track per column, the columns `legend.spacing` apart
@@ -4050,7 +4073,7 @@ NULL
   }
   labs <- .guide_labels(g)
   k <- length(labs)
-  key_d <- .guide_key_d(g, m)
+  key_d <- .guide_key_w(g, m)
   # per-key cell width: key + gap + label + trailing spacer
   cellw <- key_d +
     m$lab_gap +
