@@ -670,9 +670,13 @@ NULL
 # `layout(rim)` lays every panel out for) and lays the plot out again for
 # it, until the box stops changing, at most `.POLAR_RIM_PASSES` times. Full
 # turns and arcs with no inner radius keep their box whatever the rim, so
-# they are never laid out again; nor are panels too small for their labels,
-# which leave them out and draw their rim on the first layout's box.
+# their rims are not measured here and they are never laid out again; nor
+# are panels too small for their labels, which leave them out and draw
+# their rim on the first layout's box.
 .polar_rim_solve <- function(lay, layout, co, built, rt, page) {
+  if (identical(.polar_bbox(co, 0), .polar_bbox(co, 1))) {
+    return(lay)
+  }
   for (pass in seq_len(.POLAR_RIM_PASSES)) {
     panel_mm <- .lay_panel_mm(lay, page, rt)
     if (is.null(panel_mm)) {
