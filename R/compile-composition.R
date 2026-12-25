@@ -1837,6 +1837,9 @@ NULL
       }
     },
     steps = function(st) .comp_drop_steps(st, rt0),
+    # a collected legend that cannot fit even wrapped goes before the drop
+    # step, which would otherwise give up the cells' axis rows first
+    first = function(lay) .comp_fig_legend_over(lay, page, rt0),
     # a kind whose labels thin away in every cell that draws them
     # (the solve asks last of the layout it returns, so the cells thinned
     # here are the ones drawn)
@@ -1893,6 +1896,67 @@ NULL
     glo = lay$glo,
     m = lay$m
   )
+}
+
+# Does the collected legend of an aligned composition run off its room even
+# with its guides wrapped and its keys split into columns or rows, or take
+# more than `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the
+# cells' panels once split, by the rules of a lone plot's legend
+# (`.legend_overruns()`)? Beside the cells it
+# is judged on the height its column packs into (`figlegend_avail_h`) and
+# the width of the cells' panel columns beside it; above or below them on
+# the width its row packs into (`figlegend_avail_w`). `lay` is the laid-out
+# grid (`glo`, `plans` and the margin `m`) on the `page` (inches); `rt0` the
+# figure theme. Returns the legend's drop kind (`fig_legend_cols` or
+# `fig_legend_rows`) with the direction it runs short in as its `dirs`
+# attribute, as `.overrun_kinds()` names a plot's, or none.
+.comp_fig_legend_over <- function(lay, page, rt0) {
+  glo <- lay$glo
+  side <- glo$figlegend_side
+  if (!length(glo$figguides) || !side %in% .LEGEND_SIDES) {
+    return(character())
+  }
+  m <- .legend_metrics(rt0)
+  across <- side %in% c("left", "right")
+  orient <- if (across) "vertical" else "horizontal"
+  # (the collected guides take the legend's direction, a colour bar's
+  # label side falling back where no guide or theme set it, as packed)
+  guides <- .check_bar_label_position(
+    .guides_directed(glo$figguides, m, orient),
+    orient,
+    collected = TRUE,
+    m = m
+  )
+  groups <- stats::setNames(list(list(), list(), list(), list()), .LEGEND_SIDES)
+  groups[[side]] <- guides
+  panels_w <- NA_real_
+  if (across) {
+    # (a legend packed wider than the page leaves the panels no width,
+    # never less, as a lone plot's)
+    one <- .comp_null_mm(glo, lay$m, page, overflow = TRUE)
+    if (is.finite(one[["w"]])) {
+      cols <- unique(unlist(lapply(seq_along(lay$plans), function(i) {
+        glo$map[[i]]$cmap[lay$plans[[i]]$lay$panel_col]
+      })))
+      wp <- .unit_parts(glo$widths)
+      col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
+      panels_w <- max(sum(col_mm[cols], na.rm = TRUE), 0)
+    }
+  }
+  h <- glo$figlegend_avail_h
+  over <- .legend_overruns(
+    groups,
+    rt0,
+    c(left = h, right = h),
+    glo$figlegend_avail_w,
+    panels_w = panels_w
+  )
+  if (!isTRUE(over[[side]])) {
+    return(character())
+  }
+  kind <- if (across) "fig_legend_cols" else "fig_legend_rows"
+  dir <- if (!across || side %in% attr(over, "wide")) "col" else "row"
+  structure(kind, dirs = stats::setNames(dir, kind))
 }
 
 # The drop steps an aligned composition's state `st` (`comp`, `plans`) can
