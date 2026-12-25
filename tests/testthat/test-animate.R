@@ -1532,3 +1532,14 @@ test_that("an animation with a limits function keeps stacked bars past the pre-s
     expect_true(isTRUE(all.equal(r, c(1, 5))) || isTRUE(all.equal(r, c(0, 10))))
   }
 })
+
+test_that("a box keeps its animation identity when an after_stat() colour changes", {
+  d <- data.frame(g = rep(c("a", "b"), each = 6), y = c(1:5, 40, 1:6))
+  L <- resolve1(
+    vplot(d) |> mark_boxplot(x = g, y = y, color = after_stat(outlier))
+  )
+  plain <- resolve1(vplot(d) |> mark_boxplot(x = g, y = y))
+  aes <- c("color", "fill")
+  # the outlier row stays in its box's series, as without the colour
+  expect_identical(.anim_group(L, aes), .anim_group(plain, aes))
+})

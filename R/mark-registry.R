@@ -110,7 +110,7 @@ NULL
   "series",
   # `coord_trans()` warps it
   "trans",
-  # computes its summary (quartiles, a density) while it draws, with no stat
+  # estimates its density while it draws, with no stat
   # output for an `after_stat()` to read
   "draw_stat",
   # a density shape per group, one fill and outline each, so a style that
@@ -491,7 +491,7 @@ NULL
       phrase = "box plot",
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("paint", "own_position", "nudge_map", "outline", "draw_stat"),
+      flags = c("paint", "own_position", "nudge_map", "outline"),
       aes = c(.FILLED_AES, "shape", "size")
     ),
     .mark_entry(

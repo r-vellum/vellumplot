@@ -526,14 +526,8 @@ test_that("overflowing transforms: near the largest number, binned, many", {
   )
 })
 
-test_that("distribution marks say they do not support after_stat()", {
+test_that("density marks say they do not support after_stat()", {
   d <- data.frame(g = c("a", "a", "b"), y = c(1, 2, 3))
-  expect_error(
-    build_panels(
-      vplot(d) |> mark_boxplot(x = g, y = y, tooltip = after_stat(count))
-    ),
-    "`mark_boxplot\\(\\)` does not support `after_stat\\(\\)` yet"
-  )
   expect_error(
     build_panels(
       vplot(d) |> mark_violin(x = g, y = y, tooltip = after_stat(n))

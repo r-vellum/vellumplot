@@ -140,7 +140,7 @@ NULL
 # and `outliers` parts. A mark that maps or sets either colour gets none:
 # its encoding colours it (and would lose to a box plot's parts).
 .vl_mark_paint <- function(L, theme = NULL) {
-  if (any(c("color", "fill") %in% c(names(L$encoding), names(L$params)))) {
+  if (any(c("color", "fill") %in% .vl_layer_aes(L))) {
     return(list())
   }
   old <- .ctx_bind(.plot_ctx(NULL, theme = theme))
@@ -160,6 +160,17 @@ NULL
     return(list())
   }
   list(color = hex(p[[1]], p[[2]]))
+}
+
+# The aesthetics a serialised layer maps or sets that its export keeps: a box
+# plot's `after_stat()` channels are left out (Vega-Lite's boxplot computes
+# its own summary), so they paint no part of it.
+.vl_layer_aes <- function(L) {
+  enc <- L$encoding
+  if (identical(L$mark, "boxplot")) {
+    enc <- Filter(function(ch) !isTRUE(ch$after_stat), enc)
+  }
+  c(names(enc), names(L$params))
 }
 
 # Is a serialised layer a pie or donut (`mark_pie()`, `mark_donut()`) that
@@ -4530,7 +4541,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # plot with a `fill` draws its outlines, whiskers and median in its
     # `color`, which Vega-Lite's stroke paints too.
     outlined <- (.vl_filled_mark(L$mark) || identical(L$mark, "boxplot")) &&
-      "fill" %in% c(names(L$encoding), names(L$params))
+      "fill" %in% .vl_layer_aes(L)
     channel_of <- function(aes) {
       if (pie && aes %in% c("x", "y")) {
         # the pie's one band (`factor(1)`) has no Vega-Lite channel
@@ -4659,11 +4670,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       # a histogram's computed variable other than its count (`after_stat(
-      # density)`) has no Vega-Lite aggregate: the layer exports its counts
+      # density)`) has no Vega-Lite aggregate: the layer exports its counts.
+      # Nor does a box plot's summary (`after_stat(middle)`): Vega-Lite's
+      # boxplot computes its own, which no other channel can read.
       if (
-        identical(L[["stat"]], "bin") &&
+        (identical(L[["stat"]], "bin") &&
           isTRUE(ch$after_stat) &&
-          !identical(ch$field, "count")
+          !identical(ch$field, "count")) ||
+          (identical(L[["mark"]], "boxplot") && isTRUE(ch$after_stat))
       ) {
         .vl_note(
           notes,
@@ -4953,6 +4967,17 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       .vl_note(notes, "tooltip (varies within an aggregated element)")
       tip <- NULL
     }
+    # a box plot's tooltip that reads its summary has no Vega-Lite field
+    if (!is.null(tip) && identical(L[["mark"]], "boxplot")) {
+      te <- rlang::quo_get_expr(tip)
+      if (is.call(te) && identical(rlang::call_name(te), "after_stat")) {
+        .vl_note(
+          notes,
+          paste0("tooltip (", rlang::expr_deparse(te, width = Inf), ")")
+        )
+        tip <- NULL
+      }
+    }
     if (!is.null(href) && "href" %in% dropped) {
       .vl_note(notes, "href (varies within an aggregated element)")
       href <- NULL
@@ -5108,10 +5133,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         enc[[vlc]] <- list(value = val)
       }
     }
+    box_set <- .vl_layer_aes(L)
     if (
       identical(L$mark, "boxplot") &&
         !is.null(enc$color) &&
-        !"fill" %in% c(names(L$encoding), names(L$params))
+        !"fill" %in% box_set
     ) {
       mark_def <- .vl_box_outline(mark_def, theme)
       # the stroke parts take the colour on a copy of its encoding, without
@@ -5123,8 +5149,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     } else if (
       identical(L$mark, "boxplot") &&
         is.null(enc$stroke) &&
-        "fill" %in% c(names(L$encoding), names(L$params)) &&
-        !"color" %in% c(names(L$encoding), names(L$params))
+        "fill" %in% box_set &&
+        !"color" %in% box_set
     ) {
       # a filled box plot keeps its default grey20 outlines, whiskers and
       # median, where Vega-Lite would draw no outline and a white median
@@ -5140,7 +5166,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (
       identical(L$mark, "boxplot") &&
         !is.null(enc$stroke) &&
-        "fill" %in% c(names(L$encoding), names(L$params))
+        "fill" %in% box_set
     ) {
       # vellumplot draws the outliers as solid dots in the outline colour.
       # Vega-Lite draws them hollow in the stroke (and drops the colour
