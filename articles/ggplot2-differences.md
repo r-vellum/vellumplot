@@ -511,6 +511,23 @@ p-value, so the number and the stars never disagree.
 
 There is no option for ggsignif’s rounding.
 
+### A box plot’s `after_stat()` values are in data units
+
+On a transformed axis, `mark_boxplot(fill = after_stat(middle))` reads
+each box’s median in data units: 26 for the four-cylinder cars of
+`mtcars` on
+[`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md).
+ggplot2 gives it in the transformed units, 1.41 there. The box itself is
+the same in both, computed from the log values.
+
+Why: vellumplot’s stats map their position outputs back to data units,
+so
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+reads the values the axis labels show.
+
+For the ggplot2 value, transform it yourself:
+`fill = after_stat(log10(middle))`.
+
 ## Coordinates
 
 ### Polar bars fill the whole band

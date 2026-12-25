@@ -2,8 +2,21 @@
 
 `mark_boxplot()` draws a box-and-whisker per `x` category from the raw
 `y` values (box = Q1-Q3, median line, 1.5\*IQR whiskers, outlier
-points). `mark_errorbar()` draws vertical bars from `ymin` to `ymax`
-with horizontal caps; `mark_linerange()` omits the caps.
+points). Its stat gives every row the summary of its box, which
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+reads. These variables carry ggplot2's `stat_boxplot()` names: `lower`,
+`middle`, `upper`, `ymin` and `ymax` (the whisker ends), `notchlower`,
+`notchupper` and `relvarwidth` (the square root of the box's number of
+values). A horizontal box plot names the first five `xlower`, `xmiddle`,
+`xupper`, `xmin` and `xmax`. vellumplot adds `n`, the number of values
+(or their total weight), and gives each row `outlier`, `TRUE` for a row
+that is one of its box's outliers, in place of ggplot2's list column
+`outliers`. ggplot2's `width` is not provided. The values are in data
+units on a transformed axis too, and dates on a date axis, so
+`fill = after_stat(middle)` colours each box by its median. On a binned
+axis they are the summary of the values snapped to their bin centres, as
+the box is drawn. `mark_errorbar()` draws vertical bars from `ymin` to
+`ymax` with horizontal caps; `mark_linerange()` omits the caps.
 `mark_summary()` aggregates `y` per `x` with `fun` (default mean) and
 draws the result as points; give it `fun.data` (or `fun.min` /
 `fun.max`) and it draws each summary as a point with a range instead,

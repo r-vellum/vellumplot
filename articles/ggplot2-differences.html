@@ -319,6 +319,11 @@
 <p><code>mark_signif(label = "p")</code> writes a p-value to two significant digits, as ggsignif does, but adds digits when two would round it onto or across a star threshold (0.0001, 0.001, 0.01, 0.05). A p-value of 0.0499999 reads <code>p = 0.0499999</code>; ggsignif rounds it to 0.05, although <code>label = "stars"</code> gives that p-value a star.</p>
 <p>Why: the shown value stays on the same side of each threshold as the p-value, so the number and the stars never disagree.</p>
 <p>There is no option for ggsignif’s rounding.</p>
+</section><section class="level3"><h3 id="a-box-plots-after_stat-values-are-in-data-units">A box plot’s <code>after_stat()</code> values are in data units<a class="anchor" aria-label="anchor" href="#a-box-plots-after_stat-values-are-in-data-units"></a>
+</h3>
+<p>On a transformed axis, <code>mark_boxplot(fill = after_stat(middle))</code> reads each box’s median in data units: 26 for the four-cylinder cars of <code>mtcars</code> on <code><a href="../reference/scale_x_continuous.html">scale_y_log10()</a></code>. ggplot2 gives it in the transformed units, 1.41 there. The box itself is the same in both, computed from the log values.</p>
+<p>Why: vellumplot’s stats map their position outputs back to data units, so <code><a href="../reference/after_stat.html">after_stat()</a></code> reads the values the axis labels show.</p>
+<p>For the ggplot2 value, transform it yourself: <code>fill = after_stat(log10(middle))</code>.</p>
 </section></section><section class="level2"><h2 id="coordinates">Coordinates<a class="anchor" aria-label="anchor" href="#coordinates"></a>
 </h2>
 <section class="level3"><h3 id="polar-bars-fill-the-whole-band">Polar bars fill the whole band<a class="anchor" aria-label="anchor" href="#polar-bars-fill-the-whole-band"></a>
