@@ -3340,6 +3340,30 @@ NULL
   lapply(vars, function(v) list(field = v))
 }
 
+# The interactive channels vellumplot drops from each layer of `plot`, as
+# they vary within the rows one element of a stat stands for
+# (`.realign_meta()`: a bar that counts its rows, a histogram's bin, a
+# frequency polygon's group), by layer index: those across all panels. The
+# plot is built with its interactivity, which the export takes off before
+# its own build; only when a layer has some.
+.vl_interactivity_dropped <- function(plot) {
+  if (
+    !S7::S7_inherits(plot, PlotSpec) ||
+      !any(vapply(plot@layers, function(l) length(l@interactivity) > 0L, TRUE))
+  ) {
+    return(list())
+  }
+  built <- tryCatch(
+    suppressWarnings(.build_panels(plot)),
+    error = function(e) NULL
+  )
+  lapply(seq_along(plot@layers), function(i) {
+    unique(unlist(lapply(built$panels, function(p) {
+      if (i <= length(p$resolved)) p$resolved[[i]]$dropped_interactivity
+    })))
+  })
+}
+
 # Type the field entries of an exported tooltip (one definition or a list
 # of them) from their data columns, as the other channels are typed; an entry
 # that already has a type keeps it.
@@ -3545,13 +3569,19 @@ NULL
     }
     return(res)
   }
-  # a link marks the elements, it does not group them
-  others <- enc[setdiff(names(enc), c(ca, va, "href"))]
+  # A field channel left on the line is constant within each group (one
+  # that varies, vellumplot drops: `.vl_interactivity_dropped()`), so it
+  # joins the groups, where it splits none and its value outlives the
+  # aggregate. A tooltip can list several fields.
+  field_of <- function(d) {
+    if (is.list(d) && is.character(d$field) && is.null(d$aggregate)) {
+      d$field
+    }
+  }
+  others <- enc[setdiff(names(enc), c(ca, va))]
   groups <- unique(c(
     unlist(lapply(others, function(d) {
-      if (is.list(d) && is.character(d$field) && is.null(d$aggregate)) {
-        d$field
-      }
+      if (is.list(d) && is.null(names(d))) lapply(d, field_of) else field_of(d)
     })),
     facets
   ))
@@ -3955,8 +3985,8 @@ NULL
 #' same bins as explicit `bin`, `aggregate`, `impute` and `calculate`
 #' transforms, which count a bin with no data, and the empty bin its padding
 #' adds at each end, as 0, so Vega-Lite draws its line down to zero there as
-#' vellumplot does; these import as the frequency polygon (a weighted one
-#' imports unweighted). One over dates
+#' vellumplot does; these import as the frequency polygon, a weighted one
+#' with its `weight`. One over dates
 #' keeps the channel's `bin`, and Vega-Lite, which draws no point for an empty
 #' bin, joins the bins on either side of one: reported. Uneven `breaks`, bins on a transformed axis
 #' and bins of free facet panels have no such form and export `bin: true`,
@@ -4168,6 +4198,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # its other interactive arguments have no Vega-Lite channel and are
   # reported.
   tips <- list()
+  ia_dropped <- .vl_interactivity_dropped(plot)
   if (S7::S7_inherits(plot, PlotSpec)) {
     for (i in seq_along(plot@layers)) {
       ia <- plot@layers[[i]]@interactivity
@@ -4775,6 +4806,16 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
     }
     tip <- if (i <= length(tips)) tips[[i]]
+    # a tooltip vellumplot drops, as it varies within the rows one element
+    # stands for, would split the element in Vega-Lite's aggregate
+    if (
+      !is.null(tip) &&
+        i <= length(ia_dropped) &&
+        "tooltip" %in% ia_dropped[[i]]
+    ) {
+      .vl_note(notes, "tooltip (varies within an aggregated element)")
+      tip <- NULL
+    }
     if (!is.null(tip)) {
       lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
         plot@layers[[i]]@data %||% plot@data
@@ -6226,9 +6267,10 @@ spec_from_vegalite <- function(
           next
         }
       }
+      # a frequency polygon's sum (`.vl_freqpoly_from_vl()`) is its weight
       if (
         identical(def$aggregate, "sum") &&
-          identical(mark, "bar") &&
+          (identical(mark, "bar") || (identical(mark, "line") && binned)) &&
           !is.null(def$field)
       ) {
         if (binned) {

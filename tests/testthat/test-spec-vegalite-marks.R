@@ -738,6 +738,54 @@ test_that("a frequency polygon's empty bins export at zero", {
   ))
 })
 
+test_that("a weighted frequency polygon round-trips with its weight", {
+  d <- data.frame(v = c(1.2, 1.4, 2.3, 5.1, 5.6, 6.2), w = 1:6)
+  counts <- function(p) {
+    RL <- suppressWarnings(.build_panels(p))$panels[[1]]$resolved[[1]]
+    RL$values[c("x", "y")]
+  }
+  for (p in list(
+    vplot(d) |> mark_freqpoly(x = v, weight = w, binwidth = 1),
+    vplot(d) |> mark_freqpoly(y = v, weight = w, binwidth = 1)
+  )) {
+    vl <- spec_to_vegalite(p)
+    back <- spec_from_vegalite(vl, data = d)
+    expect_true("weight" %in% names(back@layers[[1]]@encoding))
+    expect_identical(spec_to_vegalite(back), vl)
+    expect_equal(counts(back), counts(p))
+  }
+})
+
+test_that("a frequency polygon's tooltip is dropped when it varies within a line and kept when constant", {
+  d <- data.frame(
+    v = c(1.2, 1.4, 2.3, 4.1, 4.6, 5.2),
+    g = c("a", "b", "c", "a", "b", "c"),
+    k = rep(c("p", "q"), each = 3)
+  )
+  # varying: Vega-Lite would group by it and draw one zig-zag line
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, tooltip = g, binwidth = 1)
+    ),
+    "tooltip \\(varies within an aggregated element\\)"
+  )
+  expect_null(vl$encoding$tooltip)
+  expect_identical(vl$transform[[2]]$groupby, list("vellumplot_freqpoly_bin"))
+  expect_null(vl$transform[[4]]$groupby)
+  # constant within each line: it joins the groups, so its value survives
+  # the aggregate
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_freqpoly(x = v, color = k, tooltip = k, binwidth = 1)
+  ))
+  expect_identical(vl$encoding$tooltip$field, "k")
+  expect_identical(
+    vl$transform[[2]]$groupby,
+    list("vellumplot_freqpoly_bin", "k")
+  )
+  expect_identical(vl$transform[[4]]$groupby, list("k"))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+})
+
 test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite", {
   d <- data.frame(g = rep(c("a", "b"), each = 5), v = c(1:5, 3:7))
   for (p in list(
