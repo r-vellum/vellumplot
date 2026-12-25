@@ -139,12 +139,12 @@ test_that("strip labels wrap to the panel width less the strip margins", {
   labs <- "A rather long facet label that has to wrap"
   rt <- .resolve_theme(.theme_default())
   expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 30 - 2 * .PAD_MM)
-  rt[["strip.text"]]@margin <- c(1, 5, 1, 4)
+  rt[["strip.text.x"]]@margin <- c(1, 5, 1, 4)
   expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 21)
   # and the wrapped strip is as tall as its lines and its top and bottom
-  h1 <- .strip_wrapped_h(labs, rt[["strip.text"]], 21)
-  rt[["strip.text"]]@margin <- c(6, 5, 6, 4)
-  expect_equal(.strip_wrapped_h(labs, rt[["strip.text"]], 21) - h1, 10)
+  h1 <- .strip_wrapped_h(labs, rt[["strip.text.x"]], 21)
+  rt[["strip.text.x"]]@margin <- c(6, 5, 6, 4)
+  expect_equal(.strip_wrapped_h(labs, rt[["strip.text.x"]], 21) - h1, 10)
 })
 
 test_that("an x title wraps to its room less its own left and right margins", {
@@ -371,4 +371,68 @@ test_that("a legend label's gap is its margin on the side facing the key", {
   low <- p |>
     theme(legend.text = element_text(margin = c(4.6, 1.6, 1.6, 1.6)))
   expect_equal(y_lab(low) - y_lab(p), 3 * 96 / 25.4, tolerance = 1e-3)
+})
+
+test_that("row and column strips take their own elements", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(rows = vars(cyl), cols = vars(am))
+  tracks <- function(p) {
+    tk <- .plan_plot(p, ctx = NULL)$tracks
+    c(
+      col = tk$mm[tk$id == "strip-col"][1],
+      row = tk$mm[tk$id == "strip-row"][1]
+    )
+  }
+  base <- tracks(p)
+  # a column strip margin leaves the row strips as they are
+  m <- tracks(
+    p |> theme(strip.text.x = element_text(margin = c(6.4, 1.4, 6.4, 1.4)))
+  )
+  expect_equal(m[["col"]] - base[["col"]], 10)
+  expect_equal(m[["row"]], base[["row"]])
+  # a level row strip is as wide as its widest label
+  d <- transform(mtcars, cyl = paste("cylinders", cyl))
+  level <- vplot(d, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(rows = vars(cyl), cols = vars(am)) |>
+    theme(strip.text.y = element_text(angle = 0))
+  expect_gt(tracks(level)[["row"]], base[["row"]] + 5)
+  tx <- drawn_text(vellum::as_vellum_scene(level))
+  row_lab <- tx[tx$label == "cylinders 4", ]
+  expect_lt(row_lab$y1 - row_lab$y0, row_lab$x1 - row_lab$x0)
+  # the row strips' background alone
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
+    p |> theme(strip.background.y = element_rect(fill = "gold"))
+  ))
+  expect_length(gregexpr('fill="#ffd700"', svg)[[1]], 3L)
+})
+
+test_that("strip.text.x's angle turns the column strips, which grow to fit", {
+  d <- transform(mtcars, am = ifelse(am == 1, "manual gearbox", "automatic"))
+  p <- vplot(d, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(cols = vars(am))
+  strip_h <- function(p) {
+    tk <- .plan_plot(p, ctx = NULL)$tracks
+    tk$mm[tk$id == "strip-col"][1]
+  }
+  up <- p |> theme(strip.text.x = element_text(angle = 90))
+  expect_gt(strip_h(up), strip_h(p) + 10)
+  tx <- drawn_text(vellum::as_vellum_scene(up))
+  lab <- tx[tx$label == "manual gearbox", ]
+  expect_gt(lab$y1 - lab$y0, lab$x1 - lab$x0)
+})
+
+test_that("an NA strip margin side fills from strip.text's margin", {
+  rt <- .resolve_theme(
+    .merge_theme(
+      .theme_default(),
+      list(
+        strip.text = element_text(margin = c(3, 3, 3, 3)),
+        strip.text.x = element_text(margin = c(NA, 1, NA, 1))
+      )
+    )
+  )
+  expect_identical(rt[["strip.text.x"]]@margin, c(3, 1, 3, 1))
 })

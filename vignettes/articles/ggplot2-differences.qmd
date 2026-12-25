@@ -776,6 +776,16 @@ points and bars keys points.
 Why: a point drawn over a filled swatch of the same colour is lost in it,
 and a point key reads as the scatter it stands for.
 
+### Row strip labels read up
+
+The row strips of `facet_grid()` turn their labels to read up
+(`strip.text.y` has `angle = 90`), where ggplot2 turns them to read down
+(`angle = -90`). Set `theme(strip.text.y = element_text(angle = -90))` for
+ggplot2's direction, or `angle = 0` for level labels.
+
+Why: vellumplot has always drawn its row strips that way; switching would
+turn every faceted plot's row labels.
+
 ### Text margins are millimetres, with vellumplot's own defaults
 
 `element_text(margin =)` takes a numeric vector of millimetres (top,

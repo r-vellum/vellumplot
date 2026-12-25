@@ -33,6 +33,9 @@ NULL
     axis.text = element_text(size = rel(9 / b), colour = "grey20"),
     legend.text = element_text(size = rel(9 / b), colour = "grey20"),
     strip.text = element_text(size = rel(9 / b), colour = "grey10"),
+    # (a row strip's text turned a quarter, reading up; `angle = 0` draws
+    # it level, `-90` reading down as ggplot2's does)
+    strip.text.y = element_text(angle = 90),
     # Lines are black at the root, as in ggplot2, so an `axis.line` the user
     # turns on with a bare `element_line()` is drawn black; the grid is white.
     line = element_line(colour = "black", linewidth = 1),
@@ -334,6 +337,16 @@ NULL
 #'   and the strip grows to fit it (see "Long strip labels" in
 #'   [facet_wrap()] for when it cannot); with `"off"` it stays on one line. `labeller = label_wrap_gen()` wraps by
 #'   character count instead.
+#'   As in ggplot2, `strip.text.x` and `strip.background.x` style the
+#'   strips of [facet_wrap()] and the column strips of [facet_grid()], and
+#'   `strip.text.y` and `strip.background.y` its row strips, each inheriting
+#'   from `strip.text` or `strip.background`. A row strip's text is turned by
+#'   `strip.text.y`'s `angle`: 90 by default (reading up), `-90` reading
+#'   down as in ggplot2, `0` level, its strip as wide as its widest label;
+#'   `strip.text.x`'s `angle` turns the wrap and column strips likewise, the
+#'   strip as tall as its tallest turned label (a turned label does not
+#'   wrap). A margin set on `strip.text` reaches both unless one sets its
+#'   own, and fills the sides one leaves `NA`.
 #'   `strip.placement` sets where the top facet strips go when the plot has a
 #'   secondary x axis on top, and the right strips of [facet_grid()] when it
 #'   has a secondary y axis, as in ggplot2: `"inside"` (the default) puts
