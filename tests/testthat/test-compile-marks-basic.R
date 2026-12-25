@@ -1685,6 +1685,20 @@ test_that("mark_dotplot() dashes its dots' outlines with a linetype, as geom_dot
   expect_false(is.null(.build_panels(q)$scales$linetype))
   # two dots of "b" in the panel and one dashed key in the legend
   expect_length(gregexpr("stroke-dasharray", plot_svg(q))[[1]], 3L)
+  # the dots stay one grob that paints them in row order, each with its own
+  # line type, so overlapping dots layer as geom_dotplot()'s do
+  g <- Filter(
+    function(e) inherits(e$grob, "vellum::grob_points"),
+    drawn_grobs(q)
+  )
+  expect_length(g, 1L)
+  rows <- g[[1]]$rows
+  expect_identical(rows, sort(rows))
+  lty <- vapply(g[[1]]$grob@elty, paste, "", collapse = " ")
+  expect_length(lty, length(rows))
+  grp <- d$g[rows]
+  expect_true(all(lty[grp == "a"] == lty[grp == "a"][1]))
+  expect_true(all(lty[grp == "b"] != lty[grp == "a"][1]))
   # a point layer still ignores a line type
   expect_warning(
     vplot(d) |> mark_point(x = v, y = v, linetype = "dashed"),
