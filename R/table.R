@@ -18,8 +18,9 @@ VTable <- S7::new_class(
     width = S7::new_property(S7::class_double, default = 6),
     height = S7::new_property(S7::class_double, default = 4),
     dpi = S7::new_property(S7::class_double, default = 96),
-    # the theme its colours and font come from (a plot's `@theme`), NULL for
-    # the automatic default (the brand's under `options(vellumplot.brand)`)
+    # the theme its colours and font come from (set by the theme
+    # constructors, `vtable() |> theme_dark()`), NULL for the automatic
+    # default (the brand's under `options(vellumplot.brand)`)
     theme = S7::new_property(S7::class_any, default = NULL)
   )
 )
@@ -81,6 +82,15 @@ VTable <- S7::new_class(
 #' composition cell or an inset: [hconcat()], [vconcat()], [concat()] and
 #' [inset()] reject it.
 #'
+#' A theme constructor or [theme()] piped onto the table sets its colours and
+#' font, as on a plot: `vtable(df) |> theme_cyberpunk()`. The background is
+#' the theme's `plot.background` fill, the text its `text` colour mixed a
+#' little towards that background, and the header rule its `axis.line` colour
+#' where the theme draws an axis line, else the text colour mixed further
+#' towards the background. Sparklines that set no mark colours of their own
+#' draw in the theme's ([element_geom()]). Without a theme the table takes the
+#' default theme's, the brand's under `options(vellumplot.brand)`.
+#'
 #' @param data A data frame. Sparkline columns must be **list-columns** whose
 #'   cells are numeric vectors.
 #' @param spark A named list mapping a (list-)column name to how it draws: a
@@ -97,22 +107,13 @@ VTable <- S7::new_class(
 #' @param units Length unit for the sizes above: `"mm"` (default), `"cm"`, `"in"`,
 #'   `"pt"`.
 #' @param dpi Resolution for raster output.
-#' @param theme The theme the table takes its colours and font from: a theme
-#'   function such as [theme_cyberpunk()] or [theme_brand()] (called on a plot
-#'   of its own), or a plot whose theme to use. The background is the theme's
-#'   `plot.background` fill, the text its `text` colour mixed a little towards
-#'   that background, and the header rule its `axis.line` colour where the
-#'   theme draws an axis line, else the text colour mixed further towards the
-#'   background. Sparklines that set no mark colours of their own draw in the
-#'   theme's ([element_geom()]). `NULL` (the default) is the default theme,
-#'   the brand's under `options(vellumplot.brand)`.
 #' @return A `VTable` (renders via [render_plot()]).
 #' @seealso [vsparkline()]
 #' @examples
 #' df <- data.frame(name = c("A", "B", "C"), mean = c(3.1, 5.4, 2.2))
 #' df$trend <- list(cumsum(rnorm(20)), cumsum(rnorm(20)), cumsum(rnorm(20)))
 #' vtable(df, spark = list(trend = "line"))
-#' vtable(df, spark = list(trend = "line"), theme = theme_cyberpunk)
+#' vtable(df, spark = list(trend = "line")) |> theme_cyberpunk()
 #' @export
 vtable <- function(
   data,
@@ -125,13 +126,11 @@ vtable <- function(
   row_height = 7,
   cell_pad = 1.5,
   units = "mm",
-  dpi = 96,
-  theme = NULL
+  dpi = 96
 ) {
   if (!is.data.frame(data)) {
     cli::cli_abort("{.arg data} must be a data frame.")
   }
-  table_theme <- .vtable_theme_arg(theme)
   cols <- cols %||% names(data)
   bad <- setdiff(cols, names(data))
   if (length(bad)) {
@@ -192,27 +191,8 @@ vtable <- function(
     cell_pad = pad_mm,
     width = sum(col_widths) / 25.4,
     height = sum(row_heights) / 25.4,
-    dpi = dpi,
-    theme = table_theme
+    dpi = dpi
   )
-}
-
-# The theme `vtable(theme = )` stores: a theme function's, called on a plot of
-# its own, or a plot's; NULL for none.
-.vtable_theme_arg <- function(theme, call = rlang::caller_env()) {
-  if (is.null(theme)) {
-    return(NULL)
-  }
-  if (is.function(theme)) {
-    theme <- theme(vplot(data.frame()))
-  }
-  if (!S7::S7_inherits(theme, PlotSpec)) {
-    cli::cli_abort(
-      "{.arg theme} must be a theme function such as {.fn theme_dark} or a plot.",
-      call = call
-    )
-  }
-  theme@theme
 }
 
 # The complete theme a table draws with: its own (a deferred `theme()` tweak
@@ -259,7 +239,11 @@ vtable <- function(
   ink <- (if (S7::S7_inherits(txt, .element_text)) txt@colour) %||% "black"
   ground <- paper %||% "white"
   al <- rt[["axis.line.x"]]
-  rule <- if (S7::S7_inherits(al, .element_line) && .is_colour1(al@colour)) {
+  rule <- if (
+    S7::S7_inherits(al, .element_line) &&
+      .is_colour1(al@colour) &&
+      !is.na(al@colour)
+  ) {
     al@colour
   }
   geom <- th[["geom"]]

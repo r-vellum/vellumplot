@@ -86,28 +86,36 @@ test_that("vtable() draws in its theme's background, text and rule colours", {
     list(bg = "white", text = "grey15", rule = "grey60")
   )
   expect_null(pal(vtable(df))$geom)
-  cy <- pal(vtable(df, theme = theme_cyberpunk))
+  cy <- pal(vtable(df) |> theme_cyberpunk())
   expect_identical(cy$bg, "#0d0f18")
   expect_identical(cy$text, vellumplot:::.col_mix("#c7d0f0", "#0d0f18", 0.15))
   expect_identical(cy$rule, vellumplot:::.col_mix("#c7d0f0", "#0d0f18", 0.6))
   # a theme that draws an axis line underlines the header in its colour
-  expect_identical(pal(vtable(df, theme = theme_classic))$rule, "black")
-  # a plot's theme, a deferred theme() tweak included
-  p <- vplot(df) |>
-    theme(
-      text = element_text(colour = "navy"),
-      plot.background = element_rect(fill = "ivory")
-    )
-  tw <- pal(vtable(df, theme = p))
+  expect_identical(pal(vtable(df) |> theme_classic())$rule, "black")
+  # a deferred theme() tweak on the default theme
+  tw <- pal(
+    vtable(df) |>
+      theme(
+        text = element_text(colour = "navy"),
+        plot.background = element_rect(fill = "ivory")
+      )
+  )
   expect_identical(tw$bg, "ivory")
   expect_identical(tw$text, vellumplot:::.col_mix("navy", "ivory", 0.15))
-  expect_error(vtable(df, theme = "dark"), "theme function")
+  # an axis line without a colour leaves the rule to the text colour's mix
+  na_line <- pal(
+    vtable(df) |>
+      theme_classic() |>
+      theme(axis.line = element_line(colour = NA))
+  )
+  expect_identical(na_line$rule, "grey60")
+  expect_error(theme_dark(1), "vtable")
 })
 
 test_that("a themed vtable draws its text, rule and sparklines in the theme's colours", {
   df <- mkdf()
   sc <- vellum::as_vellum_scene(
-    vtable(df, spark = list(trend = "line"), theme = theme_cyberpunk)
+    vtable(df, spark = list(trend = "line")) |> theme_cyberpunk()
   )
   svg <- vellum::vl_scene_svg(sc)
   expect_match(svg, "#0d0f18", ignore.case = TRUE)
@@ -125,9 +133,9 @@ test_that("a themed vtable draws its text, rule and sparklines in the theme's co
       trend = function(v) {
         vsparkline(v) |> theme(geom = element_geom(ink = "red"))
       }
-    ),
-    theme = theme_cyberpunk
-  )
+    )
+  ) |>
+    theme_cyberpunk()
   expect_true(vellumplot:::.theme_sets_geom(own@descs$trend$cells[[1]]@theme))
   expect_no_error(vellum::as_vellum_scene(own))
 })

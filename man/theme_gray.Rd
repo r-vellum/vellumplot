@@ -43,7 +43,8 @@ set_theme(
 )
 }
 \arguments{
-\item{plot}{A \link{PlotSpec}. \code{\link[=theme]{theme()}} also accepts a \code{PlotComposition}, setting
+\item{plot}{A \link{PlotSpec}, or a \code{\link[=vtable]{vtable()}}, which takes its colours and font
+from the theme. \code{\link[=theme]{theme()}} also accepts a \code{PlotComposition}, setting
 the figure-level chrome (title bands, collected legend, panel spacing, tags).}
 
 \item{base_size}{Base text size in points (default 11). Every text element

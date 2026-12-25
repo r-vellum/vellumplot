@@ -262,7 +262,8 @@ NULL
 #' chosen when the plot is drawn (the brand theme under
 #' `options(vellumplot.brand)`, see [theme_brand()], else `theme_gray()`).
 #'
-#' @param plot A [PlotSpec]. [theme()] also accepts a `PlotComposition`, setting
+#' @param plot A [PlotSpec], or a [vtable()], which takes its colours and font
+#'   from the theme. [theme()] also accepts a `PlotComposition`, setting
 #'   the figure-level chrome (title bands, collected legend, panel spacing, tags).
 #' @param ... Named theme elements, e.g. `plot.title = element_text(size = 16)`,
 #'   `panel.grid.minor = element_blank()`, or settings like `legend.position`,
@@ -347,7 +348,7 @@ NULL
 #'   theme(legend.position = "inside", legend.justification = c(1, 1))
 #' @export
 theme_gray <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   plot@theme <- .theme_gray_complete(base_size, base_family)
   attr(plot@theme, "vp_preset") <- "gray"
   plot
@@ -356,7 +357,7 @@ theme_gray <- function(plot, base_size = 11, base_family = "") {
 #' @rdname theme_gray
 #' @export
 theme_minimal <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   plot@theme <- .merge_theme(
     .theme_gray_complete(base_size, base_family),
     list(
@@ -375,7 +376,7 @@ theme_minimal <- function(plot, base_size = 11, base_family = "") {
 #' @rdname theme_gray
 #' @export
 theme_bw <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   plot@theme <- .merge_theme(
     .theme_gray_complete(base_size, base_family),
     list(
@@ -390,7 +391,7 @@ theme_bw <- function(plot, base_size = 11, base_family = "") {
 #' @rdname theme_gray
 #' @export
 theme_classic <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   plot@theme <- .merge_theme(
     .theme_gray_complete(base_size, base_family),
     list(
@@ -408,7 +409,7 @@ theme_classic <- function(plot, base_size = 11, base_family = "") {
 #' @rdname theme_gray
 #' @export
 theme_void <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   plot@theme <- .merge_theme(
     .theme_gray_complete(base_size, base_family),
     list(
@@ -430,7 +431,7 @@ theme_void <- function(plot, base_size = 11, base_family = "") {
 #' @rdname theme_gray
 #' @export
 theme_light <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   plot@theme <- .merge_theme(
     .theme_gray_complete(base_size, base_family),
     list(
@@ -448,7 +449,7 @@ theme_light <- function(plot, base_size = 11, base_family = "") {
 #' @rdname theme_gray
 #' @export
 theme_dark <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   plot@theme <- .merge_theme(
     .theme_gray_complete(base_size, base_family),
     list(
@@ -465,7 +466,7 @@ theme_dark <- function(plot, base_size = 11, base_family = "") {
 #' @rdname theme_gray
 #' @export
 theme_linedraw <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   plot@theme <- .merge_theme(
     .theme_gray_complete(base_size, base_family),
     list(
@@ -491,7 +492,7 @@ theme_linedraw <- function(plot, base_size = 11, base_family = "") {
 #' with smooths and contours in neon cyan.
 #' @export
 theme_cyberpunk <- function(plot, base_size = 11, base_family = "") {
-  .check_plot(plot)
+  .check_themeable(plot)
   ink <- "#0d0f18" # near-black canvas
   grid <- "#2b3350"
   fg <- "#c7d0f0"
@@ -541,7 +542,7 @@ theme_cyberpunk <- function(plot, base_size = 11, base_family = "") {
 #' [element_rect()] `sketch =` slot, or a `scale_*` override still wins. Force an
 #' individual element crisp with `sketch = NA`.
 #'
-#' @param plot A [PlotSpec].
+#' @param plot A [PlotSpec] or a [vtable()].
 #' @param roughness,bowing,fill_style,seed Passed to [vl_sketch()] to build the
 #'   plot-wide default (see [vl_sketch()] for the full set of knobs).
 #' @param font Font family for all text (text is not sketched; a handwriting font
@@ -573,7 +574,7 @@ theme_sketch <- function(
   paper = "#f4ecd8",
   ink = "#2b2b2b"
 ) {
-  .check_plot(plot)
+  .check_themeable(plot)
   sk <- vl_sketch(
     roughness = roughness,
     bowing = bowing,
@@ -641,7 +642,7 @@ theme <- function(plot, ...) {
     )
     return(plot)
   }
-  .check_plot(plot)
+  .check_themeable(plot)
   # An unthemed plot stores the tweak, resolved onto the automatic (brand or
   # gray) default at compile time; a themed one merges now.
   plot@theme <- if (is.null(plot@theme) || .is_theme_tweak(plot@theme)) {
@@ -650,6 +651,17 @@ theme <- function(plot, ...) {
     .mark_settings(.mark_unblank(.merge_theme(plot@theme, args), args), args)
   }
   plot
+}
+
+# The theme constructors take a plot or a table (`vtable()`), which draws
+# its colours and font from the theme it carries.
+.check_themeable <- function(plot, call = rlang::caller_env()) {
+  if (!S7::S7_inherits(plot, PlotSpec) && !S7::S7_inherits(plot, VTable)) {
+    cli::cli_abort(
+      "{.arg plot} must be a {.cls PlotSpec} from {.fn vplot} or a table from {.fn vtable}.",
+      call = call
+    )
+  }
 }
 
 # Record the theme settings (`plot.margin`, ...) a `theme()` call set, in the
@@ -673,7 +685,7 @@ set_theme <- function(
   label_col = NULL,
   strip_bg = NULL
 ) {
-  .check_plot(plot)
+  .check_themeable(plot)
   over <- list()
   if (!is.null(panel_bg)) {
     over$panel.background <- .legacy_rect(panel_bg)
