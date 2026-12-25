@@ -237,8 +237,13 @@ the same numbers. These import as `binwidth` and `boundary`, and every
 imported bin as `closed = "left"`, as Vega-Lite bins. A frequency
 polygon
 ([`mark_freqpoly()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md))
-exports its bins the same way, less the empty bin its padding adds at
-each end, which Vega-Lite does not draw. Uneven `breaks`, bins on a
+exports the same bins as explicit `bin`, `aggregate`, `impute` and
+`calculate` transforms, which count a bin with no data, and the empty
+bin its padding adds at each end, as 0, so Vega-Lite draws its line down
+to zero there as vellumplot does; these import as the frequency polygon,
+a weighted one with its `weight`. One over dates keeps the channel's
+`bin`, and Vega-Lite, which draws no point for an empty bin, joins the
+bins on either side of one: reported. Uneven `breaks`, bins on a
 transformed axis and bins of free facet panels have no such form and
 export `bin: true`, reported. Vega-Lite's bins are closed on the left,
 so a value on an inner edge of bins closed on the right (the default)
