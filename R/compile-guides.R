@@ -2143,7 +2143,12 @@ NULL
     show_title = !no_title,
     # every legend's direction (`theme(legend.direction = )`), NULL to
     # follow the legend's place (`.guide_direction()`)
-    direction = rt[["legend.direction"]]
+    direction = rt[["legend.direction"]],
+    # how the legends of one side stack (`theme(legend.box = )`), NULL for
+    # the side's own way, and where each sits across that stack
+    # (`legend.box.just`, numeric c(x, y)), NULL to fill it
+    box = rt[["legend.box"]],
+    box_just = .legend_just(rt[["legend.box.just"]])
   )
 }
 
@@ -4123,25 +4128,30 @@ NULL
 # across the box (a vertical guide in a row of guides, a horizontal one in a
 # column) draws in a block of its own measured size at the cell's top left,
 # where ggplot2's default `legend.box.just` puts it; one along the box fills
-# its cell, as the box sized it.
+# its cell, as the box sized it. With `legend.box.just` set (`m$box_just`)
+# every guide draws in a block of its own size, justified across the box by
+# it: up or down in a row, left or right in a column.
 .draw_guide_cell <- function(scene, g, m, rt, orient) {
   box_h <- identical(orient, "horizontal")
   horiz <- if (is.null(g$dir)) box_h else .guide_horizontal(g)
   draw <- if (horiz) .draw_guide_h else .draw_guide_v
-  if (horiz == box_h) {
+  just <- m$box_just
+  if (horiz == box_h && is.null(just)) {
     return(draw(scene, g, m, rt))
   }
-  vp <- if (horiz) {
-    w <- .guide_w_mm(g, m)
+  vp <- if (box_h) {
+    h <- .guide_h_mm(g, m)
+    jy <- just[2] %||% 1
     vellum::vl_viewport(
-      x = vellum::vl_unit(w / 2, "mm"),
-      width = vellum::vl_unit(w, "mm")
+      y = vellum::vl_unit(jy, "npc") + vellum::vl_unit((0.5 - jy) * h, "mm"),
+      height = vellum::vl_unit(h, "mm")
     )
   } else {
-    h <- .guide_h_mm(g, m)
+    w <- .guide_w_mm(g, m)
+    jx <- just[1] %||% 0
     vellum::vl_viewport(
-      y = vellum::vl_unit(1, "npc") - vellum::vl_unit(h / 2, "mm"),
-      height = vellum::vl_unit(h, "mm")
+      x = vellum::vl_unit(jx, "npc") + vellum::vl_unit((0.5 - jx) * w, "mm"),
+      width = vellum::vl_unit(w, "mm")
     )
   }
   scene <- vellum::vl_push(scene, vp)
@@ -4265,6 +4275,30 @@ NULL
     )
   )
   scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 2, col = 2))
+  # A box stacked across its place (`theme(legend.box = )`: a row of guides
+  # beside the panels, a column above or below them) is one block of its
+  # own size, justified along the place by `just`; inside it the guides
+  # fill the block.
+  across <- !identical(pack$orient, pack$side_orient %||% pack$orient)
+  if (across) {
+    ax <- if (identical(pack$side_orient, "horizontal")) "x" else "y"
+    size <- if (ax == "x") {
+      pack$width - m$margin[2] - m$margin[4]
+    } else {
+      pack$height - m$margin[1] - m$margin[3]
+    }
+    block_just <- just
+    scene <- .push_justified(scene, size, block_just, ax)
+    scene <- vellum::vl_push(
+      scene,
+      if (ax == "x") {
+        vellum::vl_viewport(width = vellum::vl_unit(size, "mm"))
+      } else {
+        vellum::vl_viewport(height = vellum::vl_unit(size, "mm"))
+      }
+    )
+    just <- 0.5
+  }
   if (identical(pack$orient, "horizontal")) {
     # one row of guides, left to right in a block justified along the row
     draw_row <- function(scene, idx) {
@@ -4371,6 +4405,9 @@ NULL
       scene <- vellum::vl_pop(scene) # this column's cell
     }
     scene <- vellum::vl_pop(scene) # columns grid
+  }
+  if (across) {
+    scene <- .pop_justified(vellum::vl_pop(scene), block_just)
   }
   scene <- vellum::vl_pop(scene) # content (2, 2) cell
   scene <- vellum::vl_pop(scene) # margin grid

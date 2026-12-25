@@ -137,6 +137,12 @@ NULL
   # "horizontal" / "vertical": every legend's direction; NULL follows its
   # place (horizontal above or below the panels, else vertical)
   legend.direction = NULL,
+  # "horizontal" / "vertical": how the legends of one side stack; NULL
+  # follows the side (a row above or below the panels, else a column)
+  legend.box = NULL,
+  # where each legend sits across that stack, as legend.justification;
+  # NULL: top of a row, left of a column
+  legend.box.just = NULL,
   legend.key.size = 4, # mm; default legend key / swatch side
   legend.key.point.min = 1, # mm; smallest point-key radius
   legend.spacing = 3.5, # mm; gap between stacked guides
@@ -634,9 +640,18 @@ NULL
             call = call
           )
         }
-      } else if (nm == "legend.direction") {
+      } else if (nm %in% c("legend.direction", "legend.box")) {
         if (!is.null(args[[nm]])) {
           .check_legend_choice(args[[nm]], nm, call)
+        }
+      } else if (nm == "legend.box.just") {
+        if (!is.null(args[[nm]]) && is.null(.legend_just(args[[nm]]))) {
+          cli::cli_abort(
+            "{.field legend.box.just} must be a numeric {.code c(x, y)}
+            (0-1), or {.val center}, {.val left}, {.val right}, {.val top},
+            {.val bottom} (or a pair such as {.code c(\"left\", \"top\")}).",
+            call = call
+          )
         }
       } else if (nm == "strip.clip") {
         .check_strip_clip(args[[nm]], call = call)
