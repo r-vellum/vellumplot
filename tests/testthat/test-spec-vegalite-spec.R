@@ -270,6 +270,44 @@ test_that("a framed title exports to a valid Vega-Lite spec", {
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("a subtitle exports as the title's subtitle and reads back", {
+  p <- vplot(data.frame(a = 1:2, b = 1:2)) |> mark_point(x = a, y = b)
+  vl <- expect_no_warning(spec_to_vegalite(
+    p |> labs(title = "T", subtitle = "S")
+  ))
+  expect_identical(
+    vl$title[c("text", "subtitle")],
+    list(text = "T", subtitle = "S")
+  )
+  back <- spec_from_vegalite(vl)
+  expect_identical(
+    back@labels[c("title", "subtitle")],
+    list(title = "T", subtitle = "S")
+  )
+  # a subtitle alone sits under an empty title text
+  only <- expect_no_warning(spec_to_vegalite(p |> labs(subtitle = "S")))
+  expect_identical(
+    only$title[c("text", "subtitle")],
+    list(text = "", subtitle = "S")
+  )
+  expect_identical(spec_from_vegalite(only)@labels, list(subtitle = "S"))
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    p |> labs(subtitle = "S"),
+    json = TRUE
+  )))
+})
+
+test_that("a caption or tag is reported as dropped, as Vega-Lite has no place for it", {
+  p <- vplot(data.frame(a = 1:2, b = 1:2)) |> mark_point(x = a, y = b)
+  expect_warning(
+    vl <- spec_to_vegalite(p |> labs(title = "T", caption = "Source")),
+    "caption"
+  )
+  expect_identical(vl$title$text, "T")
+  expect_warning(spec_to_vegalite(p |> labs(tag = "A")), "tag")
+})
+
 test_that("spec_to_vegalite(json = TRUE) writes numbers in full and NA as null", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(a = c(pi, 2, NA), b = c(1 / 3, 1e5, 2))

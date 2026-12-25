@@ -47,7 +47,10 @@ aligns it with: \code{"group"}, the data area, for \code{"panel"} and \code{"bou
 the whole view with its axes, for \code{"plot"}. On import a title's \code{frame}
 sets \code{plot.title.position}; a title with none takes the frame Vega-Lite
 gives it (a single or layered view's group, a faceted view's bounds). A
-blank title (\code{labs(title = NULL)} or \code{""}) exports no \code{title}.
+blank title (\code{labs(title = NULL)} or \code{""}) exports no \code{title}. A subtitle
+exports as the title's \code{subtitle} (under an empty title text when the plot
+has no title) and reads back. Vega-Lite has no place for a caption or a
+tag, so they are reported and left out.
 
 On import the \code{config} block sets the theme where it can: the font size
 (in px, read at 96 to the inch as points) and colour of the axis labels

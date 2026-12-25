@@ -3883,7 +3883,10 @@ NULL
 #' the whole view with its axes, for `"plot"`. On import a title's `frame`
 #' sets `plot.title.position`; a title with none takes the frame Vega-Lite
 #' gives it (a single or layered view's group, a faceted view's bounds). A
-#' blank title (`labs(title = NULL)` or `""`) exports no `title`.
+#' blank title (`labs(title = NULL)` or `""`) exports no `title`. A subtitle
+#' exports as the title's `subtitle` (under an empty title text when the plot
+#' has no title) and reads back. Vega-Lite has no place for a caption or a
+#' tag, so they are reported and left out.
 #'
 #' On import the `config` block sets the theme where it can: the font size
 #' (in px, read at 96 to the inch as points) and colour of the axis labels
@@ -5170,17 +5173,30 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     out$data <- list(name = spec$data$name %||% "data")
   }
   # A blank title (`labs(title = NULL)` or `""`) draws none, so it writes
-  # no `title` rather than an empty one.
+  # no `title` rather than an empty one. A subtitle is the title's
+  # `subtitle`, under an empty title text when the plot has no title.
+  drawn <- function(x) {
+    is.character(x) && length(x) == 1L && !is.na(x) && nzchar(trimws(x))
+  }
   title <- spec$labels$title
-  if (is.character(title) && length(title) == 1L && nzchar(trimws(title))) {
+  subtitle <- spec$labels$subtitle
+  if (drawn(title) || drawn(subtitle)) {
     # `plot.title.position` is the frame the title aligns with: "panel"
     # the plot's data area (Vega-Lite's group), "plot" the whole plot with
     # its axes (Vega-Lite's bounds, its default)
     position <- if (!is.null(theme)) theme[["plot.title.position"]]
-    out$title <- list(
-      text = title,
-      frame = if (identical(position, "plot")) "bounds" else "group"
-    )
+    out$title <- list(text = if (drawn(title)) title else "")
+    if (drawn(subtitle)) {
+      out$title$subtitle <- subtitle
+    }
+    out$title$frame <- if (identical(position, "plot")) "bounds" else "group"
+  }
+  # Vega-Lite has no place for a caption below the plot or a tag in its
+  # corner: a title holds the title and the subtitle only
+  for (nm in c("caption", "tag")) {
+    if (drawn(spec$labels[[nm]])) {
+      .vl_note(notes, nm)
+    }
   }
   if (
     length(layers_vl) == 1 &&
@@ -6981,10 +6997,15 @@ spec_from_vegalite <- function(
   if (!is.null(resolve_ir)) {
     ir$resolve <- resolve_ir
   }
-  # a title is its text, or a title object's; its frame is read below
+  # a title is its text, or a title object's, with its subtitle; its frame
+  # is read below. An empty text holds only a subtitle.
   title <- if (is.list(vl$title)) vl$title$text else vl$title
-  if (is.character(title)) {
-    ir$labels <- list(title = title)
+  subtitle <- if (is.list(vl$title)) vl$title$subtitle
+  if (is.character(title) && length(title) == 1L && nzchar(title)) {
+    ir$labels$title <- title
+  }
+  if (is.character(subtitle) && length(subtitle) == 1L && nzchar(subtitle)) {
+    ir$labels$subtitle <- subtitle
   }
   if (!is.null(data)) {
     ir$data <- .data_to_ir(data)
