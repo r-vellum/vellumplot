@@ -1,13 +1,14 @@
 # Line-width scale
 
-Declare the scale for a mapped `linewidth` aesthetic on a stroked mark –
+Declare the scale for a mapped `linewidth` aesthetic on a stroked or
+outlined mark –
 [`mark_line()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md),
-[`mark_step()`](https://r-vellum.github.io/vellumplot/reference/mark_area.md),
-or
-[`mark_segment()`](https://r-vellum.github.io/vellumplot/reference/mark_segment.md).
-Data values are rescaled linearly onto a line-width `range` (in `lwd`
-units, as everywhere else in the package) and a line-width legend is
-drawn automatically.
+[`mark_segment()`](https://r-vellum.github.io/vellumplot/reference/mark_segment.md),
+[`mark_bar()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md),
+[`mark_polygon()`](https://r-vellum.github.io/vellumplot/reference/mark_polygon.md)
+and the others. Data values are rescaled linearly onto a line-width
+`range` (in `lwd` units, as everywhere else in the package) and a
+line-width legend is drawn automatically.
 
 ## Usage
 
@@ -106,6 +107,14 @@ element per segment, worth knowing before combining those with tens of
 thousands of rows.
 [`mark_segment()`](https://r-vellum.github.io/vellumplot/reference/mark_segment.md)
 is already one element per row and takes one width per segment.
+
+The other marks draw one width per element or group, as ggplot2 does:
+each bar, tile, rectangle, hexagon, error bar, cross-bar (whose middle
+line is 2.5 times its outline), rule and rug tick its own row's width,
+and each polygon, hull, ellipse, area or ribbon outline, smooth, contour
+and sf feature its group's. An area or ribbon is one polygon, so its
+width may not vary along it, as in ggplot2. On these marks a missing
+width strokes no outline, and the fill is still drawn.
 
 A mapped `linewidth` on any mark trains this scale, except on the graph
 edges of

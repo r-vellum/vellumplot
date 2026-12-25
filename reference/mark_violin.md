@@ -72,7 +72,8 @@ mark_dotplot(
   Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
   `mark_ridgeline()` needs numeric `x` and categorical `y`;
   `mark_dotplot()` needs `x`. A mapped `color`/`fill` sets the shape
-  fill.
+  fill. A `linetype` dashes the outlines of `mark_dotplot()`'s dots, as
+  in ggplot2.
 
 - position:
 

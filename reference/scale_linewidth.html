@@ -5,11 +5,13 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Line-width scale — scale_linewidth"><meta name="description" content="Declare the scale for a mapped linewidth aesthetic on a stroked mark –
-mark_line(), mark_step(), or mark_segment(). Data values are rescaled
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Line-width scale — scale_linewidth"><meta name="description" content="Declare the scale for a mapped linewidth aesthetic on a stroked or
+outlined mark – mark_line(), mark_segment(), mark_bar(),
+mark_polygon() and the others. Data values are rescaled
 linearly onto a line-width range (in lwd units, as everywhere else in the
-package) and a line-width legend is drawn automatically."><meta property="og:description" content="Declare the scale for a mapped linewidth aesthetic on a stroked mark –
-mark_line(), mark_step(), or mark_segment(). Data values are rescaled
+package) and a line-width legend is drawn automatically."><meta property="og:description" content="Declare the scale for a mapped linewidth aesthetic on a stroked or
+outlined mark – mark_line(), mark_segment(), mark_bar(),
+mark_polygon() and the others. Data values are rescaled
 linearly onto a line-width range (in lwd units, as everywhere else in the
 package) and a line-width legend is drawn automatically."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -71,8 +73,9 @@ package) and a line-width legend is drawn automatically."><meta property="og:ima
     </div>
 
     <div class="ref-description section level2">
-    <p>Declare the scale for a mapped <code>linewidth</code> aesthetic on a stroked mark –
-<code><a href="mark_point.html">mark_line()</a></code>, <code><a href="mark_area.html">mark_step()</a></code>, or <code><a href="mark_segment.html">mark_segment()</a></code>. Data values are rescaled
+    <p>Declare the scale for a mapped <code>linewidth</code> aesthetic on a stroked or
+outlined mark – <code><a href="mark_point.html">mark_line()</a></code>, <code><a href="mark_segment.html">mark_segment()</a></code>, <code><a href="mark_point.html">mark_bar()</a></code>,
+<code><a href="mark_polygon.html">mark_polygon()</a></code> and the others. Data values are rescaled
 linearly onto a line-width <code>range</code> (in <code>lwd</code> units, as everywhere else in the
 package) and a line-width legend is drawn automatically.</p>
     </div>
@@ -160,6 +163,13 @@ drawn with a sketch theme, or has a missing width. That fallback emits one
 path element per segment, worth knowing before combining those with tens of
 thousands of rows. <code><a href="mark_segment.html">mark_segment()</a></code> is already one element per row and takes
 one width per segment.</p>
+<p>The other marks draw one width per element or group, as ggplot2 does: each
+bar, tile, rectangle, hexagon, error bar, cross-bar (whose middle line is
+2.5 times its outline), rule and rug tick its own row's width, and each
+polygon, hull, ellipse, area or ribbon outline, smooth, contour and sf
+feature its group's. An area or ribbon is one polygon, so its width may not
+vary along it, as in ggplot2. On these marks a missing width strokes no
+outline, and the fill is still drawn.</p>
 <p>A mapped <code>linewidth</code> on any mark trains this scale, except on the graph edges
 of <code><a href="mark_graph.html">mark_edges()</a></code>, <code><a href="mark_graph.html">mark_edge_bundle()</a></code> and <code><a href="mark_graph.html">mark_flow_map()</a></code>, which train
 <code><a href="scale_edge_width.html">scale_edge_width()</a></code> instead: an edge's
