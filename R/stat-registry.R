@@ -427,7 +427,15 @@ NULL
       compute = .stat_ydensity,
       fn = "mark_violin",
       weighted = TRUE,
-      computed = c("density", "scaled", "count", "n", "violinwidth", "width"),
+      computed = c(
+        "density",
+        "scaled",
+        "ndensity",
+        "count",
+        "n",
+        "violinwidth",
+        "width"
+      ),
       mark = "violin",
       keeps_rows = TRUE
     ),
@@ -435,7 +443,7 @@ NULL
       "density_ridges",
       compute = .stat_density_ridges,
       fn = "mark_ridgeline",
-      computed = c("density", "scaled", "count", "n"),
+      computed = c("density", "scaled", "ndensity", "count", "n"),
       mark = "ridgeline",
       keeps_rows = TRUE
     ),
@@ -443,7 +451,7 @@ NULL
       "slab",
       compute = .stat_slab,
       fn = "mark_halfeye",
-      computed = c("density", "scaled", "count", "n"),
+      computed = c("density", "scaled", "ndensity", "count", "n"),
       mark = "halfeye",
       keeps_rows = TRUE
     ),

@@ -3688,16 +3688,21 @@ mark_qq_line <- function(
 #' ggplot2 uses 0.9; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #'
 #' `mark_violin()`'s stat estimates one density per violin and gives every
-#' row the variables of ggplot2's `stat_ydensity()` at the row's own value,
+#' row these variables of ggplot2's `stat_ydensity()` at the row's own value,
 #' which [after_stat()] reads: `density`, `scaled` (the density over the
-#' violin's peak), `count` (density times `n`), `n` (the violin's number of
-#' values), `violinwidth` (the violin's width there, by `scale`, as a
-#' fraction of the widest) and `width` (the share of the band a violin may
-#' take, 0.8). A density on a transformed axis is per transformed unit, as
-#' in ggplot2. A violin is drawn in the fill of its first row.
+#' violin's peak), `ndensity` (the same as `scaled`), `count` (density times
+#' `n`), `n` (the violin's number of values), `violinwidth` (the violin's
+#' width there, by `scale`, as a fraction of the widest) and `width` (the
+#' share of the band a violin may take, 0.8). ggplot2's `wdensity` and
+#' `quantile` are not provided. A density on a transformed axis is per
+#' transformed unit, as in ggplot2. A violin is drawn in the fill of its
+#' first row. Where the trained scale moves a value (`oob = "squish"`, an
+#' infinite value on the panel edge), the variables are those of the violin
+#' drawn from the moved values.
 #' `mark_ridgeline()`'s stat likewise gives every row its ridge's `density`
-#' at the row's value, `scaled` (over the ridge's peak), `count` and `n`, as
-#' ggplot2's `stat_density()` names them.
+#' at the row's value, `scaled` (over the ridge's peak), `ndensity` (the same
+#' as `scaled`), `count` (density times `n`) and `n`; ggplot2's `wdensity` is
+#' not provided.
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
@@ -3867,9 +3872,10 @@ mark_dotplot <- function(
 #'
 #' `mark_halfeye()`'s stat estimates one density per slab and gives every row
 #' its slab's `density` at the row's own value, `scaled` (the density over
-#' the slab's peak), `count` (density times `n`) and `n` (the slab's number
-#' of values), as ggplot2's `stat_density()` names them, which [after_stat()]
-#' reads. A density on a transformed axis is per transformed unit. A slab is
+#' the slab's peak), `ndensity` (the same as `scaled`), `count` (density
+#' times `n`) and `n` (the slab's number of values), which [after_stat()]
+#' reads. These are named as in ggplot2's `stat_density()`, whose `wdensity`
+#' is not provided. A density on a transformed axis is per transformed unit. A slab is
 #' drawn in the fill of its first row.
 #'
 #' @inheritParams mark_point

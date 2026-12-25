@@ -86,3 +86,43 @@ test_that("after_stat() cannot replace a ridgeline's positions", {
     "cannot take `after_stat\\(\\)` on x"
   )
 })
+
+test_that("ndensity is an alias of scaled on a ridgeline", {
+  v <- suppressMessages(layer_values(
+    vplot(ridge_data()) |>
+      mark_ridgeline(
+        x = v,
+        y = g,
+        color = after_stat(ndensity),
+        alpha = after_stat(scaled)
+      )
+  ))
+  expect_equal(v$color, v$alpha)
+})
+
+test_that("a squished ridgeline's tooltip reads the density it draws", {
+  d <- ridge_data()
+  p <- vplot(d) |>
+    mark_ridgeline(x = v, y = g, tooltip = after_stat(density)) |>
+    scale_x_continuous(limits = c(0, 3), oob = scales::oob_squish)
+  L <- suppressMessages(build_panels(p))$panels[[1]]$resolved[[1]]
+  x <- pmin(pmax(d$v, 0), 3)
+  bw <- mean(vapply(split(x, d$g), stats::bw.nrd0, numeric(1)))
+  rng <- range(x) + c(-3, 3) * bw
+  rows <- which(d$g == "b")
+  dens <- stats::density(x[rows], bw = bw, from = rng[1], to = rng[2])
+  expect_equal(
+    L$meta$tooltip[rows],
+    stats::approx(dens$x, dens$y, xout = x[rows])$y
+  )
+})
+
+test_that("the Vega-Lite export leaves a ridgeline's after_stat() out", {
+  p <- vplot(ridge_data()) |> mark_ridgeline(x = v, y = g, fill = after_stat(n))
+  vl <- suppressWarnings(spec_to_vegalite(p))
+  expect_false(grepl(
+    '"field":"n"',
+    jsonlite::toJSON(vl, auto_unbox = TRUE),
+    fixed = TRUE
+  ))
+})

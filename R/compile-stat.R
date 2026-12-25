@@ -4573,7 +4573,7 @@ NULL
 # box is summarised again from the mapped values, as it is drawn, and its
 # `after_stat()` channels and tooltip are evaluated again, so they read the
 # summary the viewer sees. `.build_panels()` and an animation's frozen
-# scales call it (`.box_refit_all()`) once the position scales are trained,
+# scales call it (`.stat_refit_all()`) once the position scales are trained,
 # and train the legend scales again when a channel changed. Every other layer
 # is returned as it is.
 .box_refit <- function(L, scales) {
@@ -4606,7 +4606,17 @@ NULL
   if (!length(L$after) && !length(after$meta)) {
     return(L)
   }
-  pub <- .box_public(box, after$trans, orient, L$values[[ax[["val"]]]])
+  .refit_after(
+    L,
+    .box_public(box, after$trans, orient, L$values[[ax[["val"]]]])
+  )
+}
+
+# `L`, a layer whose kept-rows stat was refitted, with its `after_stat()`
+# channels and tooltip evaluated again against the stat's refitted public
+# columns `pub`.
+.refit_after <- function(L, pub) {
+  after <- L$box_after
   for (nm in names(L$after)) {
     v <- rlang::eval_tidy(L$after[[nm]], data = pub)
     L$values[[nm]] <- if (length(v) == 1L && L$n != 1L) rep(v, L$n) else v
@@ -4618,14 +4628,28 @@ NULL
   L
 }
 
-# Every box plot layer of `resolved` refitted against the trained position
-# scales `scales` (`.box_refit()`), as `resolved`, with `changed`, the
+# A layer whose stat keeps its rows, refitted against the trained position
+# scales `scales`: a box plot (`.box_refit()`) or a density mark
+# (`.violin_refit()`, `.density_refit()`). Every other layer is returned as it is.
+.stat_refit <- function(L, scales) {
+  switch(
+    L$mark %||% "",
+    boxplot = .box_refit(L, scales),
+    violin = .violin_refit(L, scales),
+    ridgeline = ,
+    halfeye = .density_refit(L, scales),
+    L
+  )
+}
+
+# Every layer of `resolved` refitted against the trained position scales
+# `scales` (`.stat_refit()`), as `resolved`, with `changed`, the
 # `after_stat()` channels whose values the refit changed: the legend scales
 # they feed are trained again (`.retrain_legend_scales()`).
-.box_refit_all <- function(resolved, scales) {
+.stat_refit_all <- function(resolved, scales) {
   changed <- character()
   resolved <- lapply(resolved, function(L) {
-    L2 <- .box_refit(L, scales)
+    L2 <- .stat_refit(L, scales)
     for (nm in names(L$after)) {
       if (!identical(L2$values[[nm]], L$values[[nm]])) {
         changed <<- c(changed, nm)
@@ -4660,7 +4684,7 @@ NULL
     L$values[[nm]] <- if (length(v) == 1L && n != 1L) rep(v, n) else v
     L$types[[nm]] <- .infer_type(L$values[[nm]])
   }
-  if (any(names(L$after) %in% .GROUP_AES)) {
+  if (any(names(L$after) %in% c("group", .GROUP_AES))) {
     L$group_in <- list(g_in)
   }
   for (nm in names(L$meta$after)) {
@@ -4700,9 +4724,23 @@ NULL
   ax <- .dist_axes(.dist_orient(L))
   native <- .dist_stat_native(L, ax[["val"]], n)
   attr(native, "trans") <- NULL
-  w <- .stat_weights(L)
   cells <- .dist_cells(L, ax[["cat"]])
-  est <- .violin_estimate(L, native, w, cells)
+  .violin_columns(
+    L,
+    native,
+    cells,
+    .violin_estimate(L, native, .stat_weights(L), cells)
+  )
+}
+
+# The columns of the violin stat (`.stat_ydensity()`) for the violins
+# `cells` (`.dist_cells()`) of the native values `native`, from their
+# estimates `est` (`.violin_estimate()`): the public ones (`.violin_public()`)
+# and the internal ones the emitter reads, with the densities as attribute
+# `dens`. The violin refit (`.violin_refit()`) builds them again from the
+# values the trained scale maps.
+.violin_columns <- function(L, native, cells, est) {
+  n <- length(native)
   widths <- .violin_widths(
     est$dens,
     est$counts,
@@ -4726,6 +4764,46 @@ NULL
   sdf$.vd_skip <- skip
   attr(sdf, "dens") <- est$dens
   sdf
+}
+
+# The violin layer `L` once its value scale is trained (from `scales`), as
+# `.box_refit()` refits a box plot: where the scale maps a violin's values to
+# other native values than the stat estimated from (`oob = "squish"`, an
+# infinite value on the panel edge), the violin is estimated again from the
+# mapped values (`.violin_dens()`), as it is drawn, and the stat's columns
+# are built again for every violin of the layer, since `violinwidth` scales
+# them against each other. Its `after_stat()` channels and tooltip are then
+# evaluated again (`.refit_after()`). Every other layer is returned as it is.
+.violin_refit <- function(L, scales) {
+  sv <- L$values$.vd_value
+  if (is.null(sv) || is.null(L$dist_dens) || !isTRUE(L$n > 0L)) {
+    return(L)
+  }
+  ax <- .dist_axes(.dist_orient(L))
+  sc <- scales[[ax[["val"]]]]
+  if (is.null(sc)) {
+    return(L)
+  }
+  native <- .native_values(sc, rep_len(L$values[[ax[["val"]]]], L$n))
+  native[!is.finite(native)] <- NA_real_
+  if (identical(native, sv)) {
+    return(L)
+  }
+  cells <- .dist_cells(L, ax[["cat"]])
+  sdf <- .violin_columns(L, native, cells, .violin_dens(L, sc, cells))
+  .refit_columns(L, sdf)
+}
+
+# `L` with the columns `sdf` of its refitted stat (a kept-rows stat's output,
+# as `.merge_kept_rows()` folds it in): its internal columns and densities
+# replace the stat's, and its `after_stat()` channels and tooltip are
+# evaluated again from the public ones (`.refit_after()`).
+.refit_columns <- function(L, sdf) {
+  for (nm in names(sdf)[startsWith(names(sdf), ".")]) {
+    L$values[[nm]] <- sdf[[nm]]
+  }
+  L$dist_dens <- attr(sdf, "dens")
+  .refit_after(L, sdf[!startsWith(names(sdf), ".")])
 }
 
 # The kernel density of each violin of `cells` (`.dist_cells()`) from the
@@ -4762,8 +4840,8 @@ NULL
 # ggplot2's `stat_ydensity()` names them: per row, its violin's density
 # `density` at the row's native value `native` (per native unit, as ggplot2
 # leaves it on a transformed axis), `scaled` (that density over the violin's
-# peak), `count` (density times `n`), `n` (the violin's number of finite
-# values), `violinwidth` (the violin's half-width there as a fraction of the
+# peak; `ndensity` is the same, as in ggplot2), `count` (density times
+# `n`), `n` (the violin's number of finite values), `violinwidth` (the violin's half-width there as a fraction of the
 # widest the layer draws, by its `scale`, `widths`) and `width` (the share of
 # the band a violin may take). `cell` gives each row's violin in `dens` and
 # `widths`, NA for one not drawn, whose rows get NA.
@@ -4784,6 +4862,7 @@ NULL
   data.frame(
     density = density,
     scaled = scaled,
+    ndensity = scaled,
     count = density * nn,
     n = nn,
     violinwidth = vw,
@@ -4801,8 +4880,8 @@ NULL
 #
 # Like the violin stat (`.stat_ydensity()`), it keeps its input rows: every
 # row carries its ridge's `density` at the row's own value, `scaled` (that
-# density over the ridge's peak), `count` (density times `n`) and `n` (the
-# ridge's number of finite values), which `after_stat()` reads. The
+# density over the ridge's peak), `ndensity`, `count` (density times `n`) and
+# `n` (the ridge's number of finite values), which `after_stat()` reads. The
 # densities are kept with the layer as `L$dist_dens`, with the shared
 # bandwidth and range as its attributes `bw` and `range`; `.rd_cell` gives
 # each row's density there (NA for a ridge not drawn), `.rd_value` its
@@ -4812,13 +4891,53 @@ NULL
   native <- .dist_stat_native(L, "x", n)
   attr(native, "trans") <- NULL
   cells <- .dist_cells(L, "y")
-  dens <- .ridge_estimate(L, native, cells)
+  .density_columns(native, cells, .ridge_estimate(L, native, cells), ".rd")
+}
+
+# The columns of a density stat whose shapes are one per cell
+# (`.stat_density_ridges()`, `.stat_slab()`) for the cells `cells` of the
+# native values `native`, from their densities `dens`: the public ones
+# (`.density_public()`) and the internal `<prefix>_value` and
+# `<prefix>_cell` the emitters read, with the densities as attribute `dens`.
+# A refit (`.density_refit()`) builds them again from the values the trained
+# scale maps.
+.density_columns <- function(native, cells, dens, prefix) {
   sdf <- .density_public(native, cells, dens)
-  sdf$.rd_value <- native
-  sdf$.rd_cell <- attr(sdf, "cell")
+  sdf[[paste0(prefix, "_value")]] <- native
+  sdf[[paste0(prefix, "_cell")]] <- attr(sdf, "cell")
   attr(sdf, "cell") <- NULL
   attr(sdf, "dens") <- dens
   sdf
+}
+
+# The ridgeline or half-eye layer `L` once its value scale is trained (from
+# `scales`), as `.violin_refit()` refits a violin: where the scale maps any
+# value to another native value than the stat estimated from
+# (`oob = "squish"`, an infinite value on the panel edge), the densities are
+# estimated again from the mapped values (`.ridge_dens()`, every ridge, as
+# they share one bandwidth and range; `.slab_dens()`), as they are drawn, and
+# the stat's columns and `after_stat()` channels with them
+# (`.refit_columns()`). Every other layer is returned as it is.
+.density_refit <- function(L, scales) {
+  ridge <- identical(L$mark, "ridgeline")
+  prefix <- if (ridge) ".rd" else ".sl"
+  sv <- L$values[[paste0(prefix, "_value")]]
+  if (is.null(sv) || is.null(L$dist_dens) || !isTRUE(L$n > 0L)) {
+    return(L)
+  }
+  ax <- if (ridge) c(cat = "y", val = "x") else .dist_axes(.dist_orient(L))
+  sc <- scales[[ax[["val"]]]]
+  if (is.null(sc)) {
+    return(L)
+  }
+  native <- .native_values(sc, rep_len(L$values[[ax[["val"]]]], L$n))
+  native[!is.finite(native)] <- NA_real_
+  if (identical(native, sv)) {
+    return(L)
+  }
+  cells <- .dist_cells(L, ax[["cat"]])
+  dens <- if (ridge) .ridge_dens(L, sc, cells) else .slab_dens(L, sc, cells)
+  .refit_columns(L, .density_columns(native, cells, dens, prefix))
 }
 
 # The kernel density of each ridge of `cells` (`.dist_cells()`) from the
@@ -4844,8 +4963,9 @@ NULL
 # (`.slab_estimate()`).
 #
 # Like the violin stat (`.stat_ydensity()`), it keeps its input rows: every
-# row carries its slab's `density` at the row's own value, `scaled`, `count`
-# and `n` (`.density_public()`), which `after_stat()` reads. The densities
+# row carries its slab's `density` at the row's own value, `scaled`,
+# `ndensity`, `count` and `n` (`.density_public()`), which `after_stat()`
+# reads. The densities
 # are kept with the layer as `L$dist_dens`; `.sl_cell` gives each row's
 # density there (NA for a slab not drawn), `.sl_value` its native value.
 .stat_slab <- function(L) {
@@ -4854,13 +4974,7 @@ NULL
   native <- .dist_stat_native(L, ax[["val"]], n)
   attr(native, "trans") <- NULL
   cells <- .dist_cells(L, ax[["cat"]])
-  dens <- .slab_estimate(L, native, cells)
-  sdf <- .density_public(native, cells, dens)
-  sdf$.sl_value <- native
-  sdf$.sl_cell <- attr(sdf, "cell")
-  attr(sdf, "cell") <- NULL
-  attr(sdf, "dens") <- dens
-  sdf
+  .density_columns(native, cells, .slab_estimate(L, native, cells), ".sl")
 }
 
 # The kernel density of each half-eye slab of `cells` (`.dist_cells()`) from
@@ -4876,9 +4990,11 @@ NULL
 
 # The public columns of a density stat whose shapes are one per cell
 # (`.stat_density_ridges()`, `.stat_slab()`), named as ggplot2's
-# `stat_density()` names them: per row, its cell's density `density` at the
-# row's native value `native` (per native unit, as ggplot2 leaves it on a
-# transformed axis), `scaled` (that density over the cell's peak), `count`
+# `stat_density()` names them (its `wdensity` left out, as these stats take
+# no weights): per row, its cell's density `density` at the row's native
+# value `native` (per native unit, as ggplot2 leaves it on a transformed
+# axis), `scaled` (that density over the cell's peak; `ndensity` is the
+# same, as ggridges and ggplot2 give it), `count`
 # (density times `n`) and `n` (the cell's number of finite values). `dens`
 # holds each cell's density, NULL for one not drawn, whose rows get NA. Each
 # row's cell in `dens` rides along as attribute `cell`.
@@ -4905,6 +5021,7 @@ NULL
   out <- data.frame(
     density = density,
     scaled = scaled,
+    ndensity = scaled,
     count = density * nn,
     n = nn
   )

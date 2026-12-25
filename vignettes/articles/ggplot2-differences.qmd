@@ -475,8 +475,8 @@ points per violin instead, and `after_stat()` reads the density at those.
 A violin is drawn in the fill of its first row, as ggplot2 draws it in the
 fill of its first grid point. `n`, `width` and the shape are the same in
 both; `density`, `scaled`, `count` and `violinwidth` are the same curve,
-read at other points. As in ggplot2, a density on a transformed axis is per
-transformed unit.
+read at other points. ggplot2's `wdensity` and `quantile` are not provided.
+As in ggplot2, a density on a transformed axis is per transformed unit.
 
 Why: the violin stat keeps the layer's rows, so they stay the violin's
 tooltip and selection keys and train the axes as the data does.
@@ -484,8 +484,9 @@ tooltip and selection keys and train the axes as the data does.
 For a value that is the same over the whole violin, map `after_stat(n)`.
 
 `mark_ridgeline()` and `mark_halfeye()` read their densities the same way:
-each row's `density`, `scaled`, `count` and `n` are its ridge's or slab's,
-at the row's own value, where ggridges and ggdist return a grid of points.
+each row's `density`, `scaled` (and its alias `ndensity`), `count` and `n`
+are its ridge's or slab's, at the row's own value, where ggridges and ggdist
+return a grid of points.
 
 ## Coordinates
 

@@ -78,3 +78,51 @@ test_that("a slab with too few values has no after_stat() density", {
   expect_true(is.na(v$color[1]))
   expect_true(all(is.finite(v$color[2:4])))
 })
+
+test_that("ndensity is an alias of scaled on a half-eye", {
+  v <- layer_values(
+    vplot(slab_data()) |>
+      mark_halfeye(
+        x = g,
+        y = v,
+        color = after_stat(ndensity),
+        alpha = after_stat(scaled)
+      )
+  )
+  expect_equal(v$color, v$alpha)
+})
+
+test_that("a half-eye's after_stat(n) counts a value on the panel edge", {
+  d <- data.frame(g = rep(c("a", "b"), c(7, 5)), v = c(1:6, Inf, 1:5))
+  p <- vplot(d) |> mark_halfeye(x = g, y = v, fill = after_stat(n))
+  bp <- suppressWarnings(build_panels(p))
+  expect_equal(bp$panels[[1]]$resolved[[1]]$values$fill, rep(c(7, 5), c(7, 5)))
+  expect_equal(bp$scales$fill$range, c(5, 7))
+})
+
+test_that("an after_stat() group does not split a slab", {
+  n <- 0L
+  density_polygon <- .density_polygon
+  local_mocked_bindings(
+    .density_polygon = function(...) {
+      n <<- n + 1L
+      density_polygon(...)
+    }
+  )
+  scene_model_of(
+    vplot(slab_data()) |>
+      mark_halfeye(x = g, y = v, group = after_stat(density))
+  )
+  expect_identical(n, 2L)
+})
+
+test_that("the Vega-Lite export leaves a half-eye's after_stat() out", {
+  p <- vplot(slab_data()) |>
+    mark_halfeye(x = g, y = v, color = after_stat(scaled))
+  vl <- suppressWarnings(spec_to_vegalite(p))
+  expect_false(grepl(
+    "scaled",
+    jsonlite::toJSON(vl, auto_unbox = TRUE),
+    fixed = TRUE
+  ))
+})

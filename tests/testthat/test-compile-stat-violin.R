@@ -167,3 +167,95 @@ test_that("a violin's after_stat() channel survives a JSON round trip", {
   expect_identical(p2@layers[[1]]@stat, "identity")
   expect_equal(layer_values(p2)$fill, layer_values(p)$fill)
 })
+
+# The violin layer of `p` as its panel draws it, refitted against its
+# trained scales.
+drawn_violin <- function(p, panel = 1L) {
+  build_panels(p)$panels[[panel]]$resolved[[1]]
+}
+
+test_that("a squished violin's tooltip reads the density it draws", {
+  d <- data.frame(g = "a", y = c(1, 2, 3, 4, 5, 50))
+  L <- drawn_violin(
+    vplot(d) |>
+      mark_violin(x = g, y = y, tooltip = after_stat(density)) |>
+      scale_y_continuous(limits = c(0, 10), oob = scales::oob_squish)
+  )
+  v <- pmin(d$y, 10)
+  expect_equal(L$meta$tooltip, trimmed_density_at(v, v))
+})
+
+test_that("a violin's after_stat(n) counts a value on the panel edge", {
+  d <- data.frame(g = rep(c("a", "b"), c(7, 5)), y = c(1:6, Inf, 1:5))
+  p <- vplot(d) |> mark_violin(x = g, y = y, fill = after_stat(n))
+  L <- drawn_violin(p)
+  # the infinite value is drawn on the panel edge, so its violin holds 7
+  expect_equal(L$values$fill, rep(c(7, 5), c(7, 5)))
+  # the legend covers what the violins draw, so no violin is drawn in the
+  # missing-value colour
+  sc <- build_panels(p)$scales$fill
+  expect_equal(sc$range, c(5, 7))
+  expect_false(sc$map(7) == sc$na_value)
+})
+
+test_that("a squished violin's violinwidth is shared again over the panel", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 6),
+    y = c(1, 2, 3, 4, 5, 50, 1, 2, 3, 4, 5, 6)
+  )
+  L <- drawn_violin(
+    vplot(d) |>
+      mark_violin(x = g, y = y, color = after_stat(violinwidth)) |>
+      scale_y_continuous(limits = c(0, 10), oob = scales::oob_squish)
+  )
+  v <- pmin(d$y, 10)
+  da <- stats::density(v[1:6], from = 1, to = 10)
+  db <- stats::density(v[7:12], from = 1, to = 6)
+  peak <- max(da$y, db$y)
+  expect_equal(
+    L$values$color,
+    c(
+      stats::approx(da$x, da$y, xout = v[1:6])$y,
+      stats::approx(db$x, db$y, xout = v[7:12])$y
+    ) /
+      peak
+  )
+})
+
+test_that("an after_stat() group does not split a violin", {
+  n <- 0L
+  density_polygon <- .density_polygon
+  local_mocked_bindings(
+    .density_polygon = function(...) {
+      n <<- n + 1L
+      density_polygon(...)
+    }
+  )
+  scene_model_of(
+    vplot(mtcars) |>
+      mark_violin(x = factor(cyl), y = mpg, group = after_stat(density))
+  )
+  expect_identical(n, 3L)
+})
+
+test_that("the Vega-Lite export leaves a violin's after_stat() channels out", {
+  p <- vplot(mtcars) |>
+    mark_violin(
+      x = factor(cyl),
+      y = mpg,
+      color = after_stat(n),
+      tooltip = after_stat(density)
+    )
+  w <- character()
+  vl <- withCallingHandlers(
+    spec_to_vegalite(p),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  json <- jsonlite::toJSON(vl, auto_unbox = TRUE)
+  expect_false(grepl('"field":"n"', json, fixed = TRUE))
+  expect_false(grepl("density", json, fixed = TRUE))
+  expect_match(paste(w, collapse = "\n"), "after_stat\\(n\\)")
+})
