@@ -20,7 +20,8 @@ plot_svg(
   inline = FALSE,
   recolor = NULL,
   text = "native",
-  manifest = FALSE
+  manifest = FALSE,
+  units = c("in", "cm", "mm", "px")
 )
 ```
 
@@ -35,8 +36,8 @@ plot_svg(
 
 - width, height:
 
-  Optional page-size override in **inches** (defaults to the object's
-  own size).
+  Optional page-size override in `units` (defaults to the object's own
+  size).
 
 - scaling:
 
@@ -74,6 +75,12 @@ plot_svg(
   fingerprint;
   [`plot_verify()`](https://r-vellum.github.io/vellumplot/reference/plot_verify.md)
   reads it back. Default `FALSE`.
+
+- units:
+
+  The units of `width` and `height`: `"in"` (default), `"cm"`, `"mm"` or
+  `"px"` (pixels at the `dpi` of the plot, composition or table), as in
+  [`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md).
 
 ## Value
 
