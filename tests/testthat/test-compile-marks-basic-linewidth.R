@@ -119,6 +119,17 @@ test_that("a missing mapped linewidth strokes no outline and keeps the fill", {
   bars <- vplot(d) |>
     mark_bar(x = g, y = y, color = "black", fill = "grey", linewidth = w)
   expect_no_warning(svg <- scene_svg_of(bars))
+  # all three bars keep their fill
+  expect_equal(lengths(gregexpr('fill="#bebebe"', svg, fixed = TRUE)), 3L)
   # the other bars keep their widths
   expect_equal(mark_widths(bars), c(0.5, 4), tolerance = 1e-6)
+})
+
+test_that("a polygon whose linewidth varies by vertex draws once at its first row's width", {
+  d <- data.frame(x = c(0, 1, 1, 0), y = c(0, 0, 1, 1), w = 1:4)
+  p <- vplot(d) |>
+    mark_polygon(x = x, y = y, linewidth = w, color = "black", fill = "grey")
+  svg <- scene_svg_of(p)
+  expect_equal(lengths(gregexpr('fill="#bebebe"', svg, fixed = TRUE)), 1L)
+  expect_equal(mark_widths(p), 0.5, tolerance = 1e-6)
 })

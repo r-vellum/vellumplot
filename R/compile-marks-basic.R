@@ -711,7 +711,10 @@ NULL
   for (idx in .series_groups(
     L,
     n,
-    list(fill = fo$fill, col = fo$col, alpha = alpha, lty = lty, lwd = lwv)
+    # (a width stays out of the split: each polygon is stroked at its first
+    # row's, as ggplot2's `GeomPolygon` strokes it, so a width varying
+    # along it does not break it apart)
+    list(fill = fo$fill, col = fo$col, alpha = alpha, lty = lty)
   )) {
     i0 <- idx[1]
     ring <- match(sub[idx], unique(sub[idx]))
@@ -1530,7 +1533,8 @@ NULL
   for (idx in .series_groups(
     L,
     n,
-    list(col = col, alpha = alpha, lty = lty, lwd = lwv)
+    # (a width stays out of the split: each fit is drawn at its first row's)
+    list(col = col, alpha = alpha, lty = lty)
   )) {
     o <- idx[order(xn[idx])]
     cc <- col[idx[1]]
@@ -1720,7 +1724,7 @@ NULL
   for (idx in .series_groups(
     L,
     n,
-    list(fill = fill, alpha = alpha, col = fo$col, lwd = lwv)
+    list(fill = fill, alpha = alpha, col = fo$col)
   )) {
     runs <- .band_runs(idx[order(xn[idx])], xn, ya, yb)
     if (length(runs)) {
