@@ -615,8 +615,10 @@ animate <- function(
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
   attr(frozen, "limits") <- limits
 
-  # Each keyframe is its own compile, sharing `actx` and the overrun
-  # collector.
+  # Each keyframe is its own compile, sharing `actx`, the overrun
+  # collector and one text-metric memo: the keyframes draw the same labels in
+  # the same fonts, so each is measured once per call.
+  memo <- new.env(parent = emptyenv())
   scenes <- lapply(seq_along(states), function(k) {
     level <- states[[k]]
     .ctx_anim_keyframe(
@@ -628,7 +630,7 @@ animate <- function(
     once$collect(removed$collect(.compile_plot(
       state_spec(level),
       frozen_scales = frozen,
-      ctx = .compile_ctx(actx, overrun)
+      ctx = .compile_ctx(actx, overrun, memo = memo)
     )))
   })
   # One "Removed n rows" warning per layer. Each state's rows are
@@ -1330,7 +1332,9 @@ animate <- function(
   frozen <- .freeze_scales(base, pooled)
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
   attr(frozen, "limits") <- limits
-  # A data label's frame variables are filled in per frame too.
+  # A data label's frame variables are filled in per frame too. The frames
+  # share one text-metric memo, as the keyframes of `transition_states()` do.
+  memo <- new.env(parent = emptyenv())
   scenes <- lapply(seq_along(cuts), function(i) {
     .ctx_anim_keyframe(
       actx,
@@ -1344,7 +1348,7 @@ animate <- function(
     once$collect(removed$collect(.compile_plot(
       frame_spec(cuts[[i]], i),
       frozen_scales = frozen,
-      ctx = .compile_ctx(actx, overrun)
+      ctx = .compile_ctx(actx, overrun, memo = memo)
     )))
   })
   # One "Removed n rows" warning per layer. The frames accumulate

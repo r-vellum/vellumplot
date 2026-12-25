@@ -604,17 +604,18 @@ print.rel <- function(x, ...) {
   )
 }
 
-# Per-compile memo of plain-string text metrics. The spacer solve
-# re-measures the same tick and strip labels in the same fonts many times per
-# compile, and each measurement shapes the string afresh. Each compile's
-# context (`.compile_ctx()`, R/context.R) opens a fresh memo, dropped with
-# the context when the compile ends, so a cached width never outlives the
-# compile it was measured in: a font registered, or a theme changed,
-# between compiles is measured anew, and a measurement taken outside a compile
-# is never cached. Within a compile the key holds everything the measurement
-# depends on -- metric, family, face, size, cex, weight, OpenType features,
-# line height and the label itself; a missing label is never cached (its key would collide
-# with the string "NA").
+# Per-compile memo of plain-string text metrics. The spacer solve re-measures
+# the same tick and strip labels in the same fonts many times per compile, and
+# each measurement shapes the string afresh. Each compile's context
+# (`.compile_ctx()`, R/context.R) opens a fresh memo, dropped with the context
+# when the compile ends, so a cached width never outlives the compile it was
+# measured in: a font registered, or a theme changed, between compiles is
+# measured anew, and a measurement taken outside a compile is never cached.
+# The one exception is `animate()`, whose keyframe compiles share a memo for
+# the length of the call, in which no font can change. Within a compile the
+# key holds everything the measurement depends on -- metric, family, face,
+# size, cex, weight, OpenType features, line height and the label itself; a
+# missing label is never cached (its key would collide with the string "NA").
 .text_memo_lookup <- function(
   memo,
   label,

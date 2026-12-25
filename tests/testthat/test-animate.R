@@ -1601,3 +1601,55 @@ test_that("a box keeps its animation identity when an after_stat() colour change
   # the outlier row stays in its box's series, as without the colour
   expect_identical(.anim_group(L, aes), .anim_group(plain, aes))
 })
+
+test_that("the keyframes of one animate() call share one text-metric memo", {
+  real <- .compile_plot
+  memos <- list()
+  local_mocked_bindings(
+    .compile_plot = function(spec, frozen_scales = NULL, ctx = .compile_ctx()) {
+      memos[[length(memos) + 1L]] <<- .ctx_memo(ctx)
+      real(spec, frozen_scales = frozen_scales, ctx = ctx)
+    }
+  )
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  suppressMessages(animate(p |> transition_states(cyl), nframes = 6))
+  expect_length(memos, 3L)
+  expect_true(is.environment(memos[[1]]))
+  expect_true(all(vapply(memos, identical, NA, memos[[1]])))
+  # the axis and title labels measured in the first keyframe are reused
+  expect_gt(length(ls(memos[[1]], all.names = TRUE)), 0L)
+  first <- memos[[1]]
+  memos <- list()
+  suppressMessages(animate(p |> transition_reveal(wt), nframes = 3))
+  expect_length(memos, 3L)
+  expect_true(all(vapply(memos, identical, NA, memos[[1]])))
+  # a new call opens a new memo
+  expect_false(identical(memos[[1]], first))
+})
+
+test_that("keyframes drawn with a shared text-metric memo are byte-identical", {
+  set.seed(1)
+  df <- data.frame(
+    year = rep(2000:2003, each = 12),
+    who = rep(paste("Country", 1:12), 4),
+    x = exp(rnorm(48, 9)),
+    y = rnorm(48, 65, 8),
+    region = rep(c("North", "South", "East"), 16)
+  )
+  p <- vplot(df) |>
+    mark_point(x = x, y = y, color = region) |>
+    mark_text(x = x, y = y, label = who) |>
+    facet_wrap(~region) |>
+    labs(title = "Year {closest_state}") |>
+    transition_states(year)
+  svgs <- function(a) vapply(a@scenes, vellum::vl_scene_svg, "")
+  shared <- svgs(suppressMessages(animate(p, nframes = 8)))
+  real <- .compile_plot
+  local_mocked_bindings(
+    .compile_plot = function(spec, frozen_scales = NULL, ctx = .compile_ctx()) {
+      ctx$text$memo <- new.env(parent = emptyenv())
+      real(spec, frozen_scales = frozen_scales, ctx = ctx)
+    }
+  )
+  expect_identical(svgs(suppressMessages(animate(p, nframes = 8))), shared)
+})
