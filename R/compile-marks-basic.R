@@ -364,11 +364,12 @@ NULL
 # laid-out panel. The gpar's `lwd` is set to 1, so the profile IS the width in
 # lwd units -- the same units `vl_segments_grob(lwd = )` takes.
 #
-# A profile is one filled outline in one colour with no dash pattern, so the
-# series falls back to the per-segment drawing (`.draw_var_width_segments()`)
-# when it needs something a profile cannot express:
+# A dashed or dotted `lty` cuts the ribbon into tapered dashes, the pattern
+# scaled by the line's mean width. A profile is one filled outline in one
+# colour, so the series falls back to the per-segment drawing
+# (`.draw_var_width_segments()`) when it needs something a profile cannot
+# express:
 # * a continuous colour (`cv`) -- each segment then takes its own colour;
-# * a dashed / dotted `lty` -- a filled ribbon ignores dashing;
 # * a `sketch` -- vellum refuses sketch + profile (a jittered silhouette is not
 #   a hand-drawn line);
 # * a missing width -- a profile has no "unknown" value, while the per-segment
@@ -432,13 +433,8 @@ NULL
 # Whether a variable-width series can be drawn as one `lwd_profile` ribbon (see
 # `.draw_var_width_line()` for why each case falls back to segments).
 .can_lwd_profile <- function(w, gp, sketch, cv) {
-  lty <- gp@lty
-  solid <- is.null(lty) ||
-    identical(as.character(lty), "solid") ||
-    identical(as.character(lty), "1")
   is.null(cv) &&
     is.null(sketch) &&
-    solid &&
     !anyNA(w) &&
     all(is.finite(w)) &&
     all(w >= 0) &&
