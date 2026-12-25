@@ -543,7 +543,9 @@ NULL
         p$y_sc,
         rt,
         .ctx_plot()$layout$panel_mm,
-        .ctx_plot()$layout$panel_room
+        .ctx_plot()$layout$panel_room,
+        # (the box the layout shaped the panel to, for the rim it solved)
+        .polar_bbox(co, lay$polar_rmax %||% .POLAR_RMAX)
       )
       psc$polar <- ctx
       this_clip <- TRUE

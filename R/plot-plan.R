@@ -565,6 +565,33 @@ NULL
   # the plot is drawn into when the caller knows it (`page`, inches: a
   # composition cell), else on the plot's own page.
   panel_page <- page %||% c(spec@width, spec@height)
+  if (polar) {
+    # (a partial arc around an inner radius is shaped for the rim its
+    # panels pull in, laid out again with the rows the solve kept)
+    lay <- .polar_rim_solve(
+      lay,
+      function(rim) {
+        .build_layout(
+          built,
+          guides,
+          spec@labels,
+          rt,
+          flip,
+          co,
+          spec@marginal,
+          page_height = page_h,
+          page_width = page_w,
+          wrap_x = wrap_x,
+          dropped_tracks = solved$state$dropped_tracks,
+          polar_rmax = rim
+        )
+      },
+      co,
+      built,
+      rt,
+      panel_page
+    )
+  }
   panel_mm <- .lay_panel_mm(lay, panel_page, rt)
   .ctx_set_panel_mm(pctx, panel_mm)
   # (and the room beside a lone aspect-locked panel, into which polar angle
@@ -588,7 +615,15 @@ NULL
   }
   if (
     polar &&
-      (collapsed || .polar_labels_drop(co, built, rt, panel_mm, panel_room))
+      (collapsed ||
+        .polar_labels_drop(
+          co,
+          built,
+          rt,
+          panel_mm,
+          panel_room,
+          .polar_bbox(co, lay$polar_rmax)
+        ))
   ) {
     r_el <- paste0("axis.text.", if (co@theta == "x") "y" else "x")
     radius <- !.is_blank(rt[[r_el]])
@@ -604,21 +639,69 @@ NULL
 }
 
 # Does a polar plot (`co`, its built panels `built`, theme `rt`) on panels
-# `panel_mm` (mm), with `room` beside a lone panel (`.lay_panel_room()`),
-# leave out its angle labels, too small for them in some panel even pulled
-# in (`.polar_rim()`)?
-.polar_labels_drop <- function(co, built, rt, panel_mm, room = NULL) {
+# `panel_mm` (mm), with `room` beside a lone panel (`.lay_panel_room()`)
+# and shaped to `bbox` (`.polar_bbox()`), leave out its angle labels, too
+# small for them in some panel even pulled in (`.polar_rim()`)?
+.polar_labels_drop <- function(
+  co,
+  built,
+  rt,
+  panel_mm,
+  room = NULL,
+  bbox = .polar_bbox(co)
+) {
   if (is.null(panel_mm)) {
     return(FALSE)
   }
   any(vapply(
     built$panels,
     function(p) {
-      isTRUE(.polar_ctx(co, p$x_sc, p$y_sc, rt, panel_mm, room)$rim_drop)
+      isTRUE(.polar_ctx(co, p$x_sc, p$y_sc, rt, panel_mm, room, bbox)$rim_drop)
     },
     NA
   ))
 }
+
+# A partial polar arc around an inner radius takes the shape of the box
+# around it (`.polar_bbox()`), whose inner edge sits at the inner radius
+# times the rim; and a small panel pulls its rim in to fit its angle labels
+# (`.polar_rim()`), by how much depending on the panel's shape. The layout
+# `lay` is shaped for the rim 0.8 the labels need no room from; each pass
+# measures the rim its panels draw (the smallest across them, which
+# `layout(rim)` lays every panel out for) and lays the plot out again for
+# it, until the box stops changing, at most `.POLAR_RIM_PASSES` times. Full
+# turns and arcs with no inner radius keep their box whatever the rim, so
+# they are never laid out again; nor are panels too small for their labels,
+# which leave them out and draw their rim on the first layout's box.
+.polar_rim_solve <- function(lay, layout, co, built, rt, page) {
+  for (pass in seq_len(.POLAR_RIM_PASSES)) {
+    panel_mm <- .lay_panel_mm(lay, page, rt)
+    if (is.null(panel_mm)) {
+      break
+    }
+    room <- .lay_panel_room(lay, page, rt)
+    bb <- .polar_bbox(co, lay$polar_rmax)
+    rims <- lapply(built$panels, function(p) {
+      .polar_ctx(co, p$x_sc, p$y_sc, rt, panel_mm, room, bb)
+    })
+    if (any(vapply(rims, function(r) isTRUE(r$rim_drop), NA))) {
+      break
+    }
+    rim <- min(vapply(rims, function(r) r$rmax, 0))
+    moved <- abs(unlist(.polar_bbox(co, rim)) - unlist(bb))
+    if (max(moved) < .POLAR_RIM_TOL) {
+      break
+    }
+    lay <- layout(rim)
+  }
+  lay
+}
+
+# How many times a polar layout is placed again for its rim, and how close
+# (panel-native units, the panel's half-width 1) its box must come to the
+# one it was placed for.
+.POLAR_RIM_PASSES <- 4L
+.POLAR_RIM_TOL <- 1e-3
 
 # The legend groups a plan's layout puts outside its panels: the guides on
 # each side (`left`, `right`, `top`, `bottom`), with a per-panel legend of a

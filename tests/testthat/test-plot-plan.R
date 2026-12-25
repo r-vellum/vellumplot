@@ -541,3 +541,58 @@ test_that("panel.spacing.x and panel.spacing.y space the columns and the rows", 
   )
   expect_error(theme(p, panel.spacing.y = -1), "panel.spacing.y")
 })
+
+# The rims each panel of a polar plan draws on the plan's own layout.
+pp_polar_rims <- function(plan) {
+  page <- c(plan$spec@width, plan$spec@height)
+  mm <- .lay_panel_mm(plan$lay, page, plan$rt)
+  room <- .lay_panel_room(plan$lay, page, plan$rt)
+  bb <- .polar_bbox(plan$co, plan$lay$polar_rmax)
+  vapply(
+    plan$built$panels,
+    function(p) {
+      .polar_ctx(plan$co, p$x_sc, p$y_sc, plan$rt, mm, room, bb)$rmax
+    },
+    0
+  )
+}
+pp_gauge <- function(d, width, height) {
+  vplot(d, width = width, height = height) |>
+    mark_bar(x = x, y = y, stat = "identity") |>
+    coord_radial(start = -pi / 3, end = pi / 3, inner_radius = 0.5)
+}
+pp_greek <- c("alpha", "bravo", "charlie", "delta", "echo")
+
+test_that("a partial polar arc is shaped for the rim its small panel pulls in", {
+  d <- data.frame(x = pp_greek, y = c(3, 5, 2, 4, 6))
+  plan <- pp_plan(pp_gauge(d, 1.2, 1.2))
+  rim <- plan$lay$polar_rmax
+  expect_equal(rim, 0.5644, tolerance = 1e-3)
+  # the panel takes the shape of the box around the arc with that rim
+  mm <- .lay_panel_mm(plan$lay, c(1.2, 1.2), plan$rt)
+  bb <- .polar_bbox(plan$co, rim)
+  expect_equal(
+    mm[["h"]] / mm[["w"]],
+    diff(bb$y) / diff(bb$x),
+    tolerance = 1e-6
+  )
+  expect_gt(diff(bb$y) / diff(bb$x), 0.55)
+  # and drawn on that box, the panel pulls its rim in to the same radius
+  expect_equal(pp_polar_rims(plan), rim, tolerance = 1e-3)
+
+  # with room for its labels the rim stays where it is
+  roomy <- pp_plan(pp_gauge(d, 4, 4))
+  expect_identical(roomy$lay$polar_rmax, .POLAR_RMAX)
+})
+
+test_that("faceted polar panels are shaped for the smallest rim among them", {
+  d <- data.frame(x = c(letters[1:5], pp_greek), y = c(3, 5, 2, 4, 6))
+  d$g <- rep(c("short", "long"), each = 5)
+  p <- pp_gauge(d, 2.4, 1.2) |> facet_wrap(~g, scales = "free_x")
+  plan <- pp_plan(p)
+  rims <- pp_polar_rims(plan)
+  expect_equal(plan$lay$polar_rmax, min(rims), tolerance = 1e-3)
+  expect_equal(plan$lay$polar_rmax, 0.5904, tolerance = 1e-3)
+  # the panel with the short labels keeps a wider rim of its own
+  expect_gt(max(rims), plan$lay$polar_rmax + 0.1)
+})
