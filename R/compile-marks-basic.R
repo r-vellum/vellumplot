@@ -364,8 +364,9 @@ NULL
 # laid-out panel. The gpar's `lwd` is set to 1, so the profile IS the width in
 # lwd units -- the same units `vl_segments_grob(lwd = )` takes.
 #
-# A dashed or dotted `lty` cuts the ribbon into tapered dashes, the pattern
-# scaled by the line's mean width. A profile is one filled outline in one
+# The ribbon takes the line type: a dashed or dotted `lty` cuts it into
+# tapered dashes, the pattern scaled by the line's mean width, and a blank one
+# draws nothing, as vellum draws a profile. A profile is one filled outline in one
 # colour, so the series falls back to the per-segment drawing
 # (`.draw_var_width_segments()`) when it needs something a profile cannot
 # express:

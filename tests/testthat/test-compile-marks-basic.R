@@ -1206,6 +1206,18 @@ test_that("a dashed line with a mapped linewidth is one tapered, dashed ribbon",
   expect_length(mark_widths(p), 0L)
 })
 
+test_that("a blank line with a mapped linewidth draws nothing", {
+  raster <- function(...) {
+    p <- vplot(df) |>
+      mark_line(x = x, y = y, linewidth = w, ...) |>
+      theme(legend.position = "none")
+    vellum::vl_scene_raster(vellum::as_vellum_scene(p))
+  }
+  # the same picture as the line drawn fully transparent
+  expect_identical(raster(linetype = "blank"), raster(alpha = 0))
+  expect_false(identical(raster(linetype = "solid"), raster(alpha = 0)))
+})
+
 test_that("a continuous colour keeps per-segment colour and width", {
   p <- vplot(df) |> mark_line(x = x, y = y, linewidth = w, color = y)
   expect_length(profiles(p), 0L)
