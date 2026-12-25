@@ -3630,8 +3630,9 @@ scale_size_ordinal <- function(
 
 #' Line-width scale
 #'
-#' Declare the scale for a mapped `linewidth` aesthetic on a stroked mark --
-#' `mark_line()`, `mark_step()`, or `mark_segment()`. Data values are rescaled
+#' Declare the scale for a mapped `linewidth` aesthetic on a stroked or
+#' outlined mark -- `mark_line()`, `mark_segment()`, `mark_bar()`,
+#' `mark_polygon()` and the others. Data values are rescaled
 #' linearly onto a line-width `range` (in `lwd` units, as everywhere else in the
 #' package) and a line-width legend is drawn automatically.
 #'
@@ -3650,6 +3651,14 @@ scale_size_ordinal <- function(
 #' path element per segment, worth knowing before combining those with tens of
 #' thousands of rows. `mark_segment()` is already one element per row and takes
 #' one width per segment.
+#'
+#' The other marks draw one width per element or group, as ggplot2 does: each
+#' bar, tile, rectangle, hexagon, error bar, cross-bar (whose middle line is
+#' 2.5 times its outline), rule and rug tick its own row's width, and each
+#' polygon, hull, ellipse, area or ribbon outline, smooth, contour and sf
+#' feature its group's. An area or ribbon is one polygon, so its width may not
+#' vary along it, as in ggplot2. On these marks a missing width strokes no
+#' outline, and the fill is still drawn.
 #'
 #' A mapped `linewidth` on any mark trains this scale, except on the graph edges
 #' of `mark_edges()`, `mark_edge_bundle()` and `mark_flow_map()`, which train

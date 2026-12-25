@@ -41,16 +41,18 @@ NULL
   col <- rep_len(.aes_colour(L, scales, "black"), n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.5)
+  lwv <- .mapped_linewidth(L, scales, n)
   lty <- .resolve_lty(L, scales, n)
-  # One segments grob per side, each tick with its own colour, opacity and
-  # line type, so a mapped colour/alpha/linetype is honoured per tick rather
-  # than collapsed to the first row's style, and the ticks paint in row order.
+  # One segments grob per side, each tick with its own colour, opacity, width
+  # and line type, so a mapped style is honoured per tick rather than
+  # collapsed to the first row's, and the ticks paint in row order.
   idx <- seq_len(n)
   gp <- .gp_stroke(col, alpha, 1L, lwd, lty)
   style <- list(
     col = .varying(col),
     alpha = .varying(alpha),
-    lty = if (!is.null(lty)) .varying(lty)
+    lty = if (!is.null(lty)) .varying(lty),
+    lwd = lwv
   )
   # `pos` are native positions over all rows.
   tick <- function(scene, pos, y0, y1, vertical) {

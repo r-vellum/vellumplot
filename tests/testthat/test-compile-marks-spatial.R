@@ -599,3 +599,43 @@ test_that("mark_hex honours a mapped alpha via the trained scale", {
   p <- vplot(d) |> mark_hex(x = x, y = y, alpha = after_stat(count))
   expect_renders(p)
 })
+
+test_that("rects, tiles and hexagons draw a mapped linewidth per element", {
+  d <- data.frame(x = 1:3, y = c(2, 4, 3), w = c(1, 2, 3))
+  mapped <- scales::rescale(d$w, to = c(0.5, 4))
+  rc <- vplot(d) |>
+    mark_rect(
+      xmin = x,
+      xmax = x + 0.5,
+      ymin = y,
+      ymax = y + 0.5,
+      color = "black",
+      fill = "grey",
+      linewidth = w
+    )
+  expect_equal(mark_widths(rc), mapped, tolerance = 1e-6)
+  tl <- vplot(d) |>
+    mark_tile(x = x, y = y, color = "black", fill = "grey", linewidth = w)
+  expect_equal(mark_widths(tl), mapped, tolerance = 1e-6)
+  hx <- vplot(faithful) |>
+    mark_hex(
+      x = eruptions,
+      y = waiting,
+      color = "black",
+      linewidth = after_stat(count),
+      bins = 5
+    )
+  expect_equal(range(mark_widths(hx)), c(0.5, 4), tolerance = 1e-6)
+})
+
+test_that("sf features draw a mapped linewidth per feature", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  nc <- nc[1:3, ]
+  nc$w <- c(1, 2, 3)
+  p <- vplot(nc) |> mark_sf(linewidth = w)
+  expect_setequal(
+    unique(mark_widths(p)),
+    scales::rescale(nc$w, to = c(0.5, 4))
+  )
+})

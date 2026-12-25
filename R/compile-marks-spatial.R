@@ -69,7 +69,7 @@ NULL
     sk,
     paint = paint,
     col = .outline_or_null(fo$col),
-    lwd = .aes_param(L, "linewidth", 0.5)
+    lwd = .mapped_linewidth(L, scales, n) %||% .aes_param(L, "linewidth", 0.5)
   )
 }
 
@@ -106,7 +106,7 @@ NULL
     sk,
     paint = paint,
     col = .outline_or_null(fo$col),
-    lwd = .aes_param(L, "linewidth", 0.5)
+    lwd = .mapped_linewidth(L, scales, n) %||% .aes_param(L, "linewidth", 0.5)
   )
 }
 
@@ -260,7 +260,8 @@ NULL
   fo <- .fill_and_outline(L, scales, .geom_paint_visible("grey50"), n)
   fill <- fo$fill
   lwd <- .aes_param(L, "linewidth", 0.5)
-  # fill, outline and a mapped alpha ride along per hexagon
+  lwv <- .mapped_linewidth(L, scales, n)
+  # fill, outline, width and a mapped alpha ride along per hexagon
   a <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   r <- (L$values$width %||% 1)[1]
   w_full <- 2 * r # full x extent (width is the x circumradius)
@@ -285,7 +286,8 @@ NULL
       col = if (outlined) .one_or_all(col) else NA,
       alpha = .elem_alpha(a),
       orientation = "flat",
-      gp = vellum::vl_gpar(lwd = if (outlined) lwd)
+      gp = vellum::vl_gpar(lwd = if (outlined) lwd),
+      lwd = if (outlined) lwv
     ),
     rows = seq_len(n)
   )
@@ -499,6 +501,9 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   border <- .aes_param(L, "color", .geom_paint("grey40"))
   lwd <- .aes_param(L, "linewidth", 0.5)
+  # a mapped width strokes each feature's outline or line, one width per
+  # style group (`by_style()`)
+  lwv <- .mapped_linewidth(L, scales, n)
   size <- rep_len(.aes_size(L, scales, 1.5), n)
   sk <- .mark_sketch(L, scales)
 
@@ -627,7 +632,7 @@ NULL
     }
     for (g in .style_groups(
       length(sub),
-      list(col = colvec[sub], alpha = alpha[sub])
+      list(col = colvec[sub], alpha = alpha[sub], lwd = lwv[sub])
     )) {
       idx <- sub[g]
       scene <- draw_group(scene, idx, colvec[idx[1]], alpha[idx[1]])
@@ -650,7 +655,7 @@ NULL
       gpp <- vellum::vl_gpar(
         fill = .paint_or(L, fill),
         col = border,
-        lwd = lwd,
+        lwd = .lwd_at(lwv, lwd, idx[1]),
         alpha = gp_alpha(a)
       )
       merged <- if (do_merge) merge_poly(idx, gpp) else NULL
@@ -687,7 +692,11 @@ NULL
     "line",
     kind_col(primary, .geom_paint("grey20")),
     function(scene, idx, col, a) {
-      gpp <- vellum::vl_gpar(col = col, lwd = lwd, alpha = gp_alpha(a))
+      gpp <- vellum::vl_gpar(
+        col = col,
+        lwd = .lwd_at(lwv, lwd, idx[1]),
+        alpha = gp_alpha(a)
+      )
       emit <- function(scene, g, rows) {
         if (is.null(g)) {
           return(scene)

@@ -32,13 +32,14 @@ NULL
   col <- rep_len(.aes_colour(L, scales, "black"), n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 1)
+  lwv <- .mapped_linewidth(L, scales, n)
   lty <- .resolve_lty(L, scales, n)
   band <- scales[[ca]]$band_width %||% .layer_resolution(L, ca, xn)
   half <- .errorbar_width(L, band, n) / 2
   sk <- .mark_sketch(L, scales)
 
-  # Colour, opacity and line type ride along per bar, so the bars are one
-  # grob that paints them in row order.
+  # Colour, opacity, width and line type ride along per bar, so the bars are
+  # one grob that paints them in row order.
   idx <- seq_len(n)
   # `keep`: the rows a caller draws (a point-range leaves out a missing size)
   if (!is.null(keep)) {
@@ -83,7 +84,8 @@ NULL
         gp = .gp_stroke(col, alpha, idx[1], lwd, lty),
         col = .varying(col[seg]),
         alpha = .varying(alpha[seg]),
-        lty = if (!is.null(lty)) .varying(lty[seg])
+        lty = if (!is.null(lty)) .varying(lty[seg]),
+        lwd = if (!is.null(lwv)) lwv[seg]
       ),
       # PROVENANCE: each error bar is one datum (row-preserving). The segments are
       # emitted as [bars, lower caps, upper caps] (each `idx`-ordered), so a bar's
@@ -195,6 +197,13 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   band <- scales[[ca]]$band_width %||% .layer_resolution(L, ca, xn)
   hw <- .errorbar_width(L, band, n) / 2
+  # the box's outline width, a constant or mapped `linewidth` (1 by default);
+  # the middle line is 2.5 times it, as ggplot2 draws it (geom_crossbar()'s
+  # `middle.linewidth`, formerly `fatten = 2.5`)
+  lwd <- rep_len(
+    .mapped_linewidth(L, scales, n) %||% .aes_param(L, "linewidth", 1),
+    n
+  )
   sk <- .mark_sketch(L, scales)
   for (i in seq_len(n)) {
     # the box's centre and size, and the middle line's ends, in (x, y) order
@@ -216,7 +225,7 @@ NULL
         gp = vellum::vl_gpar(
           fill = fill[i],
           col = col[i],
-          lwd = 1,
+          lwd = lwd[i],
           alpha = gp_alpha(alpha[i])
         )
       ),
@@ -237,9 +246,7 @@ NULL
         s$x1,
         s$y1,
         sketch = .sketch_bump(sk, i),
-        # the middle line is 2.5 times the box's width, as ggplot2 draws it
-        # (geom_crossbar()'s `middle.linewidth`, formerly `fatten = 2.5`)
-        gp = vellum::vl_gpar(col = col[i], lwd = 2.5)
+        gp = vellum::vl_gpar(col = col[i], lwd = 2.5 * lwd[i])
       ),
       rows = i
     )
