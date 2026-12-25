@@ -486,6 +486,45 @@ test_that("a legend split into key columns wider than the panels goes", {
   expect_identical(sum(grepl("^category", drawn_text(s)$label)), 12L)
 })
 
+test_that("an aligned composition's collected legend that cannot fit even wrapped goes before the cells' axis rows", {
+  d <- data.frame(x = 1:80, y = 1:80, f = factor(sprintf("lev%02d long", 1:80)))
+  a <- vplot(d) |> mark_point(x = x, y = y, color = f)
+  p <- hconcat(a, a, guides = "collect", width = 6, height = 2)
+  s <- layout_scene(p)
+  w <- scene_warnings(s)
+  expect_match(w, "figure legend", fixed = TRUE)
+  # as a lone plot's: the legend goes first, so the cells keep the axis
+  # titles and tick labels it alone was crowding out
+  expect_no_match(w, "y-axis titles|y tick labels")
+  expect_false(any(grepl("^lev", drawn_text(s)$label)))
+  expect_length(off_page(s, 6, 2), 0L)
+  one <- a
+  one@width <- 3
+  one@height <- 2
+  lone <- layout_scene(one)
+  expect_no_match(scene_warnings(lone), "y-axis title|y tick labels")
+})
+
+test_that("an aligned composition's collected legend that would squeeze its cells' panels goes before their axis rows", {
+  d <- data.frame(
+    x = 1:30,
+    y = 1:30,
+    f = factor(sprintf("level %02d long name", 1:30))
+  )
+  a <- vplot(d) |> mark_point(x = x, y = y, color = f)
+  # split into key columns it fits the height, but the columns take most of
+  # the width beside the panels: it goes, as a lone plot's does
+  s <- layout_scene(hconcat(a, a, guides = "collect", width = 8, height = 2.5))
+  w <- scene_warnings(s)
+  expect_match(w, "figure legend", fixed = TRUE)
+  expect_no_match(w, "y-axis titles|y tick labels")
+  expect_false(any(grepl("^level", drawn_text(s)$label)))
+  # with the height for one column it stays
+  s <- layout_scene(hconcat(a, a, guides = "collect", width = 8, height = 8))
+  expect_length(scene_warnings(s), 0L)
+  expect_identical(sum(grepl("^level", drawn_text(s)$label)), 30L)
+})
+
 test_that("an independent composition's figure legend goes when it overruns", {
   d <- data.frame(x = 1:150, y = 1:150, f = factor(sprintf("lev%03d", 1:150)))
   a <- vplot(d) |> mark_point(x = x, y = y, color = f)
