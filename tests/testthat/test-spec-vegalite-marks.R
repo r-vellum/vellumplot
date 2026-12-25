@@ -638,28 +638,81 @@ test_that("a frequency polygon exports the bins vellumplot draws", {
     day = as.Date("2020-01-01") + 3 * c(1, 2, 2, 3, 3, 4, 5, 6)
   )
   bin <- list(extent = c(0.5, 6.5), step = 1, nice = FALSE)
-  # the padding bins at each end hold no data, so Vega-Lite, binning the
-  # rows, has none to draw: the bins between them are exported
   for (p in list(
     vplot(d) |> mark_freqpoly(x = x, binwidth = 1),
     vplot(d) |> mark_freqpoly(x = x, binwidth = 1, color = g)
   )) {
     vl <- expect_no_warning(spec_to_vegalite(p))
-    expect_identical(vl$encoding$x$bin, bin)
-    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+    expect_identical(vl$transform[[1]]$bin, bin)
+    expect_identical(
+      vl$encoding$x[c("field", "type")],
+      list(
+        field = "x",
+        type = "quantitative"
+      )
+    )
+    expect_identical(vl$encoding$y$field, "count")
+    back <- spec_from_vegalite(vl)
+    expect_true(back@layers[[1]]@stat_params$pad)
+    expect_identical(spec_to_vegalite(back), vl)
   }
   vl <- spec_to_vegalite(vplot(d) |> mark_freqpoly(y = x, binwidth = 1))
-  expect_identical(vl$encoding$y$bin, bin)
-  expect_identical(vl$encoding$x, list(aggregate = "count"))
-  # a date's bins in epoch milliseconds
+  expect_identical(vl$transform[[1]]$bin, bin)
+  expect_identical(vl$encoding$x$field, "count")
+  # a vertical line joins its bins in their order, not its counts'
+  expect_identical(vl$encoding$order, list(field = "x", type = "quantitative"))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # a date's bins in epoch milliseconds, on the channel
   vl <- spec_to_vegalite(vplot(d) |> mark_freqpoly(x = day, binwidth = 3))
   expect_identical(vl$encoding$x$bin$step, 3 * 86400000)
   expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
   validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(
-    vplot(d) |> mark_freqpoly(x = x, binwidth = 1),
+    vplot(d) |> mark_freqpoly(x = x, binwidth = 1, color = g),
     json = TRUE
   )))
+})
+
+test_that("a frequency polygon's empty bins export at zero", {
+  d <- data.frame(v = c(1, 1, 2, 5, 5, 6), f = c("a", "b", "a", "b", "a", "b"))
+  vl <- spec_to_vegalite(vplot(d) |> mark_freqpoly(x = v, binwidth = 1))
+  tr <- vl$transform
+  expect_identical(
+    vapply(tr, function(t) names(t)[1], ""),
+    c("bin", "aggregate", "calculate", "impute", "calculate")
+  )
+  # every bin number from the padding bin before the first to the one after
+  # the last is imputed as a count of 0
+  expect_identical(tr[[4]]$keyvals, list(start = -1L, stop = 7L, step = 1L))
+  expect_identical(tr[[4]]$value, 0L)
+  expect_identical(tr[[5]]$as, "v")
+  # a facet's panels count their bins apart
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_freqpoly(x = v, binwidth = 1) |> facet_wrap(~f)
+  )
+  expect_identical(
+    vl$transform[[2]]$groupby,
+    list(
+      "vellumplot_freqpoly_bin",
+      "f"
+    )
+  )
+  expect_identical(vl$transform[[4]]$groupby, list("f"))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # a weight is summed
+  w <- spec_to_vegalite(
+    vplot(cbind(d, w = 1:6)) |> mark_freqpoly(x = v, weight = w, binwidth = 1)
+  )
+  expect_identical(
+    w$transform[[2]]$aggregate,
+    list(list(op = "sum", field = "w", as = "count"))
+  )
+  # over dates the bins stay on the channel, and an empty one is reported
+  dd <- data.frame(day = as.Date("2020-01-01") + c(1, 1, 2, 5, 5, 6))
+  expect_warning(
+    spec_to_vegalite(vplot(dd) |> mark_freqpoly(x = day, binwidth = 1)),
+    "frequency polygon over dates"
+  )
 })
 
 test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite", {
