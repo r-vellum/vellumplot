@@ -68,10 +68,15 @@ test_that("facet pages keep a layer's rows as its facet panels do", {
     mark_point(x = wt, y = mpg, data = own) |>
     facet_grid(am ~ gear)
   pages <- vellum::as_vellum_pages(grid)
-  expect_named(pages, c("0, 3", "0, 4", "1, 4", "1, 5"))
+  # every cell of the grid is a page, the two no car reaches included
+  expect_named(pages, c("0, 3", "0, 4", "0, 5", "1, 3", "1, 4", "1, 5"))
+  expect_equal(
+    unname(vapply(pages, function(q) nrow(q@data), 0L)),
+    c(15L, 4L, 0L, 0L, 8L, 5L)
+  )
   expect_equal(
     unname(vapply(pages, function(q) nrow(q@layers[[2]]@data), 0L)),
-    c(1L, 1L, 2L, 2L)
+    c(1L, 1L, 1L, 2L, 2L, 2L)
   )
   # a variable outside the data, named like a facet variable, filters nothing
   gear <- c(3, 4)
@@ -87,6 +92,30 @@ test_that("facet pages keep a layer's rows as its facet panels do", {
     )),
     c(5L, 5L, 5L)
   )
+})
+
+test_that("a facet cell that only a layer's data reaches is a page", {
+  extra <- data.frame(gear = 6, wt = 3, mpg = 25)
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_point(x = wt, y = mpg, color = "red", data = extra) |>
+    facet_wrap(~gear)
+  # the faceted plot draws a panel for gear 6
+  expect_length(.facet_assign(p)$panels, 4L)
+  pages <- vellum::as_vellum_pages(p)
+  expect_named(pages, c("3", "4", "5", "6"))
+  expect_equal(
+    unname(vapply(pages, function(q) nrow(q@data), 0L)),
+    c(15L, 12L, 5L, 0L)
+  )
+  expect_equal(
+    unname(vapply(pages, function(q) nrow(q@layers[[2]]@data), 0L)),
+    c(0L, 0L, 0L, 1L)
+  )
+  expect_identical(pages[["6"]]@labels$title, "6")
+  d <- withr::local_tempdir()
+  vl_render_all(p, d, workers = 1L)
+  expect_true(all(file.exists(file.path(d, paste0(3:6, ".png")))))
 })
 
 test_that("the facet pages of a graph keep only each page's own edges", {
