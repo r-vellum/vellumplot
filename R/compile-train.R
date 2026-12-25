@@ -1857,7 +1857,7 @@ NULL
 # would sit stays, as ggplot2's grid keeps it.
 .drawn_majors <- function(breaks, scalespec) {
   hidden <- .breaks_hidden(scalespec) ||
-    isTRUE(attr(scalespec, "vp_breaks_hidden"))
+    (!is.null(scalespec) && isTRUE(scalespec@breaks_hidden))
   if (hidden) numeric(0) else breaks
 }
 

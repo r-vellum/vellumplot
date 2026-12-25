@@ -181,3 +181,20 @@ test_that("minor_breaks round-trips through the spec, but not as a function", {
   # Vega-Lite draws no minor gridlines: reported and left out
   expect_warning(spec_to_vegalite(fp), "minor_breaks")
 })
+
+test_that("a scale's hidden breaks stay marked hidden when the scale is rebuilt", {
+  sc <- ScaleSpec(aesthetic = "x", type = "continuous", breaks = FALSE)
+  computed <- .breaks_computed(sc)
+  expect_null(computed@breaks)
+  expect_true(computed@breaks_hidden)
+  # a property, unlike an attribute, survives rebuilding the scale from its
+  # properties
+  expect_true(S7::set_props(computed, name = "x")@breaks_hidden)
+  computed <- do.call(ScaleSpec, S7::props(computed))
+  expect_true(computed@breaks_hidden)
+  expect_identical(.drawn_majors(c(1, 2), computed), numeric(0))
+  expect_false(.breaks_computed(ScaleSpec(aesthetic = "x"))@breaks_hidden)
+  # the marker is not serialised
+  p <- pts() |> scale_x_continuous(breaks = NULL)
+  expect_false(grepl("breaks_hidden", spec_to_json(p), fixed = TRUE))
+})
