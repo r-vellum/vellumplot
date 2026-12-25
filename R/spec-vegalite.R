@@ -3413,8 +3413,8 @@ NULL
 }
 
 # The reverse: an href channel's field as the column, its value as the
-# constant link; NULL for none (or one this does not read, such as a
-# condition).
+# constant link; NULL for none. A condition is left out (the reader
+# reports it), so a conditional link reads as its default branch.
 .href_from_vl <- function(def) {
   if (!is.list(def)) {
     return(NULL)
@@ -4224,7 +4224,9 @@ NULL
 #' an array of fields (or `tooltip: true`) a "title: value" line per field.
 #' A layer's `href =` is Vega-Lite's `href` channel, which a Vega view opens
 #' on a click: a column exports as that field and a string as the one link;
-#' any other expression is reported. Both import back as the layer's `href`.
+#' any other expression is reported. Both import back as the layer's `href`;
+#' a conditional link imports as its default field or value, and its
+#' `condition` is reported.
 #' A tooltip or link field that varies within the rows one aggregated element
 #' stands for (a counted bar, a bin, a frequency polygon's line, a box) is
 #' left out and reported, as vellumplot drops it; one constant within each
@@ -6096,6 +6098,12 @@ spec_from_vegalite <- function(
     nudged$shifts <- c(nudged$shifts, top_shifts)
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
+    # a conditional link (`{condition: {param: ..., value: ...}, value:
+    # ...}`) keeps its default branch, a field or a value; the link that
+    # follows a selection or test has no vellumplot counterpart
+    if (is.list(v$encoding$href) && !is.null(v$encoding$href$condition)) {
+      note_dropped("href condition")
+    }
     hrefs[length(hrefs) + 1L] <<- list(.href_from_vl(v$encoding$href))
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
     mark <- (if (identical(mk, "arc")) "pie" else .mark_from_vl(mk)) %||%
