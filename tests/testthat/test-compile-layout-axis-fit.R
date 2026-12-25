@@ -52,3 +52,24 @@ test_that("the date-break fit lays out the panel the plot draws", {
     expect_equal(fitted, drawn_panel_w(p), tolerance = 1e-3)
   }
 })
+
+test_that("vertical date breaks fit a panel whose long title the layout leaves out", {
+  groups <- transform(
+    two_months,
+    g = rep(c("a fairly long group", "b"), each = 30)
+  )
+  for (ht in c(1.6, 2, 2.4)) {
+    # (the title wraps to the panels' width beside the legend, too tall to
+    # keep: the plot is drawn without it)
+    p <- vplot(groups, width = 3.2, height = ht) |>
+      mark_line(x = v, y = d, color = g) |>
+      labs(
+        title = "A long title that wraps to two lines when the legend column is taken off"
+      )
+    expect_identical(
+      vellumplot:::.build_panels(p)$scales$y$labels,
+      c("Jan 01", "Jan 15", "Feb 01", "Feb 15", "Mar 01"),
+      info = paste(ht, "in")
+    )
+  }
+})

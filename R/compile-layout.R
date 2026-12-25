@@ -4927,7 +4927,8 @@ NULL
 # trained (`ctx$vertical`), else a short number; the horizontal axis's a
 # single "0" and its name (`ctx$horizontal_name`). `horiz`: the length
 # along the horizontal axis (the panel's width), else along the vertical.
-# Never below a sliver, so a cramped plot still thins rather than erroring.
+# Never below a sliver, so a plot with no room for its panels even without
+# its caption, subtitle and title still thins rather than erroring.
 # A plot's free scales fit their breaks to the same panel, laid out once.
 .axis_fit_panel_mm <- function(spec, rt, horiz, ctx = NULL) {
   pctx <- .ctx_plot()
@@ -5013,18 +5014,35 @@ NULL
     free_x = .resolve_for(spec, "x") == "independent",
     free_y = .resolve_for(spec, "y") == "independent"
   )
-  lay <- .build_layout(
-    built,
-    list(),
-    spec@labels,
-    rt,
-    flip,
-    NULL,
-    spec@marginal,
-    page_height = box[[2]],
-    page_width = box[[1]]
-  )
-  pmm <- .lay_panel_mm(lay, box, rt)
+  panel_mm <- function(labels) {
+    lay <- .build_layout(
+      built,
+      list(),
+      labels,
+      rt,
+      flip,
+      NULL,
+      spec@marginal,
+      page_height = box[[2]],
+      page_width = box[[1]]
+    )
+    .lay_panel_mm(lay, box, rt)
+  }
+  # Panels left smaller than `.PANEL_MIN_MM` are ones the layout solve
+  # makes room for by leaving out the caption, then the subtitle, then the
+  # title (`.DROP_TABLE`), so the panel is fitted as it is drawn without
+  # them.
+  labels <- spec@labels
+  pmm <- panel_mm(labels)
+  for (band in c("caption", "subtitle", "title")) {
+    if (!is.null(pmm) && all(pmm >= .PANEL_MIN_MM)) {
+      break
+    }
+    if (!is.null(labels[[band]])) {
+      labels[band] <- list(NULL)
+      pmm <- panel_mm(labels)
+    }
+  }
   out <- if (is.null(pmm)) {
     sliver
   } else {
