@@ -1941,6 +1941,17 @@ NULL
     ov <- sc$override_aes %||% list()
     override <- c(override, ov[setdiff(names(ov), names(override))])
   }
+  # With no discrete colour or shape member, the first discrete member names
+  # the series (its marks carry "<aes>:<level>", `.legend_membership()`).
+  if (is.null(series_aes)) {
+    for (g in members) {
+      if (identical(g$sc$type, "discrete") && is.character(g$sc$levels)) {
+        series_aes <- g$key
+        levels <- levels %||% g$sc$levels
+        break
+      }
+    }
+  }
   glyphs <- c(colour_glyph, fill_glyph)
   has_line <- !is.null(style$linetypes) ||
     !is.null(style$linewidths) ||
@@ -3112,8 +3123,37 @@ NULL
 # The series key a discrete legend key `i` represents, as "<aes>:<level>" — the
 # join value between a legend swatch (`legend_for`) and the marks of that series
 # (their `legend` membership, set in `.compile_marks`). NULL for guide kinds that
-# are not a discrete colour/fill/shape legend (continuous colourbars, size, etc.).
+# key no series (continuous colourbars, a size legend's keys at breaks, ...).
+# A size, alpha, line width, line type, pattern or edge legend names its
+# registry row and keys its levels, or its bins' labels under `guide_bins()`
+# (`.keyed_legend_values()`).
 .legend_series_key <- function(g, i) {
+  if (
+    g$kind %in%
+      c("size", "alpha", "linewidth", "linetype", "pattern", "edge_width")
+  ) {
+    sc <- g$sc
+    keys <- if (is.function(sc$class_label) && is.null(sc$levels)) {
+      sc$legend_labels
+    } else if (identical(sc$type, "discrete")) {
+      sc$levels
+    }
+    if (is.null(keys) || .is_rich_list(keys)) {
+      return(NULL)
+    }
+    # The NA key (past the levels) is keyed only when it draws something: a
+    # missing size, opacity or line type leaves an empty key with no extent.
+    if (i > length(keys)) {
+      v <- sc$na_key_value
+      drawn <- length(v) == 1L &&
+        !is.na(v) &&
+        (!is.numeric(v) || (is.finite(v) && v > 0))
+      if (!drawn) {
+        return(NULL)
+      }
+    }
+    return(paste0(g$key, ":", as.character(keys[i])))
+  }
   aes <- switch(
     g$kind,
     # a fill legend keys "fill:<level>" unless merged with a colour legend
@@ -3122,9 +3162,10 @@ NULL
     color_steps = ,
     color_bivariate = g$sc$series_aes %||% "color",
     shape = "shape",
-    # A merged legend over a discrete colour or shape scale joins that series
-    # (marks carry `color:<value>`/`shape:<value>`); one with neither (say,
-    # continuous colour + size) has no discrete series and stays untagged.
+    # A merged legend joins the series of its discrete colour or shape
+    # member, else of its first discrete member (`.merged_legend()`: size +
+    # alpha of one variable keys "size:<value>"); one with no discrete member
+    # (say, continuous colour + size) has no series and stays untagged.
     merged = g$sc$series_aes,
     NULL
   )

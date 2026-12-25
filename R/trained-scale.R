@@ -49,7 +49,11 @@ NULL
 #                             missing value)
 #   continuous colour         range, pal256, legend_breaks, legend_labels
 #   continuous size / alpha / widths
-#                             range, legend_breaks, legend_labels
+#                             range, legend_breaks, legend_labels, and `oob`,
+#                             the function `map` applies to values outside
+#                             the range (a `guide_bins()` legend bins by it);
+#                             under `guide_bins()` also `class_label`, naming
+#                             each value's bin by its key
 #   A continuous colour, size or alpha scale also has `limit_labels`, its
 #   limits labelled as it labels values (NA for fixed labels), which a bins
 #   legend or stepped bar shows under `show.limits`.
