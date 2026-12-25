@@ -187,8 +187,8 @@ test_that("a scale's hidden breaks stay marked hidden when the scale is rebuilt"
   computed <- .breaks_computed(sc)
   expect_null(computed@breaks)
   expect_true(computed@breaks_hidden)
-  # a property, unlike an attribute, survives rebuilding the scale from its
-  # properties
+  # the mark stays through a property change and when the scale is built
+  # again from its properties
   expect_true(S7::set_props(computed, name = "x")@breaks_hidden)
   computed <- do.call(ScaleSpec, S7::props(computed))
   expect_true(computed@breaks_hidden)
