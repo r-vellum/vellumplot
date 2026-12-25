@@ -2867,6 +2867,398 @@ NULL
   )
 }
 
+# The width tracks of a plot's layout, left to right: a legend beside the
+# panels on the left, per-panel legend columns, the y-axis title, per
+# panel column its y tick labels (one shared gutter unless `own_y`), the
+# panel and the gap after it, a right marginal, the row strips and a
+# secondary y axis (in the order `strip.placement` gives them) and a legend
+# on the right. Returns the track builder `W` and the track index of each
+# role (NA where it has none).
+.layout_place_cols <- function(
+  groups,
+  side_w,
+  C,
+  pleg_w,
+  pside,
+  yt,
+  own_y,
+  yl,
+  col_u,
+  gap,
+  has_right,
+  marg,
+  has_y_sec,
+  rt,
+  has_row_strip,
+  row_strip,
+  y2l,
+  y2t
+) {
+  marg_right_col <- NA_integer_
+  W <- .tracks()
+  legend_cols <- c(left = NA_integer_, right = NA_integer_)
+  if (length(groups$left)) {
+    legend_cols[["left"]] <- .tk_add(W, side_w("left"))
+  }
+  # A per-panel legend column sits right beside its panel; the outermost one
+  # (left of the first column / right of the last) outside the axis title /
+  # row strips instead, so it never splits a panel from its own chrome.
+  panel_legend_col <- rep(NA_integer_, C)
+  add_pleg_col <- function(c) {
+    if (is.finite(pleg_w[c])) {
+      panel_legend_col[c] <<- .tk_add(W, vellum::vl_unit(pleg_w[c], "mm"))
+    }
+  }
+  if (pside == "left") {
+    add_pleg_col(1L)
+  }
+  ytitle_col <- .tk_add(W, yt)
+  panel_col <- integer(C)
+  ylabels_col <- integer(C)
+  shared_yl <- if (!own_y) .tk_add(W, yl) else NA_integer_
+  for (c in seq_len(C)) {
+    if (pside == "left" && c > 1L) {
+      add_pleg_col(c)
+    }
+    ylabels_col[c] <- if (own_y) .tk_add(W, yl) else shared_yl
+    panel_col[c] <- .tk_add(W, col_u[[c]])
+    if (pside == "right" && c < C) {
+      add_pleg_col(c)
+    }
+    if (c < C) .tk_add(W, gap)
+  }
+  if (has_right) {
+    .tk_add(W, gap)
+    marg_right_col <- .tk_add(W, marg)
+  }
+  # A secondary y-axis sits right of the panels (labels then title), inside
+  # any right legend. The row strips lie between the panels and its labels,
+  # as ggplot2 places them by default (`strip.placement = "inside"`), or
+  # between its labels and its title (`"outside"`).
+  y2labels_col <- NA_integer_
+  y2title_col <- NA_integer_
+  rowstrip_col <- NA_integer_
+  ystrips_out <- has_y_sec && identical(rt[["strip.placement"]], "outside")
+  if (has_row_strip && !ystrips_out) {
+    rowstrip_col <- .tk_add(W, row_strip)
+  }
+  if (has_y_sec) {
+    y2labels_col <- .tk_add(W, y2l)
+    if (has_row_strip && ystrips_out) {
+      rowstrip_col <- .tk_add(W, row_strip)
+    }
+    y2title_col <- .tk_add(W, y2t)
+  }
+  if (pside == "right") {
+    add_pleg_col(C)
+  }
+  if (length(groups$right)) {
+    legend_cols[["right"]] <- .tk_add(W, side_w("right"))
+  }
+  list(
+    W = W,
+    legend_cols = legend_cols,
+    panel_legend_col = panel_legend_col,
+    ytitle_col = ytitle_col,
+    panel_col = panel_col,
+    ylabels_col = ylabels_col,
+    marg_right_col = marg_right_col,
+    y2labels_col = y2labels_col,
+    y2title_col = y2title_col,
+    rowstrip_col = rowstrip_col
+  )
+}
+
+# Where the title bands and a legend above or below the panels go across
+# the width tracks `W`: the width a legend row wraps its guides to, centred
+# on the panel columns (`leg_row_w`, at `leg_row_just`); the columns the
+# bands span (`band_col`, `band_ncol`) and their width (`band_w`), less a
+# legend column they step off (`bands_off`); and the widths the title and
+# subtitle (`title_w`) and the caption (`caption_w`) wrap to, the panel
+# columns' span or the plot's.
+.layout_band_span <- function(
+  W,
+  panel_col,
+  C,
+  band_w,
+  bands_off,
+  legend_cols,
+  rt
+) {
+  # (bands stepping off a legend column: they span the other
+  # columns, `band_col` on for `band_ncol`, and wrap to their width)
+  band_col <- 1L
+  band_ncol <- length(W$u)
+  # (a legend above or below the panels, centred on their columns, wraps
+  # its guides into rows that stay inside the page)
+  leg_row_just <- .legend_row_just(rt)
+  leg_row_w <- .centred_room_mm(
+    .tk_units(W),
+    c(panel_col[1], panel_col[C]),
+    band_w,
+    leg_row_just
+  )
+  for (sd in names(bands_off)[bands_off]) {
+    lw <- vellum::vl_convert(W$u[[legend_cols[[sd]]]], "mm")
+    band_w <- max(band_w - lw, 0)
+    band_ncol <- band_ncol - 1L
+    if (sd == "left") {
+      band_col <- 2L
+    }
+  }
+
+  # The title and subtitle, and the caption, span the panel columns
+  # (`plot.title.position`, `plot.caption.position` "panel", ggplot2's
+  # default) or the plot's, and wrap to that width.
+  panel_span_w <- .centred_room_mm(
+    .tk_units(W),
+    c(panel_col[1], panel_col[C]),
+    band_w,
+    just = 0
+  )
+  if (!is.finite(panel_span_w)) {
+    panel_span_w <- NA_real_
+  }
+  title_w <- if (.band_on_panels(rt, "title")) panel_span_w else band_w
+  caption_w <- if (.band_on_panels(rt, "caption")) {
+    panel_span_w
+  } else {
+    band_w
+  }
+  list(
+    band_col = band_col,
+    band_ncol = band_ncol,
+    leg_row_just = leg_row_just,
+    leg_row_w = leg_row_w,
+    band_w = band_w,
+    panel_span_w = panel_span_w,
+    title_w = title_w,
+    caption_w = caption_w
+  )
+}
+
+# How the x-axis title fits under the panels: the width it wraps to
+# (`xtitle_wrap_mm`; given, `xtitle_wrap_mm` on entry, or as the room
+# centred under the panel columns of `W` on a page whose bands span
+# `band_w` mm says, `.xtitle_fit()`), whether that room is too narrow for
+# it (`xtitle_overrun`), its wrapped height (`xtitle_h`, mm, NA when it
+# keeps one line) and its track (`xt`, the single-line one when it does
+# not wrap).
+.layout_xtitle <- function(
+  xtitle_wrap_mm,
+  polar,
+  xt_el,
+  hsc,
+  band_w,
+  rt,
+  W,
+  panel_col,
+  C,
+  xt
+) {
+  xtitle_wrap_in <- xtitle_wrap_mm
+  xtitle_wrap_mm <- NA_real_
+  xtitle_overrun <- FALSE
+  xtitle_h <- NA_real_
+  xt_shown <- !polar &&
+    !.is_blank(xt_el) &&
+    !is.null(hsc$name) &&
+    !identical(hsc$name, "")
+  if (xt_shown && is.finite(xtitle_wrap_in)) {
+    xtitle_wrap_mm <- xtitle_wrap_in
+  } else if (xt_shown && is.finite(band_w)) {
+    # (centred under the panels, it may reach into the plot's margins)
+    pm_x <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+    xt_room <- .centred_room_mm(
+      c(
+        vellum::vl_unit(pm_x[4], "mm"),
+        .tk_units(W),
+        vellum::vl_unit(pm_x[2], "mm")
+      ),
+      c(panel_col[1], panel_col[C]) + 1L,
+      band_w + pm_x[2] + pm_x[4]
+    )
+    xt_fit <- .xtitle_fit(hsc$name, xt_el, xt_room)
+    xtitle_wrap_mm <- xt_fit$wrap
+    xtitle_overrun <- xt_fit$overrun
+  }
+  if (is.finite(xtitle_wrap_mm)) {
+    xtitle_h <- .xtitle_height(hsc$name, xt_el, xtitle_wrap_mm)
+    xt <- vellum::vl_unit(xtitle_h + .margin_v(xt_el), "mm")
+  }
+  list(
+    xtitle_wrap_mm = xtitle_wrap_mm,
+    xtitle_overrun = xtitle_overrun,
+    xtitle_h = xtitle_h,
+    xt = xt
+  )
+}
+
+# The height tracks of a plot's layout, top to bottom: the tag, title and
+# subtitle bands (wrapping to `title_w`), a legend above the panels,
+# per-panel legend rows, a secondary x axis and the top strips (in the
+# order `strip.placement` gives them), per panel row its wrap strip, a top
+# marginal, the panel, its x tick labels (one shared row unless `own_x`)
+# and the gap after it, the x-axis title, a legend below the panels and
+# the caption (wrapping to `caption_w`). Returns the track builder `H` and
+# the track index of each role (NA where it has none).
+.layout_place_rows <- function(
+  labels,
+  rt,
+  title_w,
+  caption_w,
+  groups,
+  leg_row_w,
+  row_across,
+  R,
+  pleg_h,
+  pside,
+  has_x_sec,
+  x2t,
+  fa,
+  strip,
+  has_col_strip,
+  x2l,
+  has_top,
+  marg,
+  gap_y,
+  row_u,
+  own_x,
+  xl,
+  xt
+) {
+  marg_top_row <- NA_integer_
+  H <- .tracks()
+  tag_row <- if (!is.null(labels$tag)) {
+    # measured as drawn, rotated by the element's angle
+    .tk_add(H, .track_h_band(.band_el(rt, "tag"), labels$tag, NA_real_))
+  } else {
+    NA_integer_
+  }
+  title_row <- if (!is.null(labels$title)) {
+    .tk_add(
+      H,
+      .track_h_band(.band_el(rt, "title"), labels$title, title_w)
+    )
+  } else {
+    NA_integer_
+  }
+  subtitle_row <- if (!is.null(labels$subtitle)) {
+    .tk_add(
+      H,
+      .track_h_band(.band_el(rt, "subtitle"), labels$subtitle, title_w)
+    )
+  } else {
+    NA_integer_
+  }
+  legend_rows <- c(top = NA_integer_, bottom = NA_integer_)
+  if (length(groups$top)) {
+    legend_rows[["top"]] <- .tk_add(
+      H,
+      .legend_height(groups$top, rt, leg_row_w, row_across)
+    )
+  }
+  # Per-panel legend rows, placed as the columns are: beside their panel row,
+  # the outermost outside the column strips / x-axis title.
+  panel_legend_row <- rep(NA_integer_, R)
+  add_pleg_row <- function(r) {
+    if (is.finite(pleg_h[r])) {
+      panel_legend_row[r] <<- .tk_add(H, vellum::vl_unit(pleg_h[r], "mm"))
+    }
+  }
+  if (pside == "top") {
+    add_pleg_row(1L)
+  }
+  # A secondary x-axis sits above the panels, its title outermost, inside any
+  # top legend. The top strips lie between its labels and the panels, as
+  # ggplot2 places them by default (`strip.placement = "inside"`), or
+  # between its title and its labels (`"outside"`).
+  strips_out <- has_x_sec && identical(rt[["strip.placement"]], "outside")
+  colstrip_row <- NA_integer_
+  x2title_row <- NA_integer_
+  x2labels_row <- NA_integer_
+  panel_row <- integer(R)
+  xlabels_row <- integer(R)
+  wrapstrip_row <- integer(R)
+  if (has_x_sec) {
+    x2title_row <- .tk_add(H, x2t)
+  }
+  if (strips_out && fa$type == "wrap") {
+    wrapstrip_row[1L] <- .tk_add(H, strip)
+  }
+  if (strips_out && fa$type == "grid" && has_col_strip) {
+    colstrip_row <- .tk_add(H, strip)
+  }
+  if (has_x_sec) {
+    x2labels_row <- .tk_add(H, x2l)
+  }
+  if (!strips_out && fa$type == "grid" && has_col_strip) {
+    colstrip_row <- .tk_add(H, strip)
+  }
+  for (r in seq_len(R)) {
+    if (pside == "top" && r > 1L) {
+      add_pleg_row(r)
+    }
+    if (fa$type == "wrap" && !(strips_out && r == 1L)) {
+      wrapstrip_row[r] <- .tk_add(H, strip)
+    }
+    if (r == 1L && has_top) {
+      marg_top_row <- .tk_add(H, marg)
+      .tk_add(H, gap_y)
+    }
+    panel_row[r] <- .tk_add(H, row_u[[r]])
+    if (own_x) {
+      xlabels_row[r] <- .tk_add(H, xl)
+    }
+    if (pside == "bottom" && r < R) {
+      add_pleg_row(r)
+    }
+    if (r < R) .tk_add(H, gap_y)
+  }
+  shared_xl <- if (!own_x) .tk_add(H, xl) else NA_integer_
+  if (!own_x) {
+    for (r in seq_len(R)) {
+      xlabels_row[r] <- shared_xl
+    }
+  }
+  xtitle_row <- .tk_add(H, xt)
+  if (pside == "bottom") {
+    add_pleg_row(R)
+  }
+  if (length(groups$bottom)) {
+    legend_rows[["bottom"]] <- .tk_add(
+      H,
+      .legend_height(groups$bottom, rt, leg_row_w, row_across)
+    )
+  }
+  caption_row <- if (!is.null(labels$caption)) {
+    .tk_add(
+      H,
+      .track_h_band(.band_el(rt, "caption"), labels$caption, caption_w)
+    )
+  } else {
+    NA_integer_
+  }
+  list(
+    H = H,
+    tag_row = tag_row,
+    title_row = title_row,
+    subtitle_row = subtitle_row,
+    legend_rows = legend_rows,
+    panel_legend_row = panel_legend_row,
+    colstrip_row = colstrip_row,
+    x2title_row = x2title_row,
+    x2labels_row = x2labels_row,
+    panel_row = panel_row,
+    xlabels_row = xlabels_row,
+    wrapstrip_row = wrapstrip_row,
+    marg_top_row = marg_top_row,
+    shared_xl = shared_xl,
+    xtitle_row = xtitle_row,
+    caption_row = caption_row
+  )
+}
+
 # One placement of `.build_layout()`, with the y-axis titles wrapped to
 # `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
 # to `xtitle_wrap_mm` (NA: as its room on a known width says; an
@@ -2963,8 +3355,6 @@ NULL
   pleg_h <- ms$pleg_h
   yt <- ms$ytitle_w(ytitle_wrap_mm)
   y2t <- ms$y2title_w(y2title_wrap_mm)
-  marg_top_row <- NA_integer_
-  marg_right_col <- NA_integer_
   # Polar panels carry their axis labels/titles inside the square panel, so the
   # four cartesian gutter tracks collapse to zero.
   if (polar) {
@@ -3097,206 +3487,54 @@ NULL
 
   # --- columns: [ legend(left)? | ytitle | (ylabels panel gap)xC |
   #               row-strip? | legend(right)? ] ---
-  W <- .tracks()
-  legend_cols <- c(left = NA_integer_, right = NA_integer_)
-  if (length(groups$left)) {
-    legend_cols[["left"]] <- .tk_add(W, side_w("left"))
-  }
-  # A per-panel legend column sits right beside its panel; the outermost one
-  # (left of the first column / right of the last) outside the axis title /
-  # row strips instead, so it never splits a panel from its own chrome.
-  panel_legend_col <- rep(NA_integer_, C)
-  add_pleg_col <- function(c) {
-    if (is.finite(pleg_w[c])) {
-      panel_legend_col[c] <<- .tk_add(W, vellum::vl_unit(pleg_w[c], "mm"))
-    }
-  }
-  if (pside == "left") {
-    add_pleg_col(1L)
-  }
-  ytitle_col <- .tk_add(W, yt)
-  panel_col <- integer(C)
-  ylabels_col <- integer(C)
-  shared_yl <- if (!own_y) .tk_add(W, yl) else NA_integer_
-  for (c in seq_len(C)) {
-    if (pside == "left" && c > 1L) {
-      add_pleg_col(c)
-    }
-    ylabels_col[c] <- if (own_y) .tk_add(W, yl) else shared_yl
-    panel_col[c] <- .tk_add(W, col_u[[c]])
-    if (pside == "right" && c < C) {
-      add_pleg_col(c)
-    }
-    if (c < C) .tk_add(W, gap)
-  }
-  if (has_right) {
-    .tk_add(W, gap)
-    marg_right_col <- .tk_add(W, marg)
-  }
-  # A secondary y-axis sits right of the panels (labels then title), inside
-  # any right legend. The row strips lie between the panels and its labels,
-  # as ggplot2 places them by default (`strip.placement = "inside"`), or
-  # between its labels and its title (`"outside"`).
-  y2labels_col <- NA_integer_
-  y2title_col <- NA_integer_
-  rowstrip_col <- NA_integer_
-  ystrips_out <- has_y_sec && identical(rt[["strip.placement"]], "outside")
-  if (has_row_strip && !ystrips_out) {
-    rowstrip_col <- .tk_add(W, row_strip)
-  }
-  if (has_y_sec) {
-    y2labels_col <- .tk_add(W, y2l)
-    if (has_row_strip && ystrips_out) {
-      rowstrip_col <- .tk_add(W, row_strip)
-    }
-    y2title_col <- .tk_add(W, y2t)
-  }
-  if (pside == "right") {
-    add_pleg_col(C)
-  }
-  if (length(groups$right)) {
-    legend_cols[["right"]] <- .tk_add(W, side_w("right"))
-  }
-  # (bands stepping off a legend column: they span the other
-  # columns, `band_col` on for `band_ncol`, and wrap to their width)
-  band_col <- 1L
-  band_ncol <- length(W$u)
-  # (a legend above or below the panels, centred on their columns, wraps
-  # its guides into rows that stay inside the page)
-  leg_row_just <- .legend_row_just(rt)
-  leg_row_w <- .centred_room_mm(
-    .tk_units(W),
-    c(panel_col[1], panel_col[C]),
-    band_w,
-    leg_row_just
+  layout_place_cols <- .layout_place_cols(
+    groups,
+    side_w,
+    C,
+    pleg_w,
+    pside,
+    yt,
+    own_y,
+    yl,
+    col_u,
+    gap,
+    has_right,
+    marg,
+    has_y_sec,
+    rt,
+    has_row_strip,
+    row_strip,
+    y2l,
+    y2t
   )
-  for (sd in names(bands_off)[bands_off]) {
-    lw <- vellum::vl_convert(W$u[[legend_cols[[sd]]]], "mm")
-    band_w <- max(band_w - lw, 0)
-    band_ncol <- band_ncol - 1L
-    if (sd == "left") {
-      band_col <- 2L
-    }
-  }
-
-  # The title and subtitle, and the caption, span the panel columns
-  # (`plot.title.position`, `plot.caption.position` "panel", ggplot2's
-  # default) or the plot's, and wrap to that width.
-  panel_span_w <- .centred_room_mm(
-    .tk_units(W),
-    c(panel_col[1], panel_col[C]),
+  W <- layout_place_cols$W
+  legend_cols <- layout_place_cols$legend_cols
+  panel_legend_col <- layout_place_cols$panel_legend_col
+  ytitle_col <- layout_place_cols$ytitle_col
+  panel_col <- layout_place_cols$panel_col
+  ylabels_col <- layout_place_cols$ylabels_col
+  marg_right_col <- layout_place_cols$marg_right_col
+  y2labels_col <- layout_place_cols$y2labels_col
+  y2title_col <- layout_place_cols$y2title_col
+  rowstrip_col <- layout_place_cols$rowstrip_col
+  layout_band_span <- .layout_band_span(
+    W,
+    panel_col,
+    C,
     band_w,
-    just = 0
+    bands_off,
+    legend_cols,
+    rt
   )
-  if (!is.finite(panel_span_w)) {
-    panel_span_w <- NA_real_
-  }
-  title_w <- if (.band_on_panels(rt, "title")) panel_span_w else band_w
-  caption_w <- if (.band_on_panels(rt, "caption")) {
-    panel_span_w
-  } else {
-    band_w
-  }
+  band_col <- layout_band_span$band_col
+  band_ncol <- layout_band_span$band_ncol
+  leg_row_just <- layout_band_span$leg_row_just
+  leg_row_w <- layout_band_span$leg_row_w
+  band_w <- layout_band_span$band_w
+  panel_span_w <- layout_band_span$panel_span_w
+  title_w <- layout_band_span$title_w
+  caption_w <- layout_band_span$caption_w
 
-  # --- rows: [ tag? | title? | subtitle? | col-strip? |
-  #             (strip? panel xlabels?)xR | xlabels? | xtitle | caption? ] ---
-  # The tag, title, and subtitle bands stack above the panels (the tag in the
-  # top-left corner, like ggplot2's plot.tag.position = "topleft"); the caption
-  # band sits below. Each band only occupies a track when its label is present,
-  # so an unlabelled plot's layout is unchanged.
-  H <- .tracks()
-  tag_row <- if (!is.null(labels$tag)) {
-    # measured as drawn, rotated by the element's angle
-    .tk_add(H, .track_h_band(.band_el(rt, "tag"), labels$tag, NA_real_))
-  } else {
-    NA_integer_
-  }
-  title_row <- if (!is.null(labels$title)) {
-    .tk_add(
-      H,
-      .track_h_band(.band_el(rt, "title"), labels$title, title_w)
-    )
-  } else {
-    NA_integer_
-  }
-  subtitle_row <- if (!is.null(labels$subtitle)) {
-    .tk_add(
-      H,
-      .track_h_band(.band_el(rt, "subtitle"), labels$subtitle, title_w)
-    )
-  } else {
-    NA_integer_
-  }
-  legend_rows <- c(top = NA_integer_, bottom = NA_integer_)
-  if (length(groups$top)) {
-    legend_rows[["top"]] <- .tk_add(
-      H,
-      .legend_height(groups$top, rt, leg_row_w, row_across)
-    )
-  }
-  # Per-panel legend rows, placed as the columns are: beside their panel row,
-  # the outermost outside the column strips / x-axis title.
-  panel_legend_row <- rep(NA_integer_, R)
-  add_pleg_row <- function(r) {
-    if (is.finite(pleg_h[r])) {
-      panel_legend_row[r] <<- .tk_add(H, vellum::vl_unit(pleg_h[r], "mm"))
-    }
-  }
-  if (pside == "top") {
-    add_pleg_row(1L)
-  }
-  # A secondary x-axis sits above the panels, its title outermost, inside any
-  # top legend. The top strips lie between its labels and the panels, as
-  # ggplot2 places them by default (`strip.placement = "inside"`), or
-  # between its title and its labels (`"outside"`).
-  strips_out <- has_x_sec && identical(rt[["strip.placement"]], "outside")
-  colstrip_row <- NA_integer_
-  x2title_row <- NA_integer_
-  x2labels_row <- NA_integer_
-  panel_row <- integer(R)
-  xlabels_row <- integer(R)
-  wrapstrip_row <- integer(R)
-  if (has_x_sec) {
-    x2title_row <- .tk_add(H, x2t)
-  }
-  if (strips_out && fa$type == "wrap") {
-    wrapstrip_row[1L] <- .tk_add(H, strip)
-  }
-  if (strips_out && fa$type == "grid" && has_col_strip) {
-    colstrip_row <- .tk_add(H, strip)
-  }
-  if (has_x_sec) {
-    x2labels_row <- .tk_add(H, x2l)
-  }
-  if (!strips_out && fa$type == "grid" && has_col_strip) {
-    colstrip_row <- .tk_add(H, strip)
-  }
-  for (r in seq_len(R)) {
-    if (pside == "top" && r > 1L) {
-      add_pleg_row(r)
-    }
-    if (fa$type == "wrap" && !(strips_out && r == 1L)) {
-      wrapstrip_row[r] <- .tk_add(H, strip)
-    }
-    if (r == 1L && has_top) {
-      marg_top_row <- .tk_add(H, marg)
-      .tk_add(H, gap_y)
-    }
-    panel_row[r] <- .tk_add(H, row_u[[r]])
-    if (own_x) {
-      xlabels_row[r] <- .tk_add(H, xl)
-    }
-    if (pside == "bottom" && r < R) {
-      add_pleg_row(r)
-    }
-    if (r < R) .tk_add(H, gap_y)
-  }
-  shared_xl <- if (!own_x) .tk_add(H, xl) else NA_integer_
-  if (!own_x) {
-    for (r in seq_len(R)) {
-      xlabels_row[r] <- shared_xl
-    }
-  }
   # An x title wider than the room it has, centred under the panels on a
   # known width (a narrow inset, a plot drawn as a mark, a small plot), wraps
   # to that room, on as many lines as it takes, breaking a word
@@ -3308,54 +3546,69 @@ NULL
   # solve leaves it out (`lay$overrun`, `.plan_solve()`). An aligned composition
   # cell, laid out on no box, is given the width to wrap to
   # (`xtitle_wrap_mm`, `.comp_wrap_titles()`).
-  xtitle_wrap_in <- xtitle_wrap_mm
-  xtitle_wrap_mm <- NA_real_
-  xtitle_overrun <- FALSE
-  xtitle_h <- NA_real_
-  xt_shown <- !polar &&
-    !.is_blank(xt_el) &&
-    !is.null(hsc$name) &&
-    !identical(hsc$name, "")
-  if (xt_shown && is.finite(xtitle_wrap_in)) {
-    xtitle_wrap_mm <- xtitle_wrap_in
-  } else if (xt_shown && is.finite(band_w)) {
-    # (centred under the panels, it may reach into the plot's margins)
-    pm_x <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
-    xt_room <- .centred_room_mm(
-      c(
-        vellum::vl_unit(pm_x[4], "mm"),
-        .tk_units(W),
-        vellum::vl_unit(pm_x[2], "mm")
-      ),
-      c(panel_col[1], panel_col[C]) + 1L,
-      band_w + pm_x[2] + pm_x[4]
-    )
-    xt_fit <- .xtitle_fit(hsc$name, xt_el, xt_room)
-    xtitle_wrap_mm <- xt_fit$wrap
-    xtitle_overrun <- xt_fit$overrun
-  }
-  if (is.finite(xtitle_wrap_mm)) {
-    xtitle_h <- .xtitle_height(hsc$name, xt_el, xtitle_wrap_mm)
-    xt <- vellum::vl_unit(xtitle_h + .margin_v(xt_el), "mm")
-  }
-  xtitle_row <- .tk_add(H, xt)
-  if (pside == "bottom") {
-    add_pleg_row(R)
-  }
-  if (length(groups$bottom)) {
-    legend_rows[["bottom"]] <- .tk_add(
-      H,
-      .legend_height(groups$bottom, rt, leg_row_w, row_across)
-    )
-  }
-  caption_row <- if (!is.null(labels$caption)) {
-    .tk_add(
-      H,
-      .track_h_band(.band_el(rt, "caption"), labels$caption, caption_w)
-    )
-  } else {
-    NA_integer_
-  }
+  layout_xtitle <- .layout_xtitle(
+    xtitle_wrap_mm,
+    polar,
+    xt_el,
+    hsc,
+    band_w,
+    rt,
+    W,
+    panel_col,
+    C,
+    xt
+  )
+  xtitle_wrap_mm <- layout_xtitle$xtitle_wrap_mm
+  xtitle_overrun <- layout_xtitle$xtitle_overrun
+  xtitle_h <- layout_xtitle$xtitle_h
+  xt <- layout_xtitle$xt
+  # --- rows: [ tag? | title? | subtitle? | col-strip? |
+  #             (strip? panel xlabels?)xR | xlabels? | xtitle | caption? ] ---
+  # The tag, title, and subtitle bands stack above the panels (the tag in the
+  # top-left corner, like ggplot2's plot.tag.position = "topleft"); the caption
+  # band sits below. Each band only occupies a track when its label is present,
+  # so an unlabelled plot's layout is unchanged.
+  layout_place_rows <- .layout_place_rows(
+    labels,
+    rt,
+    title_w,
+    caption_w,
+    groups,
+    leg_row_w,
+    row_across,
+    R,
+    pleg_h,
+    pside,
+    has_x_sec,
+    x2t,
+    fa,
+    strip,
+    has_col_strip,
+    x2l,
+    has_top,
+    marg,
+    gap_y,
+    row_u,
+    own_x,
+    xl,
+    xt
+  )
+  H <- layout_place_rows$H
+  tag_row <- layout_place_rows$tag_row
+  title_row <- layout_place_rows$title_row
+  subtitle_row <- layout_place_rows$subtitle_row
+  legend_rows <- layout_place_rows$legend_rows
+  panel_legend_row <- layout_place_rows$panel_legend_row
+  colstrip_row <- layout_place_rows$colstrip_row
+  x2title_row <- layout_place_rows$x2title_row
+  x2labels_row <- layout_place_rows$x2labels_row
+  panel_row <- layout_place_rows$panel_row
+  xlabels_row <- layout_place_rows$xlabels_row
+  wrapstrip_row <- layout_place_rows$wrapstrip_row
+  marg_top_row <- layout_place_rows$marg_top_row
+  shared_xl <- layout_place_rows$shared_xl
+  xtitle_row <- layout_place_rows$xtitle_row
+  caption_row <- layout_place_rows$caption_row
   # Under a locked aspect the layout shrinks the panel tracks to the panel's
   # shape and centres the grid, so a band aligned with the panels starts where
   # the panel does, and one aligned with the plot where the grid does, not
