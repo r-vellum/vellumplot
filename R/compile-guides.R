@@ -3141,6 +3141,17 @@ NULL
     if (is.null(keys) || .is_rich_list(keys)) {
       return(NULL)
     }
+    # The NA key (past the levels) is keyed only when it draws something: a
+    # missing size, opacity or line type leaves an empty key with no extent.
+    if (i > length(keys)) {
+      v <- sc$na_key_value
+      drawn <- length(v) == 1L &&
+        !is.na(v) &&
+        (!is.numeric(v) || (is.finite(v) && v > 0))
+      if (!drawn) {
+        return(NULL)
+      }
+    }
     return(paste0(g$key, ":", as.character(keys[i])))
   }
   aes <- switch(
@@ -3151,9 +3162,10 @@ NULL
     color_steps = ,
     color_bivariate = g$sc$series_aes %||% "color",
     shape = "shape",
-    # A merged legend over a discrete colour or shape scale joins that series
-    # (marks carry `color:<value>`/`shape:<value>`); one with neither (say,
-    # continuous colour + size) has no discrete series and stays untagged.
+    # A merged legend joins the series of its discrete colour or shape
+    # member, else of its first discrete member (`.merged_legend()`: size +
+    # alpha of one variable keys "size:<value>"); one with no discrete member
+    # (say, continuous colour + size) has no series and stays untagged.
     merged = g$sc$series_aes,
     NULL
   )

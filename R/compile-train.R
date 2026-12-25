@@ -3187,6 +3187,7 @@ NULL
     legend_breaks = lbrk,
     legend_labels = keys$labels,
     limit_labels = keys$limit_labels,
+    oob = oob,
     # days or seconds since 1970 for a date, date-time or time of day, and
     # the zone a date-time's labels are formatted in, as on a colour scale
     time_unit = .time_unit_of(time_proto),

@@ -813,6 +813,50 @@ test_that("a binned size legend keys each mark by the bin it falls in", {
   expect_true(all(unlist(cont$legend) %in% cont$legend_for))
 })
 
+test_that("guide_bins() bins a value by the scale's oob, as it is drawn", {
+  d <- binned_df[!is.na(binned_df$hp), ]
+  base <- vplot(d) |> mark_point(x = wt, y = mpg, size = hp, data_id = model)
+  key <- function(r, m) unlist(r$legend[match(m, r$points$key)])
+  # squished onto the limits, the marks past them join the end bins
+  sq <- legend_join(
+    base |>
+      scale_size(limits = c(100, 250), oob = scales::oob_squish) |>
+      guides(size = guide_bins())
+  )
+  ends <- sq$legend_for[c(1, length(sq$legend_for))]
+  expect_identical(key(sq, "Merc 240D"), ends[[1]]) # hp 62
+  expect_identical(key(sq, "Maserati Bora"), ends[[2]]) # hp 335
+  expect_true(all(unlist(sq$legend) %in% sq$legend_for))
+  expect_length(unlist(sq$legend), nrow(d))
+  # censored (the default), they draw no mark and join no bin
+  cen <- suppressWarnings(legend_join(
+    base |> scale_size(limits = c(100, 250)) |> guides(size = guide_bins())
+  ))
+  expect_null(key(cen, "Maserati Bora"))
+})
+
+test_that("a size legend's empty NA key is not keyed", {
+  d <- data.frame(x = 1:4, y = 1:4, g = factor(c("a", "b", NA, "a")), id = 1:4)
+  r <- suppressWarnings(legend_join(
+    vplot(d) |> mark_point(x = x, y = y, size = g, data_id = id)
+  ))
+  expect_setequal(r$legend_for, c("size:a", "size:b"))
+  sw <- swatches_of(
+    suppressWarnings(
+      vplot(d) |> mark_point(x = x, y = y, size = g, data_id = id)
+    )
+  )
+  expect_true(all(is.finite(c(sw$x0, sw$y0, sw$x1, sw$y1))))
+})
+
+test_that("a pattern legend keys its series", {
+  d <- data.frame(g = c("a", "b", "c"), y = 1:3)
+  p <- vplot(d) |> mark_bar(x = g, y = y, pattern = g, data_id = g)
+  r <- legend_join(p, keyed_marks)
+  expect_setequal(r$legend_for, paste0("pattern:", d$g))
+  expect_setequal(unlist(r$legend), r$legend_for)
+})
+
 test_that("a line width legend under guide_bins() keys its marks", {
   d <- binned_df[!is.na(binned_df$hp), ]
   p <- vplot(d) |>

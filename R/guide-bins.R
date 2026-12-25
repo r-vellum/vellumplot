@@ -451,11 +451,16 @@ guide_bins <- function(
     tr[[f]] <- key(cb$values)
   }
   # The bin each value falls in, named as its key (`.legend_membership()`),
-  # closed as the key labels read: "[lo, b1]", then "(b1, b2]", ...
+  # closed as the key labels read: "[lo, b1]", then "(b1, b2]", ... The
+  # scale's `oob` applies first, as `map` applies it, so a value squished
+  # onto the range joins the end bin it is drawn in; a censored one, or one
+  # kept outside the range, joins none.
   bounds <- cb$bounds
   bin_keys <- cb$levels
+  oob <- tr$oob %||% scales::oob_keep
+  rng <- range(as.numeric(tr$range))
   tr$class_label <- function(x) {
-    x <- as.numeric(x)
+    x <- oob(as.numeric(x), range = rng)
     out <- bin_keys[.class_index(x, bounds, right = TRUE)]
     out[!is.finite(x) | x < bounds[[1L]] | x > bounds[[length(bounds)]]] <-
       NA_character_
