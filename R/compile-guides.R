@@ -4134,10 +4134,10 @@ NULL
 .draw_guide_cell <- function(scene, g, m, rt, orient) {
   box_h <- identical(orient, "horizontal")
   horiz <- if (is.null(g$dir)) box_h else .guide_horizontal(g)
-  draw <- if (horiz) .draw_guide_h else .draw_guide_v
+  drawer <- if (horiz) .draw_guide_h else .draw_guide_v
   just <- m$box_just
   if (horiz == box_h && is.null(just)) {
-    return(draw(scene, g, m, rt))
+    return(drawer(scene, g, m, rt))
   }
   vp <- if (box_h) {
     h <- .guide_h_mm(g, m)
@@ -4155,7 +4155,7 @@ NULL
     )
   }
   scene <- vellum::vl_push(scene, vp)
-  scene <- draw(scene, g, m, rt)
+  scene <- drawer(scene, g, m, rt)
   vellum::vl_pop(scene)
 }
 
