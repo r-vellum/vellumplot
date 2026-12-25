@@ -790,3 +790,52 @@ test_that("limits= fixes the continuous colour domain", {
   expect_equal(b$scales$color$range, c(50, 250))
   expect_error(scale_color_continuous(p, limits = c(1, 2, 3)), "length-2")
 })
+
+test_that("aesthetics = gives colour and fill one scale and one legend", {
+  p <- vplot(mtcars) |>
+    mark_point(
+      x = wt,
+      y = mpg,
+      color = factor(cyl),
+      fill = factor(cyl),
+      shape = "circle filled"
+    ) |>
+    scale_colour_manual(
+      values = c("red", "green", "blue"),
+      name = "Cylinders",
+      aesthetics = c("colour", "fill")
+    )
+  aes <- vapply(p@scales, function(s) s@aesthetic, "")
+  expect_setequal(aes, c("color", "fill"))
+  sc <- train_scales(p)
+  lv <- factor(c(4, 6, 8))
+  expect_identical(sc$color$map(lv), sc$fill$map(lv))
+  expect_identical(sc$fill$name, "Cylinders")
+  # the same title and keys: the two legends merge into one
+  expect_length(vellumplot:::.legend_guides(sc), 1L)
+  # one scale for each, through the JSON round trip
+  back <- spec_from_json(spec_to_json(p))
+  expect_equal(back@scales, p@scales)
+})
+
+test_that("aesthetics = on a colour scale may name fill alone", {
+  p <- vplot(mtcars) |>
+    mark_bar(x = factor(cyl), fill = factor(am)) |>
+    scale_color_viridis_d(aesthetics = "fill")
+  expect_identical(
+    vapply(p@scales, function(s) s@aesthetic, ""),
+    "fill"
+  )
+  q <- vplot(mtcars) |>
+    mark_bar(x = factor(cyl), fill = factor(am)) |>
+    scale_fill_gradient(low = "white", high = "red", aesthetics = "color")
+  expect_identical(q@scales[[1]]@aesthetic, "color")
+  expect_error(
+    scale_fill_manual(vplot(mtcars), values = "red", aesthetics = "size"),
+    "cannot set"
+  )
+  expect_error(
+    scale_fill_manual(vplot(mtcars), values = "red", aesthetics = 1),
+    "character vector"
+  )
+})

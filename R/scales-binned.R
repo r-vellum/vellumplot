@@ -555,6 +555,9 @@ NULL
 #'   [guide_bins()]. Default `"grey80"`.
 #' @param name Legend title. The default, [waiver()], derives it from the
 #'   encoding; `NULL` draws none.
+#' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
+#'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
+#'   fill one scale, as ggplot2's `aesthetics` does.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_sf()], [scale_fill_continuous()]
 #' @examples
@@ -578,12 +581,13 @@ scale_fill_binned <- function(
   labels = waiver(),
   na_value = "grey80",
   name = waiver(),
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_binned"))
   }
-  .binned_scale(
+  plot <- .binned_scale(
     plot,
     "fill",
     style,
@@ -595,6 +599,7 @@ scale_fill_binned <- function(
     name,
     show_limits = show.limits
   )
+  .with_aesthetics(plot, "fill", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -608,12 +613,13 @@ scale_color_binned <- function(
   labels = waiver(),
   na_value = "grey80",
   name = waiver(),
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_binned"))
   }
-  .binned_scale(
+  plot <- .binned_scale(
     plot,
     "color",
     style,
@@ -625,6 +631,7 @@ scale_color_binned <- function(
     name,
     show_limits = show.limits
   )
+  .with_aesthetics(plot, "color", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -680,9 +687,10 @@ scale_color_steps <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 ) {
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "color",
     c(low, high),
@@ -695,6 +703,7 @@ scale_color_steps <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "color", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -714,9 +723,10 @@ scale_fill_steps <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 ) {
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "fill",
     c(low, high),
@@ -729,6 +739,7 @@ scale_fill_steps <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "fill", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -746,9 +757,10 @@ scale_color_steps2 <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 ) {
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "color",
     c(low, mid, high),
@@ -762,6 +774,7 @@ scale_color_steps2 <- function(
     oob = oob,
     midpoint = midpoint
   )
+  .with_aesthetics(plot, "color", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -777,10 +790,11 @@ scale_color_stepsn <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 ) {
   .check_manual_values(colours, "colours")
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "color",
     .positioned_ramp(colours, values),
@@ -793,6 +807,7 @@ scale_color_stepsn <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "color", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -809,9 +824,10 @@ scale_color_fermenter <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 ) {
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "color",
     .brewer_scale_palette(palette, type, direction, "discrete"),
@@ -824,6 +840,7 @@ scale_color_fermenter <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "color", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -839,9 +856,10 @@ scale_color_viridis_b <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 ) {
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "color",
     .viridis_binned_pal(option, direction),
@@ -854,6 +872,7 @@ scale_color_viridis_b <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "color", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -871,9 +890,10 @@ scale_fill_steps2 <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 ) {
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "fill",
     c(low, mid, high),
@@ -887,6 +907,7 @@ scale_fill_steps2 <- function(
     oob = oob,
     midpoint = midpoint
   )
+  .with_aesthetics(plot, "fill", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -902,10 +923,11 @@ scale_fill_stepsn <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 ) {
   .check_manual_values(colours, "colours")
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "fill",
     .positioned_ramp(colours, values),
@@ -918,6 +940,7 @@ scale_fill_stepsn <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "fill", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -934,9 +957,10 @@ scale_fill_fermenter <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 ) {
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "fill",
     .brewer_scale_palette(palette, type, direction, "discrete"),
@@ -949,6 +973,7 @@ scale_fill_fermenter <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "fill", aesthetics)
 }
 
 #' @rdname scale_fill_binned
@@ -964,9 +989,10 @@ scale_fill_viridis_b <- function(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 ) {
-  .gg_binned_scale(
+  plot <- .gg_binned_scale(
     plot,
     "fill",
     .viridis_binned_pal(option, direction),
@@ -979,6 +1005,7 @@ scale_fill_viridis_b <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "fill", aesthetics)
 }
 
 #' @rdname scale_fill_binned

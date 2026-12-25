@@ -241,6 +241,20 @@ read as a scale.
 To keep every label, give fewer `breaks`, a larger figure or a smaller
 `axis.text` size.
 
+### Only colour and fill scales take `aesthetics`
+
+ggplot2's scales all take `aesthetics`, so one scale can set several
+aesthetics. vellumplot's colour and fill scales take it, for colour and fill:
+`scale_colour_manual(values = ..., aesthetics = c("colour", "fill"))` gives
+both one palette, and one legend where they map the same variable. The other
+scales (size, alpha, line width, shape, line type) set their own aesthetic
+only.
+
+Why: one scale for colour and fill is the common use; a size scale that
+also sets line width mixes units (mm and lwd).
+
+To give two other aesthetics the same mapping, declare a scale for each.
+
 ## Positions
 
 ### `mark_boxplot(position = "identity")` still places groups side by side

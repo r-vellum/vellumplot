@@ -25,7 +25,8 @@ scale_color_hue(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_colour_hue(
@@ -40,7 +41,8 @@ scale_colour_hue(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_fill_hue(
@@ -55,7 +57,8 @@ scale_fill_hue(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_color_grey(
@@ -67,7 +70,8 @@ scale_color_grey(
   labels = waiver(),
   limits = NULL,
   na.value = "red",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_colour_grey(
@@ -79,7 +83,8 @@ scale_colour_grey(
   labels = waiver(),
   limits = NULL,
   na.value = "red",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_fill_grey(
@@ -91,7 +96,8 @@ scale_fill_grey(
   labels = waiver(),
   limits = NULL,
   na.value = "red",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_color_ordinal(
@@ -102,7 +108,8 @@ scale_color_ordinal(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_colour_ordinal(
@@ -113,7 +120,8 @@ scale_colour_ordinal(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_fill_ordinal(
@@ -124,7 +132,8 @@ scale_fill_ordinal(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 }
 \arguments{
@@ -156,6 +165,10 @@ its level and \code{labels = NULL} leaves the keys unlabelled.}
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette
 entry, so the colours go to the levels that remain. \code{FALSE} keeps every
 level. \code{limits} overrides it.}
+
+\item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
+\code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
+fill one scale, as ggplot2's \code{aesthetics} does.}
 
 \item{start, end}{Grey levels of the first and last colour, in \verb{[0, 1]}.}
 

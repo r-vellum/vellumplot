@@ -29,7 +29,8 @@ scale_fill_binned(
   labels = waiver(),
   na_value = "grey80",
   name = waiver(),
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_color_binned(
@@ -41,7 +42,8 @@ scale_color_binned(
   labels = waiver(),
   na_value = "grey80",
   name = waiver(),
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_color_steps(
@@ -55,7 +57,8 @@ scale_color_steps(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_colour_steps(
@@ -69,7 +72,8 @@ scale_colour_steps(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_fill_steps(
@@ -83,7 +87,8 @@ scale_fill_steps(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_color_steps2(
@@ -99,7 +104,8 @@ scale_color_steps2(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_color_stepsn(
@@ -113,7 +119,8 @@ scale_color_stepsn(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_color_fermenter(
@@ -128,7 +135,8 @@ scale_color_fermenter(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_color_viridis_b(
@@ -142,7 +150,8 @@ scale_color_viridis_b(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_fill_steps2(
@@ -158,7 +167,8 @@ scale_fill_steps2(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_fill_stepsn(
@@ -172,7 +182,8 @@ scale_fill_stepsn(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_fill_fermenter(
@@ -187,7 +198,8 @@ scale_fill_fermenter(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_fill_viridis_b(
@@ -201,7 +213,8 @@ scale_fill_viridis_b(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_colour_steps2(
@@ -217,7 +230,8 @@ scale_colour_steps2(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_colour_stepsn(
@@ -231,7 +245,8 @@ scale_colour_stepsn(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_colour_fermenter(
@@ -246,7 +261,8 @@ scale_colour_fermenter(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 
 scale_colour_viridis_b(
@@ -260,7 +276,8 @@ scale_colour_viridis_b(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "color"
 )
 }
 \arguments{
@@ -307,6 +324,10 @@ unlabelled. A limit that is itself a break keeps its label. The other
 styles label every boundary. \code{\link[=guide_coloursteps]{guide_coloursteps()}} and \code{\link[=guide_bins]{guide_bins()}}
 follow this unless they set their own \code{show.limits}; \code{\link[=guide_legend]{guide_legend()}}
 keys only the breaks, as in ggplot2, whatever \code{show.limits} says.}
+
+\item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
+\code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
+fill one scale, as ggplot2's \code{aesthetics} does.}
 
 \item{low, mid, high, midpoint}{For \verb{scale_*_steps()}, the end colours \code{low}
 and \code{high}; for \verb{scale_*_steps2()}, the end and midpoint colours and the

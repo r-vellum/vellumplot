@@ -52,6 +52,9 @@ NULL
 #' @param oob What to do with dates outside `limits`: `"censor"`, `"squish"`,
 #'   `"keep"` or a `function(x, range)`. `NULL` (default) censors, as in
 #'   ggplot2.
+#' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
+#'   `"fill"`) by default, or both, `c("colour", "fill")`, to give colour and
+#'   fill one scale, as ggplot2's `aesthetics` does.
 #' @return The modified [PlotSpec].
 #' @seealso [scale_x_date()] for date axes.
 #' @examples
@@ -80,12 +83,13 @@ scale_colour_date <- function(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "color"
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_colour_date"))
   }
-  .date_aes_scale(
+  plot <- .date_aes_scale(
     plot,
     "color",
     "Date",
@@ -99,6 +103,7 @@ scale_colour_date <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "color", aesthetics)
 }
 
 #' @rdname scale_colour_date
@@ -114,12 +119,13 @@ scale_colour_datetime <- function(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "color"
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_colour_datetime"))
   }
-  .date_aes_scale(
+  plot <- .date_aes_scale(
     plot,
     "color",
     "POSIXct",
@@ -133,6 +139,7 @@ scale_colour_datetime <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "color", aesthetics)
 }
 
 #' @rdname scale_colour_date
@@ -156,12 +163,13 @@ scale_fill_date <- function(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_date"))
   }
-  .date_aes_scale(
+  plot <- .date_aes_scale(
     plot,
     "fill",
     "Date",
@@ -175,6 +183,7 @@ scale_fill_date <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "fill", aesthetics)
 }
 
 #' @rdname scale_colour_date
@@ -190,12 +199,13 @@ scale_fill_datetime <- function(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_datetime"))
   }
-  .date_aes_scale(
+  plot <- .date_aes_scale(
     plot,
     "fill",
     "POSIXct",
@@ -209,6 +219,7 @@ scale_fill_datetime <- function(
     na.value = na.value,
     oob = oob
   )
+  .with_aesthetics(plot, "fill", aesthetics)
 }
 
 #' @rdname scale_colour_date

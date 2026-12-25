@@ -24,7 +24,8 @@ scale_color_viridis_c(
   name = waiver(),
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "color"
 )
 
 scale_color_viridis_d(
@@ -33,7 +34,8 @@ scale_color_viridis_d(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_fill_viridis_c(
@@ -44,7 +46,8 @@ scale_fill_viridis_c(
   name = waiver(),
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_fill_viridis_d(
@@ -53,7 +56,8 @@ scale_fill_viridis_d(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_color_brewer(
@@ -64,7 +68,8 @@ scale_color_brewer(
   name = waiver(),
   type = "seq",
   direction = 1,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_fill_brewer(
@@ -75,7 +80,8 @@ scale_fill_brewer(
   name = waiver(),
   type = "seq",
   direction = 1,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_color_distiller(
@@ -88,7 +94,8 @@ scale_color_distiller(
   direction = -1,
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "color"
 )
 
 scale_fill_distiller(
@@ -101,7 +108,8 @@ scale_fill_distiller(
   direction = -1,
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_colour_viridis_c(
@@ -112,7 +120,8 @@ scale_colour_viridis_c(
   name = waiver(),
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "color"
 )
 
 scale_colour_viridis_d(
@@ -121,7 +130,8 @@ scale_colour_viridis_d(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_colour_brewer(
@@ -132,7 +142,8 @@ scale_colour_brewer(
   name = waiver(),
   type = "seq",
   direction = 1,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "color"
 )
 
 scale_colour_distiller(
@@ -145,7 +156,8 @@ scale_colour_distiller(
   direction = -1,
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "color"
 )
 }
 \arguments{
@@ -163,6 +175,10 @@ viridis option or ColorBrewer name: \code{scale_fill_viridis_c("Density")}.}
 values outside it (\code{"censor"}, \code{"squish"}, \code{"keep"} or a function; \code{NULL},
 the default, censors) and the colour of missing values, as for
 \code{\link[=scale_color_continuous]{scale_color_continuous()}}.}
+
+\item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
+\code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
+fill one scale, as ggplot2's \code{aesthetics} does.}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette

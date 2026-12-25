@@ -10,11 +10,11 @@
 \alias{scale_linetype_identity}
 \title{Identity scales}
 \usage{
-scale_color_identity(plot)
+scale_color_identity(plot, aesthetics = "color")
 
-scale_fill_identity(plot)
+scale_fill_identity(plot, aesthetics = "fill")
 
-scale_colour_identity(plot)
+scale_colour_identity(plot, aesthetics = "color")
 
 scale_size_identity(plot)
 
@@ -26,6 +26,10 @@ scale_linetype_identity(plot)
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
+
+\item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
+\code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
+fill one scale, as ggplot2's \code{aesthetics} does.}
 }
 \value{
 The modified \link{PlotSpec}.
