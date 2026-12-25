@@ -4,7 +4,8 @@
 # (a plot compiled inside a mark) neither wipes nor joins the outer one.
 
 # Everything the package keeps in its namespace environments, but the caches
-# of pure functions (fonts, brands, palettes, themes; see R/context.R).
+# of pure functions (fonts, brands, palettes, themes, the default coord;
+# see R/context.R).
 ctx_pkg_state <- function() {
   ns <- asNamespace("vellumplot")
   nm <- ls(ns, all.names = TRUE)
@@ -17,7 +18,8 @@ ctx_pkg_state <- function() {
       ".font_cache",
       ".brand_cache",
       ".pal_cache",
-      ".theme_cache"
+      ".theme_cache",
+      ".coord_default"
     )
   )
   lapply(stats::setNames(envs, envs), function(n) {
