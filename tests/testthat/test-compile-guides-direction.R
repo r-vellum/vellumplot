@@ -194,8 +194,19 @@ test_that("a wide horizontal legend beside the panels squeezes them, and goes wh
     r <- laid_out(small, 3, 2)
     expect_false(r$legend)
     expect_lte(r$panel$px1, 3 * 96 + 0.01)
-    # on a tall narrow page only its width can fail
-    r <- laid_out(small, 3, 6)
+  }
+  # two keys with labels each wider than the page, on a tall page: only its
+  # width can fail, on any font
+  long <- data.frame(
+    x = 1:2,
+    y = 1:2,
+    k = paste(c("first", "second"), strrep("a very long legend label ", 5))
+  )
+  for (side in c("left", "right")) {
+    wide <- vplot(long) |>
+      mark_point(x = x, y = y, color = k) |>
+      theme(legend.position = side, legend.direction = "horizontal")
+    r <- laid_out(wide, 3, 6)
     expect_false(r$legend)
     expect_match(r$warnings, "Not enough width", all = FALSE)
     expect_lte(r$panel$px1, 3 * 96 + 0.01)
