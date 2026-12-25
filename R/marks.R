@@ -794,7 +794,7 @@ after_stat <- function(x) x
   # about as unknown, as in ggplot2; mapped, it stays in the layer, where it
   # still groups the rows and travels with them, but trains no scale and draws
   # no legend (`.drop_undrawn_values()`)
-  drawn <- .mark_spec(mark)$aes
+  drawn <- .drawn_aes(mark, stat)
   undrawn <- if (!is.null(drawn)) {
     setdiff(intersect(dots, .SCALED_AES), drawn)
   }
@@ -1751,7 +1751,10 @@ mark_donut <- function(
     position = "stack",
     blend = blend,
     sketch = sketch,
-    data = data
+    data = data,
+    # named here, so a donut called anonymously (`lapply(plots, mark_donut,
+    # ...)`) is not taken for the pie its mark and stat point to
+    constructor = fn
   )
   if (is.null(plot@coord)) {
     plot@coord <- CoordSpec(kind = "polar", theta = "y", rmin = inner_radius)
@@ -3687,7 +3690,8 @@ mark_qq_line <- function(
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
 #'   `mark_ridgeline()` needs numeric `x` and categorical `y`; `mark_dotplot()`
-#'   needs `x`. A mapped `color`/`fill` sets the shape fill.
+#'   needs `x`. A mapped `color`/`fill` sets the shape fill. A `linetype`
+#'   dashes the outlines of `mark_dotplot()`'s dots, as in ggplot2.
 #' @param bw For `mark_violin()` and `mark_ridgeline()`, the smoothing
 #'   bandwidth, as in ggplot2: a positive number, or the name of a rule
 #'   (`"nrd0"`, the default, `"nrd"`, `"ucv"`, `"bcv"`, `"sj"` and `"sj-dpi"`;
@@ -3985,7 +3989,8 @@ mark_raincloud <- function(plot, x, y, ..., width = 0.4, alpha = 0.5) {
   y <- rlang::enquo(y)
   dots <- rlang::enquos(...)
   .check_dots_named(dots)
-  plot |>
+  n <- length(plot@layers)
+  plot <- plot |>
     mark_halfeye(x = !!x, y = !!y, !!!dots) |>
     mark_point(
       x = !!x,
@@ -3996,6 +4001,12 @@ mark_raincloud <- function(plot, x, y, ..., width = 0.4, alpha = 0.5) {
       # (which would train a spurious alpha scale + legend)
       alpha = !!alpha
     )
+  # both layers record the raincloud, so alt text, `summary()` and messages
+  # name the function the user called (`summary()` prints them as one)
+  for (i in n + 1:2) {
+    plot@layers[[i]]@constructor <- "mark_raincloud"
+  }
+  plot
 }
 
 #' @rdname mark_tile

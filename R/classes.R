@@ -215,7 +215,12 @@ ScaleSpec <- S7::new_class(
     expand = S7::new_property(S7::class_any, default = NULL), # continuous position: c(mult, add) axis padding; NULL = default 5%
     drop = S7::new_property(S7::class_any, default = NULL), # discrete scales: drop unused factor levels (NULL = TRUE)
     show_limits = S7::new_property(S7::class_any, default = NULL), # binned: label the limits framing user breaks (TRUE) or not (NULL/FALSE)
-    oob = S7::new_property(S7::class_any, default = NULL) # continuous: out-of-limits handling ("censor"/"squish"/"keep" or a function); NULL = the scale's default
+    oob = S7::new_property(S7::class_any, default = NULL), # continuous: out-of-limits handling ("censor"/"squish"/"keep" or a function); NULL = the scale's default
+    # Set on the copy the trainers get of a scale with hidden breaks
+    # (`.breaks_computed()`), whose `breaks` they compute as usual: its minor
+    # breaks then give way to no major break (`.drawn_majors()`). Never set
+    # by a constructor, and not serialised.
+    breaks_hidden = S7::new_property(S7::class_logical, default = FALSE)
   ),
   # A date or time scale's break intervals are checked here as well as in
   # the scale constructors, so a scale built another way (`spec_from_json()`,

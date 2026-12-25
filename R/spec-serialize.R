@@ -1989,6 +1989,14 @@ as_spec <- function(plot) {
   )
   out$data <- .data_to_ir(plot@data)
   out$layers <- lapply(plot@layers, .layer_to_ir)
+  # a donut is implied by its pie marker and its coordinate's hole, as the
+  # reader takes it (`from_spec()`)
+  holed <- !is.null(plot@coord) && isTRUE(plot@coord@rmin > 0)
+  for (i in seq_along(out$layers)) {
+    if (holed && identical(out$layers[[i]][["function"]], "mark_donut")) {
+      out$layers[[i]][["function"]] <- NULL
+    }
+  }
   if (length(plot@scales)) {
     out$scales <- lapply(plot@scales, .scale_to_ir)
   }

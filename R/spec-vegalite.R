@@ -12,38 +12,9 @@ NULL
 # vignette for the coverage table.
 # ---------------------------------------------------------------------------
 
-# vellumplot mark string <-> Vega-Lite mark type (the reversible core).
-.VL_MARK <- c(
-  point = "point",
-  line = "line",
-  area = "area",
-  bar = "bar",
-  rule = "rule",
-  segment = "rule",
-  tile = "rect",
-  raster = "rect",
-  text = "text",
-  label = "text",
-  boxplot = "boxplot",
-  rug = "tick",
-  errorbar = "errorbar",
-  pie = "arc",
-  donut = "arc",
-  step = "line"
-)
-.VL_MARK_INV <- c(
-  point = "point",
-  line = "line",
-  area = "area",
-  bar = "bar",
-  rule = "rule",
-  rect = "tile",
-  text = "text",
-  boxplot = "boxplot",
-  tick = "rug",
-  errorbar = "errorbar",
-  arc = "pie"
-)
+# vellumplot marks and Vega-Lite mark types map through the `vl` fields of
+# the mark registry (`.mark_vl()`, `.mark_from_vl()`); a pie or donut, a bar
+# around a polar circle, is Vega-Lite's arc (`.vl_pie_layer()`).
 
 # Vega-Lite's step interpolations of a line -> `mark_step()` directions (the
 # export writes the inverse).
@@ -130,25 +101,11 @@ NULL
   }
 }
 
-# The stroke width each vellumplot mark draws with no `linewidth`, in px: an
-# R lwd is 1/96 inch, the size of a CSS px. A point's outline is always 1.
-# Vega-Lite's own defaults differ (2 for a line or a hollow point).
-.VL_STROKE_WIDTH <- c(
-  point = 1,
-  line = 1.5,
-  step = 1.5,
-  area = 0.5,
-  bar = 0.5,
-  tile = 0.5,
-  rule = 1,
-  segment = 1,
-  rug = 0.5
-)
-
 # A mark's stroke width and opacity as Vega-Lite mark properties: the
-# layer's constant `linewidth`, else vellumplot's default (a rug's ticks take
-# it as their `thickness`); and, on a point or rug with no alpha, opacity 1,
-# where Vega-Lite would draw them at 0.7.
+# layer's constant `linewidth`, else vellumplot's default (the mark record's
+# `stroke_width`; a rug's ticks take it as their `thickness`; Vega-Lite's own
+# defaults differ, 2 for a line or a hollow point); and, on a point or rug
+# with no alpha, opacity 1, where Vega-Lite would draw them at 0.7.
 .vl_mark_style <- function(L) {
   out <- list()
   lw <- L$params$linewidth
@@ -158,7 +115,7 @@ NULL
       length(lw) != 1L ||
       !is.finite(lw)
   ) {
-    lw <- .vl_get(.VL_STROKE_WIDTH, L$mark)
+    lw <- .mark_vl(L$mark, "stroke_width")
   }
   if (!is.null(lw)) {
     out[[if (identical(L$mark, "rug")) "thickness" else "strokeWidth"]] <- lw
@@ -174,29 +131,8 @@ NULL
   out
 }
 
-# The colour each vellumplot mark draws with when neither `color` nor `fill`
-# is mapped or set: a light-theme literal, the stroke of a line-like mark or
-# the fill of a filled one (`role`), as the mark emitters pass it to
-# `.geom_paint()`. Vega-Lite would draw every mark in its own blue.
-.VL_MARK_PAINT <- list(
-  point = c("black", "colour"),
-  line = c("black", "colour"),
-  step = c("black", "colour"),
-  segment = c("black", "colour"),
-  rug = c("black", "colour"),
-  errorbar = c("black", "colour"),
-  text = c("black", "colour"),
-  label = c("black", "colour"),
-  rule = c("grey40", "colour"),
-  area = c("grey20", "fill"),
-  bar = c("grey35", "fill"),
-  pie = c("grey35", "fill"),
-  donut = c("grey35", "fill"),
-  tile = c("grey20", "fill"),
-  raster = c("grey20", "fill")
-)
-
-# A mark's default colour as Vega-Lite mark properties, in the theme's
+# A mark's default colour as Vega-Lite mark properties (the mark record's
+# `paint`; Vega-Lite would draw every mark in its own blue), in the theme's
 # version of it (`theme`, the plot's; NULL for the light defaults) and as
 # hex: `color`, which Vega-Lite applies to a filled mark's fill and a stroked
 # one's stroke. A box plot fills its boxes in white and draws its whiskers,
@@ -219,7 +155,7 @@ NULL
       outliers = list(color = ink, filled = TRUE)
     ))
   }
-  p <- .VL_MARK_PAINT[[L$mark]]
+  p <- .mark_vl(L$mark, "paint")
   if (is.null(p)) {
     return(list())
   }
@@ -750,7 +686,7 @@ NULL
 # tile or pie)? With a `fill` beside it, its `color` is the outline,
 # Vega-Lite's `stroke`. A box plot has its own parts.
 .vl_filled_mark <- function(mark) {
-  identical(.VL_MARK_PAINT[[mark]][[2]], "fill")
+  identical(.mark_vl(mark, "paint")[2], "fill")
 }
 
 # A box plot with a colour and no fill: vellumplot draws its boxes in white,
@@ -779,7 +715,7 @@ NULL
     return(params)
   }
   lw <- if (identical(mark, "rug")) m$thickness else m$strokeWidth
-  def <- .vl_get(.VL_STROKE_WIDTH, mark)
+  def <- .mark_vl(mark, "stroke_width")
   if (
     !identical(mark, "point") &&
       is.numeric(lw) &&
@@ -2464,9 +2400,18 @@ NULL
 # written per axis (`axisX`, `axisY`), as the theme draws each axis with its
 # own elements (`axis.text.x`), never the shared `axis` block.
 .vl_theme_config <- function(plot) {
+  .vl_theme_config_parts(plot)$config
+}
+
+# The `config` block of `.vl_theme_config()` and whether it is `complete`:
+# every covered setting the plot's theme changes was written (a size that is
+# not one finite number, or a colour that is not one string, is not), and
+# the plot draws no text the config has no key for
+# (`.vl_text_outside_config()`).
+.vl_theme_config_parts <- function(plot) {
   th <- plot@theme
   if (is.null(th)) {
-    return(NULL)
+    return(list(config = NULL, complete = TRUE))
   }
   rt <- .resolve_theme(.theme_of(plot))
   base <- .resolve_theme(.vl_theme_start(th))
@@ -2475,6 +2420,7 @@ NULL
     if (S7::S7_inherits(e, .element_text)) S7::prop(e, field)
   }
   out <- list()
+  complete <- TRUE
   for (block in setdiff(names(.VL_CONFIG_THEME), "axis")) {
     map <- .VL_CONFIG_THEME[[block]]
     for (key in names(map)) {
@@ -2491,12 +2437,33 @@ NULL
       } else if (is.character(v) && length(v) == 1L) {
         .vl_css_colours(v)
       }
-      if (!is.null(val)) {
+      if (is.null(val)) {
+        complete <- FALSE
+      } else {
         out[[block]][[key]] <- val
       }
     }
   }
-  if (length(out)) out
+  if (length(.vl_text_outside_config(plot))) {
+    complete <- FALSE
+  }
+  list(config = if (length(out)) out, complete = complete)
+}
+
+# The theme elements a plot draws text with that inherit from `text` and
+# have no key in a Vega-Lite `config` block (`.VL_CONFIG_THEME`): a facet's
+# strip labels, a caption, a tag. Through them the root `text` element's
+# size and colour still show beyond what the config carries.
+.vl_text_outside_config <- function(plot) {
+  given <- function(nm) {
+    lab <- plot@labels[[nm]]
+    !is.null(lab) && !identical(lab, "") && !.is_na_label(lab)
+  }
+  c(
+    if (!is.null(plot@facet)) "strip.text",
+    if (given("caption")) "plot.caption",
+    if (given("tag")) "plot.tag"
+  )
 }
 
 # The theme a plot read back from Vega-Lite starts from, which its `config`
@@ -2512,8 +2479,12 @@ NULL
 # Theme `th` without the text sizes and colours a Vega-Lite `config` block
 # carries (`.vl_theme_config()`), for the spec IR: what is left is what the
 # export reports as dropped. A deferred tweak loses those fields (and an
-# element left with none); a full theme takes them from its preset.
-.vl_theme_without_config <- function(th) {
+# element left with none); a full theme takes them from its preset. When the
+# `config` block is `complete`, the root `text` element's size and colour
+# count as carried too: they reach Vega-Lite through the elements that
+# inherit them (`theme_minimal(base_size = 16)` writes every size), and no
+# other drawn text inherits them.
+.vl_theme_without_config <- function(th, complete = FALSE) {
   if (is.null(th)) {
     return(th)
   }
@@ -2527,7 +2498,7 @@ NULL
     covered,
     sub("[.][xy]$", "", covered[grepl("[.][xy]$", covered)])
   )
-  covered <- unique(covered)
+  covered <- unique(c(covered, if (complete) "text"))
   fields <- c("size", "colour")
   if (.is_theme_tweak(th)) {
     tweaks <- attr(th, "vp_tweaks")
@@ -2589,7 +2560,11 @@ NULL
   if (!length(fun)) {
     return(ir_plot)
   }
-  trained <- tryCatch(.build_panels(plot)$scales, error = function(e) NULL)
+  # (its warnings come again from the export's own build of the plot)
+  trained <- tryCatch(
+    suppressWarnings(.build_panels(plot))$scales,
+    error = function(e) NULL
+  )
   for (i in fun) {
     s <- ir_plot@scales[[i]]
     aes <- s@aesthetic
@@ -2598,7 +2573,7 @@ NULL
     lim <- if (!free && identical(s@type, "discrete")) {
       # a discrete scale's function limits as the levels it gives the
       # levels the plot trains without them, in order
-      .vl_discrete_function_limits(plot, i, s@domain)
+      .vl_discrete_function_limits(trained, aes)
     } else if (
       is.numeric(rng) &&
         length(rng) == 2L &&
@@ -2629,20 +2604,14 @@ NULL
   ir_plot
 }
 
-# The levels the `limits` function `fun` of the discrete scale `plot@scales[[i]]`
-# gives the levels the plot's axis trains without it, or NULL when either
-# step fails.
-.vl_discrete_function_limits <- function(plot, i, fun) {
-  plot@scales[[i]]@domain <- NULL
-  aes <- plot@scales[[i]]@aesthetic
-  lv <- tryCatch(.build_panels(plot)$scales[[aes]]$levels, error = function(e) {
-    NULL
-  })
-  if (!length(lv)) {
-    return(NULL)
-  }
-  out <- tryCatch(as.character(fun(lv)), error = function(e) NULL)
-  if (length(out) && !anyNA(out)) out
+# The levels the `limits` function of the discrete scale `aes` gives the
+# levels the plot's axis trains without it, as the plot's trained scales
+# `trained` hold them, or NULL when the training failed. The missing values'
+# level, when the function keeps it, is `NA`, which the domain writes as
+# null, as Vega-Lite reads a missing value.
+.vl_discrete_function_limits <- function(trained, aes) {
+  lv <- trained[[aes]]$levels
+  if (isTRUE(trained[[aes]]$discrete) && length(lv)) as.character(lv)
 }
 
 # Band positions `v` on a discrete axis with levels `levels` (1 is the first
@@ -4237,7 +4206,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     ir_plot <- .vl_function_limits(ir_plot, plot, notes)
     # the theme's text sizes and colours go in the `config` block, so only
     # the rest of a custom theme is reported as dropped
-    ir_plot@theme <- .vl_theme_without_config(ir_plot@theme)
+    ir_plot@theme <- .vl_theme_without_config(
+      ir_plot@theme,
+      complete = .vl_theme_config_parts(plot)$complete
+    )
     # a discrete scale trains from its levels, not from a function of them,
     # so the plot read below takes the levels the function gives
     for (i in seq_along(plot@scales)) {
@@ -4338,7 +4310,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # a pie or donut (`mark_pie()`: a stacked bar on one band, drawn around
     # a polar theta = "y") is Vega-Lite's arc, its values stacked on theta
     pie <- .vl_pie_layer(L, spec$coord)
-    mk <- if (pie) "arc" else .vl_get(.VL_MARK, L$mark)
+    mk <- if (pie) "arc" else .mark_vl(L$mark, "mark")
     if (is.null(mk)) {
       .vl_note(notes, paste0("mark '", L$mark, "'"))
       mk <- "point"
@@ -5990,7 +5962,7 @@ spec_from_vegalite <- function(
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
-    mark <- .vl_get(.VL_MARK_INV, mk) %||%
+    mark <- (if (identical(mk, "arc")) "pie" else .mark_from_vl(mk)) %||%
       {
         note_dropped(paste0("mark '", mk, "'"))
         "point"

@@ -24,16 +24,11 @@ test_that("each render_plot() and plot_svg() of a plot in a missing font warns o
     labs(title = "Title") |>
     theme(text = element_text(family = fam))
   n_warnings <- function(expr) {
-    n <- 0L
-    withCallingHandlers(
-      expr,
-      warning = function(w) {
-        expect_match(conditionMessage(w), fam)
-        n <<- n + 1L
-        invokeRestart("muffleWarning")
-      }
-    )
-    n
+    w <- collect_warnings(expr)
+    if (length(w)) {
+      expect_match(w, fam)
+    }
+    length(w)
   }
   f <- local_tempfile(fileext = ".png")
   # the layout measures text in the font before vellum draws it: still one
