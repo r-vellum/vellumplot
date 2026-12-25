@@ -270,3 +270,27 @@ test_that("mark_errorbar honours a mapped cap width without misplacing caps", {
   p <- vplot(d) |> mark_errorbar(x = x, ymin = lo, ymax = hi, width = w)
   expect_renders(p)
 })
+
+test_that("error bars, ranges and cross-bars draw a mapped linewidth per element", {
+  d <- data.frame(x = 1:3, y = c(2, 4, 3), w = c(1, 2, 3))
+  mapped <- scales::rescale(d$w, to = c(0.5, 4))
+  eb <- vplot(d) |>
+    mark_errorbar(x = x, ymin = y - 1, ymax = y + 1, linewidth = w)
+  # each bar's stem and caps
+  expect_equal(unique(mark_widths(eb)), mapped, tolerance = 1e-6)
+  lr <- vplot(d) |>
+    mark_linerange(x = x, ymin = y - 1, ymax = y + 1, linewidth = w)
+  expect_equal(mark_widths(lr), mapped, tolerance = 1e-6)
+  # a cross-bar's middle line is 2.5 times its box's outline
+  cb <- vplot(d) |>
+    mark_crossbar(x = x, y = y, ymin = y - 1, ymax = y + 1, linewidth = w)
+  expect_equal(
+    mark_widths(cb),
+    as.vector(rbind(mapped, 2.5 * mapped)),
+    tolerance = 1e-6
+  )
+  # and a constant one sets both
+  cc <- vplot(d) |>
+    mark_crossbar(x = x, y = y, ymin = y - 1, ymax = y + 1, linewidth = 2)
+  expect_equal(unique(mark_widths(cc)), c(2, 5))
+})

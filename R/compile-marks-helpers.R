@@ -1162,6 +1162,14 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   rep_len(w, n) + (L$params$.lwd_add %||% 0)
 }
 
+# The stroke width of element or group `i`: the mapped widths `lwv`
+# (`.mapped_linewidth()`) at `i`, else the layer's constant `lwd`. A missing
+# mapped width strokes nothing (the backend draws a non-finite width as 0),
+# while the fill is drawn.
+.lwd_at <- function(lwv, lwd, i) {
+  if (is.null(lwv)) lwd else lwv[i]
+}
+
 # Split an ordered polyline into the segments a per-segment width draws it as
 # (the fallback of `.draw_var_width_line()` when a `lwd_profile` can't be used):
 # each segment carries one width, the mean of its two endpoint values, so the

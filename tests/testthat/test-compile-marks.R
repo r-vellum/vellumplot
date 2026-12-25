@@ -1127,3 +1127,13 @@ test_that("a constant text size still renders", {
     vplot(tt) |> mark_text(x = x, y = y, label = lab, size = 14)
   ))
 })
+
+test_that("a rug draws a mapped linewidth per tick", {
+  d <- data.frame(x = 1:3, w = c(1, 2, 3))
+  p <- vplot(d) |> mark_rug(x = x, linewidth = w)
+  expect_equal(
+    mark_widths(p),
+    scales::rescale(d$w, to = c(0.5, 4)),
+    tolerance = 1e-6
+  )
+})
