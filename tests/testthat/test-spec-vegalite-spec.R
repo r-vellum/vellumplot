@@ -408,6 +408,46 @@ test_that("a Vega-Lite channel collision is reported, not silently dropped", {
   )
 })
 
+test_that("a layer's href exports as Vega-Lite's href channel and reads back", {
+  d <- data.frame(
+    x = 1:3,
+    y = c(2, 4, 3),
+    url = c("https://a.org", "https://b.org", "/c")
+  )
+  link <- function(p) rlang::quo_get_expr(p@layers[[1]]@interactivity$href)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, href = url)
+  ))
+  expect_identical(vl$encoding$href, list(field = "url", type = "nominal"))
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(link(back), quote(url))
+  expect_identical(spec_to_vegalite(back), vl)
+  # one link for every mark
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, href = "https://r-project.org")
+  ))
+  expect_identical(vl$encoding$href, list(value = "https://r-project.org"))
+  expect_identical(link(spec_from_vegalite(vl)), "https://r-project.org")
+  # an expression has no Vega-Lite channel
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_point(x = x, y = y, href = paste0("https://x.org/", x))
+    ),
+    "href expression"
+  )
+  expect_null(vl$encoding$href)
+  # an href field does not split a stacked bar
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_bar(x = x, y = y, href = url)
+  )
+  expect_null(vl$encoding$detail)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, href = url),
+    json = TRUE
+  )))
+})
+
 test_that("an exported tooltip types its fields", {
   d <- data.frame(a = c(1, 2), g = c("u", "v"), b = c(3, 4))
   vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, tooltip = g))

@@ -287,7 +287,8 @@ NULL
   "xOffset",
   "yOffset",
   "order",
-  "tooltip"
+  "tooltip",
+  "href"
 )
 
 # Whether an encoding aggregates (a count, sum, ...): Vega-Lite does not
@@ -1895,7 +1896,7 @@ NULL
   }
   out$mark$invalid <- "show"
   filters <- list()
-  for (vlc in setdiff(names(enc), c(shown, "tooltip"))) {
+  for (vlc in setdiff(names(enc), c(shown, "tooltip", "href"))) {
     d <- enc[[vlc]]
     # x2 / y2 have no type of their own: they share x's / y's
     typed <- if (vlc %in% c("x2", "y2")) enc[[substr(vlc, 1, 1)]] else d
@@ -3340,6 +3341,38 @@ NULL
   lapply(vars, function(v) list(field = v))
 }
 
+# A layer's `href` quosure -> Vega-Lite's href channel, which a Vega view
+# opens when the mark is clicked: a bare column is its field, a string the
+# one link of every mark. Vega-Lite has no expression channel, so any other
+# expression is reported and left out.
+.href_to_vl <- function(q, notes) {
+  e <- rlang::quo_get_expr(q)
+  if (is.symbol(e)) {
+    return(list(field = rlang::as_string(e), type = "nominal"))
+  }
+  if (is.character(e) && length(e) == 1L && !is.na(e)) {
+    return(list(value = e))
+  }
+  .vl_note(notes, "href expression")
+  NULL
+}
+
+# The reverse: an href channel's field as the column, its value as the
+# constant link; NULL for none (or one this does not read, such as a
+# condition).
+.href_from_vl <- function(def) {
+  if (!is.list(def)) {
+    return(NULL)
+  }
+  if (is.character(def$field) && length(def$field) == 1L) {
+    return(rlang::sym(def$field))
+  }
+  if (is.character(def$value) && length(def$value) == 1L) {
+    return(def$value)
+  }
+  NULL
+}
+
 # Type the field entries of an exported tooltip (one definition or a list
 # of them) from their data columns, as the other channels are typed; an entry
 # that already has a type keeps it.
@@ -3890,6 +3923,9 @@ NULL
 #' channel: a column exports as that field, any other expression as the fields
 #' it reads (reported). On import, one tooltip field becomes that column, and
 #' an array of fields (or `tooltip: true`) a "title: value" line per field.
+#' A layer's `href =` is Vega-Lite's `href` channel, which a Vega view opens
+#' on a click: a column exports as that field and a string as the one link;
+#' any other expression is reported. Both import back as the layer's `href`.
 #' Other interactive arguments (`data_id`, `onclick`, ...) are reported.
 #'
 #' A scale's explicit `breaks` are the `values` of its axis or legend (dates
@@ -3940,10 +3976,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   notes$dropped <- character(0)
   # Per-row interactivity is taken off the layers before the spec IR is
   # built, which refuses a tooltip expression Vega-Lite can still take as
-  # its fields. A layer's `tooltip` becomes Vega-Lite's tooltip channel;
-  # its other interactive arguments have no Vega-Lite channel and are
-  # reported.
+  # its fields. A layer's `tooltip` becomes Vega-Lite's tooltip channel and
+  # its `href` the href channel; its other interactive arguments have no
+  # Vega-Lite channel and are reported.
   tips <- list()
+  hrefs <- list()
   if (S7::S7_inherits(plot, PlotSpec)) {
     for (i in seq_along(plot@layers)) {
       ia <- plot@layers[[i]]@interactivity
@@ -3951,7 +3988,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       tips[i] <- list(ia$tooltip)
-      for (a in setdiff(names(ia), "tooltip")) {
+      hrefs[i] <- list(ia$href)
+      for (a in setdiff(names(ia), c("tooltip", "href"))) {
         .vl_note(notes, paste0("interactivity '", a, "'"))
       }
       plot@layers[[i]]@interactivity <- list()
@@ -4556,6 +4594,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         plot@layers[[i]]@data %||% plot@data
       }
       enc$tooltip <- .vl_type_tooltip(.tooltip_to_vl(tip, notes), lyr_data)
+    }
+    href <- if (i <= length(hrefs)) hrefs[[i]]
+    if (!is.null(href)) {
+      enc$href <- .href_to_vl(href, notes)
     }
     if (counts && is.null(enc[[ca]])) {
       enc[[ca]] <- if (is.null(wfield)) {
@@ -5668,6 +5710,7 @@ spec_from_vegalite <- function(
 
   tooltips <- list()
   tooltip_defs <- list()
+  hrefs <- list()
   # the fields of a discrete y, and whether its order stands as it is (a
   # reversed scale, as the export writes it, or a sort that runs top down
   # already or cannot be followed), for `.vl_discrete_y_from_vl()`
@@ -5706,6 +5749,7 @@ spec_from_vegalite <- function(
     nudged$shifts <- c(nudged$shifts, top_shifts)
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
+    hrefs[length(hrefs) + 1L] <<- list(.href_from_vl(v$encoding$href))
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
     mark <- .vl_get(.VL_MARK_INV, mk) %||%
       {
@@ -5748,8 +5792,8 @@ spec_from_vegalite <- function(
     }
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
-      if (identical(vlc, "tooltip")) {
-        next # read above, into the layer's tooltip
+      if (vlc %in% c("tooltip", "href")) {
+        next # read above, into the layer's tooltip and link
       }
       # the stacking order the export computes is the fill's level order
       if (
@@ -6691,6 +6735,10 @@ spec_from_vegalite <- function(
       q <- rlang::new_quosure(e, env)
       attr(q, "vellumplot_vl_tooltip") <- tooltip_defs[[i]]
       out@layers[[i]]@interactivity$tooltip <- q
+    }
+    h <- if (i <= length(hrefs)) hrefs[[i]]
+    if (!is.null(h)) {
+      out@layers[[i]]@interactivity$href <- rlang::new_quosure(h, env)
     }
   }
   out
