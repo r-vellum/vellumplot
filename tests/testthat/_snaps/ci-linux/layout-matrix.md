@@ -964,7 +964,6 @@
       cell-4-axis-y2-12
       cell-4-axis-title-y
       cell-4-axis-title-y2
-      cell-4-legend
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text <root>: A | B
       text cell-1-strip-col-1: 3
@@ -980,7 +979,6 @@
       text cell-3-axis-title-y2: drat
       text cell-4-axis-title-y: hp
       text cell-4-axis-title-y2: hp
-      text cell-4-legend: cyl_f | 4 | 6 | 8
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
@@ -1032,7 +1030,6 @@
       model cell-4-axis-y-12 (no meta)
       model cell-4-axis-x-3 (no meta)
       model cell-4-axis-y2-12 (no meta)
-      model cell-4-legend (no meta)
       lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
 
 # case 16: container=as_mark facet=none legend=none sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=keys anim=none
