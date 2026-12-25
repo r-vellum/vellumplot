@@ -594,6 +594,20 @@ after_stat <- function(x) x
     position <- rlang::eval_tidy(quos$position)
     quos <- quos[names(quos) != "position"]
   }
+  # A stat named in `...` that the mark does not compute itself
+  # (`mark_line(stat = "density")`) becomes the layer's stat, with the stat's
+  # parameters taken out of `...` before they could read as aesthetics.
+  borrowed <- .borrow_stat(
+    quos,
+    mark,
+    stat,
+    own = .own_stats(mark, stat, .mapped_names(quos)),
+    fn = constructor %||% paste0("mark_", mark),
+    call = rlang::caller_env()
+  )
+  quos <- borrowed$quos
+  stat <- borrowed$stat
+  stat_params <- utils::modifyList(stat_params, borrowed$params)
   # A rule's `x` / `y` is its intercept; renamed before the split, so
   # a constant becomes the constant `xintercept` it means.
   quos <- .rule_intercepts(
@@ -827,14 +841,10 @@ after_stat <- function(x) x
     setdiff(intersect(dots, .SCALED_AES), drawn)
   }
   unknown <- union(unknown, undrawn)
-  enc <- names(split$encoding)
-  counts <- identical(mark, "bar") && sum(c("x", "y") %in% enc) == 1L
-  own <- c(
-    "identity",
+  own <- .own_stats(
+    mark,
     stat,
-    .stat_spec(stat)$ggplot2,
-    .GGPLOT2_MARK_STATS[[mark]],
-    if (counts) "count"
+    names(Filter(function(ch) !isTRUE(ch@after), split$encoding))
   )
   given <- split$params$stat
   if (
@@ -876,6 +886,29 @@ after_stat <- function(x) x
   ]
   split$params <- split$params[setdiff(names(split$params), unknown)]
   split
+}
+
+# The names of the encodings among quosures `quos` that map data: all but
+# the `after_stat()` ones, which read a stat's output.
+.mapped_names <- function(quos) {
+  names(quos)[
+    !vapply(quos, function(q) !is.null(.after_stat_inner(q)), logical(1))
+  ]
+}
+
+# The stat names that say what mark `mark` under layer stat `stat` computes
+# anyway: `"identity"`, the stat's id and ggplot2 names, the mark's own
+# stat's ggplot2 name, and `"count"` on a bar given one position (`enc`
+# holds the names of its encodings), which it counts.
+.own_stats <- function(mark, stat, enc) {
+  counts <- identical(mark, "bar") && sum(c("x", "y") %in% enc) == 1L
+  c(
+    "identity",
+    stat,
+    .stat_spec(stat)$ggplot2,
+    .GGPLOT2_MARK_STATS[[mark]],
+    if (counts) "count"
+  )
 }
 
 # Reserved, per-row interactivity arguments (declared on any mark_*() via `...`).
@@ -1206,6 +1239,42 @@ after_stat <- function(x) x
 #'   layer. A function, or a one-sided formula such as
 #'   `~ subset(.x, cyl == 4)`, is applied to the plot data, as in ggplot2: the
 #'   layer draws the data frame it returns.
+#' @section Stats:
+#' A mark that draws its rows as they are takes `stat =` in `...`, as a
+#' ggplot2 geom does, and draws what the stat computes:
+#' `mark_line(x = mpg, stat = "density")` draws a density curve,
+#' `mark_area(x = mpg, stat = "bin")` a histogram's outline filled,
+#' `mark_errorbar(x = cyl, y = mpg, stat = "summary")` each group's mean and
+#' standard error, `mark_tile(x = wt, y = mpg, stat = "bin_2d", fill =
+#' after_stat(count))` a 2-D histogram, and `mark_text(x = cyl, stat =
+#' "count", label = after_stat(count))` each category's count. The stat's
+#' parameters go in `...` too (`bw = 2`, `bins = 20`, `fun = "median"`), and
+#' [after_stat()] reads what it computes. The summary stat takes
+#' `fun`, `fun.data`, `fun.min`, `fun.max` and `fun.args` as
+#' [mark_summary()] does, and with none of them draws the mean and its
+#' standard error (`fun.data = "mean_se"`), as ggplot2's `stat_summary()`;
+#' a range mark given only `fun` is an error, as it would draw no range. The
+#' summary stats summarise `y` per `x` whatever the `orientation`, as
+#' [mark_summary()] does. With only `x` or only `y` mapped, the bin, count
+#' and density stats work along the mapped axis, and the other axis is
+#' titled `"count"` or `"density"`. An [after_stat()] position
+#' (`y = after_stat(prop)`) maps no data, so `mark_bar(x = cyl, y =
+#' after_stat(prop), stat = "count")` counts along x.
+#'
+#' The stats are those of the statistical marks, by their vellumplot or
+#' ggplot2 names: `"count"`, `"sum"`, `"bin"`, `"bin_2d"`, `"density_2d"`,
+#' `"hexbin"`, `"density"`, `"aggregate"`, `"summary"`, `"smooth"`,
+#' `"quantile"`, `"ecdf"`, `"qq"`, `"qq_line"`, `"dotplot"`, `"ellipse"` and
+#' `"hull"`. The cartesian marks take them: [mark_point()], [mark_line()],
+#' [mark_step()], [mark_area()], [mark_bar()], [mark_tile()], [mark_text()],
+#' [mark_label()], [mark_ribbon()], [mark_errorbar()], [mark_linerange()],
+#' [mark_pointrange()] and [mark_crossbar()]. A mark that computes a stat of
+#' its own ([mark_histogram()], [mark_boxplot()], ...), a stat the mark
+#' cannot draw (`mark_errorbar(stat = "aggregate")` has no `ymin` and
+#' `ymax`), and the stats of the box plot, violin, ridgeline and half-eye,
+#' which only their own marks draw, are errors of class
+#' `vellumplot_stat_mark` that say what is missing.
+#'
 #' @section Interactivity:
 #' Any mark accepts reserved, per-row arguments (captured like encodings, via tidy
 #' evaluation) that make its elements addressable — and stylable — by an
@@ -1260,6 +1329,13 @@ after_stat <- function(x) x
 #' # Declare interactivity (inert on a static render):
 #' df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
 #' vplot(df) |> mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
+#'
+#' # A stat drawn by another mark: a density curve as a line, and group means
+#' # with their standard errors
+#' vplot(mtcars) |> mark_line(x = mpg, stat = "density")
+#' vplot(mtcars) |>
+#'   mark_point(x = factor(cyl), y = mpg, alpha = 0.3) |>
+#'   mark_errorbar(x = factor(cyl), y = mpg, stat = "summary", width = 0.2)
 #' @export
 mark_point <- function(
   plot,
@@ -2370,10 +2446,14 @@ mark_ribbon <- function(
 ) {
   .check_plot(plot)
   dots <- rlang::enquos(...)
-  orientation <- .check_ribbon_ranges(
-    names(dots),
-    .check_orientation(orientation)
-  )
+  # a stat named in `...` computes the range (`.borrow_stat()` checks it
+  # does), so the ribbon is vertical unless told otherwise
+  orientation <- if (.names_stat(dots)) {
+    o <- .check_orientation(orientation)
+    if (is.na(o)) "x" else o
+  } else {
+    .check_ribbon_ranges(names(dots), .check_orientation(orientation))
+  }
   .add_layer(
     plot,
     "ribbon",
@@ -2384,6 +2464,16 @@ mark_ribbon <- function(
     data = data,
     position = position
   )
+}
+
+# Do quosures `dots` name a stat other than the identity (`stat = "smooth"`)?
+.names_stat <- function(dots) {
+  q <- dots$stat
+  if (is.null(q)) {
+    return(FALSE)
+  }
+  name <- tryCatch(rlang::eval_tidy(q), error = function(e) NULL)
+  !identical(name, "identity")
 }
 
 # A ribbon needs one complete range: `ymin` and `ymax` (vertical, along `x`)
@@ -2508,7 +2598,8 @@ mark_step <- function(
 #'   and for `mark_label()` `linewidth`, in lwd units, and `linetype` for the
 #'   box border).
 #' @param stat `"identity"` (default) to place each label at its row's
-#'   position, or `"count"` to count rows per category first (see Details).
+#'   position, `"count"` to count rows per category first (see Details), or
+#'   another stat to label what it computes, as for [mark_point()]'s `stat`.
 #' @param size Font size in points.
 #' @param family,fontface Font family / face (`"plain"`, `"bold"`, `"italic"`,
 #'   `"bold.italic"`): one value, or a column of the data, which sets each
@@ -2579,7 +2670,7 @@ mark_text <- function(
   plot,
   ...,
   position = "identity",
-  stat = c("identity", "count"),
+  stat = "identity",
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -2600,11 +2691,11 @@ mark_text <- function(
 ) {
   .check_plot(plot)
   .repel_warn_ignored("mark_text", !missing(point_padding), !missing(seed))
-  stat <- rlang::arg_match(stat)
+  ts <- .text_stat(stat, rlang::enquos(...))
   .add_layer(
     plot,
     "text",
-    rlang::enquos(...),
+    ts$dots,
     rlang::enquos(
       size = size,
       family = family,
@@ -2631,8 +2722,25 @@ mark_text <- function(
     blend = blend,
     data = data,
     position = position,
-    stat = stat
+    stat = ts$stat
   )
+}
+
+# The `stat` of `mark_text()` and `mark_label()`: the identity and count
+# stats are their own; another joins `dots` (their `...`) as a stat named
+# there does on any mark (`.borrow_stat()`).
+.text_stat <- function(stat, dots, call = rlang::caller_env()) {
+  if (!rlang::is_string(stat)) {
+    cli::cli_abort(
+      "{.arg stat} must be a single string, not {.obj_type_friendly {stat}}.",
+      call = call
+    )
+  }
+  if (stat %in% c("identity", "count")) {
+    return(list(stat = stat, dots = dots))
+  }
+  dots$stat <- rlang::quo(!!stat)
+  list(stat = "identity", dots = dots)
 }
 
 # `mark_label()`'s `border_color`: NULL (the text colour), one colour, or NA
@@ -2667,7 +2775,7 @@ mark_label <- function(
   plot,
   ...,
   position = "identity",
-  stat = c("identity", "count"),
+  stat = "identity",
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -2694,11 +2802,11 @@ mark_label <- function(
 ) {
   .check_plot(plot)
   .repel_warn_ignored("mark_label", !missing(point_padding), !missing(seed))
-  stat <- rlang::arg_match(stat)
+  ts <- .text_stat(stat, rlang::enquos(...))
   .add_layer(
     plot,
     "label",
-    rlang::enquos(...),
+    ts$dots,
     rlang::enquos(
       size = size,
       family = family,
@@ -2731,7 +2839,7 @@ mark_label <- function(
     sketch = sketch,
     data = data,
     position = position,
-    stat = stat
+    stat = ts$stat
   )
 }
 

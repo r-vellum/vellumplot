@@ -47,6 +47,20 @@ test_that("theme() accumulates across chained calls", {
   expect_identical(rt[["legend.position"]], "none")
 })
 
+test_that("theme() names compositions among what it takes", {
+  expect_error(
+    theme(mtcars, text = element_text(size = 3)),
+    "a table from `vtable()` or a composition",
+    fixed = TRUE
+  )
+  # the complete themes take no composition, and do not name one
+  expect_error(
+    theme_minimal(mtcars),
+    "or a table from `vtable()`.",
+    fixed = TRUE
+  )
+})
+
 test_that("theme() rejects unknown names and wrong element classes", {
   base <- cars_pts()
   expect_error(theme(base, not.a.slot = element_text()), "Unknown")

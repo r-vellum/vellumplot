@@ -1536,9 +1536,16 @@ NULL
 }
 
 # The theme's legend position as one of "right" / "left" / "top" / "bottom" /
-# "inside" / "none" (`legend.position = c(x, y)` is "inside").
+# "inside" / "none" (`legend.position = c(x, y)` is "inside", and an
+# unplaced "auto" is "right").
 .legend_default_position <- function(rt) {
-  if (!is.null(.legend_inside(rt))) "inside" else rt[["legend.position"]]
+  pos <- rt[["legend.position"]]
+  if (!is.null(.legend_inside(rt))) {
+    return("inside")
+  }
+  # (an "auto" legend not placed before the compile, `.resolve_auto_legend()`,
+  # as in a composition's cell, goes on the right)
+  if (identical(pos, "auto")) "right" else pos
 }
 
 # Split the guides by where they are drawn: each guide's own `position =`, else

@@ -234,7 +234,10 @@ NULL
   if (stat == "identity") {
     if (length(L$after) || length(L$meta$after)) {
       cli::cli_abort(
-        "{.fn after_stat} needs a statistical mark (e.g. {.fn mark_histogram})."
+        c(
+          "{.fn after_stat} needs a statistical mark (e.g. {.fn mark_histogram}).",
+          i = "Or give the mark a stat to compute, as in {.code mark_text(stat = \"count\", label = after_stat(count))}."
+        )
       )
     }
     return(L)
@@ -370,9 +373,10 @@ NULL
     return("bar")
   }
   if (
-    (identical(stat, "bin") && mark %in% c("bar", "line")) ||
-      (identical(stat, "count") && mark %in% c("text", "label")) ||
-      (identical(stat, "density") && identical(mark, "area"))
+    .is_string(stat) &&
+      stat %in% c("bin", "count", "density") &&
+      .is_string(mark) &&
+      mark %in% .STAT_ORIENT_MARKS
   ) {
     return("stat")
   }
@@ -386,6 +390,20 @@ NULL
   }
   NULL
 }
+
+# The marks that bin, count or estimate a density along y when the layer
+# maps `y` and no `x` (`.orient_rule()`): those `stat =` can feed
+# (`.STAT_MARK_NEEDS`) with one value per position.
+.STAT_ORIENT_MARKS <- c(
+  "bar",
+  "line",
+  "step",
+  "area",
+  "point",
+  "text",
+  "label",
+  "tile"
+)
 
 # Record a layer's orientation (`.bar_orient()`) in its stat params, so the
 # position, training and drawing steps read the same answer after the stat
@@ -1151,8 +1169,10 @@ NULL
 #     output row: every carried aesthetic is indexed by it.
 #   * A grouped stat returns `group`, the `.group_key()` level of each output
 #     row. The aesthetic that *is* the key takes that factor (keeping its level
-#     order for the scale); one constant within every group takes its group's
-#     value, so `group = id, color = treatment` keeps each fit's own treatment.
+#     order for the scale), unless it is numeric: a numeric key keeps its
+#     values, and so its continuous scale, through the next rule. One constant
+#     within every group takes its group's value, so `group = id, color =
+#     treatment` keeps each fit's own treatment.
 #   * An ungrouped stat keeps an aesthetic only if it is constant.
 #
 # An aesthetic that varies within a group has no single value for a summary row,

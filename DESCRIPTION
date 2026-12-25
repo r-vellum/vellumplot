@@ -117,6 +117,7 @@ Collate:
     'labeller.R'
     'labs.R'
     'layout-solve.R'
+    'legend-auto.R'
     'lint.R'
     'spec-safety.R'
     'spec-serialize.R'

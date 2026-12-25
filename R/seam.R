@@ -533,6 +533,9 @@ NULL
     this_clip <- panel_clip
     ov_xscale <- hsc$domain
     ov_yscale <- vsc$domain
+    # Whether the panel viewport carries a clip_to()/set_mask() mask: its
+    # frame is then drawn inside it, masked in one group with the marks.
+    masked <- FALSE
     if (polar) {
       ctx <- .polar_ctx(
         co,
@@ -594,6 +597,8 @@ NULL
       } else {
         rt
       }
+      panel_mask <- .clip_mask(spec@clip, hsc$domain, vsc$domain)
+      masked <- !is.null(panel_mask)
       scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
@@ -604,7 +609,7 @@ NULL
           clip = panel_clip,
           # A clip_to()/set_mask() geometry mask, built in this panel's native
           # coords (NULL when none is set, leaving the common path untouched).
-          mask = .clip_mask(spec@clip, hsc$domain, vsc$domain),
+          mask = panel_mask,
           name = vname,
           meta = .panel_meta(hsc, vsc, .scope_unit(dp$scope), rt_bg),
           # Clip-stable pan group so a host (vellumwidget) can pan/zoom this panel's
@@ -616,9 +621,7 @@ NULL
       )
       scene <- .draw_panel_bg(scene, hsc, vsc, rt_bg)
       # where this panel's node glyphs sit, for the repel pass
-      if (!flip) {
-        .repel_note_panel_glyphs(vname, psc$node_glyphs)
-      }
+      .repel_note_panel_glyphs(vname, psc$node_glyphs, flip = flip)
       if (identical(co@kind, "sf") && !is.null(co@graticule)) {
         scene <- .draw_graticule(
           scene,
@@ -649,10 +652,14 @@ NULL
         panel = mkey,
         layer_index = which(!boundary)
       )
-      # (the frame in the clipped panel viewport, under the boundary marks,
-      # so its stroke is cut at the panel's edge as everywhere else)
-      scene <- .draw_panel_border(scene, rt)
-      scene <- vellum::vl_pop(scene) # leave the clipped panel viewport
+      # (the frame under the boundary marks)
+      scene <- .draw_panel_frame(
+        scene,
+        rt,
+        lay$panel_row[p$r],
+        lay$panel_col[p$c],
+        masked
+      )
       scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
@@ -674,12 +681,51 @@ NULL
       scene <- vellum::vl_pop(scene) # leave the overlay
     } else {
       scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
-      # (an unclipped panel, a graph plot's, clips its frame alone)
-      scene <- .draw_panel_border(scene, rt, clip = !this_clip)
-      scene <- vellum::vl_pop(scene)
+      scene <- .draw_panel_frame(
+        scene,
+        rt,
+        lay$panel_row[p$r],
+        lay$panel_col[p$c],
+        masked,
+        clip = !this_clip
+      )
     }
   }
   scene
+}
+
+# Leave the panel viewport (current here) and draw its frame
+# (`panel.border`) over the panel cell at `row`, `col`, clipped to it, so its
+# stroke is cut at the panel's edge. The frame lies outside the panel
+# viewport, and so outside the group a host (vellumwidget) pans and zooms: it
+# stays put, as the axes do, while the marks move. A panel under a
+# clip_to()/set_mask() mask (`masked`) keeps its frame inside its viewport,
+# drawn before it is left (clipped there when `clip`, the viewport being
+# unclipped): the mask covers the marks and the frame as one group, which a
+# mask on a viewport of the frame's own would not reproduce to the pixel, so
+# there the frame moves with a pan. A blank border draws nothing.
+.draw_panel_frame <- function(
+  scene,
+  rt,
+  row,
+  col,
+  masked = FALSE,
+  clip = FALSE
+) {
+  if (masked) {
+    scene <- .draw_panel_border(scene, rt, clip = clip)
+    return(vellum::vl_pop(scene))
+  }
+  scene <- vellum::vl_pop(scene)
+  if (.is_blank(rt[["panel.border"]] %||% element_blank())) {
+    return(scene)
+  }
+  scene <- vellum::vl_push(
+    scene,
+    vellum::new_vl_viewport(row = row, col = col, clip = TRUE)
+  )
+  scene <- .draw_panel_border(scene, rt)
+  vellum::vl_pop(scene)
 }
 
 # Cartesian axes down the left / along the bottom: per panel when a facet_wrap
@@ -1646,6 +1692,9 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   # the compile's context, kept for the repel pass, which reads the node
   # glyphs the marks noted in it
   ctx <- .compile_ctx(element_keys = element_keys)
+  # (`legend.position = "auto"` placed before the compile, from a probe of
+  # the plot drawn without its legend)
+  x <- .resolve_auto_legend(x)
   scene <- .compile_plot(x, ctx = ctx)
   # Label repulsion is a single post-compile pass over the built scene: the
   # engine solver moves each named label (and its background) by an absolute mm
@@ -1863,6 +1912,16 @@ render_plot <- function(
     )
   }
   ext <- tolower(tools::file_ext(path))
+  animated <- S7::S7_inherits(plot, vellum_animation) ||
+    (S7::S7_inherits(plot, PlotSpec) && !is.null(plot@transition))
+  # A still plot as WebP: no WebP encoder, and the advice is for a still.
+  if (identical(ext, "webp") && !animated) {
+    cli::cli_abort(c(
+      "{.fn render_plot} cannot write {.val .webp} files.",
+      x = "WebP is not supported: vellum has no WebP encoder.",
+      i = "Use {.val .png} (lossless) or {.val .jpg} instead."
+    ))
+  }
   # Video and animated WebP: no encoder, so the same advice `anim_save()`
   # gives, whatever the plot.
   if (ext %in% c("mp4", "m4v", "mov", "webm", "mkv", "avi", "ogv", "webp")) {

@@ -131,7 +131,9 @@ NULL
 
 # Non-element scalar settings + defaults.
 .SETTINGS_DEFAULTS <- list(
-  legend.position = "right", # or "inside" / c(x, y): over the panels
+  # or "inside" / c(x, y): over the panels; "auto": inside where the marks
+  # leave room, else right
+  legend.position = "right",
   legend.position.inside = NULL, # c(x, y) panel npc for "inside"
   legend.justification = "center", # anchor point of an inside legend
   # "horizontal" / "vertical": every legend's direction; NULL follows its
@@ -622,7 +624,7 @@ NULL
   for (nm in nms) {
     if (nm %in% .theme_setting_names) {
       if (nm == "legend.position") {
-        ok <- c("right", "left", "top", "bottom", "none", "inside")
+        ok <- c("right", "left", "top", "bottom", "none", "inside", "auto")
         val <- args[[nm]]
         if (
           !.is_npc_pair(val) &&

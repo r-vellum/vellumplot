@@ -279,7 +279,15 @@ NULL
 #'   `legend.position.inside = c(x, y)` (fractions of the panel area; the older
 #'   `legend.position = c(x, y)` works too), its `legend.justification` point
 #'   (`c(x, y)` or words such as `c("right", "top")`, defaulting to the
-#'   position) on that spot. Legends drawn beside each facet panel
+#'   position) on that spot. `"auto"` puts the legend inside the panels at a
+#'   spot their marks leave empty: a corner, else the middle of an edge,
+#'   else any clear spot, keeping 1 mm clear of the ink; where no spot is
+#'   clear it goes on the right. A faceted plot's legend is placed on the
+#'   panel area as a whole, so an empty facet slot can take it. ggplot2 has
+#'   no `"auto"`; this follows matplotlib's `loc = "best"`. A plot in a
+#'   composition has its auto legend on the right; an animation places it
+#'   once, from the whole plot, and keeps it there in every frame. Legends
+#'   drawn beside each facet panel
 #'   (`guide_legend(position = "panel")`) sit on the side `legend.position`
 #'   names, justified along the panel edge by `legend.justification` (e.g.
 #'   `"top"` aligns a legend right of a panel with the panel's top).
@@ -686,7 +694,7 @@ theme <- function(plot, ...) {
     )
     return(plot)
   }
-  .check_themeable(plot)
+  .check_themeable(plot, composition = TRUE)
   # An unthemed plot stores the tweak, resolved onto the automatic (brand or
   # gray) default at compile time; a themed one merges now.
   plot@theme <- if (is.null(plot@theme) || .is_theme_tweak(plot@theme)) {
@@ -698,13 +706,20 @@ theme <- function(plot, ...) {
 }
 
 # The theme constructors take a plot or a table (`vtable()`), which draws
-# its colours and font from the theme it carries.
-.check_themeable <- function(plot, call = rlang::caller_env()) {
+# its colours and font from the theme it carries; `theme()` also takes a
+# composition (`composition = TRUE`), which its error then names.
+.check_themeable <- function(
+  plot,
+  composition = FALSE,
+  call = rlang::caller_env()
+) {
   if (!S7::S7_inherits(plot, PlotSpec) && !S7::S7_inherits(plot, VTable)) {
-    cli::cli_abort(
-      "{.arg plot} must be a {.cls PlotSpec} from {.fn vplot} or a table from {.fn vtable}.",
-      call = call
-    )
+    msg <- if (composition) {
+      "{.arg plot} must be a {.cls PlotSpec} from {.fn vplot}, a table from {.fn vtable} or a composition (such as {.fn hconcat})."
+    } else {
+      "{.arg plot} must be a {.cls PlotSpec} from {.fn vplot} or a table from {.fn vtable}."
+    }
+    cli::cli_abort(msg, call = call)
   }
 }
 

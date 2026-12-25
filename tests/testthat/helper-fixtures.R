@@ -9,6 +9,11 @@ scene_model_of <- function(x, ...) {
   vellum::vl_scene_model(vellum::as_vellum_scene(x), ...)
 }
 
+# The values a plot's layer `i` draws in its first panel, after its stat.
+drawn_values <- function(p, i = 1L) {
+  .build_panels(p)$panels[[1]]$resolved[[i]]$values
+}
+
 # The data panels of a plot or composition's scene model, one row each.
 panels_of <- function(x) {
   sm <- scene_model_of(x)
