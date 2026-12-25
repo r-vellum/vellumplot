@@ -127,8 +127,11 @@ thickness (and the bar length on a horizontal legend). \code{NULL} auto-sizes.}
 
 \item{ticks.colour}{Colour of the break ticks (default \code{"white"}).}
 
-\item{label.position}{Which side of a \strong{vertical} colour bar the labels sit,
-\code{"right"} (default) or \code{"left"}.}
+\item{label.position}{Which side of the colour bar the labels sit:
+\code{"right"} (default) or \code{"left"} of a vertical bar (a legend beside the
+panels), \code{"bottom"} (default) or \code{"top"} of a horizontal one (a legend
+above or below them). The break ticks reach in from the labels' side. A
+side that does not fit the bar's direction keeps its default side.}
 
 \item{n.breaks}{Roughly how many ticks (and labels) to put on a \strong{continuous}
 colour bar --- a target, not a promise: the break algorithm prefers round

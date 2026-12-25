@@ -41,8 +41,11 @@ NULL
 #'   ggplot2), for the ggplot2-style binning; the classic styles (quantile,
 #'   jenks, ...) label every boundary. A continuous scale has no
 #'   `show.limits`, so `NULL` labels only the boundaries between steps.
-#' @param label.position Which side of a **vertical** colour bar the labels sit,
-#'   `"right"` (default) or `"left"`.
+#' @param label.position Which side of the colour bar the labels sit:
+#'   `"right"` (default) or `"left"` of a vertical bar (a legend beside the
+#'   panels), `"bottom"` (default) or `"top"` of a horizontal one (a legend
+#'   above or below them). The break ticks reach in from the labels' side. A
+#'   side that does not fit the bar's direction keeps its default side.
 #' @param n.breaks Roughly how many ticks (and labels) to put on a **continuous**
 #'   colour bar --- a target, not a promise: the break algorithm prefers round
 #'   numbers over the bar's range and returns whatever count reads best near the
@@ -498,9 +501,9 @@ guide_axis_logticks <- function(
   position = NULL
 ) {
   pos <- label.position %||% "right"
-  if (!pos %in% c("right", "left")) {
+  if (!.is_string(pos) || !pos %in% c("right", "left", "top", "bottom")) {
     cli::cli_abort(
-      "{.arg label.position} must be {.val right} or {.val left}."
+      "{.arg label.position} must be {.val right}, {.val left}, {.val top} or {.val bottom}."
     )
   }
   list(

@@ -260,7 +260,7 @@ test_that("one guide taller than its page splits its keys into columns", {
   rt <- .resolve_theme(.theme_default())
   m <- .legend_metrics(rt)
   g <- .facet_legend_guides(.build_panels(p))
-  fit <- .legend_fit_v(g, m, 60)
+  fit <- .legend_fit(g, m, 60)
   expect_identical(
     fit[[1]]$key_cols,
     as.integer(ceiling(
@@ -273,7 +273,7 @@ test_that("one guide taller than its page splits its keys into columns", {
   )
   expect_lte(.guide_height_mm(fit[[1]], m), 60)
   # a guide that fits keeps one column
-  expect_null(.legend_fit_v(g, m, 500)[[1]]$key_cols)
+  expect_null(.legend_fit(g, m, 500)[[1]]$key_cols)
 })
 
 test_that("the multi-guide probe cases keep their legends on the page", {

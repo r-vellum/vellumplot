@@ -786,8 +786,8 @@ test_that("guides handle coloursteps reverse, horizontal measurement, NA, label.
     guides(color = guide_coloursteps())
   expect_no_error(plot_svg(bn))
   expect_no_error(plot_svg(bn |> theme(legend.position = "bottom")))
-  # label.position is right/left only (top/bottom never worked)
-  expect_error(guide_colourbar(label.position = "top"), "right.*left|left")
+  # label.position: right/left of a vertical bar, top/bottom of a horizontal one
+  expect_no_error(guide_colourbar(label.position = "top"))
   expect_no_error(guide_colourbar(label.position = "left"))
 })
 
