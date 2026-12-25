@@ -1090,15 +1090,17 @@ NULL
   )
 }
 
-# A facet strip: an optional filled background plus a centred label. `rot = 90`
-# draws a right-side (row) strip.
+# A facet strip: an optional filled background plus a centred label. `dir`
+# is the strip's direction, "x" for a wrap or column strip and "y" for a
+# right-side (row) strip, whose elements (`strip.text.x`,
+# `strip.background.y`, ...) it draws with, turned by `.strip_rot()`.
 .draw_strip <- function(
   scene,
   row,
   col,
   label,
   rt,
-  rot = 0,
+  dir = "x",
   rowspan = 1,
   colspan = 1,
   name = sprintf("strip-%d-%d", row, col),
@@ -1116,14 +1118,15 @@ NULL
       name = name
     )
   )
-  sb <- rt[["strip.background"]]
+  sb <- rt[[paste0("strip.background.", dir)]]
   if (!.is_blank(sb)) {
     scene <- vellum::vl_draw(
       scene,
       vellum::vl_rect_grob(gp = .el_gpar_rect(sb), sketch = .el_sketch(sb, 10L))
     )
   }
-  st <- rt[["strip.text"]]
+  st <- rt[[paste0("strip.text.", dir)]]
+  rot <- .strip_rot(st, dir)
   if (!.is_blank(st)) {
     # The text is clipped to the strip, as ggplot2 clips its strips
     # by default (`strip.clip = "inherit"`): a label longer than its panel is

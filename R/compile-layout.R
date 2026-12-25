@@ -26,6 +26,11 @@ NULL
   strip.text = c(1, 1, 1, 1) * .PAD_MM
 )
 
+# The text elements that take the margin of another when they set none of
+# their own: the strips of each direction take `strip.text`'s, whose
+# default (`.TEXT_MARGINS`) is theirs too.
+.TEXT_MARGIN_FROM <- c(strip.text.x = "strip.text", strip.text.y = "strip.text")
+
 # The margins (mm, t / r / b / l) of a resolved text element `el`; none for
 # a blank one, nor on a side left NA (`ggplot2::margin_part()`) where the
 # element has no default margin to fill it from.
@@ -259,6 +264,42 @@ NULL
   max(hs) + .margin_v(el)
 }
 
+# The width of the row strips of labels `labs` (element `el`, its angle
+# their rotation, `.strip_rot()`), their left and right margins included:
+# turned a quarter, the height of their tallest label; at any other angle,
+# the widest label as it is drawn.
+.row_strip_w <- function(labs, el) {
+  if (.is_blank(el) || !length(labs)) {
+    return(.track_h(el, .strip_probe(labs, el), .margin_h(el)))
+  }
+  rot <- .strip_rot(el, "y")
+  if (rot %% 180 == 90) {
+    return(.track_h(el, .strip_probe(labs, el), .margin_h(el)))
+  }
+  labs <- if (is.list(labs)) labs else as.list(labs)
+  w <- max(vapply(
+    labs,
+    function(l) {
+      .measure_mm("strip-w", list(l, el, rot), function() {
+        vellum::vl_grob_width(.strip_text_grob(l, rot, .el_gpar_text(el), el))
+      })
+    },
+    numeric(1)
+  ))
+  vellum::new_vl_unit(w + .margin_h(el), "mm")
+}
+
+# The rotation (degrees) of the strips along `dir` ("x": the wrap and column
+# strips, "y": the row strips): a row strip's element angle, else turned a
+# quarter (vellumplot's default, `strip.text.y`'s angle in the complete
+# themes); a wrap or column strip draws level.
+.strip_rot <- function(el, dir) {
+  if (dir == "x" || .is_blank(el)) {
+    return(if (dir == "x") 0 else 90)
+  }
+  el@angle %||% 90
+}
+
 # The width the wrap / column strip labels `labs` wrap to (theme `rt`) on
 # panels `per_mm` wide, when each strip row may take `cap_mm` of height: NA
 # (one line) when no label is wider than its strip, the strips do not clip
@@ -268,7 +309,7 @@ NULL
 # a lone plot (`.build_layout()`) and of an aligned composition cell
 # (`.comp_wrap_titles()`).
 .strip_wrap_fit <- function(labs, rt, per_mm, cap_mm) {
-  el <- rt[["strip.text"]]
+  el <- rt[["strip.text.x"]]
   if (
     !length(labs) ||
       .is_blank(el) ||
@@ -2094,17 +2135,13 @@ NULL
   # Strip tracks fit their tallest label (a labeller can make several lines):
   # `strip` for the wrap / column strips, `row_strip` for the rotated row strips.
   strip <- .track_h(
-    rt[["strip.text"]],
-    .strip_probe(c(fa$wrap_labels, fa$col_labels), rt[["strip.text"]]),
-    .margin_v(rt[["strip.text"]])
+    rt[["strip.text.x"]],
+    .strip_probe(c(fa$wrap_labels, fa$col_labels), rt[["strip.text.x"]]),
+    .margin_v(rt[["strip.text.x"]])
   )
   # (a row strip's text is turned: its width takes the left and right
   # margins, as in ggplot2)
-  row_strip <- .track_h(
-    rt[["strip.text"]],
-    .strip_probe(fa$row_labels, rt[["strip.text"]]),
-    .margin_h(rt[["strip.text"]])
-  )
+  row_strip <- .row_strip_w(fa$row_labels, rt[["strip.text.y"]])
   gap <- vellum::vl_unit(rt[["panel.spacing"]], "mm")
 
   # Only grid facets get a dedicated column-strip row here (wrap strips flow
@@ -2315,7 +2352,7 @@ NULL
   strip_rows <- if (fa$type == "wrap") R else 1L
   strip_cap_mm <- .STRIP_WRAP_MAX_SHARE * legend_avail_h / strip_rows
   strip_wrapped_h <- function(wrap_mm) {
-    .strip_wrapped_h(strip_labs, rt[["strip.text"]], wrap_mm)
+    .strip_wrapped_h(strip_labs, rt[["strip.text.x"]], wrap_mm)
   }
   strip_wrap <- function(per_mm) {
     .strip_wrap_fit(strip_labs, rt, per_mm, strip_cap_mm)

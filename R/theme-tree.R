@@ -26,6 +26,8 @@ NULL
   axis.text.y = "axis.text",
   legend.text = "text",
   strip.text = "text",
+  strip.text.x = "strip.text",
+  strip.text.y = "strip.text",
   line = NA_character_,
   axis.ticks = "line",
   axis.ticks.x = "axis.ticks",
@@ -53,7 +55,9 @@ NULL
   panel.background = "rect",
   legend.background = "rect",
   legend.key = "rect",
-  strip.background = "rect"
+  strip.background = "rect",
+  strip.background.x = "strip.background",
+  strip.background.y = "strip.background"
 )
 
 # The leaves the drawers actually request (the resolver fills these).
@@ -69,6 +73,8 @@ NULL
   "axis.text.y",
   "legend.text",
   "strip.text",
+  "strip.text.x",
+  "strip.text.y",
   "axis.ticks.x",
   "axis.ticks.y",
   "axis.ticks.x.bottom",
@@ -89,7 +95,9 @@ NULL
   "panel.background",
   "legend.background",
   "legend.key",
-  "strip.background"
+  "strip.background",
+  "strip.background.x",
+  "strip.background.y"
 )
 
 # The default base text size (points) of the complete themes.
@@ -418,14 +426,24 @@ NULL
   # this matches ggplot2's complete themes, where each element that takes a
   # margin sets its own. Unset, it is the default room (`.TEXT_MARGINS`),
   # and so is each side it leaves NA (`ggplot2::margin_part()`).
-  for (slot in names(.TEXT_MARGINS)) {
+  # The strips of each direction take their own margin, else the one set
+  # on `strip.text`, as ggplot2's complete themes set only `strip.text`'s.
+  own_margin <- function(slot) {
+    own <- theme[[slot]]
+    if (S7::S7_inherits(own, .element_text)) own@margin
+  }
+  for (slot in c(names(.TEXT_MARGINS), names(.TEXT_MARGIN_FROM))) {
     el <- out[[slot]]
     if (!S7::S7_inherits(el, .element_text)) {
       next
     }
-    own <- theme[[slot]]
-    m <- if (S7::S7_inherits(own, .element_text)) own@margin
-    def <- .TEXT_MARGINS[[slot]]
+    from <- .TEXT_MARGIN_FROM[slot]
+    from <- if (is.na(from)) slot else from[[1]]
+    m <- own_margin(slot)
+    if (is.null(m) && from != slot) {
+      m <- own_margin(from)
+    }
+    def <- .TEXT_MARGINS[[from]]
     if (!is.null(m)) {
       m[is.na(m)] <- def[is.na(m)]
     }

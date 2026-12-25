@@ -653,3 +653,41 @@ test_that("a theme resolved again comes back the same, and a changed one anew", 
   # the default theme is built once
   expect_identical(vellumplot:::.theme_default(), gray())
 })
+
+test_that("the strips of each direction have their own elements under strip.text", {
+  rt <- resolved_theme(
+    .merge_theme(
+      .theme_default(),
+      list(
+        strip.text = element_text(colour = "blue"),
+        strip.text.x = element_text(face = "bold"),
+        strip.background.y = element_rect(fill = "gold")
+      )
+    )
+  )
+  expect_identical(rt[["strip.text.x"]]@colour, "blue")
+  expect_identical(rt[["strip.text.x"]]@face, "bold")
+  expect_identical(rt[["strip.text.y"]]@colour, "blue")
+  expect_identical(rt[["strip.text.y"]]@angle, 90)
+  expect_identical(rt[["strip.background.y"]]@fill, "gold")
+  expect_identical(rt[["strip.background.x"]]@fill, "grey85")
+  # a strip.text margin reaches both directions unless one sets its own
+  rt <- resolved_theme(
+    .merge_theme(
+      .theme_default(),
+      list(
+        strip.text = element_text(margin = c(3, 3, 3, 3)),
+        strip.text.y = element_text(margin = c(1, 2, 1, 2))
+      )
+    )
+  )
+  expect_identical(rt[["strip.text.x"]]@margin, c(3, 3, 3, 3))
+  expect_identical(rt[["strip.text.y"]]@margin, c(1, 2, 1, 2))
+  # blanking strip.text blanks both
+  rt <- resolved_theme(
+    (theme_gray(cars_pts()) |> theme(strip.text = element_blank()))@theme
+  )
+  expect_true(
+    .is_blank(rt[["strip.text.x"]]) && .is_blank(rt[["strip.text.y"]])
+  )
+})

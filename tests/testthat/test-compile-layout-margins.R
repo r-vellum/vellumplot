@@ -136,7 +136,7 @@ test_that("strip labels wrap to the panel width less the strip margins", {
   labs <- "A rather long facet label that has to wrap"
   rt <- .resolve_theme(.theme_default())
   expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 30 - 2 * .PAD_MM)
-  rt[["strip.text"]]@margin <- c(1, 5, 1, 4)
+  rt[["strip.text.x"]]@margin <- c(1, 5, 1, 4)
   expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 21)
   # and the wrapped strip is as tall as its lines and its top and bottom
   h1 <- .strip_wrapped_h(labs, rt[["strip.text"]], 21)
@@ -238,4 +238,39 @@ test_that("an NA margin side keeps the element's own default margin", {
   def <- .TEXT_MARGINS[["axis.title.x"]]
   expect_equal(rt[["axis.title.x"]]@margin, c(20 * 25.4 / 72.27, def[2:4]))
   expect_identical(.el_margin(element_text(margin = c(1, NA))), c(1, 0, 1, 0))
+})
+
+test_that("row and column strips take their own elements", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(rows = vars(cyl), cols = vars(am))
+  tracks <- function(p) {
+    tk <- .plan_plot(p, ctx = NULL)$tracks
+    c(
+      col = tk$mm[tk$id == "strip-col"][1],
+      row = tk$mm[tk$id == "strip-row"][1]
+    )
+  }
+  base <- tracks(p)
+  # a column strip margin leaves the row strips as they are
+  m <- tracks(
+    p |> theme(strip.text.x = element_text(margin = c(6.4, 1.4, 6.4, 1.4)))
+  )
+  expect_equal(m[["col"]] - base[["col"]], 10)
+  expect_equal(m[["row"]], base[["row"]])
+  # a level row strip is as wide as its widest label
+  d <- transform(mtcars, cyl = paste("cylinders", cyl))
+  level <- vplot(d, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(rows = vars(cyl), cols = vars(am)) |>
+    theme(strip.text.y = element_text(angle = 0))
+  expect_gt(tracks(level)[["row"]], base[["row"]] + 5)
+  tx <- drawn_text(vellum::as_vellum_scene(level))
+  row_lab <- tx[tx$label == "cylinders 4", ]
+  expect_lt(row_lab$y1 - row_lab$y0, row_lab$x1 - row_lab$x0)
+  # the row strips' background alone
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
+    p |> theme(strip.background.y = element_rect(fill = "gold"))
+  ))
+  expect_length(gregexpr('fill="#ffd700"', svg)[[1]], 3L)
 })

@@ -104,6 +104,13 @@ label wider than its wrap or column strip wraps to the strip's width,
 and the strip grows to fit it (see "Long strip labels" in
 \code{\link[=facet_wrap]{facet_wrap()}} for when it cannot); with \code{"off"} it stays on one line. \code{labeller = label_wrap_gen()} wraps by
 character count instead.
+As in ggplot2, \code{strip.text.x} and \code{strip.background.x} style the
+strips of \code{\link[=facet_wrap]{facet_wrap()}} and the column strips of \code{\link[=facet_grid]{facet_grid()}}, and
+\code{strip.text.y} and \code{strip.background.y} its row strips, each inheriting
+from \code{strip.text} or \code{strip.background}. A row strip's text is turned by
+\code{strip.text.y}'s \code{angle}: 90 by default (reading up), \code{-90} reading
+down as in ggplot2, \code{0} level, its strip as wide as its widest label. A
+margin set on \code{strip.text} reaches both unless one sets its own.
 \code{strip.placement} sets where the top facet strips go when the plot has a
 secondary x axis on top, and the right strips of \code{\link[=facet_grid]{facet_grid()}} when it
 has a secondary y axis, as in ggplot2: \code{"inside"} (the default) puts

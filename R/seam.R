@@ -1612,7 +1612,7 @@ NULL
           lay$rowstrip_col,
           fa$row_labels[[r]],
           rt,
-          rot = 90,
+          dir = "y",
           name = sprintf("strip-row-%d", r)
         )
       }
