@@ -217,8 +217,9 @@ NULL
     # layer's own `data =` by it ("layer:<i>", `.layer_source()`), and
     # `provenance_payload()` looks the table up in `x@layers`, which is not
     # z-sorted.
-    pctx$layer_order <- order(zz, seq_along(zz))
-    spec@layers <- spec@layers[pctx$layer_order]
+    ord <- order(zz, seq_along(zz))
+    .ctx_set_layer_order(pctx, ord)
+    spec@layers <- spec@layers[ord]
   }
   # Clip the panel unless *every* layer is a boundary mark (a pure graph plot,
   # whose decorations legitimately extend past the bbox). A mixed plot still
