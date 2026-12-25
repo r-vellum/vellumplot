@@ -4851,8 +4851,8 @@ NULL
 # ggplot2's `stat_ydensity()` names them: per row, its violin's density
 # `density` at the row's native value `native` (per native unit, as ggplot2
 # leaves it on a transformed axis), `scaled` (that density over the violin's
-# peak; `ndensity` is the same, as in ggplot2), `count` (density times `n`), `n` (the violin's number of finite
-# values), `violinwidth` (the violin's half-width there as a fraction of the
+# peak; `ndensity` is the same, as in ggplot2), `count` (density times
+# `n`), `n` (the violin's number of finite values), `violinwidth` (the violin's half-width there as a fraction of the
 # widest the layer draws, by its `scale`, `widths`) and `width` (the share of
 # the band a violin may take). `cell` gives each row's violin in `dens` and
 # `widths`, NA for one not drawn, whose rows get NA.
