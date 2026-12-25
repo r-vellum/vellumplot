@@ -3259,6 +3259,375 @@ NULL
   )
 }
 
+# Under an aspect lock (`respect`), the title, subtitle and caption bands
+# wrapped to the room from their anchor on the shrunk, centred grid of
+# `W` / `H` to the edge of the plot, settling in a few rounds (a taller
+# band shrinks the panel and moves its edge). Updates the band rows of `H`
+# in place and returns the widths the bands wrap to (`title_w`,
+# `caption_w`), unchanged without an aspect lock.
+.respect_band_rewrap <- function(
+  respect,
+  W,
+  H,
+  panel_col,
+  C,
+  band_col,
+  band_ncol,
+  page_width,
+  page_height,
+  rt,
+  labels,
+  title_row,
+  subtitle_row,
+  caption_row,
+  title_w,
+  caption_w
+) {
+  if (respect) {
+    rows <- list(
+      list(row = title_row, kind = "title"),
+      list(row = subtitle_row, kind = "subtitle"),
+      list(row = caption_row, kind = "caption")
+    )
+    for (pass in 1:3) {
+      span <- .respect_span_mm(
+        W$u,
+        H$u,
+        c(panel_col[1], panel_col[C]),
+        page_width,
+        page_height,
+        rt
+      )
+      # (a band aligned with the plot, `plot.title.position = "plot"`,
+      # anchors on the grid's columns, which the shrink narrows and centres
+      # too)
+      grid_span <- .respect_span_mm(
+        W$u,
+        H$u,
+        c(band_col, band_col + band_ncol - 1L),
+        page_width,
+        page_height,
+        rt
+      )
+      if (is.null(span) || is.null(grid_span)) {
+        break
+      }
+      span_of <- function(kind) {
+        if (.band_on_panels(rt, kind)) span else grid_span
+      }
+      # (never narrower than a band's longest word, which would break it
+      # mid-word: that word reaches into the plot margin instead)
+      tw <- max(
+        .anchored_wrap_mm(
+          span_of("title"),
+          .band_el(rt, "title"),
+          .BANDS$title$hjust
+        ),
+        .widest_word_mm(labels$title, .band_el(rt, "title")),
+        .widest_word_mm(labels$subtitle, .band_el(rt, "subtitle"))
+      )
+      cw <- max(
+        .anchored_wrap_mm(
+          span_of("caption"),
+          .band_el(rt, "caption"),
+          .BANDS$caption$hjust
+        ),
+        .widest_word_mm(labels$caption, .band_el(rt, "caption"))
+      )
+      if (isTRUE(all.equal(c(tw, cw), c(title_w, caption_w)))) {
+        break
+      }
+      title_w <- tw
+      caption_w <- cw
+      for (b in rows) {
+        if (!is.na(b$row)) {
+          w <- if (identical(b$kind, "caption")) cw else tw
+          H$u[[b$row]] <- .track_h_band(
+            .band_el(rt, b$kind),
+            labels[[b$kind]],
+            w
+          )
+        }
+      }
+    }
+  }
+  list(
+    title_w = title_w,
+    caption_w = caption_w
+  )
+}
+
+# The end-tick spacers of a plot's layout (`.solve_overhang()`): end tick
+# labels that hang past the panels further than the plot margin and the
+# tracks beside them hold get a spacer track per side, added to `W` / `H`
+# in place. A left / right spacer narrows the panels, so the x labels (and
+# a secondary axis's) and the facet strips wrap again to the narrower
+# panels while the spacers are solved, through the wrap rules of
+# `.layout_wrap_rules()`. Returns the spacer (mm per side), the panel's mm
+# size `pmm`, the wraps and tracks as the returned spacer leaves them, and
+# whether per-panel legends beside the panels now squeeze them
+# (`panel_legends_squeeze`).
+.layout_spacers <- function(
+  W,
+  H,
+  page_width,
+  page_height,
+  rt,
+  respect,
+  panel_w,
+  panel_h,
+  polar,
+  panel_row,
+  R,
+  panel_col,
+  C,
+  per_panel_mm,
+  panel_share,
+  can_wrap_x,
+  x_wrap,
+  x_track,
+  shared_xl,
+  can_wrap_x2,
+  x2_wrap,
+  x2labels_row,
+  x_sec,
+  tick_t,
+  x2l1,
+  wrap_strips,
+  strip_wrap,
+  strip_track,
+  wrapstrip_row,
+  colstrip_row,
+  built,
+  flip,
+  xrot,
+  yrot,
+  coord,
+  xwrap_mm,
+  xl,
+  x2wrap_mm,
+  strip_wrap_mm,
+  strip,
+  pleg_w,
+  panel_legends_squeeze
+) {
+  pmm <- .panel_mm(W$u, H$u, page_width, page_height, rt, respect)
+  pmm <- c(
+    w = .null_weight(panel_w) * pmm[["w"]],
+    h = .null_weight(panel_h) * pmm[["h"]]
+  )
+  # End tick labels hang half (or, rotated, more) of their extent past the
+  # panel edge. The tracks beside the panels and the plot margin normally hold
+  # that; when they cannot (`plot.margin = 0` with nothing above the panels,
+  # say) a spacer track reserves the rest. Only knowable once the
+  # page size is set; a plot that needs no spacer keeps its layout.
+  with_spacer <- function(wu, hu, s) {
+    sp <- function(side) list(vellum::vl_unit(s[[side]], "mm"))
+    if (s[["t"]] > 0) {
+      hu <- c(sp("t"), hu)
+    }
+    if (s[["b"]] > 0) {
+      hu <- c(hu, sp("b"))
+    }
+    if (s[["l"]] > 0) {
+      wu <- c(sp("l"), wu)
+    }
+    if (s[["r"]] > 0) {
+      wu <- c(wu, sp("r"))
+    }
+    list(w = wu, h = hu)
+  }
+  panel_mm_at <- function(s) {
+    tr <- with_spacer(W$u, H$u, s)
+    m <- .panel_mm(tr$w, tr$h, page_width, page_height, rt, respect)
+    c(
+      w = .null_weight(panel_w) * m[["w"]],
+      h = .null_weight(panel_h) * m[["h"]]
+    )
+  }
+  spacer <- c(t = 0, r = 0, b = 0, l = 0)
+  if (!polar && all(is.finite(pmm))) {
+    outer <- list(
+      t = seq_len(panel_row[1] - 1L),
+      b = seq_along(H$u)[-seq_len(panel_row[R])],
+      l = seq_len(panel_col[1] - 1L),
+      r = seq_along(W$u)[-seq_len(panel_col[C])]
+    )
+    # A left / right spacer narrows the panel columns, so the x wrap budget
+    # (and with it the x label row and the end labels' reach) follows it.
+    # (refreshed for a zero spacer too: the shrink step can return to it)
+    refresh_x <- function(s) {
+      per_mm <- per_panel_mm - (s[["l"]] + s[["r"]]) / panel_share
+      if (can_wrap_x) {
+        xwrap_mm <<- x_wrap(per_mm)
+        xl <<- x_track(xwrap_mm)
+        if (!is.na(shared_xl)) H$u[[shared_xl]] <<- xl
+      }
+      if (can_wrap_x2) {
+        x2wrap_mm <<- x2_wrap(per_mm)
+        H$u[[x2labels_row]] <<- if (.any_wrap(x2wrap_mm)) {
+          .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm, top = TRUE)
+        } else {
+          x2l1
+        }
+      }
+      # wrapped strips follow the narrower panels too
+      if (wrap_strips) {
+        strip_wrap_mm <<- strip_wrap(per_mm)
+        strip <<- strip_track(strip_wrap_mm)
+        for (k in c(wrapstrip_row[wrapstrip_row > 0L], colstrip_row)) {
+          if (!is.na(k)) H$u[[k]] <<- strip
+        }
+      }
+    }
+    spacer <- .solve_overhang(function(s) {
+      refresh_x(s)
+      .tick_overhang_spacer(
+        built,
+        flip,
+        rt,
+        panel_mm_at(s),
+        xrot,
+        yrot,
+        xwrap_mm,
+        W$u,
+        H$u,
+        coord,
+        outer,
+        cur = s,
+        x2wrap_mm = x2wrap_mm
+      )
+    })
+    # the budget the labels draw with is the returned spacer's
+    refresh_x(spacer)
+  }
+  if (any(spacer > 0)) {
+    tr <- with_spacer(W$u, H$u, spacer)
+    W$u <- tr$w
+    H$u <- tr$h
+    pmm <- panel_mm_at(c(t = 0, r = 0, b = 0, l = 0))
+    # Per-panel legends beside the panels: re-check the width they leave
+    # now that a left / right spacer took its share.
+    if (spacer[["l"]] + spacer[["r"]] > 0) {
+      panel_legends_squeeze <- panel_legends_squeeze ||
+        (any(is.finite(pleg_w)) &&
+          isTRUE(
+            per_panel_mm - (spacer[["l"]] + spacer[["r"]]) / panel_share <
+              .PANEL_LEGEND_MIN_MM
+          ))
+    }
+  }
+  list(
+    spacer = spacer,
+    pmm = pmm,
+    xwrap_mm = xwrap_mm,
+    xl = xl,
+    x2wrap_mm = x2wrap_mm,
+    strip_wrap_mm = strip_wrap_mm,
+    strip = strip,
+    panel_legends_squeeze = panel_legends_squeeze
+  )
+}
+
+# What a placed layout (`W`, `H`, panels `pmm` mm) runs short of on its
+# page: whether per-panel legends above or below the panels leave them
+# shorter than `.PANEL_LEGEND_MIN_MM` (`panel_legends_squeeze`, or-ed onto
+# the width check made before), the panel's extent even when the fixed
+# tracks overrun the page (`short`), the tick labels each axis keeps on it
+# (`keeps`, `.panel_keeps()`) and the legends that run off the page even
+# wrapped (`leg_over`, `.legend_overruns()`).
+.layout_checks <- function(
+  pleg_h,
+  respect,
+  polar,
+  W,
+  H,
+  page_width,
+  page_height,
+  rt,
+  panel_w,
+  panel_h,
+  panel_legends_squeeze,
+  built,
+  flip,
+  pmm,
+  xrot,
+  yrot,
+  xwrap_mm,
+  x2wrap_mm,
+  groups,
+  side_avail_h,
+  leg_row_w,
+  C,
+  side_across,
+  row_across
+) {
+  # Per-panel legends above / below the panels that would leave them shorter
+  # than `.PANEL_LEGEND_MIN_MM` on this page: collected, as for the width.
+  # `ph` is one panel row's mm height once every fixed row track, the
+  # legend rows included, is taken (negative when they overrun the page); NA
+  # when the page height is unknown.
+  if (any(is.finite(pleg_h)) && !respect && !polar) {
+    ph <- .panel_mm(
+      W$u,
+      H$u,
+      page_width,
+      page_height,
+      rt,
+      overflow = TRUE
+    )[["h"]] *
+      .null_weight(panel_h)
+    panel_legends_squeeze <- panel_legends_squeeze ||
+      isTRUE(ph < .PANEL_LEGEND_MIN_MM)
+  }
+  keeps <- list()
+  short <- NULL
+  if (!polar) {
+    # The panel's extent on the page even when the fixed tracks overrun it
+    # (0 then: the panel is squeezed away), for thinning the labels of a
+    # panel too small to hold them. Wrapped x labels already fit
+    # their ticks.
+    short <- .panel_mm(
+      W$u,
+      H$u,
+      page_width,
+      page_height,
+      rt,
+      respect,
+      overflow = TRUE
+    )
+    short <- c(
+      w = .null_weight(panel_w) * max(short[["w"]], 0),
+      h = .null_weight(panel_h) * max(short[["h"]], 0)
+    )
+    keeps <- .panel_keeps(
+      built,
+      flip,
+      rt,
+      pmm,
+      short,
+      xrot,
+      yrot,
+      wrapped = c(x = .any_wrap(xwrap_mm), x2 = .any_wrap(x2wrap_mm))
+    )
+  }
+
+  leg_over <- .legend_overruns(
+    groups,
+    rt,
+    side_avail_h,
+    leg_row_w,
+    panels_w = if (length(short)) short[["w"]] * C else NA_real_,
+    across = c(side = side_across, row = row_across)
+  )
+  list(
+    panel_legends_squeeze = panel_legends_squeeze,
+    short = short,
+    keeps = keeps,
+    leg_over = leg_over
+  )
+}
+
 # One placement of `.build_layout()`, with the y-axis titles wrapped to
 # `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
 # to `xtitle_wrap_mm` (NA: as its room on a known width says; an
@@ -3617,243 +3986,113 @@ NULL
   # left edge, centre or right edge, by its hjust) to the edge of the plot,
   # so it never runs off the page. A taller band shrinks the panel and moves
   # its edge, so this settles in a few rounds.
-  if (respect) {
-    rows <- list(
-      list(row = title_row, kind = "title"),
-      list(row = subtitle_row, kind = "subtitle"),
-      list(row = caption_row, kind = "caption")
-    )
-    for (pass in 1:3) {
-      span <- .respect_span_mm(
-        W$u,
-        H$u,
-        c(panel_col[1], panel_col[C]),
-        page_width,
-        page_height,
-        rt
-      )
-      # (a band aligned with the plot, `plot.title.position = "plot"`,
-      # anchors on the grid's columns, which the shrink narrows and centres
-      # too)
-      grid_span <- .respect_span_mm(
-        W$u,
-        H$u,
-        c(band_col, band_col + band_ncol - 1L),
-        page_width,
-        page_height,
-        rt
-      )
-      if (is.null(span) || is.null(grid_span)) {
-        break
-      }
-      span_of <- function(kind) {
-        if (.band_on_panels(rt, kind)) span else grid_span
-      }
-      # (never narrower than a band's longest word, which would break it
-      # mid-word: that word reaches into the plot margin instead)
-      tw <- max(
-        .anchored_wrap_mm(
-          span_of("title"),
-          .band_el(rt, "title"),
-          .BANDS$title$hjust
-        ),
-        .widest_word_mm(labels$title, .band_el(rt, "title")),
-        .widest_word_mm(labels$subtitle, .band_el(rt, "subtitle"))
-      )
-      cw <- max(
-        .anchored_wrap_mm(
-          span_of("caption"),
-          .band_el(rt, "caption"),
-          .BANDS$caption$hjust
-        ),
-        .widest_word_mm(labels$caption, .band_el(rt, "caption"))
-      )
-      if (isTRUE(all.equal(c(tw, cw), c(title_w, caption_w)))) {
-        break
-      }
-      title_w <- tw
-      caption_w <- cw
-      for (b in rows) {
-        if (!is.na(b$row)) {
-          w <- if (identical(b$kind, "caption")) cw else tw
-          H$u[[b$row]] <- .track_h_band(
-            .band_el(rt, b$kind),
-            labels[[b$kind]],
-            w
-          )
-        }
-      }
-    }
-  }
+  respect_band_rewrap <- .respect_band_rewrap(
+    respect,
+    W,
+    H,
+    panel_col,
+    C,
+    band_col,
+    band_ncol,
+    page_width,
+    page_height,
+    rt,
+    labels,
+    title_row,
+    subtitle_row,
+    caption_row,
+    title_w,
+    caption_w
+  )
+  title_w <- respect_band_rewrap$title_w
+  caption_w <- respect_band_rewrap$caption_w
 
   # `guide_axis(check.overlap = TRUE)`: which tick labels survive, from the
   # panel's laid-out mm size (NULL keeps them all). A shared axis gets one mask;
   # a free one a mask per panel (`*_keep_panels`, in `built$panels` order).
   # Polar panels draw their labels inside the panel, so they keep them all.
-  pmm <- .panel_mm(W$u, H$u, page_width, page_height, rt, respect)
-  pmm <- c(
-    w = .null_weight(panel_w) * pmm[["w"]],
-    h = .null_weight(panel_h) * pmm[["h"]]
-  )
-  # End tick labels hang half (or, rotated, more) of their extent past the
-  # panel edge. The tracks beside the panels and the plot margin normally hold
-  # that; when they cannot (`plot.margin = 0` with nothing above the panels,
-  # say) a spacer track reserves the rest. Only knowable once the
-  # page size is set; a plot that needs no spacer keeps its layout.
-  with_spacer <- function(wu, hu, s) {
-    sp <- function(side) list(vellum::vl_unit(s[[side]], "mm"))
-    if (s[["t"]] > 0) {
-      hu <- c(sp("t"), hu)
-    }
-    if (s[["b"]] > 0) {
-      hu <- c(hu, sp("b"))
-    }
-    if (s[["l"]] > 0) {
-      wu <- c(sp("l"), wu)
-    }
-    if (s[["r"]] > 0) {
-      wu <- c(wu, sp("r"))
-    }
-    list(w = wu, h = hu)
-  }
-  panel_mm_at <- function(s) {
-    tr <- with_spacer(W$u, H$u, s)
-    m <- .panel_mm(tr$w, tr$h, page_width, page_height, rt, respect)
-    c(
-      w = .null_weight(panel_w) * m[["w"]],
-      h = .null_weight(panel_h) * m[["h"]]
-    )
-  }
-  spacer <- c(t = 0, r = 0, b = 0, l = 0)
-  if (!polar && all(is.finite(pmm))) {
-    outer <- list(
-      t = seq_len(panel_row[1] - 1L),
-      b = seq_along(H$u)[-seq_len(panel_row[R])],
-      l = seq_len(panel_col[1] - 1L),
-      r = seq_along(W$u)[-seq_len(panel_col[C])]
-    )
-    # A left / right spacer narrows the panel columns, so the x wrap budget
-    # (and with it the x label row and the end labels' reach) follows it.
-    # (refreshed for a zero spacer too: the shrink step can return to it)
-    refresh_x <- function(s) {
-      per_mm <- per_panel_mm - (s[["l"]] + s[["r"]]) / panel_share
-      if (can_wrap_x) {
-        xwrap_mm <<- x_wrap(per_mm)
-        xl <<- x_track(xwrap_mm)
-        if (!is.na(shared_xl)) H$u[[shared_xl]] <<- xl
-      }
-      if (can_wrap_x2) {
-        x2wrap_mm <<- x2_wrap(per_mm)
-        H$u[[x2labels_row]] <<- if (.any_wrap(x2wrap_mm)) {
-          .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm, top = TRUE)
-        } else {
-          x2l1
-        }
-      }
-      # wrapped strips follow the narrower panels too
-      if (wrap_strips) {
-        strip_wrap_mm <<- strip_wrap(per_mm)
-        strip <<- strip_track(strip_wrap_mm)
-        for (k in c(wrapstrip_row[wrapstrip_row > 0L], colstrip_row)) {
-          if (!is.na(k)) H$u[[k]] <<- strip
-        }
-      }
-    }
-    spacer <- .solve_overhang(function(s) {
-      refresh_x(s)
-      .tick_overhang_spacer(
-        built,
-        flip,
-        rt,
-        panel_mm_at(s),
-        xrot,
-        yrot,
-        xwrap_mm,
-        W$u,
-        H$u,
-        coord,
-        outer,
-        cur = s,
-        x2wrap_mm = x2wrap_mm
-      )
-    })
-    # the budget the labels draw with is the returned spacer's
-    refresh_x(spacer)
-  }
-  if (any(spacer > 0)) {
-    tr <- with_spacer(W$u, H$u, spacer)
-    W$u <- tr$w
-    H$u <- tr$h
-    pmm <- panel_mm_at(c(t = 0, r = 0, b = 0, l = 0))
-    # Per-panel legends beside the panels: re-check the width they leave
-    # now that a left / right spacer took its share.
-    if (spacer[["l"]] + spacer[["r"]] > 0) {
-      panel_legends_squeeze <- panel_legends_squeeze ||
-        (any(is.finite(pleg_w)) &&
-          isTRUE(
-            per_panel_mm - (spacer[["l"]] + spacer[["r"]]) / panel_share <
-              .PANEL_LEGEND_MIN_MM
-          ))
-    }
-  }
-  # Per-panel legends above / below the panels that would leave them shorter
-  # than `.PANEL_LEGEND_MIN_MM` on this page: collected, as for the width.
-  # `ph` is one panel row's mm height once every fixed row track, the
-  # legend rows included, is taken (negative when they overrun the page); NA
-  # when the page height is unknown.
-  if (any(is.finite(pleg_h)) && !respect && !polar) {
-    ph <- .panel_mm(
-      W$u,
-      H$u,
-      page_width,
-      page_height,
-      rt,
-      overflow = TRUE
-    )[["h"]] *
-      .null_weight(panel_h)
-    panel_legends_squeeze <- panel_legends_squeeze ||
-      isTRUE(ph < .PANEL_LEGEND_MIN_MM)
-  }
-  keeps <- list()
-  short <- NULL
-  if (!polar) {
-    # The panel's extent on the page even when the fixed tracks overrun it
-    # (0 then: the panel is squeezed away), for thinning the labels of a
-    # panel too small to hold them. Wrapped x labels already fit
-    # their ticks.
-    short <- .panel_mm(
-      W$u,
-      H$u,
-      page_width,
-      page_height,
-      rt,
-      respect,
-      overflow = TRUE
-    )
-    short <- c(
-      w = .null_weight(panel_w) * max(short[["w"]], 0),
-      h = .null_weight(panel_h) * max(short[["h"]], 0)
-    )
-    keeps <- .panel_keeps(
-      built,
-      flip,
-      rt,
-      pmm,
-      short,
-      xrot,
-      yrot,
-      wrapped = c(x = .any_wrap(xwrap_mm), x2 = .any_wrap(x2wrap_mm))
-    )
-  }
-
-  leg_over <- .legend_overruns(
-    groups,
+  layout_spacers <- .layout_spacers(
+    W,
+    H,
+    page_width,
+    page_height,
     rt,
+    respect,
+    panel_w,
+    panel_h,
+    polar,
+    panel_row,
+    R,
+    panel_col,
+    C,
+    per_panel_mm,
+    panel_share,
+    can_wrap_x,
+    x_wrap,
+    x_track,
+    shared_xl,
+    can_wrap_x2,
+    x2_wrap,
+    x2labels_row,
+    x_sec,
+    tick_t,
+    x2l1,
+    wrap_strips,
+    strip_wrap,
+    strip_track,
+    wrapstrip_row,
+    colstrip_row,
+    built,
+    flip,
+    xrot,
+    yrot,
+    coord,
+    xwrap_mm,
+    xl,
+    x2wrap_mm,
+    strip_wrap_mm,
+    strip,
+    pleg_w,
+    panel_legends_squeeze
+  )
+  spacer <- layout_spacers$spacer
+  pmm <- layout_spacers$pmm
+  xwrap_mm <- layout_spacers$xwrap_mm
+  xl <- layout_spacers$xl
+  x2wrap_mm <- layout_spacers$x2wrap_mm
+  strip_wrap_mm <- layout_spacers$strip_wrap_mm
+  strip <- layout_spacers$strip
+  panel_legends_squeeze <- layout_spacers$panel_legends_squeeze
+  layout_checks <- .layout_checks(
+    pleg_h,
+    respect,
+    polar,
+    W,
+    H,
+    page_width,
+    page_height,
+    rt,
+    panel_w,
+    panel_h,
+    panel_legends_squeeze,
+    built,
+    flip,
+    pmm,
+    xrot,
+    yrot,
+    xwrap_mm,
+    x2wrap_mm,
+    groups,
     side_avail_h,
     leg_row_w,
-    panels_w = if (length(short)) short[["w"]] * C else NA_real_,
-    across = c(side = side_across, row = row_across)
+    C,
+    side_across,
+    row_across
   )
+  panel_legends_squeeze <- layout_checks$panel_legends_squeeze
+  short <- layout_checks$short
+  keeps <- layout_checks$keeps
+  leg_over <- layout_checks$leg_over
   out <- list(
     widths = .tk_units(W),
     heights = .tk_units(H),
