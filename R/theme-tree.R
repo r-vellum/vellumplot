@@ -63,6 +63,7 @@ NULL
   rect = NA_character_,
   plot.background = "rect",
   panel.background = "rect",
+  panel.border = "rect",
   legend.background = "rect",
   legend.key = "rect",
   strip.background = "rect"
@@ -111,6 +112,7 @@ NULL
   "panel.grid.minor.y",
   "plot.background",
   "panel.background",
+  "panel.border",
   "legend.background",
   "legend.key",
   "strip.background"

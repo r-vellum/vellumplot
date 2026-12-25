@@ -2226,18 +2226,24 @@ NULL
   }
   if (anyNA(values) && length(def$scale$domain)) {
     shown <- def$legend$values %||% def$scale$domain
-    def$scale$domain <- c(def$scale$domain, NA)
-    def$scale$range <- c(def$scale$range, na)
-    if (!hidden && isTRUE(trained$na)) {
+    # limits that hold NA give the missing values their level (and legend
+    # key) already, where the limits put it
+    na_level <- anyNA(def$scale$domain)
+    if (!na_level) {
+      def$scale$domain <- c(def$scale$domain, NA)
+      def$scale$range <- c(def$scale$range, na)
+    }
+    if (!hidden && (isTRUE(trained$na) || na_level)) {
       def$legend$labelExpr <- .vl_label_expr(values)
       # a legend's `values` array cannot hold null, but an expression can
       if (!is.null(def$legend$values)) {
+        keys <- if (anyNA(shown)) shown else c(shown, NA)
         def$legend$values <- list(
-          expr = .vl_expr_array(.vl_typed_domain(c(shown, NA), values))
+          expr = .vl_expr_array(.vl_typed_domain(keys, values))
         )
       }
     } else if (!hidden) {
-      def$legend$values <- .vl_typed_domain(shown, values)
+      def$legend$values <- .vl_typed_domain(shown[!is.na(shown)], values)
     }
   }
   # a logical's keys read FALSE / TRUE, as vellumplot labels them
@@ -2833,7 +2839,8 @@ NULL
       unlist(lapply(x[nm != "data"], walk), use.names = FALSE)
     )
   }
-  views <- if (!is.null(view$layer)) view$layer else list(view)
+  # (a layered view's own encoding is its layers')
+  views <- if (!is.null(view$layer)) c(list(view), view$layer) else list(view)
   enc <- lapply(views, function(v) {
     v$encoding[setdiff(names(v$encoding), channel)]
   })
@@ -5712,7 +5719,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # limits that include NA show the missing values' legend key. A position
 # axis draws its levels in the domain's order, the missing values' band
 # included, so there NA keeps its place (`[null, "b", "a"]` puts the band
-# first).
+# first). A repeated null is one level, as Vega-Lite reads it.
 .vl_null_level_from_vl <- function(srec) {
   dom <- srec$domain
   if (is.null(dom) || !identical(srec$type, "discrete")) {
@@ -5735,8 +5742,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     srec$palette <- pal[!miss]
   }
   if (isTRUE(srec$aesthetic %in% c("x", "y"))) {
+    keep <- !miss | seq_along(dom) == which(miss)[1]
     dom[miss] <- list(NA)
-    srec$domain <- unlist(dom, use.names = FALSE)
+    srec$domain <- unlist(dom[keep], use.names = FALSE)
     return(srec)
   }
   dom <- dom[!miss]
@@ -6136,6 +6144,19 @@ spec_from_vegalite <- function(
   }
 
   views <- if (!is.null(view$layer)) view$layer else list(view)
+  # the encoding of a layered view is every layer's, each layer's own
+  # channels taking precedence, as Vega-Lite inherits it
+  if (!is.null(view$layer) && is.list(view$encoding) && length(view$encoding)) {
+    views <- lapply(views, function(v) {
+      if (!is.list(v)) {
+        return(v)
+      }
+      enc <- view$encoding
+      enc[names(v$encoding)] <- v$encoding
+      v$encoding <- enc
+      v
+    })
+  }
   # the position channels some layer reads as categories (a nominal or
   # ordinal field), where a rule's text datum is a category
   discrete_pos <- unique(unlist(lapply(c(list(view), views), function(v) {
@@ -6202,6 +6223,10 @@ spec_from_vegalite <- function(
     }
     .vl_note_transforms(v$transform, note_dropped)
     nudged$shifts <- c(nudged$shifts, top_shifts)
+    # a conditional tooltip keeps its default definition, as a link does
+    if (is.list(v$encoding$tooltip) && !is.null(v$encoding$tooltip$condition)) {
+      note_dropped("tooltip condition")
+    }
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
     # a conditional link (`{condition: {param: ..., value: ...}, value:

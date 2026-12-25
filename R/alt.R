@@ -93,7 +93,11 @@ NULL
     a <- .with_article(phrases)
     paste0(toupper(substr(a, 1, 1)), substr(a, 2, nchar(a)), ".")
   } else {
-    paste0("A plot combining ", .oxford(phrases), ".")
+    paste0(
+      "A plot combining ",
+      .oxford(vapply(phrases, .with_article, character(1), USE.NAMES = FALSE)),
+      "."
+    )
   }
 
   col <- titles$text[["color"]]

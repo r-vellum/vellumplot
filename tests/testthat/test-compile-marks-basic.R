@@ -1695,3 +1695,33 @@ test_that("mark_dotplot() dashes its dots' outlines with a linetype, as geom_dot
     "Ignoring unknown parameters"
   )
 })
+
+test_that("mark_area() draws its line type on the outline", {
+  d <- data.frame(
+    x = rep(1:3, 2),
+    y = c(1, 2, 3, 2, 3, 1),
+    g = rep(c("p", "q"), each = 3)
+  )
+  a <- vplot(d[1:3, ]) |>
+    mark_area(
+      x = x,
+      y = y,
+      linetype = "dotted",
+      fill = "white",
+      color = "black"
+    )
+  lines <- Filter(
+    function(e) inherits(e$grob, "vellum::grob_lines"),
+    drawn_grobs(a)
+  )
+  expect_identical(lines[[1]]$grob@gp@lty, "dotted")
+  # a mapped line type outlines each series in its own
+  b <- vplot(d) |>
+    mark_area(x = x, y = y, linetype = g, fill = g, color = "black")
+  lines <- Filter(
+    function(e) inherits(e$grob, "vellum::grob_lines"),
+    drawn_grobs(b)
+  )
+  lty <- vapply(lines, function(e) e$grob@gp@lty, "")
+  expect_length(unique(lty), 2L)
+})

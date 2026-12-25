@@ -4,51 +4,114 @@
 \alias{render_plot}
 \title{Render a plot to a file}
 \usage{
-render_plot(plot, path, text = "native", dpi = NULL, cvd = "none")
+render_plot(
+  plot,
+  path,
+  text = "native",
+  dpi = NULL,
+  cvd = "none",
+  width = NULL,
+  height = NULL,
+  units = c("in", "cm", "mm", "px"),
+  scale = 1
+)
 }
 \arguments{
-\item{plot}{A \link{PlotSpec}.}
+\item{plot}{A \link{PlotSpec}, a composition, a \code{\link[=vtable]{vtable()}}, or an animation from
+\code{\link[=animate]{animate()}}.}
 
-\item{path}{Output file path.}
+\item{path}{Output file path; its extension picks the format.}
 
 \item{text}{For SVG and PowerPoint output, how text is written: \code{"native"}
 (default) for selectable, editable text, \code{"outline"} for glyph outlines
-(see \code{\link[vellum:vl_render]{vellum::vl_render()}}). Ignored for PNG and PDF.}
+(see \code{\link[vellum:vl_render]{vellum::vl_render()}}). Ignored for raster output.}
 
 \item{dpi}{Output resolution in dots per inch. \code{NULL} (default) uses the
 plot's authored resolution (set on \code{\link[=vplot]{vplot()}}); a number overrides it for
 this render, so the PNG's pixel dimensions become \code{width * dpi} by
-\code{height * dpi}. Ignored for \code{.svg}, \code{.pdf} and \code{.pptx}, which are
-resolution-independent.}
+\code{height * dpi}. Ignored by \code{.svg}, \code{.pdf} and \code{.pptx}, which are
+resolution-independent, except to convert a size in pixels.}
 
-\item{cvd}{Colour-vision-deficiency simulation for a \code{.png} render: one of
+\item{cvd}{Colour-vision-deficiency simulation for a raster render: one of
 \code{"none"} (default), \code{"protanopia"}, \code{"deuteranopia"}, \code{"tritanopia"}, or
 \code{"achromatopsia"}. Use it to preview how a palette reads for a
 colour-blind viewer (pair with \code{\link[=plot_lint]{plot_lint()}}, which flags low contrast, and
 \code{\link[=scale_pattern]{scale_pattern()}} / \code{\link[=pattern_hatch]{pattern_hatch()}}, which add a redundant non-colour
 encoding). Simulation is raster-only: a \code{.svg}, \code{.pdf} or \code{.pptx} is
 written unsimulated, with a warning.}
+
+\item{width, height}{The figure's size in \code{units}, replacing the plot's own
+for this file. \code{NULL} (default) keeps the plot's.}
+
+\item{units}{The units of \code{width} and \code{height}: \code{"in"} (default), \code{"cm"},
+\code{"mm"} or \code{"px"}.}
+
+\item{scale}{Resolution multiplier (default \code{1}); see \emph{Size}.}
 }
 \value{
 \code{path}, invisibly.
 }
 \description{
-Compiles a \link{PlotSpec} into a \code{\link[vellum:vl_scene]{vellum::vl_scene()}} and writes it. The output
-format is taken from the file extension (\code{.png}, \code{.svg}, \code{.pdf} or \code{.pptx}).
-\code{\link[vellum:vl_render]{vellum::vl_render()}} also works on a plot directly, dispatching through the
-\code{as_vellum_scene()} seam.
+Compiles a \link{PlotSpec} into a \code{\link[vellum:vl_scene]{vellum::vl_scene()}} and writes it, the
+counterpart of \code{ggplot2::ggsave()}. The output format is taken from the
+file extension:
 }
 \details{
-A \code{.pptx} path writes a one-slide PowerPoint file of editable shapes at the
-plot's size, with no other package needed. For several
-slides use \code{\link[vellum:vl_pptx_pages]{vellum::vl_pptx_pages()}}, and to place a plot on a slide of an
-officer deck wrap it in \code{\link[vellum:vl_as_dml]{vellum::vl_as_dml()}} for \code{officer::ph_with()}.
+\itemize{
+\item \code{.png} and \code{.tif}/\code{.tiff}: a raster at \code{dpi}. A TIFF is RGB on an opaque
+background (the form journals ask for) and RGBA otherwise.
+\item \code{.svg} and \code{.pdf}: vector output, at the plot's physical size.
+\item \code{.pptx}: a one-slide PowerPoint file of editable shapes at the plot's
+size, with no other package needed. For several slides use
+\code{\link[vellum:vl_pptx_pages]{vellum::vl_pptx_pages()}}, and to place a plot on a slide of an officer
+deck wrap it in \code{\link[vellum:vl_as_dml]{vellum::vl_as_dml()}} for \code{officer::ph_with()}.
+\item \code{.html}: the interactive widget of vellumwidget's \code{as_widget()}, with
+tooltips, selection and pan/zoom, as a stand-alone page. It needs the
+vellumwidget package, and pandoc (which RStudio and Quarto ship) to inline
+the JavaScript into one file; without pandoc the JavaScript goes into a
+\verb{_files} folder that must travel with the page.
+\item \code{.gif}, \code{.apng}, and \code{.png} or \code{.svg} given an animation: an animation
+from \code{\link[=animate]{animate()}} is written by \code{\link[=anim_save]{anim_save()}}. A plot with a transition
+(from \code{\link[=transition_states]{transition_states()}} and friends) written to \code{.gif} or \code{.apng} is
+animated with \code{\link[=animate]{animate()}}'s defaults first, at the \code{width}, \code{height},
+\code{dpi} and \code{scale} given here; call \code{\link[=animate]{animate()}} yourself to set the frames.
 }
+
+JPEG is not written: a plot's flat colours and sharp edges are what JPEG
+compresses worst, and PNG and TIFF are lossless. Neither is video
+(\code{.mp4}, \code{.webm}, \code{.mov}) or animated WebP; see \code{\link[=anim_save]{anim_save()}} for how to
+convert a GIF or APNG.
+
+\code{\link[vellum:vl_render]{vellum::vl_render()}} also works on a plot directly, dispatching through
+the \code{as_vellum_scene()} seam.
+}
+\section{Size}{
+
+A plot is laid out at its own \code{width} and \code{height} (set in \code{\link[=vplot]{vplot()}},
+6 by 4 inches unless given), and \code{width} and \code{height} here replace them for
+this file, in \code{units}. The size changes the layout: text keeps its point
+size, so a smaller figure has relatively bigger text, as in
+\code{ggplot2::ggsave()}. Pixels (\code{"px"}) count at \code{dpi} (the plot's own when
+\code{dpi} is \code{NULL}), so \verb{width = 1200, units = "px", dpi = 300} is a 4-inch
+figure. An animation from \code{\link[=animate]{animate()}} keeps the size it was animated at,
+so these arguments are an error for one.
+
+\code{scale} is vellum's resolution multiplier, not \code{ggsave()}'s: \code{scale = 2}
+doubles the pixels of a raster at the same physical size and layout (it
+multiplies \code{dpi}), where \code{ggsave(scale = 2)} doubles the figure's size.
+It also doubles an SVG's \code{width} and \code{height} attributes, which are in
+pixels; a \code{.pdf}, \code{.pptx} or \code{.html} file ignores it, with a warning. For
+a bigger figure, give a bigger \code{width} and \code{height}. The default
+resolution is the plot's, 96 dpi unless set in \code{\link[=vplot]{vplot()}}, where \code{ggsave()}
+uses 300.
+}
+
 \examples{
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 f <- tempfile(fileext = ".png")
 render_plot(p, f)
 render_plot(p, f, dpi = 300) # denser raster, same physical size
+render_plot(p, f, width = 12, height = 8, units = "cm")
 render_plot(p, f, cvd = "deuteranopia") # preview for red-green colour blindness
 
 # a one-slide PowerPoint file of editable shapes

@@ -790,3 +790,93 @@ test_that("limits= fixes the continuous colour domain", {
   expect_equal(b$scales$color$range, c(50, 250))
   expect_error(scale_color_continuous(p, limits = c(1, 2, 3)), "length-2")
 })
+
+test_that("aesthetics = gives colour and fill one scale and one legend", {
+  p <- vplot(mtcars) |>
+    mark_point(
+      x = wt,
+      y = mpg,
+      color = factor(cyl),
+      fill = factor(cyl),
+      shape = "circle filled"
+    ) |>
+    scale_colour_manual(
+      values = c("red", "green", "blue"),
+      name = "Cylinders",
+      aesthetics = c("colour", "fill")
+    )
+  aes <- vapply(p@scales, function(s) s@aesthetic, "")
+  expect_setequal(aes, c("color", "fill"))
+  sc <- train_scales(p)
+  lv <- factor(c(4, 6, 8))
+  expect_identical(sc$color$map(lv), sc$fill$map(lv))
+  expect_identical(sc$fill$name, "Cylinders")
+  # the same title and keys: the two legends merge into one
+  expect_length(vellumplot:::.legend_guides(sc), 1L)
+  # one scale for each, through the JSON round trip
+  back <- spec_from_json(spec_to_json(p))
+  expect_equal(back@scales, p@scales)
+})
+
+test_that("aesthetics = on a colour scale may name fill alone", {
+  p <- vplot(mtcars) |>
+    mark_bar(x = factor(cyl), fill = factor(am)) |>
+    scale_color_viridis_d(aesthetics = "fill")
+  expect_identical(
+    vapply(p@scales, function(s) s@aesthetic, ""),
+    "fill"
+  )
+  q <- vplot(mtcars) |>
+    mark_bar(x = factor(cyl), fill = factor(am)) |>
+    scale_fill_gradient(low = "white", high = "red", aesthetics = "color")
+  expect_identical(q@scales[[1]]@aesthetic, "color")
+  # an existing colour scale stays when the colour constructor sets fill only
+  kept <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl), fill = factor(cyl)) |>
+    scale_colour_manual(values = c("red", "green", "blue")) |>
+    scale_colour_viridis_d(aesthetics = "fill")
+  col <- Filter(function(s) identical(s@aesthetic, "color"), kept@scales)
+  expect_length(col, 1L)
+  expect_identical(col[[1]]@palette, c("red", "green", "blue"))
+  expect_true(any(vapply(kept@scales, function(s) s@aesthetic == "fill", NA)))
+  expect_error(
+    scale_fill_manual(vplot(mtcars), values = "red", aesthetics = "size"),
+    "cannot set"
+  )
+  expect_error(
+    scale_fill_manual(vplot(mtcars), values = "red", aesthetics = 1),
+    "character vector"
+  )
+})
+
+test_that("a linked fill scale keeps the guide set for fill, not colour's", {
+  base <- vplot(mtcars) |>
+    mark_point(
+      x = wt,
+      y = mpg,
+      color = factor(cyl),
+      fill = factor(cyl),
+      shape = "circle filled"
+    )
+  p <- base |>
+    guides(colour = "none") |>
+    scale_colour_manual(
+      values = c("red", "green", "blue"),
+      aesthetics = c("colour", "fill")
+    )
+  guide_of <- function(p, a) {
+    Filter(function(s) identical(s@aesthetic, a), p@scales)[[1]]@guide
+  }
+  expect_identical(guide_of(p, "color"), "none")
+  expect_null(guide_of(p, "fill"))
+  # the fill legend is drawn
+  expect_length(vellumplot:::.legend_guides(train_scales(p)), 1L)
+  # a fill guide given before is kept by the fill copy
+  q <- base |>
+    guides(fill = "none") |>
+    scale_colour_manual(
+      values = c("red", "green", "blue"),
+      aesthetics = c("colour", "fill")
+    )
+  expect_identical(guide_of(q, "fill"), "none")
+})

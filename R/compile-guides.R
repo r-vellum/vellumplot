@@ -116,6 +116,32 @@ NULL
   scene
 }
 
+# The panel's border (`panel.border`), drawn over its marks in the panel
+# viewport, as ggplot2 draws it in the panel's foreground, clipped to the
+# panel so half its stroke shows, as in ggplot2; `clip` clips it in a
+# viewport of its own, for a panel that does not clip. Its fill is ignored,
+# as in ggplot2 4.0: a border that filled would hide the marks.
+.draw_panel_border <- function(scene, rt, clip = FALSE) {
+  pb <- rt[["panel.border"]]
+  if (is.null(pb) || .is_blank(pb)) {
+    return(scene)
+  }
+  pb@fill <- NA_character_
+  if (clip) {
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(clip = TRUE))
+    scene <- .draw_panel_border(scene, rt)
+    return(vellum::vl_pop(scene))
+  }
+  vellum::vl_draw(
+    scene,
+    vellum::vl_rect_grob(
+      gp = .el_gpar_rect(pb),
+      sketch = .el_sketch(pb, 13L),
+      role = "presentation"
+    )
+  )
+}
+
 # The room (mm) an axis side's ticks take from its gutter, as ggplot2's axis
 # guide measures it: the longest tick the side draws, major (under
 # `guide_axis_logticks()` the longest log tick), or minor when the side draws
@@ -1845,6 +1871,7 @@ NULL
   ka <- NULL
   kp <- NULL
   ki <- NULL
+  kf <- NULL
   series_aes <- NULL
   levels <- NULL
   override <- list()
@@ -1909,6 +1936,9 @@ NULL
     ka <- ka %||% sc$key_alpha
     kp <- kp %||% sc$key_point
     ki <- ki %||% sc$key_ink
+    if (g$kind %in% c("linetype", "linewidth")) {
+      kf <- kf %||% sc$key_fill
+    }
     if (is.character(sc$levels)) {
       levels <- levels %||% sc$levels
     }
@@ -1938,7 +1968,16 @@ NULL
     (!length(glyphs) && !has_line)
   # the swatch the colour scales draw on their own: the fill's, when it has one
   swatch <- fill_glyph %||% colour_glyph
-  glyph <- if (has_line && has_point) {
+  # The line-type or line-width legend of filled marks keys what they draw,
+  # an outlined rectangle (`.key_fill_for_aes()`), and so does the legend it
+  # merges into when no member asks for a point or a line: the fill and
+  # colour members paint the rectangle, as they paint the marks.
+  filled_key <- !is.null(kf) &&
+    !has_point &&
+    !any(c("line", "point", "circle") %in% glyphs)
+  glyph <- if (filled_key) {
+    "filled"
+  } else if (has_line && has_point) {
     "line+point"
   } else if (has_line && identical(fill_glyph, "square")) {
     "square+line"
@@ -1994,6 +2033,9 @@ NULL
     key_point = kp,
     by_fill = style$fills,
     by_col = !is.null(style$cols),
+    # the filled key of a merged line-type or line-width legend of filled
+    # marks (glyph "filled")
+    key_fill = if (filled_key) kf,
     override_aes = if (length(override)) override
   )
 }
@@ -2854,10 +2896,31 @@ NULL
       .colour_key_grob(glyph, sc$fills[i], m, sk, ova, ks, sc$key_alpha)
     }
   }
+  # an outlined rectangle (or dot) as the filled marks draw it, painted by
+  # the fill and colour members through the marks' own fill and outline rule
+  filled <- function() {
+    kf <- sc$key_fill
+    if (!is.null(sc$by_fill)) {
+      kf$params$fill <- sc$by_fill[i]
+    }
+    if (isTRUE(sc$by_col)) {
+      kf$params$color <- sc$cols[i]
+    }
+    .filled_key_grob(
+      kf,
+      ov$linewidth %||% pick(sc$linewidths, NULL),
+      ov$linetype %||% pick(sc$linetypes, NULL),
+      m,
+      sk,
+      ov,
+      alpha
+    )
+  }
   switch(
     sc$glyph %||% "point",
     point = point(),
     line = line(),
+    filled = filled(),
     `line+point` = c(list(line()), .grob_list(point())),
     `square+line` = c(.grob_list(swatch("square")), list(line())),
     swatch(sc$glyph)

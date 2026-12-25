@@ -412,6 +412,11 @@ for (name in names(sources)) {
     snap(p)
     invisible(NULL)
   }
+  # the gallery's card thumbnail: a PNG of a plot the page also prints
+  env$thumb <- function(p, name, ...) {
+    snap(p)
+    invisible(NULL)
+  }
   env$vg_anim <- function(a, name, ...) {
     snap(a)
     invisible(NULL)

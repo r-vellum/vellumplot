@@ -29,7 +29,8 @@ thing hand-drawn.
 
 A theme sets the look of everything that is not a mark. vellumplot ships several.
 `theme_gray()` is the default (grey panel, white gridlines); `theme_minimal()`
-drops the panel fill; `theme_bw()` is a white panel with light grey gridlines;
+drops the panel fill; `theme_bw()` is a white panel with light grey gridlines
+in a dark grey frame (`theme_light()` and `theme_linedraw()` frame theirs too);
 `theme_classic()` gives axis lines and no gridlines; `theme_void()` strips
 everything but the marks, legend, and titles, and has no plot margin, so the
 plot fills its box edge to edge (handy for maps and insets).

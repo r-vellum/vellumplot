@@ -615,6 +615,10 @@ NULL
         )
       )
       scene <- .draw_panel_bg(scene, hsc, vsc, rt_bg)
+      # where this panel's node glyphs sit, for the repel pass
+      if (!flip) {
+        .repel_note_panel_glyphs(vname, psc$node_glyphs)
+      }
       if (identical(co@kind, "sf") && !is.null(co@graticule)) {
         scene <- .draw_graticule(
           scene,
@@ -645,6 +649,9 @@ NULL
         panel = mkey,
         layer_index = which(!boundary)
       )
+      # (the frame in the clipped panel viewport, under the boundary marks,
+      # so its stroke is cut at the panel's edge as everywhere else)
+      scene <- .draw_panel_border(scene, rt)
       scene <- vellum::vl_pop(scene) # leave the clipped panel viewport
       scene <- vellum::vl_push(
         scene,
@@ -667,6 +674,8 @@ NULL
       scene <- vellum::vl_pop(scene) # leave the overlay
     } else {
       scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
+      # (an unclipped panel, a graph plot's, clips its frame alone)
+      scene <- .draw_panel_border(scene, rt, clip = !this_clip)
       scene <- vellum::vl_pop(scene)
     }
   }
@@ -1733,65 +1742,165 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 
 #' Render a plot to a file
 #'
-#' Compiles a [PlotSpec] into a [vellum::vl_scene()] and writes it. The output
-#' format is taken from the file extension (`.png`, `.svg`, `.pdf` or `.pptx`).
-#' [vellum::vl_render()] also works on a plot directly, dispatching through the
-#' `as_vellum_scene()` seam.
+#' Compiles a [PlotSpec] into a [vellum::vl_scene()] and writes it, the
+#' counterpart of `ggplot2::ggsave()`. The output format is taken from the
+#' file extension:
 #'
-#' A `.pptx` path writes a one-slide PowerPoint file of editable shapes at the
-#' plot's size, with no other package needed. For several
-#' slides use [vellum::vl_pptx_pages()], and to place a plot on a slide of an
-#' officer deck wrap it in [vellum::vl_as_dml()] for `officer::ph_with()`.
+#' * `.png` and `.tif`/`.tiff`: a raster at `dpi`. A TIFF is RGB on an opaque
+#'   background (the form journals ask for) and RGBA otherwise.
+#' * `.svg` and `.pdf`: vector output, at the plot's physical size.
+#' * `.pptx`: a one-slide PowerPoint file of editable shapes at the plot's
+#'   size, with no other package needed. For several slides use
+#'   [vellum::vl_pptx_pages()], and to place a plot on a slide of an officer
+#'   deck wrap it in [vellum::vl_as_dml()] for `officer::ph_with()`.
+#' * `.html`: the interactive widget of vellumwidget's `as_widget()`, with
+#'   tooltips, selection and pan/zoom, as a stand-alone page. It needs the
+#'   vellumwidget package, and pandoc (which RStudio and Quarto ship) to inline
+#'   the JavaScript into one file; without pandoc the JavaScript goes into a
+#'   `_files` folder that must travel with the page.
+#' * `.gif`, `.apng`, and `.png` or `.svg` given an animation: an animation
+#'   from [animate()] is written by [anim_save()]. A plot with a transition
+#'   (from [transition_states()] and friends) written to `.gif` or `.apng` is
+#'   animated with [animate()]'s defaults first, at the `width`, `height`,
+#'   `dpi` and `scale` given here; call [animate()] yourself to set the frames.
 #'
-#' @param plot A [PlotSpec].
-#' @param path Output file path.
+#' JPEG is not written: a plot's flat colours and sharp edges are what JPEG
+#' compresses worst, and PNG and TIFF are lossless. Neither is video
+#' (`.mp4`, `.webm`, `.mov`) or animated WebP; see [anim_save()] for how to
+#' convert a GIF or APNG.
+#'
+#' [vellum::vl_render()] also works on a plot directly, dispatching through
+#' the `as_vellum_scene()` seam.
+#'
+#' @section Size:
+#' A plot is laid out at its own `width` and `height` (set in [vplot()],
+#' 6 by 4 inches unless given), and `width` and `height` here replace them for
+#' this file, in `units`. The size changes the layout: text keeps its point
+#' size, so a smaller figure has relatively bigger text, as in
+#' `ggplot2::ggsave()`. Pixels (`"px"`) count at `dpi` (the plot's own when
+#' `dpi` is `NULL`), so `width = 1200, units = "px", dpi = 300` is a 4-inch
+#' figure. An animation from [animate()] keeps the size it was animated at,
+#' so these arguments are an error for one.
+#'
+#' `scale` is vellum's resolution multiplier, not `ggsave()`'s: `scale = 2`
+#' doubles the pixels of a raster at the same physical size and layout (it
+#' multiplies `dpi`), where `ggsave(scale = 2)` doubles the figure's size.
+#' It also doubles an SVG's `width` and `height` attributes, which are in
+#' pixels; a `.pdf`, `.pptx` or `.html` file ignores it, with a warning. For
+#' a bigger figure, give a bigger `width` and `height`. The default
+#' resolution is the plot's, 96 dpi unless set in [vplot()], where `ggsave()`
+#' uses 300.
+#'
+#' @param plot A [PlotSpec], a composition, a [vtable()], or an animation from
+#'   [animate()].
+#' @param path Output file path; its extension picks the format.
 #' @param text For SVG and PowerPoint output, how text is written: `"native"`
 #'   (default) for selectable, editable text, `"outline"` for glyph outlines
-#'   (see [vellum::vl_render()]). Ignored for PNG and PDF.
+#'   (see [vellum::vl_render()]). Ignored for raster output.
 #' @param dpi Output resolution in dots per inch. `NULL` (default) uses the
 #'   plot's authored resolution (set on [vplot()]); a number overrides it for
 #'   this render, so the PNG's pixel dimensions become `width * dpi` by
-#'   `height * dpi`. Ignored for `.svg`, `.pdf` and `.pptx`, which are
-#'   resolution-independent.
-#' @param cvd Colour-vision-deficiency simulation for a `.png` render: one of
+#'   `height * dpi`. Ignored by `.svg`, `.pdf` and `.pptx`, which are
+#'   resolution-independent, except to convert a size in pixels.
+#' @param cvd Colour-vision-deficiency simulation for a raster render: one of
 #'   `"none"` (default), `"protanopia"`, `"deuteranopia"`, `"tritanopia"`, or
 #'   `"achromatopsia"`. Use it to preview how a palette reads for a
 #'   colour-blind viewer (pair with [plot_lint()], which flags low contrast, and
 #'   [scale_pattern()] / [pattern_hatch()], which add a redundant non-colour
 #'   encoding). Simulation is raster-only: a `.svg`, `.pdf` or `.pptx` is
 #'   written unsimulated, with a warning.
+#' @param width,height The figure's size in `units`, replacing the plot's own
+#'   for this file. `NULL` (default) keeps the plot's.
+#' @param units The units of `width` and `height`: `"in"` (default), `"cm"`,
+#'   `"mm"` or `"px"`.
+#' @param scale Resolution multiplier (default `1`); see *Size*.
 #' @return `path`, invisibly.
 #' @examples
 #' p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 #' f <- tempfile(fileext = ".png")
 #' render_plot(p, f)
 #' render_plot(p, f, dpi = 300) # denser raster, same physical size
+#' render_plot(p, f, width = 12, height = 8, units = "cm")
 #' render_plot(p, f, cvd = "deuteranopia") # preview for red-green colour blindness
 #'
 #' # a one-slide PowerPoint file of editable shapes
 #' render_plot(p, tempfile(fileext = ".pptx"))
 #' @export
-render_plot <- function(plot, path, text = "native", dpi = NULL, cvd = "none") {
-  # An animation is not a still plot: point at `anim_save()` rather than the
-  # generic class error.
-  if (S7::S7_inherits(plot, vellum_animation)) {
-    cli::cli_abort(c(
-      "{.fn render_plot} draws a still plot, and {.arg plot} is an animation.",
-      i = "Write it with {.code anim_save(path, animation)} ({.val .gif}, {.val .png}/{.val .apng}, or {.val .svg}).",
-      i = "For a still image, render the plot before {.fn animate}: the transition is ignored and every state is drawn at once."
-    ))
+render_plot <- function(
+  plot,
+  path,
+  text = "native",
+  dpi = NULL,
+  cvd = "none",
+  width = NULL,
+  height = NULL,
+  units = c("in", "cm", "mm", "px"),
+  scale = 1
+) {
+  units <- rlang::arg_match(units)
+  if (!is.null(dpi)) {
+    .check_dpi(dpi)
   }
+  .check_dim(scale, "scale")
   if (
-    !S7::S7_inherits(plot, PlotSpec) &&
+    !S7::S7_inherits(plot, vellum_animation) &&
+      !S7::S7_inherits(plot, PlotSpec) &&
       !S7::S7_inherits(plot, PlotComposition) &&
       !S7::S7_inherits(plot, VTable)
   ) {
     cli::cli_abort(
-      "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition}, or {.cls VTable}."
+      "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition}, {.cls VTable}, or an animation."
     )
   }
-  if (!is.null(dpi)) {
-    .check_dpi(dpi)
+  ext <- tolower(tools::file_ext(path))
+  # Video and animated WebP: no encoder, so the same advice `anim_save()`
+  # gives, whatever the plot.
+  if (ext %in% c("mp4", "m4v", "mov", "webm", "mkv", "avi", "ogv", "webp")) {
+    .anim_format_error(ext)
+  }
+  if (
+    S7::S7_inherits(plot, PlotSpec) &&
+      !is.null(plot@transition) &&
+      ext %in% c("gif", "apng")
+  ) {
+    # The frames are drawn at the plot's size and resolution, so both are
+    # set before it is animated.
+    plot <- .size_plot(plot, width, height, units, dpi)
+    plot <- S7::set_props(plot, dpi = (dpi %||% plot@dpi) * scale)
+    return(anim_save(path, animate(plot)))
+  }
+  if (S7::S7_inherits(plot, vellum_animation)) {
+    if (!is.null(width) || !is.null(height) || !is.null(dpi) || scale != 1) {
+      cli::cli_abort(c(
+        "{.fn render_plot} cannot resize an animation: its frames were drawn when it was animated.",
+        i = "Pass the plot before {.fn animate} to {.fn render_plot} with {.arg width}, {.arg height}, {.arg dpi} or {.arg scale}, or set them on the plot and animate it again."
+      ))
+    }
+    if (identical(ext, "html")) {
+      return(.render_widget(plot, path))
+    }
+    return(anim_save(path, plot))
+  }
+  if (ext %in% c("gif", "apng")) {
+    cli::cli_abort(c(
+      "{.fn render_plot} writes {.val .{ext}} files for an animation.",
+      i = "Add a transition (such as {.fn transition_states}) to animate the plot."
+    ))
+  }
+  if (ext %in% c("jpg", "jpeg")) {
+    cli::cli_abort(c(
+      "{.fn render_plot} does not write JPEG files.",
+      i = "Write a {.val .png} or {.val .tiff}: both are lossless, and JPEG blurs a plot's sharp edges and flat colours."
+    ))
+  }
+  plot <- .size_plot(plot, width, height, units, dpi)
+  if (scale != 1 && ext %in% c("pdf", "pptx", "html")) {
+    cli::cli_warn(
+      "{.arg scale} multiplies a raster's pixels and has no effect on a {.val .{ext}} file."
+    )
+  }
+  if (identical(ext, "html")) {
+    return(.render_widget(plot, path))
   }
   # Compiling the plot and rendering it are one render: its warnings (a font
   # that is not installed) show once, on every call.
@@ -1800,6 +1909,70 @@ render_plot <- function(plot, path, text = "native", dpi = NULL, cvd = "none") {
     if (!is.null(dpi)) {
       scene <- S7::set_props(scene, dpi = as.double(dpi))
     }
-    vellum::vl_render(scene, path, text = text, cvd = cvd)
+    vellum::vl_render(scene, path, text = text, cvd = cvd, scale = scale)
   })
+}
+
+# `plot` with `width` and `height` (in `units`; NULL keeps the plot's own)
+# set in inches. Pixels convert at `dpi`, else the plot's own resolution (a
+# plot, a composition and a table each carry one).
+.size_plot <- function(plot, width, height, units, dpi) {
+  if (is.null(width) && is.null(height)) {
+    return(plot)
+  }
+  per_inch <- switch(
+    units,
+    `in` = 1,
+    cm = 2.54,
+    mm = 25.4,
+    px = dpi %||% plot@dpi
+  )
+  if (!is.null(width)) {
+    .check_dim(width, "width")
+    plot <- S7::set_props(plot, width = as.double(width) / per_inch)
+  }
+  if (!is.null(height)) {
+    .check_dim(height, "height")
+    plot <- S7::set_props(plot, height = as.double(height) / per_inch)
+  }
+  plot
+}
+
+# Write `plot` as vellumwidget's widget to the HTML file `path`: one
+# self-contained file when pandoc can inline the JavaScript, else the page and
+# its `_files` folder.
+.render_widget <- function(plot, path) {
+  if (!.has_vellumwidget()) {
+    cli::cli_abort(c(
+      "Writing an {.val .html} file needs the {.pkg vellumwidget} package.",
+      i = "Install it with {.code install.packages(\"vellumwidget\", repos = c(\"https://schochastics.r-universe.dev\", getOption(\"repos\")))}."
+    ))
+  }
+  w <- vellumwidget::as_widget(plot)
+  selfcontained <- .pandoc_available()
+  if (!selfcontained) {
+    cli::cli_inform(c(
+      "Pandoc is not available, so the widget's JavaScript is written to a {.file _files} folder next to {.file {basename(path)}}.",
+      i = "Keep the two together, or install pandoc for a single self-contained file."
+    ))
+  }
+  # `saveWidget()` removes its `_files` folder relative to the working
+  # directory, so it writes from the file's own.
+  dir <- dirname(path)
+  if (!dir.exists(dir)) {
+    cli::cli_abort("Directory {.path {dir}} does not exist.")
+  }
+  old <- setwd(dir)
+  on.exit(setwd(old), add = TRUE)
+  htmlwidgets::saveWidget(w, basename(path), selfcontained = selfcontained)
+  invisible(path)
+}
+
+.has_vellumwidget <- function() {
+  requireNamespace("vellumwidget", quietly = TRUE)
+}
+
+.pandoc_available <- function() {
+  requireNamespace("rmarkdown", quietly = TRUE) &&
+    isTRUE(rmarkdown::pandoc_available())
 }

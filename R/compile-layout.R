@@ -1110,15 +1110,18 @@ NULL
 # height in a vertical legend, its width in a horizontal one, mm), `tallest`
 # (a vertical legend's tallest column, mm, margins left out) and the box
 # (`width`, `height`, mm, the legend margins included). `m` is the legend
-# metrics of the theme `rt` (`.legend_metrics()`).
+# metrics of the theme `rt` (`.legend_metrics()`); `collected` packs a
+# composition's collected legend (`.check_bar_label_position()`).
 .legend_pack <- function(
   guides,
   rt,
   orient = "vertical",
   avail = Inf,
   fit = TRUE,
-  m = .legend_metrics(rt)
+  m = .legend_metrics(rt),
+  collected = FALSE
 ) {
+  guides <- .check_bar_label_position(guides, orient, collected)
   out <- if (identical(orient, "horizontal")) {
     .legend_pack_h(guides, m, avail)
   } else {
@@ -1128,6 +1131,56 @@ NULL
     c(list(orient = orient, m = m), out),
     class = "vellumplot_legend_pack"
   )
+}
+
+# The colour bars among `guides` checked to put their labels on a side of
+# their direction (`orient`: a vertical legend's bars run up, a horizontal
+# one's run right): "right" or "left" of a vertical bar, "top" or "bottom"
+# of a horizontal one. ggplot2 errors on any other side, and so does this,
+# rather than draw the labels where they were not asked for. A composition's
+# collected legend (`collected = TRUE`) packs its cells' guides in a
+# direction of its own, which a plot drawn alone may not share: there a
+# side across the bar falls back to the default side, as the plot's own
+# legend had no say in it. Returns the guides.
+.check_bar_label_position <- function(guides, orient, collected = FALSE) {
+  ok <- if (identical(orient, "horizontal")) {
+    c("top", "bottom")
+  } else {
+    c("right", "left")
+  }
+  for (k in seq_along(guides)) {
+    g <- guides[[k]]
+    pos <- g$sc$bar_label_pos
+    if (is.null(pos) || pos %in% ok) {
+      next
+    }
+    if (collected) {
+      guides[[k]]$sc["bar_label_pos"] <- list(NULL)
+      next
+    }
+    fn <- if (identical(g$kind, "color_steps") || isTRUE(g$sc$bins)) {
+      "guide_coloursteps"
+    } else {
+      "guide_colourbar"
+    }
+    own <- .guide_position(g)
+    hint <- if (!is.null(own)) {
+      "The guide's own {.code position = {.val {own}}} makes the bar {orient}: give {.code {fn}(label.position = )} a side of it, or the guide another {.arg position}."
+    } else if (identical(orient, "horizontal")) {
+      "Give {.code {fn}(label.position = )} a side of the bar, or place the legend beside the panels."
+    } else {
+      "Give {.code {fn}(label.position = )} a side of the bar, or place the legend above or below the panels (a legend inside the panels is always vertical)."
+    }
+    cli::cli_abort(
+      c(
+        "On a {orient} colour bar, {.arg label.position} must be {.or {.val {ok}}}, not {.val {pos}}.",
+        i = hint
+      ),
+      class = "vellumplot_error_label_position",
+      call = NULL
+    )
+  }
+  guides
 }
 
 .legend_pack_v <- function(guides, m, avail_h, fit = TRUE) {

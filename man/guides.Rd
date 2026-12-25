@@ -131,7 +131,7 @@ thickness (and the bar length on a horizontal legend). \code{NULL} auto-sizes.}
 \code{"right"} (default) or \code{"left"} of a vertical bar (a legend beside the
 panels), \code{"bottom"} (default) or \code{"top"} of a horizontal one (a legend
 above or below them). The break ticks reach in from the labels' side. A
-side that does not fit the bar's direction keeps its default side.}
+side that does not fit the bar's direction is an error, as in ggplot2.}
 
 \item{n.breaks}{Roughly how many ticks (and labels) to put on a \strong{continuous}
 colour bar --- a target, not a promise: the break algorithm prefers round
