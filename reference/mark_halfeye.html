@@ -87,6 +87,7 @@ categorical <code>x</code>).</p>
 <span>  point <span class="op">=</span> <span class="st">"median"</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  scale <span class="op">=</span> <span class="fl">0.9</span>,</span>
+<span>  normalize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"all"</span>, <span class="st">"panels"</span>, <span class="st">"xy"</span>, <span class="st">"groups"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
 <span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sketch <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -150,6 +151,22 @@ does.</p></dd>
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
 <dd><p>Slab width as a fraction of the category band (<code>mark_halfeye()</code>).</p></dd>
+
+
+<dt id="arg-normalize">normalize<a class="anchor" aria-label="anchor" href="#arg-normalize"></a></dt>
+<dd><p>How <code>mark_halfeye()</code> scales its slabs' heights, as
+<span class="pkg">ggdist</span>'s <code>normalize</code>: <code>"all"</code> (default) draws the tallest density of
+the layer, over every facet panel, at the full <code>scale</code> and every other
+slab in proportion to it, so slabs compare as densities do; <code>"panels"</code>
+does so within each panel; <code>"xy"</code> within each category; <code>"groups"</code> draws
+each slab to its own peak, the default up to vellumplot 0.31.0; <code>"none"</code>
+draws the density as it is, a density of 1 spanning the full <code>scale</code>, so
+a slab can reach past the <code>scale</code> band the axis reserves for it. Under
+<code><a href="transition_states.html">transition_states()</a></code> or <code><a href="transition_time.html">transition_time()</a></code>, <code>"all"</code> takes the tallest
+density over every keyframe, so a slab keeps its height while another
+changes; each frame of <code><a href="transition_reveal.html">transition_reveal()</a></code> scales on its own, as
+ggdist under gganimate scales every frame, since its early frames hold
+fewer rows and taller densities.</p></dd>
 
 
 <dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
