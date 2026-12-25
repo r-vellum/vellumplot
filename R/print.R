@@ -311,7 +311,8 @@ NULL
     spec <- if (f@type == "wrap") {
       paste0("wrap(", lab(f@cols), ")")
     } else {
-      paste0("grid(", lab(f@rows), " ~ ", lab(f@cols), ")")
+      # a margin without variables is `.`, as in a facet_grid() formula
+      paste0("grid(", lab(f@rows) %||% ".", " ~ ", lab(f@cols) %||% ".", ")")
     }
     cli::cli_text("facet: {spec}")
   }
