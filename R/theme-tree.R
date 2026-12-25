@@ -519,8 +519,14 @@ NULL
     if (!S7::S7_inherits(el, .element_text)) {
       next
     }
-    parent <- out[[.AXIS_SIDES$parent[i]]]
-    from <- if (S7::S7_inherits(parent, .element_text)) parent@margin
+    pname <- .AXIS_SIDES$parent[i]
+    parent <- out[[pname]]
+    # (a blank parent has no margin: the side takes its default, the
+    # parent's default margin, `.TEXT_MARGINS`)
+    if (!S7::S7_inherits(parent, .element_text)) {
+      parent <- .element_text(margin = .TEXT_MARGINS[[pname]])
+    }
+    from <- parent@margin
     mirror <- .AXIS_SIDES$mirror[i]
     if (!is.na(mirror) && !is.null(from)) {
       from <- .mirror_margin(parent, mirror)@margin

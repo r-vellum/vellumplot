@@ -2425,10 +2425,18 @@ NULL
   if (is.null(th)) {
     return(list(config = NULL, complete = TRUE))
   }
-  rt <- .resolve_theme(.theme_of(plot))
-  base <- .resolve_theme(.vl_theme_start(th))
+  # (each element resolved on its own through the tree: in the resolved
+  # theme `axis.text.x` is the bottom labels' element, `.resolve_axis_sides()`,
+  # and Vega-Lite cannot style one side of an axis, so a per-side element
+  # such as `axis.text.x.bottom` is not written here but reported dropped)
+  resolver <- function(theme) {
+    cache <- new.env(parent = emptyenv())
+    function(el) .resolve_slot(el, theme, cache)
+  }
+  rt <- resolver(.theme_of(plot))
+  base <- resolver(.vl_theme_start(th))
   field_of <- function(res, el, field) {
-    e <- res[[el]]
+    e <- res(el)
     if (S7::S7_inherits(e, .element_text)) S7::prop(e, field)
   }
   out <- list()

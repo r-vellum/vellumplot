@@ -690,3 +690,24 @@ test_that("tick labels, axis titles and axis lines have an element per side", {
   expect_identical(rt[["axis.text.x.top"]]@margin, c(0, 0, 3, 0))
   expect_identical(rt[["axis.text.x"]]@margin, .TEXT_MARGINS$axis.text.x)
 })
+
+test_that("a side under a blank axis element takes its default margin", {
+  rt <- resolved_theme(
+    (theme_gray(cars_pts()) |>
+      theme(
+        axis.text.x = element_blank(),
+        axis.text.x.top = element_text(colour = "red"),
+        axis.title.y = element_blank(),
+        axis.title.y.right = element_text(colour = "red")
+      ))@theme
+  )
+  expect_true(.is_blank(rt[["axis.text.x"]]))
+  expect_identical(
+    rt[["axis.text.x.top"]]@margin,
+    .TEXT_MARGINS$axis.text.x[c(3, 2, 1, 4)]
+  )
+  expect_identical(
+    rt[["axis.title.y.right"]]@margin,
+    .TEXT_MARGINS$axis.title.y[c(1, 4, 3, 2)]
+  )
+})
