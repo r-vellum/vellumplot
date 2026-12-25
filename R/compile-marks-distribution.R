@@ -175,23 +175,27 @@ NULL
 }
 
 # The largest `.box_relwidth()` of box plot layer `L`'s boxes (0 for none),
-# its boxes split as `.by_category()` splits them.
+# its boxes the cells `.by_category()` places. It counts the values the stat
+# summarised, in the value axis's transformed units (`.box_value`), as each
+# box counts them: a value the transform cannot map (0 on a log axis) counts
+# in neither.
 .box_relwidth_max <- function(L) {
   if (!isTRUE(L$n > 0L)) {
     return(0)
   }
   ca <- .dist_axes(.dist_orient(L))
-  cv <- as.character(rep_len(L$values[[ca[["cat"]]]], L$n))
-  v <- as.numeric(rep_len(L$values[[ca[["val"]]]], L$n))
-  g <- .group_key(L)
-  key <- if (is.null(g)) cv else paste(cv, as.character(g), sep = "\r")
+  v <- as.numeric(rep_len(
+    L$values$.box_value %||% L$values[[ca[["val"]]]],
+    L$n
+  ))
   w <- .stat_weights(L)
   r <- vapply(
-    split(seq_len(L$n), key),
-    function(rows) .box_relwidth(v[rows], w[rows]),
+    .dist_cells(L, ca[["cat"]]),
+    # (negative weights have no square root; their box is skipped)
+    function(cl) suppressWarnings(.box_relwidth(v[cl$rows], w[cl$rows])),
     numeric(1)
   )
-  max(r, 0)
+  max(r[is.finite(r)], 0)
 }
 
 # The orientation of a box plot / violin / slab-interval: `"x"` when the categories run along
@@ -836,43 +840,28 @@ NULL
 
 # A violin: a mirrored kernel-density of `y` per `x` category, drawn as a filled
 # polygon whose half-width is the density scaled to the category band. Mirrors
-# the boxplot layout (categorical x, value y). The densities are estimated
-# first so the half-widths can share one scale (`.violin_widths()`).
+# the boxplot layout (categorical x, value y). The densities are the violin
+# stat's (`.violin_dens()`), so the half-widths can share one scale
+# (`.violin_widths()`).
 .emit_violin <- function(scene, L, scales) {
   orient <- .dist_orient(L)
   ax <- .dist_axes(orient)
   ca <- ax[["cat"]]
   va <- ax[["val"]]
-  yv <- rep_len(as.numeric(L$values[[va]]), L$n)
   pt <- .dist_paint(L, scales, "grey70")
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
   lwv <- .dist_linewidth(L, scales)
-  adjust <- .density_param(L, "adjust")
-  trim <- isTRUE(.density_param(L, "trim"))
-  w <- .stat_weights(L)
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
   hw0 <- .VIOLIN_HALFWIDTH * band
   sk <- .mark_sketch(L, scales)
   cells <- .violin_cells(L, scales, ca, span = 2 * hw0)
-  dens <- vector("list", length(cells))
-  counts <- numeric(length(cells))
-  for (k in seq_along(cells)) {
-    cl <- cells[[k]]
-    vals <- .native_values(scales[[va]], yv[cl$rows])
-    wi <- w[cl$rows]
-    cause <- if (!is.null(wi)) .weight_problem(wi[is.finite(vals)])
-    if (!is.null(cause)) {
-      .skip_group_warn(cl$label, TRUE, cause, "mark_violin")
-      next
-    }
-    d <- .density_of(vals, adjust, trim, .density_param(L, "bw"), wi)
-    if (!is.null(d)) {
-      dens[k] <- list(d)
-      counts[k] <- sum(is.finite(vals))
-    }
+  est <- .violin_dens(L, scales[[va]], cells)
+  for (k in which(!is.na(est$skip))) {
+    .skip_group_warn(cells[[k]]$label, TRUE, est$skip[k], "mark_violin")
   }
-  widths <- .violin_widths(dens, counts, L$stat_params$scale %||% "area")
+  dens <- est$dens
+  widths <- .violin_widths(dens, est$counts, L$stat_params$scale %||% "area")
   for (k in seq_along(cells)) {
     d <- dens[[k]]
     if (is.null(d)) {
@@ -907,6 +896,50 @@ NULL
     )
   }
   scene
+}
+
+# The densities of violin layer `L`'s cells `cells` (`.dist_cells()`), as
+# `.violin_estimate()` gives them, on its trained value scale `sc`: the
+# violin stat's (`.stat_ydensity()`) for a violin whose values the scale maps
+# to the native values the stat estimated from. The scale can map them to
+# others the stat could not know -- `oob = "squish"` moves a value past a
+# limit onto it, an infinite value sits on the panel edge -- and such a
+# violin is estimated again from its mapped values (`.native_values()`), as
+# it is drawn. So is every violin of a layer that did not go through the stat.
+.violin_dens <- function(L, sc, cells) {
+  ax <- .dist_axes(.dist_orient(L))
+  native <- .native_values(sc, rep_len(L$values[[ax[["val"]]]], L$n))
+  native[!is.finite(native)] <- NA_real_
+  sv <- L$values$.vd_value
+  stale <- if (is.null(sv) || is.null(L$dist_dens)) {
+    rep(TRUE, length(cells))
+  } else {
+    vapply(
+      cells,
+      function(cl) !identical(native[cl$rows], sv[cl$rows]),
+      logical(1)
+    )
+  }
+  est <- list(
+    dens = vector("list", length(cells)),
+    counts = numeric(length(cells)),
+    skip = rep(NA_character_, length(cells))
+  )
+  for (k in which(!stale)) {
+    i <- cells[[k]]$rows[1]
+    est$skip[k] <- L$values$.vd_skip[i]
+    if (!is.na(L$values$.vd_cell[i])) {
+      est$dens[k] <- list(L$dist_dens[[L$values$.vd_cell[i]]])
+      est$counts[k] <- L$values$.vd_n[i]
+    }
+  }
+  if (any(stale)) {
+    again <- .violin_estimate(L, native, .stat_weights(L), cells[stale])
+    est$dens[stale] <- again$dens
+    est$counts[stale] <- again$counts
+    est$skip[stale] <- again$skip
+  }
+  est
 }
 
 # Each violin's half-width profile as a fraction of the full half-band, by

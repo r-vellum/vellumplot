@@ -466,6 +466,20 @@ NULL
   res
 }
 
+# Is `s` a position scale whose limits are a function of the range it trains
+# on? Each facet panel's limits then come from the build
+# (`.panel_limit_specs()`), and the report of dropped rows waits for them
+# (`.can_drop_late()`).
+.is_limits_function_scale <- function(s) {
+  s@aesthetic %in% c("x", "y") && is.function(s@domain)
+}
+
+# The indices of the scales of `spec` that `.is_limits_function_scale()`
+# holds for (none: an empty vector).
+.limits_function_scales <- function(spec) {
+  which(vapply(spec@scales, .is_limits_function_scale, logical(1)))
+}
+
 # Per panel of the facet assignment `fa`, `spec` with the limits function of
 # each continuous position scale replaced by what it returns for the range
 # that panel's scale trains before the stats: the positions of every layer in
@@ -486,11 +500,7 @@ NULL
 ) {
   np <- length(fa$panels)
   out <- rep(list(spec), np)
-  fun_scales <- which(vapply(
-    spec@scales,
-    function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
-    logical(1)
-  ))
+  fun_scales <- .limits_function_scales(spec)
   if (!length(fun_scales) || !np) {
     return(out)
   }
@@ -573,9 +583,7 @@ NULL
   for (i in seq_along(spec@scales)) {
     sc <- spec@scales[[i]]
     lim <- limits[[sc@aesthetic]]
-    if (
-      sc@aesthetic %in% c("x", "y") && is.function(sc@domain) && !is.null(lim)
-    ) {
+    if (.is_limits_function_scale(sc) && !is.null(lim)) {
       spec@scales[[i]]@domain <- lim
     }
   }
@@ -589,13 +597,7 @@ NULL
 # (`.build_panels(limits = )`), as a fixed scale removes them in every panel.
 .pooled_limits <- function(spec) {
   spec <- .settle_constants(spec)
-  if (
-    !any(vapply(
-      spec@scales,
-      function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
-      logical(1)
-    ))
-  ) {
+  if (!length(.limits_function_scales(spec))) {
     return(NULL)
   }
   spec <- .materialise_mappings(spec)
@@ -1027,7 +1029,7 @@ NULL
 .spec_with_trained_limits <- function(spec, scales) {
   for (i in seq_along(spec@scales)) {
     sc <- spec@scales[[i]]
-    if (!sc@aesthetic %in% c("x", "y") || !is.function(sc@domain)) {
+    if (!.is_limits_function_scale(sc)) {
       next
     }
     rng <- scales[[sc@aesthetic]]$data_range
@@ -1776,11 +1778,11 @@ NULL
     panels[[i]] <- p
   }
 
-  # A box plot whose trained position scale moves its values (bins, a
-  # squish, an infinite value) is summarised again from the mapped values
-  # (`.box_refit()`), and its `after_stat()` channels with it; the shared
-  # legend scales those channels feed are trained again, so they cover what
-  # the boxes draw. A frozen (animation) compile keeps its scales: the
+  # A box plot or density mark whose trained position scale moves its
+  # values (bins, a squish, an infinite value) is summarised or estimated
+  # again from the mapped values (`.stat_refit()`), and its `after_stat()`
+  # channels with it; the shared legend scales those channels feed are
+  # trained again, so they cover what the shapes draw. A frozen (animation) compile keeps its scales: the
   # animation refitted its pooled layers against the frozen position scales
   # and trained the legends from them (`.freeze_scales()`), as each keyframe
   # refits its boxes here.
@@ -1790,7 +1792,7 @@ NULL
       x = panels[[i]]$x_sc %||% shared$x,
       y = panels[[i]]$y_sc %||% shared$y
     )
-    rf <- .box_refit_all(panels[[i]]$resolved, psc)
+    rf <- .stat_refit_all(panels[[i]]$resolved, psc)
     panels[[i]]$resolved <- rf$resolved
     changed <- union(changed, rf$changed)
   }

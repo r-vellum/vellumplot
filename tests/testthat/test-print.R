@@ -450,6 +450,14 @@ test_that("summary() names each layer by the function that added it", {
   expect_true(any(grepl("mark_pie(", cli::cli_fmt(summary(pie)), fixed = TRUE)))
 })
 
+test_that("summary() prints a facet grid with one margin as a valid formula", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  rows <- cli::cli_fmt(summary(p |> facet_grid(rows = vars(cyl))))
+  expect_true(any(grepl("facet: grid(cyl ~ .)", rows, fixed = TRUE)))
+  cols <- cli::cli_fmt(summary(p |> facet_grid(cols = vars(am, vs))))
+  expect_true(any(grepl("facet: grid(. ~ am + vs)", cols, fixed = TRUE)))
+})
+
 test_that("summary() prints a constructor's own arguments", {
   pie <- data.frame(n = c(3, 5), part = c("a", "b"))
   out <- cli::cli_fmt(summary(vplot(pie) |> mark_pie(value = n, fill = part)))

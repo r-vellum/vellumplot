@@ -1262,7 +1262,7 @@ NULL
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   cell <- !is.null(placed)
   lay <- placed %||% plan$lay
-  rt <- plan$rt
+  rt <- .rt_dropping(plan$rt, plan$dropped_tracks)
   built <- plan$built
   spec <- plan$spec
   scope <- plan$scope

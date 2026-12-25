@@ -566,3 +566,33 @@ test_that("a fully transparent node glyph is no obstacle", {
   w <- testthat::capture_warnings(vellum::as_vellum_scene(hidden))
   expect_false(any(grepl("node glyph", w)))
 })
+
+test_that("passing point_padding or seed to a text mark warns that it is ignored", {
+  p <- vplot(mtcars)
+  expect_warning(
+    mark_text(p, x = wt, y = mpg, label = "a", repel = TRUE, point_padding = 2),
+    "ignores `point_padding`",
+    class = "vellumplot_repel_ignored_arg"
+  )
+  expect_warning(
+    mark_label(p, x = wt, y = mpg, label = "a", seed = 1),
+    "ignores `seed`",
+    class = "vellumplot_repel_ignored_arg"
+  )
+  expect_snapshot(
+    invisible(
+      mark_text(p, x = wt, y = mpg, label = "a", point_padding = 2, seed = 1)
+    )
+  )
+  expect_no_warning(mark_text(p, x = wt, y = mpg, label = "a", repel = TRUE))
+})
+
+test_that("mark_node_text() warns that point_padding and seed are ignored", {
+  skip_if_not_installed("igraph")
+  net <- vgraph(igraph::make_ring(3))
+  expect_warning(
+    mark_node_text(net, repel = TRUE, point_padding = 3, seed = 1),
+    class = "vellumplot_repel_ignored_arg"
+  )
+  expect_no_warning(mark_node_text(net, repel = TRUE))
+})
