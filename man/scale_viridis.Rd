@@ -178,9 +178,9 @@ the default, censors) and the colour of missing values, as for
 
 \item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
 \code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
-fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
-apart, each on the variable it maps (see the ggplot2 differences
-article).}
+fill one scale, as ggplot2's \code{aesthetics} does. Both are
+trained on the values of both, so a level has one colour in either,
+as in ggplot2.}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette

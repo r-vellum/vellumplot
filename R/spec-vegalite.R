@@ -1950,6 +1950,16 @@ NULL
       }
     } else if (!is.null(scale$domain)) {
       sc$domain <- scale$domain
+    } else if (
+      length(scale$aesthetics) > 1L &&
+        is.numeric(trained$range) &&
+        length(trained$range) == 2L &&
+        all(is.finite(trained$range))
+    ) {
+      # a continuous colour scale linked across colour and fill
+      # (`aesthetics = c("colour", "fill")`) spans the values of both, where
+      # Vega-Lite would give each channel its own field's extent
+      sc$domain <- as.numeric(trained$range)
     }
     if (!is.null(scale$trans)) {
       t <- .vl_get(.VL_SCALE_TYPE, scale$trans) %||% NA_character_

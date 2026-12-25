@@ -188,9 +188,9 @@ ggplot2.}
 
 \item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
 \code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
-fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
-apart, each on the variable it maps (see the ggplot2 differences
-article).}
+fill one scale, as ggplot2's \code{aesthetics} does. Both are
+trained on the values of both, so a level has one colour in either,
+as in ggplot2.}
 
 \item{range}{For the size and alpha forms, the numeric length-2 output
 range: point size in mm (default \code{c(1, 6)}) or opacity (default

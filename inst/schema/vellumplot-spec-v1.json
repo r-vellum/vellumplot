@@ -256,6 +256,11 @@
           "type": "boolean",
           "description": "Binned scales with explicit breaks: also label the outer limits."
         },
+        "aesthetics": {
+          "type": "array",
+          "items": { "enum": ["color", "fill"] },
+          "description": "The aesthetics one colour scale declaration sets (aesthetics = c(\"colour\", \"fill\")): the scale trains on the values of all of them."
+        },
         "midpoint": { "type": "number" },
         "na_value": { "type": "string" },
         "guide": { "description": "\"none\" to hide, or a guide spec." },
