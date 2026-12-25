@@ -893,6 +893,17 @@ apart.
 
 ## Drawing
 
+### A legend shared with a point layer keys only the point
+
+When layers of different kinds share a legend, ggplot2 draws every
+layer’s key on top of the others. vellumplot does so for a line layer
+over filled ones (bars, areas, box plots: their swatches with the line
+over them), but a point layer’s key replaces the others: a legend shared
+by points and bars keys points.
+
+Why: a point drawn over a filled swatch of the same colour is lost in
+it, and a point key reads as the scatter it stands for.
+
 ### Text margins are millimetres, with vellumplot’s own defaults
 
 `element_text(margin =)` takes a numeric vector of millimetres (top,
@@ -903,26 +914,27 @@ caption and tag, the axis titles, the axis tick labels (`axis.text.x`,
 `axis.text.y`), the legend title and labels and the facet strip text,
 when set on the element itself. That matches ggplot2’s complete themes,
 where each of these elements sets its own margin, so one set on a parent
-such as `axis.title` does not reach them. vellumplot has no
-`axis.title.x.top` or `axis.title.y.right`: a secondary axis title
-mirrors its axis’s title margin, so the top x title takes the bottom
-one’s top margin below it, and the right y title the left one’s right
-margin on its left, and the secondary tick labels mirror the primary
-ones’ margins likewise. Unset, they keep vellumplot’s spacing rather
-than ggplot2 4.x’s: 1.4 mm above and below the title (ggplot2: 5.5 pt,
-about 1.9 mm, below it only), 0.7 mm above and below the subtitle,
-caption and tag, 0.7 mm either side of an axis title (ggplot2: 2.75 pt,
-about 1 mm, on the panel side only) and 1.4 mm around strip text
-(ggplot2: 4.4 pt, about 1.6 mm). Tick labels take 0.7 mm on either side
-(ggplot2: 2.2 pt, about 0.8 mm, on the panel side only): the side facing
-the panel is their gap from the ticks, the far side their gap from the
-axis title. A legend title’s bottom margin, 1.2 mm, is its gap above the
-keys, in legends beside the panels and above or below them alike
-(vellumplot always puts the title on top). A legend label’s margin on
-the side facing its key, 1.6 mm on every side, is its gap from the key,
-as ggplot2 takes it by the label position: the left one for labels right
-of their keys, the right one for `label.position = "left"`, the top one
-for labels under a horizontal colour bar. The room between neighbouring
+such as `axis.title` does not reach them. The elements of a secondary
+axis (`axis.title.x.top`, `axis.title.y.right`, `axis.text.x.top`,
+`axis.text.y.right`) take their own margin, else their axis’s mirrored:
+the top x title takes the bottom one’s top margin below it, and the
+right y title the left one’s right margin on its left. In ggplot2 they
+keep their own default instead, which a margin set on `axis.title.x`
+does not reach. Unset, they keep vellumplot’s spacing rather than
+ggplot2 4.x’s: 1.4 mm above and below the title (ggplot2: 5.5 pt, about
+1.9 mm, below it only), 0.7 mm above and below the subtitle, caption and
+tag, 0.7 mm either side of an axis title (ggplot2: 2.75 pt, about 1 mm,
+on the panel side only) and 1.4 mm around strip text (ggplot2: 4.4 pt,
+about 1.6 mm). Tick labels take 0.7 mm on either side (ggplot2: 2.2 pt,
+about 0.8 mm, on the panel side only): the side facing the panel is
+their gap from the ticks, the far side their gap from the axis title. A
+legend title’s bottom margin, 1.2 mm, is its gap above the keys, in
+legends beside the panels and above or below them alike (vellumplot
+always puts the title on top). A legend label’s margin on the side
+facing its key, 1.6 mm on every side, is its gap from the key, as
+ggplot2 takes it by the label position: the left one for labels right of
+their keys, the right one for `label.position = "left"`, the top one for
+labels under a horizontal colour bar. The room between neighbouring
 labels along a colour bar stays 1.6 mm whatever the margin.
 
 Why: adopting ggplot2’s defaults would move every plot’s titles and
