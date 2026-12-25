@@ -56,13 +56,15 @@ An \code{NA} side, such as those \code{\link[ggplot2:margin_part]{ggplot2::margi
 the element's own default margin on that side (ggplot2 fills it from the
 parent element instead). Set it on those elements themselves: as in
 ggplot2's complete themes, each of them sets its own margin, so one set
-on a parent element such as \code{axis.title} does not reach them. A secondary axis title mirrors its
-axis's margin (vellumplot has no \code{axis.title.x.top}: the top x title
-takes the bottom one's top margin below it). Unset, each keeps the room
+on a parent element such as \code{axis.title} does not reach them. The
+elements of each side (\code{axis.text.x.top}, \code{axis.title.y.right}, ...)
+take their own margin, else their axis's, a secondary side's mirrored
+(the top x title takes the bottom one's top margin below it). Unset,
+each keeps the room
 vellumplot has always given it (for example 1.4 mm above and below the
 plot title). A tick label's margin on the panel's side is its gap
-from the ticks, and the far side its gap from the axis title (a
-secondary axis's labels mirror it); a legend title's bottom margin is
+from the ticks, and the far side its gap from the axis title; a legend
+title's bottom margin is
 its gap above the keys and a legend label's left margin its gap from
 its key.}
 

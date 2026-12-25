@@ -20,10 +20,18 @@ NULL
   axis.title = "title",
   axis.title.x = "axis.title",
   axis.title.y = "axis.title",
+  axis.title.x.bottom = "axis.title.x",
+  axis.title.x.top = "axis.title.x",
+  axis.title.y.left = "axis.title.y",
+  axis.title.y.right = "axis.title.y",
   legend.title = "title",
   axis.text = "text",
   axis.text.x = "axis.text",
   axis.text.y = "axis.text",
+  axis.text.x.bottom = "axis.text.x",
+  axis.text.x.top = "axis.text.x",
+  axis.text.y.left = "axis.text.y",
+  axis.text.y.right = "axis.text.y",
   legend.text = "text",
   strip.text = "text",
   line = NA_character_,
@@ -41,6 +49,10 @@ NULL
   axis.line = "line",
   axis.line.x = "axis.line",
   axis.line.y = "axis.line",
+  axis.line.x.bottom = "axis.line.x",
+  axis.line.x.top = "axis.line.x",
+  axis.line.y.left = "axis.line.y",
+  axis.line.y.right = "axis.line.y",
   panel.grid = "line",
   panel.grid.major = "panel.grid",
   panel.grid.major.x = "panel.grid.major",
@@ -81,6 +93,18 @@ NULL
   "axis.minor.ticks.y.right",
   "axis.line.x",
   "axis.line.y",
+  "axis.title.x.bottom",
+  "axis.title.x.top",
+  "axis.title.y.left",
+  "axis.title.y.right",
+  "axis.text.x.bottom",
+  "axis.text.x.top",
+  "axis.text.y.left",
+  "axis.text.y.right",
+  "axis.line.x.bottom",
+  "axis.line.x.top",
+  "axis.line.y.left",
+  "axis.line.y.right",
   "panel.grid.major.x",
   "panel.grid.major.y",
   "panel.grid.minor.x",
@@ -432,11 +456,86 @@ NULL
     el@margin <- m %||% def
     out[[slot]] <- el
   }
+  out <- .resolve_axis_sides(out, theme)
   for (nm in .theme_setting_names) {
     out[[nm]] <- theme[[nm]] %||% .SETTINGS_DEFAULTS[[nm]]
   }
   for (nm in .TICK_LENGTH_SIDES) {
     out[[nm]] <- .resolve_tick_length(nm, theme)
+  }
+  out
+}
+
+# The axis elements of each side (ggplot2's `axis.text.x.top`,
+# `axis.title.y.right`, `axis.line.x.bottom`, ...): the side, the element
+# it inherits from and the direction its margins mirror in (NA for the
+# primary sides, which face the panel as their parent does).
+.AXIS_SIDES <- data.frame(
+  leaf = c(
+    "axis.text.x.bottom",
+    "axis.text.x.top",
+    "axis.text.y.left",
+    "axis.text.y.right",
+    "axis.title.x.bottom",
+    "axis.title.x.top",
+    "axis.title.y.left",
+    "axis.title.y.right",
+    "axis.line.x.bottom",
+    "axis.line.x.top",
+    "axis.line.y.left",
+    "axis.line.y.right"
+  ),
+  parent = rep(
+    c(
+      "axis.text.x",
+      "axis.text.x",
+      "axis.text.y",
+      "axis.text.y",
+      "axis.title.x",
+      "axis.title.x",
+      "axis.title.y",
+      "axis.title.y",
+      "axis.line.x",
+      "axis.line.x",
+      "axis.line.y",
+      "axis.line.y"
+    )
+  ),
+  mirror = rep(c(NA, "v", NA, "h"), 3)
+)
+
+# Resolved theme `out` (of the complete theme `theme`) with its axis
+# elements per side settled. A side's text margin is its own, else its
+# parent's resolved margin, mirrored for a secondary side so that it faces
+# the panel: the top x labels take the bottom ones' top margin below them.
+# The primary sides then stand for their parents (`axis.text.x`,
+# `axis.title.y`, `axis.line.x`, ...), which is what the layout and the
+# drawers read for the primary axes: `theme(axis.text.x.bottom =)` styles
+# the bottom labels alone, `theme(axis.text.x =)` both.
+.resolve_axis_sides <- function(out, theme) {
+  for (i in seq_len(nrow(.AXIS_SIDES))) {
+    leaf <- .AXIS_SIDES$leaf[i]
+    el <- out[[leaf]]
+    if (!S7::S7_inherits(el, .element_text)) {
+      next
+    }
+    parent <- out[[.AXIS_SIDES$parent[i]]]
+    from <- if (S7::S7_inherits(parent, .element_text)) parent@margin
+    mirror <- .AXIS_SIDES$mirror[i]
+    if (!is.na(mirror) && !is.null(from)) {
+      from <- .mirror_margin(parent, mirror)@margin
+    }
+    own <- theme[[leaf]]
+    m <- if (S7::S7_inherits(own, .element_text)) own@margin
+    if (!is.null(m) && !is.null(from)) {
+      m[is.na(m)] <- from[is.na(m)]
+    }
+    el@margin <- m %||% from
+    out[[leaf]] <- el
+  }
+  primary <- is.na(.AXIS_SIDES$mirror)
+  for (i in which(primary)) {
+    out[[.AXIS_SIDES$parent[i]]] <- out[[.AXIS_SIDES$leaf[i]]]
   }
   out
 }

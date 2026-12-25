@@ -653,3 +653,40 @@ test_that("a theme resolved again comes back the same, and a changed one anew", 
   # the default theme is built once
   expect_identical(vellumplot:::.theme_default(), gray())
 })
+
+test_that("tick labels, axis titles and axis lines have an element per side", {
+  rt <- resolved_theme(
+    (theme_gray(cars_pts()) |>
+      theme(
+        axis.text.x = element_text(colour = "blue"),
+        axis.text.x.top = element_text(face = "bold"),
+        axis.title.y.right = element_text(colour = "red"),
+        axis.line.x.bottom = element_line(colour = "green")
+      ))@theme
+  )
+  # each side inherits from its axis's element
+  expect_identical(rt[["axis.text.x.top"]]@colour, "blue")
+  expect_identical(rt[["axis.text.x.top"]]@face, "bold")
+  expect_identical(rt[["axis.text.x"]]@colour, "blue")
+  expect_null(rt[["axis.text.x"]]@face)
+  expect_identical(rt[["axis.title.y.right"]]@colour, "red")
+  expect_false(identical(rt[["axis.title.y"]]@colour, "red"))
+  # the primary side is what the primary axis draws with
+  expect_identical(rt[["axis.line.x"]]@colour, "green")
+  expect_true(.is_blank(rt[["axis.line.x.top"]]))
+  # a secondary side mirrors its axis's margin unless it sets its own
+  expect_identical(rt[["axis.title.x.top"]]@margin, rt[["axis.title.x"]]@margin)
+  rt <- resolved_theme(
+    .merge_theme(
+      .theme_default(),
+      list(
+        axis.title.y = element_text(margin = c(0, 4, 0, 1)),
+        axis.text.x.top = element_text(margin = c(0, 0, 3, 0))
+      )
+    )
+  )
+  expect_identical(rt[["axis.title.y.right"]]@margin, c(0, 1, 0, 4))
+  expect_identical(rt[["axis.title.y.left"]]@margin, c(0, 4, 0, 1))
+  expect_identical(rt[["axis.text.x.top"]]@margin, c(0, 0, 3, 0))
+  expect_identical(rt[["axis.text.x"]]@margin, .TEXT_MARGINS$axis.text.x)
+})

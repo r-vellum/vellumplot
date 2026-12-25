@@ -66,6 +66,12 @@ names, justified along the panel edge by \code{legend.justification} (e.g.
 \code{"top"} aligns a legend right of a panel with the panel's top).
 \code{geom = element_geom(ink, paper, accent)} sets the default colours of
 unmapped marks (see \code{\link[=element_geom]{element_geom()}}).
+Tick labels, axis titles and axis lines have an element per side too:
+\code{axis.text.x.bottom} and \code{axis.text.x.top}, \code{axis.text.y.left} and
+\code{axis.text.y.right}, likewise \verb{axis.title.*} and \verb{axis.line.*}, each
+inheriting from its axis's (\code{axis.text.x}, ...), so
+\code{theme(axis.text.x.top = element_text(colour = "red"))} colours only a
+secondary x axis's labels.
 Axis ticks have an element per side, as in ggplot2: \code{axis.ticks.x.bottom}
 and \code{axis.ticks.y.left} for the primary axes, \code{axis.ticks.x.top} and
 \code{axis.ticks.y.right} for a secondary axis (\verb{sec.axis =}), each inheriting

@@ -1216,8 +1216,8 @@ NULL
     # The wrap budgets for scale `sc`'s labels, NA when they keep one line
     # (they fit, or wrap too tall for the figure), measured as a single
     # plot's are (`.x_wrap_at()`).
-    wrap_of <- function(sc, tick) {
-      .x_wrap_at(sc, rt, w, row_h, tick = tick)
+    wrap_of <- function(sc, tick, top = FALSE) {
+      .x_wrap_at(sc, rt, w, row_h, tick = tick, top = top)
     }
     # (the one wrap rule of a plot, `.x_wrap_allowed()`)
     if (
@@ -1253,12 +1253,16 @@ NULL
         .x_wrap_allowed(
           x2,
           rt,
-          .axis_rot(x2, el),
+          .axis_rot(x2, rt[["axis.text.x.top"]]),
           .axis_guide_of(x2)$n.dodge %||% 1L,
           pl$lay$respect
         )
     ) {
-      wrap <- wrap_of(x2, .axis_tick_room(rt, "x.top", x2, sec = TRUE))
+      wrap <- wrap_of(
+        x2,
+        .axis_tick_room(rt, "x.top", x2, sec = TRUE),
+        top = TRUE
+      )
       if (.any_wrap(wrap)) {
         plans[[i]]$lay$x2wrap_mm <- wrap
         plans[[i]]$lay$x2labels_h <- .x_track_h(
@@ -1266,7 +1270,8 @@ NULL
           x2$labels,
           .axis_tick_room(rt, "x.top", x2, sec = TRUE),
           0,
-          wrap
+          wrap,
+          top = TRUE
         )
       }
     }
@@ -1508,7 +1513,7 @@ NULL
       if (!is.null(pl$vshared$sec)) {
         fit$y2 <- y_fit(
           pl$vshared$sec$name,
-          pl$rt[["axis.title.y"]],
+          pl$rt[["axis.title.y.right"]],
           TRUE
         )
       }
