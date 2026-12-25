@@ -3314,16 +3314,24 @@ NULL
 # (`.realign_meta()`: a bar that counts its rows, a histogram's bin, a
 # frequency polygon's group), by layer index: those across all panels. The
 # plot is built with its interactivity, which the export takes off before
-# its own build; only when a layer has some.
+# its own build, and quietly, as the export's own build reports; only when
+# a layer with a tooltip or link summarises its rows (a stat, or a bar that
+# counts them), as a layer drawn one element per row drops none.
 .vl_interactivity_dropped <- function(plot) {
+  can_drop <- function(l) {
+    counted_bar <- identical(l@mark, "bar") &&
+      !all(c("x", "y") %in% names(l@encoding))
+    any(c("tooltip", "href") %in% names(l@interactivity)) &&
+      (!identical(l@stat, "identity") || counted_bar)
+  }
   if (
     !S7::S7_inherits(plot, PlotSpec) ||
-      !any(vapply(plot@layers, function(l) length(l@interactivity) > 0L, TRUE))
+      !any(vapply(plot@layers, can_drop, logical(1)))
   ) {
     return(list())
   }
   built <- tryCatch(
-    suppressWarnings(.build_panels(plot)),
+    suppressMessages(suppressWarnings(.build_panels(plot))),
     error = function(e) NULL
   )
   lapply(seq_along(plot@layers), function(i) {
@@ -3502,7 +3510,14 @@ NULL
 # needs to match another. A weighted polygon sums its weight. A temporal
 # field (whose values Vega-Lite would need to parse before binning) keeps
 # the channel's own bin, and its empty bins are reported when it has any.
-.vl_freqpoly_transforms <- function(res, L, facets, panels, notes) {
+.vl_freqpoly_transforms <- function(
+  res,
+  L,
+  facets,
+  panels,
+  notes,
+  cols = NULL
+) {
   if (!identical(L$mark, "line") || !identical(L$stat, "bin")) {
     return(res)
   }
@@ -3541,9 +3556,16 @@ NULL
   # A field channel left on the line is constant within each group (one
   # that varies, vellumplot drops: `.vl_interactivity_dropped()`), so it
   # joins the groups, where it splits none and its value outlives the
-  # aggregate. A tooltip can list several fields.
+  # aggregate. A tooltip can list several fields. Only a column of the
+  # layer's data (`cols`, when known) can group: a field the aggregate
+  # computes (`tooltip = after_stat(count)`) exists after it.
   field_of <- function(d) {
-    if (is.list(d) && is.character(d$field) && is.null(d$aggregate)) {
+    if (
+      is.list(d) &&
+        is.character(d$field) &&
+        is.null(d$aggregate) &&
+        (is.null(cols) || d$field %in% cols)
+    ) {
       d$field
     }
   }
@@ -5032,7 +5054,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       lapply(built$panels, function(p) {
         if (i <= length(p$resolved)) p$resolved[[i]]
       }),
-      notes
+      notes,
+      cols = if (S7::S7_inherits(plot, PlotSpec)) {
+        names(plot@layers[[i]]@data %||% plot@data)
+      }
     )
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not
@@ -6225,8 +6250,9 @@ spec_from_vegalite <- function(
       # is left out; any other count bins (a histogram), and only a count on
       # x is kept, which marks the histogram horizontal. A bar's sum of a
       # field is that count weighted by the field.
+      # only a binned position bins the rows (a binned colour is a scale)
       binned <- any(vapply(
-        v$encoding,
+        v$encoding[intersect(c("x", "y"), names(v$encoding))],
         function(d) is.list(d) && .vl_bins(d),
         logical(1)
       ))
