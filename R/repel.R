@@ -33,10 +33,26 @@ NULL
   FALSE
 }
 
+# `point_padding` and `seed` stay in the text marks' signatures so code ported
+# from ggrepel runs, but they steer nothing: the solver pads every label by
+# `box_padding` and is deterministic. Passing either warns, so a ported
+# example does not silently do nothing.
+.repel_warn_ignored <- function(fn, point_padding, seed) {
+  args <- c("point_padding", "seed")[c(point_padding, seed)]
+  if (!length(args)) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "{.fn {fn}} ignores {.arg {args}}.",
+      "i" = "The repel solver is deterministic and pads every label by {.arg box_padding}; set {.arg box_padding} to keep labels further apart."
+    ),
+    class = "vellumplot_repel_ignored_arg"
+  )
+  invisible()
+}
+
 # The repel params stored on a text/label layer, or NULL when repel is off.
-# `point_padding`/`seed` are retained for back-compatibility but no longer steer
-# the solve: the engine solver pads every box uniformly and is deterministic, so
-# there is nothing for a seed to vary.
 .repel_params <- function(
   repel,
   box_padding,
