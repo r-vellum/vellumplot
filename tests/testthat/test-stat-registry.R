@@ -120,3 +120,113 @@ test_that("a stat parameter read falls back to the schema default", {
   expect_true(.density_param(violin, "trim"))
   expect_null(.stat_spec("identity"))
 })
+
+test_that("a cartesian mark draws a stat named in its `...`", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  p <- vplot(d) |>
+    mark_density(x = mpg) |>
+    mark_line(x = mpg, stat = "density")
+  expect_identical(p@layers[[2]]@stat, "density")
+  expect_equal(drawn_values(p, 2)[c("x", "y")], drawn_values(p, 1)[c("x", "y")])
+  # the stat's parameters come from `...` and never read as aesthetics
+  p <- expect_no_warning(
+    vplot(d) |> mark_area(x = mpg, stat = "bin", bins = 5)
+  )
+  expect_identical(p@layers[[1]]@stat_params$bins, 5)
+  expect_length(drawn_values(p)$y, 5L)
+  p <- vplot(d) |> mark_point(x = cyl, y = mpg, stat = "summary", fun = median)
+  expect_equal(
+    drawn_values(p)$y,
+    as.vector(tapply(d$mpg, d$cyl, median))
+  )
+  # a ggplot2 name, and `after_stat()` reading the borrowed stat's output
+  p <- vplot(d) |>
+    mark_tile(x = wt, y = mpg, stat = "bin_2d", fill = after_stat(count))
+  expect_identical(p@layers[[1]]@stat, "bin2d")
+  expect_equal(sum(drawn_values(p)$fill), nrow(d))
+  p <- vplot(d) |>
+    mark_text(x = cyl, stat = "count", label = after_stat(count))
+  expect_identical(as.integer(drawn_values(p)$label), c(11L, 7L, 14L))
+  p <- vplot(d) |>
+    mark_label(x = mpg, stat = "bin", bins = 4, label = after_stat(count))
+  expect_identical(p@layers[[1]]@stat, "bin")
+  expect_identical(sum(as.integer(drawn_values(p)$label)), nrow(d))
+})
+
+test_that("the summary stat on a mark defaults to the mean and its standard error", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  p <- vplot(d) |> mark_errorbar(x = cyl, y = mpg, stat = "summary")
+  expect_identical(p@layers[[1]]@stat_params$fun.data, "mean_se")
+  v <- drawn_values(p)
+  m <- tapply(d$mpg, d$cyl, mean)
+  se <- tapply(d$mpg, d$cyl, function(v) stats::sd(v) / sqrt(length(v)))
+  expect_equal(v$ymin, as.vector(m - se))
+  expect_equal(v$ymax, as.vector(m + se))
+})
+
+test_that("a stat on a mark given only y computes along y", {
+  p <- vplot(mtcars) |> mark_line(y = mpg, stat = "density")
+  v <- drawn_values(p)
+  expect_equal(range(v$y), range(mtcars$mpg))
+  expect_true(all(v$x >= 0))
+})
+
+test_that("a stat a mark cannot draw is an error naming what is missing", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  expect_error(
+    vplot(d) |> mark_errorbar(x = cyl, y = mpg, stat = "aggregate"),
+    "needs ymin and ymax",
+    class = "vellumplot_stat_mark"
+  )
+  expect_error(
+    vplot(d) |> mark_point(x = cyl, y = mpg, stat = "boxplot"),
+    "draws only through `mark_boxplot()`",
+    fixed = TRUE,
+    class = "vellumplot_stat_mark"
+  )
+  expect_error(
+    vplot(d) |> mark_point(x = cyl, y = mpg, stat = "ydensity"),
+    class = "vellumplot_stat_mark"
+  )
+  expect_error(
+    vplot(d) |> mark_text(x = cyl, y = mpg, label = cyl, stat = "signif"),
+    class = "vellumplot_stat_mark"
+  )
+  expect_error(
+    vplot(d) |> mark_point(x = cyl, y = mpg, stat = "nope"),
+    "has no stat",
+    class = "vellumplot_stat_mark"
+  )
+  expect_error(
+    vplot(d) |> mark_histogram(x = mpg, stat = "density"),
+    "computes its own stat",
+    class = "vellumplot_stat_mark"
+  )
+  expect_error(
+    vplot(d) |>
+      mark_rect(xmin = wt, xmax = wt, ymin = 0, ymax = mpg, stat = "count"),
+    "cannot take",
+    class = "vellumplot_stat_mark"
+  )
+  expect_error(
+    vplot(d) |> mark_text(x = mpg, stat = 1),
+    "single string"
+  )
+})
+
+test_that("a stat on a mark round-trips through JSON", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  plots <- list(
+    vplot(d) |> mark_line(x = mpg, stat = "density", bw = 2),
+    vplot(d) |> mark_errorbar(x = cyl, y = mpg, stat = "summary"),
+    vplot(d) |> mark_point(x = cyl, y = mpg, stat = "summary", fun = "median"),
+    vplot(d) |> mark_text(x = cyl, stat = "count", label = after_stat(count))
+  )
+  for (p in plots) {
+    back <- spec_from_json(spec_to_json(p), data = d)
+    expect_identical(back@layers[[1]]@mark, p@layers[[1]]@mark)
+    expect_identical(back@layers[[1]]@stat, p@layers[[1]]@stat)
+    expect_identical(spec_to_json(back), spec_to_json(p))
+    expect_identical(scene_digest(back), scene_digest(p))
+  }
+})

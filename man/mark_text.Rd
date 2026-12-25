@@ -9,7 +9,7 @@ mark_text(
   plot,
   ...,
   position = "identity",
-  stat = c("identity", "count"),
+  stat = "identity",
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -33,7 +33,7 @@ mark_label(
   plot,
   ...,
   position = "identity",
-  stat = c("identity", "count"),
+  stat = "identity",
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -81,7 +81,8 @@ points. A position a mark does not support is an error naming the ones it
 does.}
 
 \item{stat}{\code{"identity"} (default) to place each label at its row's
-position, or \code{"count"} to count rows per category first (see Details).}
+position, \code{"count"} to count rows per category first (see Details), or
+another stat to label what it computes, as for \code{\link[=mark_point]{mark_point()}}'s \code{stat}.}
 
 \item{size}{Font size in points.}
 

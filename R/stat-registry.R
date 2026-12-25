@@ -41,6 +41,11 @@ NULL
 #               adding its columns to them (`.merge_kept_rows()`), so the
 #               layer's positions, aesthetics and provenance stay as under
 #               the identity stat
+#   shared      TRUE when another mark may draw it through `stat =`
+#               (`mark_line(stat = "density")`, `.borrow_stat()`); FALSE for
+#               a stat that serves one constructor's own drawing (a
+#               significance bracket, a series label) and for a mark's own
+#               stat
 # ---------------------------------------------------------------------------
 
 .stat_entry <- function(
@@ -54,7 +59,8 @@ NULL
   computed = character(),
   params = list(),
   mark = NULL,
-  keeps_rows = FALSE
+  keeps_rows = FALSE,
+  shared = is.null(mark)
 ) {
   list(
     id = id,
@@ -67,7 +73,8 @@ NULL
     computed = computed,
     params = params,
     mark = mark,
-    keeps_rows = keeps_rows
+    keeps_rows = keeps_rows,
+    shared = shared
   )
 }
 
@@ -187,12 +194,14 @@ NULL
       params = list(
         step = .stat_param_entry(0.12, .param_number),
         label = .stat_param_entry("p")
-      )
+      ),
+      shared = FALSE
     ),
     .stat_entry(
       "series_label",
       compute = .stat_series_label,
-      computed = c("x", "y", "group", "lab")
+      computed = c("x", "y", "group", "lab"),
+      shared = FALSE
     ),
     .stat_entry(
       "outlier",
@@ -201,7 +210,8 @@ NULL
       params = list(
         method = .stat_param_entry("iqr"),
         k = .stat_param_entry(1.5, .param_positive)
-      )
+      ),
+      shared = FALSE
     ),
     .stat_entry(
       "bin",
@@ -467,7 +477,8 @@ NULL
           .param_choice(c("right", "center", "left"))
         ),
         partial = .stat_param_entry(TRUE, .param_flag)
-      )
+      ),
+      shared = FALSE
     )
   )
   stats::setNames(stats, vapply(stats, function(s) s$id, character(1)))
@@ -522,3 +533,168 @@ NULL
 # trimmed to its data range unless told otherwise, as ggplot2's
 # `geom_violin()` is.
 .DENSITY_MARK_DEFAULTS <- list(violin = list(trim = TRUE))
+
+# The marks that can draw a stat named through `stat =` (`mark_line(stat =
+# "density")`, as ggplot2's `geom_line(stat = "density")`), each with the
+# aesthetics it needs to draw: one set per orientation, of which the stat's
+# output and the layer's own encodings must hold one. These are the
+# cartesian marks of one element per row or one path per group; graph,
+# spatial and layout marks compute their own geometry and take no other stat.
+.STAT_MARK_NEEDS <- list(
+  point = list(c("x", "y")),
+  line = list(c("x", "y")),
+  step = list(c("x", "y")),
+  area = list(c("x", "y")),
+  bar = list(c("x", "y")),
+  tile = list(c("x", "y")),
+  text = list(c("x", "y", "label")),
+  label = list(c("x", "y", "label")),
+  ribbon = list(c("x", "ymin", "ymax"), c("y", "xmin", "xmax")),
+  errorbar = list(c("x", "ymin", "ymax"), c("y", "xmin", "xmax")),
+  linerange = list(c("x", "ymin", "ymax"), c("y", "xmin", "xmax")),
+  pointrange = list(c("x", "y", "ymin", "ymax"), c("x", "y", "xmin", "xmax")),
+  crossbar = list(c("x", "y", "ymin", "ymax"), c("x", "y", "xmin", "xmax"))
+)
+
+# The parameters of a summary stat that a mark taking it through `stat =`
+# reads from its `...`, beyond those of the stat's schema.
+.SUMMARY_STAT_ARGS <- c("fun", "fun.data", "fun.min", "fun.max", "fun.args")
+
+# The stat id `name` refers to, a stat's id or one of its ggplot2 names
+# (`"bin_2d"`), or NULL for none. An id wins over a ggplot2 name, so
+# `"summary"` is the summary stat (with ranges), as in ggplot2.
+.stat_id <- function(name) {
+  reg <- .stat_registry()
+  if (name %in% names(reg)) {
+    return(name)
+  }
+  for (s in reg) {
+    if (name %in% s$ggplot2) {
+      return(s$id)
+    }
+  }
+  for (m in names(.GGPLOT2_MARK_STATS)) {
+    if (identical(.GGPLOT2_MARK_STATS[[m]], name)) {
+      return(.mark_stat(m))
+    }
+  }
+  NULL
+}
+
+# A stat named in a mark's `...` (`quos$stat`) that is not the mark's own:
+# the stat the layer computes instead of the identity, as ggplot2's
+# `geom_*(stat = )` does. Returns the layer's `stat`, the stat parameters
+# taken from `...` (`bw`, `bins`, `fun`, ...: the names in the stat's schema)
+# and `quos` without them. A stat named in `...` that names what the mark
+# computes anyway (`"identity"`, its own stat, a bar's `"count"`) is left to
+# `.drop_unknown_args()`, which accepts it silently.
+#
+# It aborts (class `vellumplot_stat_mark`) when the stat cannot feed the
+# mark: an unknown stat, a mark that computes its own stat or is not one of
+# `.STAT_MARK_NEEDS`, a stat serving one constructor (`shared`), a mark's own
+# stat (a box plot's summary drawn by a point), or an output lacking an
+# aesthetic the mark needs, named in the message.
+.borrow_stat <- function(
+  quos,
+  mark,
+  stat,
+  own,
+  fn,
+  call = rlang::caller_env()
+) {
+  keep <- list(quos = quos, stat = stat, params = list())
+  q <- quos$stat
+  if (is.null(q)) {
+    return(keep)
+  }
+  name <- tryCatch(rlang::eval_tidy(q), error = function(e) NULL)
+  if (!rlang::is_string(name) || name %in% own) {
+    return(keep)
+  }
+  id <- .stat_id(name)
+  sp <- .stat_spec(id)
+  stat_abort <- function(msg, ...) {
+    cli::cli_abort(c(msg, ...), class = "vellumplot_stat_mark", call = call)
+  }
+  if (is.null(sp)) {
+    stat_abort(
+      "{.fn {fn}} has no stat {.val {name}}.",
+      i = "Available stats: {.val {setdiff(.stat_borrowable(), 'identity')}}."
+    )
+  }
+  if (!identical(stat, "identity") || !is.null(.mark_stat(mark))) {
+    stat_abort(
+      "{.fn {fn}} computes its own stat and cannot take {.code stat = \"{name}\"}.",
+      i = "Use a mark without a stat of its own, such as {.fn mark_point} or {.fn mark_line}, with {.code stat = \"{name}\"}."
+    )
+  }
+  needs <- .STAT_MARK_NEEDS[[mark]]
+  if (is.null(needs)) {
+    stat_abort(
+      "{.fn {fn}} cannot take {.code stat = \"{name}\"}.",
+      i = "{.arg stat} works on the cartesian marks: {.fn {paste0('mark_', names(.STAT_MARK_NEEDS))}}."
+    )
+  }
+  if (!isTRUE(sp$shared)) {
+    owner <- sp$fn %||% .STAT_OWNERS[[id]]
+    stat_abort(
+      "The {.val {name}} stat draws only through {.fn {owner}}.",
+      i = "Use {.fn {owner}} rather than {.code {fn}(stat = \"{name}\")}."
+    )
+  }
+  if (identical(id, "count") && all(c("x", "y") %in% names(quos))) {
+    stat_abort(
+      "The {.val count} stat counts rows along one position, but {.fn {fn}} maps both {.field x} and {.field y}.",
+      i = "Map only {.field x} (or only {.field y}) to count its values."
+    )
+  }
+  quos$stat <- NULL
+  args <- names(sp$params)
+  if (id %in% c("summary", "aggregate")) {
+    args <- union(args, .SUMMARY_STAT_ARGS)
+  }
+  args <- intersect(names(quos), args)
+  params <- lapply(quos[args], rlang::eval_tidy)
+  quos <- quos[setdiff(names(quos), args)]
+  if (identical(id, "summary")) {
+    params <- .summary_default(params)
+  }
+  out <- sp$computed
+  out <- union(out, .FLIP_NAMES[intersect(out, names(.FLIP_NAMES))])
+  have <- union(out, names(quos))
+  missing <- lapply(needs, setdiff, have)
+  if (all(lengths(missing) > 0L)) {
+    miss <- missing[[which.min(lengths(missing))]]
+    stat_abort(
+      "{.fn {fn}} cannot draw the {.val {name}} stat: it needs {.field {miss}}, which the stat does not compute.",
+      i = "The {.val {name}} stat computes {.field {sp$computed}}; map the rest yourself or choose another mark."
+    )
+  }
+  list(quos = quos, stat = id, params = params)
+}
+
+# The stats `stat =` can name on a mark: the identity and the shared ones.
+.stat_borrowable <- function() {
+  shared <- vapply(.stat_registry(), function(s) isTRUE(s$shared), logical(1))
+  c("identity", names(.stat_registry())[shared])
+}
+
+# The constructors drawing the stats that serve one constructor and whose
+# records name none.
+.STAT_OWNERS <- list(
+  signif = "mark_signif",
+  series_label = "mark_series_label",
+  outlier = "mark_outlier_label",
+  window = "mark_line"
+)
+
+# The summary stat's functions for a mark that takes it through `stat =`:
+# with none of `fun`, `fun.data`, `fun.min` and `fun.max` given, the mean and
+# its standard error, as ggplot2's `stat_summary()` defaults to `mean_se()`.
+.summary_default <- function(params) {
+  given <- intersect(names(params), c("fun", "fun.data", "fun.min", "fun.max"))
+  if (!length(given)) {
+    params$fun.data <- "mean_se"
+  }
+  params
+}

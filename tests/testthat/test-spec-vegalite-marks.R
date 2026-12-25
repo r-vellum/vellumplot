@@ -1316,3 +1316,55 @@ test_that("a box plot's after_stat() fill paints no part of its Vega-Lite box", 
   expect_identical(v1$encoding, v0$encoding)
   expect_false(any(grepl("outlier colour", w)))
 })
+
+test_that("density, summary and count stats export as Vega-Lite transforms and aggregates", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_line(x = mpg, colour = cyl, stat = "density", bw = 2)
+  ))
+  expect_identical(
+    vl$transform[[1]],
+    list(
+      density = "mpg",
+      groupby = list("cyl"),
+      bandwidth = 2,
+      as = list("mpg", "density")
+    )
+  )
+  expect_identical(vl$encoding$y$field, "density")
+  vl <- expect_no_warning(spec_to_vegalite(vplot(d) |> mark_density(x = mpg)))
+  expect_identical(vl$transform[[1]]$density, "mpg")
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_point(x = cyl, y = mpg, stat = "summary", fun = "median")
+  ))
+  expect_identical(vl$encoding$y$aggregate, "median")
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_summary(x = cyl, y = mpg, fun = "mean")
+  ))
+  expect_identical(vl$encoding$y$aggregate, "mean")
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_errorbar(x = cyl, y = mpg, stat = "summary")
+  ))
+  expect_identical(vl$mark$extent, "stderr")
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_text(x = cyl, stat = "count", label = after_stat(count))
+  ))
+  expect_identical(vl$encoding$y$aggregate, "count")
+  expect_identical(vl$encoding$text$aggregate, "count")
+  # a summary Vega-Lite has no aggregate for is reported
+  expect_warning(
+    spec_to_vegalite(
+      vplot(d) |> mark_point(x = cyl, y = mpg, stat = "summary", fun = "IQR")
+    ),
+    "stat 'summary'"
+  )
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_line(x = mpg, colour = cyl, stat = "density"),
+    json = TRUE
+  )))
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_errorbar(x = cyl, y = mpg, stat = "summary"),
+    json = TRUE
+  )))
+})
