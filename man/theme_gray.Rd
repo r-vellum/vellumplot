@@ -120,7 +120,17 @@ mapped sizes), \code{legend.spacing} (gap between stacked guides, mm), and \code
 in that direction, as in ggplot2; \code{NULL} (the default) follows each
 legend's place, horizontal above or below the panels and vertical beside
 or inside them. A guide's own \verb{direction =} (\code{\link[=guide_legend]{guide_legend()}} and the
-other legend guides) outranks it.
+other legend guides) outranks it. \code{legend.box} (\code{"horizontal"} or
+\code{"vertical"}) sets how the legends on one side are arranged: in a row or
+in a column. \code{NULL} (the default) follows the side, as in ggplot2: a row
+above or below the panels, a column beside or inside them. A row of
+legends beside the panels (or a column above or below them) does not
+wrap, and sits as one block justified along its side.
+\code{legend.box.just} places each legend across that arrangement, as
+\code{legend.justification} places the legend (\code{"top"}, \code{"bottom"}, \code{"left"},
+\code{"right"}, \code{"center"} or a numeric \code{c(x, y)}): \code{"bottom"} aligns the
+feet of a row of legends, \code{"right"} the right edges of a column. \code{NULL}
+(the default) aligns the tops of a row and the left edges of a column.
 \code{panel.spacing} (mm, default 1.6) is the room between facet panels;
 as in ggplot2, \code{panel.spacing.x} sets it between the panel columns and
 \code{panel.spacing.y} between the rows (\code{NULL}: \code{panel.spacing}).

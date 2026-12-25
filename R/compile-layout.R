@@ -1238,11 +1238,20 @@ NULL
 # a vertical one above or below them) splits its keys into rows (columns)
 # that fit `across` mm the other way (`.legend_across_mm()`), as a guide
 # along a legend above or below the panels wraps; Inf splits none.
-# Returns a `vellumplot_legend_pack`: `orient`, the metrics `m`, the packed
+# `orient` is the direction of the legend's place, which its guides take
+# unless they or the theme set their own (`.guide_direction()`); the
+# theme's `legend.box` (`m$box`) may stack them the other way, a row of
+# guides beside the panels or a column of them above or below, which wraps
+# into no further columns (rows) and splits no keys, as the room `avail`
+# and `across` run the other way.
+# Returns a `vellumplot_legend_pack`: `orient` (the direction the guides
+# stack in), `side_orient` (the direction of the legend's place), the
+# metrics `m`, the packed
 # `guides`, `groups` (the guides' indices per column, or per row), `sizes`
 # (each column's width, or each row's height, mm), `stacks` (each guide's
 # height in a vertical legend, its width in a horizontal one, mm), `tallest`
-# (a vertical legend's tallest column, mm, margins left out) and the box
+# (a vertical legend's tallest column, a horizontal one's rows, mm, margins
+# left out) and the box
 # (`width`, `height`, mm, the legend margins included). `m` is the legend
 # metrics of the theme `rt` (`.legend_metrics()`); `collected` packs a
 # composition's collected legend (`.check_bar_label_position()`).
@@ -1258,13 +1267,18 @@ NULL
 ) {
   guides <- .guides_directed(guides, m, orient)
   guides <- .check_bar_label_position(guides, orient, collected, m)
-  out <- if (identical(orient, "horizontal")) {
+  box <- m$box %||% orient
+  if (!identical(box, orient)) {
+    avail <- Inf
+    across <- Inf
+  }
+  out <- if (identical(box, "horizontal")) {
     .legend_pack_h(guides, m, avail, across)
   } else {
     .legend_pack_v(guides, m, avail, fit, across)
   }
   structure(
-    c(list(orient = orient, m = m), out),
+    c(list(orient = box, side_orient = orient, m = m), out),
     class = "vellumplot_legend_pack"
   )
 }
@@ -1397,7 +1411,7 @@ NULL
     groups = rows,
     sizes = hs,
     stacks = stacks,
-    tallest = NA_real_,
+    tallest = h,
     width = max(0, row_w) + m$margin[2] + m$margin[4],
     height = h + m$margin[1] + m$margin[3]
   )
