@@ -567,6 +567,37 @@ test_that("a fully transparent node glyph is no obstacle", {
   expect_false(any(grepl("node glyph", w)))
 })
 
+test_that("a fully transparent node glyph is no obstacle under coord_flip()", {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_ring(2)
+  igraph::V(g)$name <- c("Aaaaaaaa", "Bbbbbbbb")
+  shown <- vgraph(g, width = 1.5, height = 1.5) |>
+    mark_nodes(size = 30) |>
+    mark_node_text(repel = TRUE, size = 8) |>
+    coord_flip()
+  expect_warning(
+    vellum::as_vellum_scene(shown),
+    class = "vellumplot_repel_on_glyph"
+  )
+  hidden <- vgraph(g, width = 1.5, height = 1.5) |>
+    mark_nodes(size = 30, alpha = 0) |>
+    mark_node_text(repel = TRUE, size = 8) |>
+    coord_flip()
+  w <- testthat::capture_warnings(vellum::as_vellum_scene(hidden))
+  expect_false(any(grepl("node glyph", w)))
+})
+
+test_that("flipped node labels stay off their glyphs, placed where they are drawn", {
+  skip_if_not_installed("igraph")
+  # an aspect that tells a swapped x and y apart
+  p <- vgraph(named_ring(8, "Station"), width = 6, height = 2) |>
+    mark_nodes(size = 5) |>
+    mark_node_text(repel = TRUE, size = 9) |>
+    coord_flip()
+  expect_no_warning(n <- labels_on_glyphs(p))
+  expect_identical(n, 0L)
+})
+
 test_that("passing point_padding or seed to a text mark warns that it is ignored", {
   p <- vplot(mtcars)
   expect_warning(
