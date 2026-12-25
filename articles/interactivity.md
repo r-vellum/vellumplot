@@ -278,6 +278,20 @@ collects) draw swatches with the same key, on purpose: a host treats
 them as one, so hovering or clicking either highlights or selects that
 series in every cell.
 
+Every discrete legend keys its swatches this way, whatever its aesthetic
+(colour, fill, shape, size, alpha, line type or pattern), and each mark
+carries the series it belongs to. A binned legend
+([`scale_size_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md),
+[`scale_color_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md),
+or
+[`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md)
+on a continuous scale) keys each bin by its label
+(`"legend:size:(100, 150]"`), and a mark joins the bin its value falls
+in. A continuous legend’s keys sit at its breaks, which no mark need
+fall on, so they are not keyed: use
+[`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md)
+for an interactive one.
+
 ### Links: `href =`
 
 `href =` makes a mark a link: a column of URLs, or one URL for every
