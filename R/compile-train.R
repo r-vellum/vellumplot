@@ -4350,6 +4350,16 @@ NULL
         sc <- .scale_set(sc, key_label = kl)
       }
     }
+    # a line-width or line-type legend of filled marks keys what they draw
+    if (!is.null(sc) && e$guide %in% c("linewidth", "linetype")) {
+      kf <- .key_fill_for_aes(
+        Filter(function(L) .aes_serves_mark(e, L$mark), resolved),
+        e$aliases[[1]]
+      )
+      if (!is.null(kf)) {
+        sc <- .scale_set(sc, key_fill = kf)
+      }
+    }
     # the layer ink of a line / alpha key
     if (!is.null(sc) && e$guide %in% .KEY_INK_GUIDES) {
       ki <- .key_ink_for_aes(

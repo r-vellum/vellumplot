@@ -925,6 +925,48 @@ NULL
   NULL
 }
 
+# The filled key a line-width or line-type legend draws for filled marks, as
+# ggplot2 keys them: an outlined rectangle for a bar, tile, polygon or other
+# filled mark (`draw_key_polygon()`) and a dot with that outline for a dot
+# plot (`draw_key_dotplot()`). `list(shape = "rect" | "dot", fill =, col =,
+# fill_default =)`: the layer's constant plain `fill` and `color` (NULL when
+# it sets none; `fill = NA` is hollow) and the default fill its marks draw
+# with, which the key takes through `.geom_paint()`. NULL when a layer
+# mapping `aesthetic` draws a point or a line key, which the line key keeps.
+.key_fill_for_aes <- function(resolved, aesthetic) {
+  out <- NULL
+  for (L in resolved) {
+    if (!aesthetic %in% names(L$values)) {
+      next
+    }
+    dot <- identical(L$mark, "point") && identical(L$stat, "dotplot")
+    if (!dot && .key_glyph_for_mark(L$mark) %in% c("point", "line")) {
+      return(NULL)
+    }
+    if (!is.null(out) || !(dot || .mark_has(L$mark, "fill_outline"))) {
+      next
+    }
+    col <- L$params$color
+    if (!.is_string(col) || .is_paint(col)) {
+      col <- NULL
+    }
+    paint <- .mark_spec(L$mark)$vl$paint
+    out <- list(
+      shape = if (dot) "dot" else "rect",
+      fill = .plain_fill_param(L),
+      col = col,
+      fill_default = if (dot) {
+        "black"
+      } else if (identical(paint[2], "fill")) {
+        paint[[1]]
+      } else {
+        "grey20"
+      }
+    )
+  }
+  out
+}
+
 # The opacity a legend key takes from its layer, as ggplot2's key drawers
 # (`draw_key_rect()`, `draw_key_point()`, `draw_key_path()`, ...) take the
 # layer alpha. Read from the first layer mapping `aesthetic`

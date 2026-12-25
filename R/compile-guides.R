@@ -2570,6 +2570,24 @@ NULL
       ka
     ))
   }
+  # a line-width or line-type legend of filled marks (`.key_fill_for_aes()`)
+  if (!is.null(sc$key_fill) && g$kind %in% c("linewidth", "linetype")) {
+    lwd <- if (identical(g$kind, "linewidth")) {
+      .key_at(sc$legend_widths, i, sc$na_key_value %||% 0)
+    }
+    lty <- if (identical(g$kind, "linetype")) {
+      .key_at(sc$linetypes, i, sc$na_key_value %||% "blank")
+    }
+    return(.filled_key_grob(
+      sc$key_fill,
+      ov$linewidth %||% lwd,
+      ov$linetype %||% lty,
+      m,
+      sk,
+      ov,
+      ka
+    ))
+  }
   switch(
     g$kind,
     color_discrete = {
@@ -2693,6 +2711,49 @@ NULL
       )
     ),
     merged = .merged_key_grob(sc, i, m, sk, ov)
+  )
+}
+
+# A line-width or line-type key of filled marks (`kf`,
+# `.key_fill_for_aes()`), as ggplot2 draws it: a rectangle in the layer's fill
+# outlined at width `lwd` (`draw_key_polygon()`; no outline unless the layer
+# sets a `color`, so the key fits inside its cell), or a dot filled and
+# outlined in line type `lty` (`draw_key_dotplot()`). An NULL `lwd` or `lty`
+# is the plain outline's.
+.filled_key_grob <- function(kf, lwd, lty, m, sk, ov = list(), ka = NULL) {
+  fill <- ov$fill %||% kf$fill %||% .geom_paint(kf$fill_default, "fill")
+  alpha <- ov$alpha %||% ka$alpha
+  if (identical(kf$shape, "dot")) {
+    # (a dot outlines in its fill unless the layer sets a colour; a hollow
+    # one keeps the default ink, as its dots do)
+    col <- ov$color %||%
+      kf$col %||%
+      (if (is.na(fill)) .geom_paint("black") else fill)
+    return(.key_marker_grob(
+      m$key / 4,
+      "circle",
+      sk,
+      vellum::vl_gpar(
+        fill = fill,
+        col = col,
+        lwd = lwd %||% 1,
+        lty = lty %||% "solid",
+        alpha = alpha
+      )
+    ))
+  }
+  lwd <- lwd %||% 1
+  vellum::vl_rect_grob(
+    width = vellum::vl_unit(max(m$key - lwd * 25.4 / 96, 0), "mm"),
+    height = vellum::vl_unit(max(m$key - lwd * 25.4 / 96, 0), "mm"),
+    sketch = sk,
+    gp = vellum::vl_gpar(
+      fill = fill,
+      col = ov$color %||% kf$col %||% NA_character_,
+      lwd = lwd,
+      lty = lty %||% "solid",
+      alpha = alpha
+    )
   )
 }
 
