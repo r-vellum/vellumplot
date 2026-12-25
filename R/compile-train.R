@@ -4048,6 +4048,7 @@ NULL
 # hidden breaks (`breaks = NULL`) trains as usual but draws no legend, as in
 # ggplot2; the marks keep the mapping.
 .train_aes_scale <- function(e, spec, resolved, titles) {
+  resolved <- lapply(resolved, .drop_undrawn_values)
   hidden <- .breaks_hidden(.scale_for(spec, e$name))
   if (hidden) {
     spec@scales <- lapply(spec@scales, .breaks_computed)
@@ -4282,6 +4283,8 @@ NULL
   resolved,
   titles = .plot_titles(spec, resolved)
 ) {
+  # an aesthetic a mark does not draw trains no scale and keys no legend
+  resolved <- lapply(resolved, .drop_undrawn_values)
   zero_base <- c(x = .needs_zero(resolved, "x"), y = .needs_zero(resolved, "y"))
   co <- .coord_of(spec)
   xs <- .axis_pool(resolved, "x", "xintercept")

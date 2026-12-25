@@ -29,6 +29,15 @@ NULL
 #                 layer giving it
 #   phrases       the phrases for the other constructors that add the mark,
 #                 by constructor (`mark_histogram = "histogram"`)
+#   aes           the scaled aesthetics (`.SCALED_AES`) it draws, as its
+#                 ggplot2 geom takes them (with the vellumplot additions it
+#                 documents, such as `pattern` on the filled marks and a lone
+#                 `color` filling a raster); another is warned about with
+#                 ggplot2's "Ignoring unknown aesthetics" and trains no scale
+#                 or legend, though, mapped, it still groups the rows, as in
+#                 ggplot2 (`.drop_undrawn_values()`). NULL for a mark that
+#                 takes them all (sf, the graph and layout marks, the
+#                 vellumplot-only marks)
 #   positions     the position adjustments it supports besides `identity`
 #                 and `nudge`, which every mark takes
 #   na            what it does with a row missing a continuous position:
@@ -114,6 +123,7 @@ NULL
   key_glyph = "square",
   phrase = NULL,
   phrases = character(),
+  aes = NULL,
   positions = character(),
   na = NULL,
   graph = NULL,
@@ -129,12 +139,28 @@ NULL
     key_glyph = key_glyph,
     phrase = phrase,
     phrases = phrases,
+    aes = aes,
     positions = positions,
     na = na,
     graph = graph,
     flags = flags
   )
 }
+
+# The aesthetics that train a non-positional scale, which a mark's `aes`
+# restricts, and the sets most marks take.
+.SCALED_AES <- c(
+  "color",
+  "fill",
+  "alpha",
+  "size",
+  "shape",
+  "linewidth",
+  "linetype",
+  "pattern"
+)
+.STROKE_AES <- c("color", "alpha", "linewidth", "linetype")
+.FILLED_AES <- c(.STROKE_AES, "fill", "pattern")
 
 # The positions each family of marks supports, in the order messages list
 # them (`.positions_for()`).
@@ -181,7 +207,8 @@ NULL
         mark_dotplot = "dot plot",
         mark_count = "count plot",
         mark_summary = "summary plot"
-      )
+      ),
+      aes = c("color", "fill", "alpha", "size", "shape")
     ),
     .mark_entry(
       "line",
@@ -200,7 +227,8 @@ NULL
         mark_quantile = "quantile regression plot",
         mark_qq_line = "Q-Q line",
         mark_path = "path plot"
-      )
+      ),
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "step",
@@ -214,26 +242,30 @@ NULL
         "series",
         "trans"
       ),
-      phrases = c(mark_ecdf = "ECDF plot")
+      phrases = c(mark_ecdf = "ECDF plot"),
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "rule",
       emit = .emit_rule,
       key_glyph = "line",
       phrase = "reference-line plot",
-      flags = c("reference_line", "stroke_effects")
+      flags = c("reference_line", "stroke_effects"),
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "abline",
       emit = .emit_abline,
       flags = "reference_line",
-      phrase = "reference-line plot"
+      phrase = "reference-line plot",
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "fun",
       constructor = "mark_function",
       emit = .emit_function,
-      phrase = "function plot"
+      phrase = "function plot",
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "smooth",
@@ -241,7 +273,8 @@ NULL
       key_glyph = "line",
       phrase = "smoothed-trend plot",
       na = "remove",
-      flags = c("series", "trans")
+      flags = c("series", "trans"),
+      aes = c(.STROKE_AES, "fill")
     ),
     .mark_entry(
       "segment",
@@ -254,7 +287,8 @@ NULL
         "linewidth_rows",
         "stroke_effects"
       ),
-      phrases = c(mark_curve = "curve plot", mark_spoke = "spoke plot")
+      phrases = c(mark_curve = "curve plot", mark_spoke = "spoke plot"),
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "edges",
@@ -337,7 +371,8 @@ NULL
         mark_histogram = "histogram",
         mark_pie = "pie chart",
         mark_donut = "donut chart"
-      )
+      ),
+      aes = .FILLED_AES
     ),
     .mark_entry(
       "area",
@@ -346,21 +381,24 @@ NULL
       positions = c("stack", "fill"),
       na = "gap",
       flags = c("paint", "fill_outline", "series", "trans"),
-      phrases = c(mark_density = "density plot")
+      phrases = c(mark_density = "density plot"),
+      aes = .FILLED_AES
     ),
     .mark_entry(
       "ribbon",
       emit = .emit_ribbon,
       phrase = "ribbon chart",
       na = "gap",
-      flags = c("paint", "fill_outline", "series", "trans")
+      flags = c("paint", "fill_outline", "series", "trans"),
+      aes = .FILLED_AES
     ),
     .mark_entry(
       "rect",
       emit = .emit_rect,
       phrase = "shaded rectangle",
       na = "remove",
-      flags = c("paint", "element", "fill_outline", "trans")
+      flags = c("paint", "element", "fill_outline", "trans"),
+      aes = .FILLED_AES
     ),
     .mark_entry(
       "tile",
@@ -368,9 +406,15 @@ NULL
       phrase = "heatmap",
       na = "remove",
       flags = c("paint", "element", "fill_outline", "trans"),
-      phrases = c(mark_bin2d = "binned heatmap")
+      phrases = c(mark_bin2d = "binned heatmap"),
+      aes = .FILLED_AES
     ),
-    .mark_entry("raster", emit = .emit_raster, phrase = "heatmap"),
+    .mark_entry(
+      "raster",
+      emit = .emit_raster,
+      phrase = "heatmap",
+      aes = c("color", "fill", "alpha")
+    ),
     .mark_entry(
       "image",
       emit = .emit_image,
@@ -383,7 +427,8 @@ NULL
       phrase = "box plot",
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("paint", "own_position", "nudge_map", "outline", "draw_stat")
+      flags = c("paint", "own_position", "nudge_map", "outline", "draw_stat"),
+      aes = c(.FILLED_AES, "shape", "size")
     ),
     .mark_entry(
       "violin",
@@ -401,7 +446,8 @@ NULL
         "trans",
         "draw_stat",
         "density_shape"
-      )
+      ),
+      aes = .FILLED_AES
     ),
     .mark_entry(
       "ridgeline",
@@ -448,19 +494,22 @@ NULL
       emit = .emit_region,
       flags = "paint",
       phrase = "hull plot",
-      phrases = c(mark_node_hull = "node hull plot")
+      phrases = c(mark_node_hull = "node hull plot"),
+      aes = .FILLED_AES
     ),
     .mark_entry(
       "ellipse",
       emit = .emit_region,
       flags = "paint",
-      phrase = "ellipse plot"
+      phrase = "ellipse plot",
+      aes = .FILLED_AES
     ),
     .mark_entry(
       "polygon",
       emit = .emit_polygon,
       flags = c("paint", "fill_outline", "series", "trans"),
-      phrase = "polygon plot"
+      phrase = "polygon plot",
+      aes = .FILLED_AES
     ),
     .mark_entry(
       "sf",
@@ -488,7 +537,8 @@ NULL
       phrases = c(
         mark_series_label = "line labels",
         mark_outlier_label = "outlier labels"
-      )
+      ),
+      aes = c("color", "alpha", "size")
     ),
     .mark_entry(
       "label",
@@ -503,7 +553,8 @@ NULL
         "widthless",
         "text_effects",
         "trans"
-      )
+      ),
+      aes = c(.STROKE_AES, "fill", "size")
     ),
     .mark_entry(
       "text_path",
@@ -518,7 +569,8 @@ NULL
       phrase = "error-bar plot",
       positions = .POS_DODGE,
       na = "remove",
-      flags = "element"
+      flags = "element",
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "linerange",
@@ -527,7 +579,8 @@ NULL
       phrase = "line-range plot",
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("element", "widthless")
+      flags = c("element", "widthless"),
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "pointrange",
@@ -536,7 +589,8 @@ NULL
       positions = .POS_DODGE,
       na = "remove",
       flags = c("element", "size_drop", "widthless"),
-      phrases = c(mark_summary = "summary plot")
+      phrases = c(mark_summary = "summary plot"),
+      aes = c(.STROKE_AES, "fill", "shape", "size")
     ),
     .mark_entry(
       "crossbar",
@@ -544,7 +598,8 @@ NULL
       phrase = "crossbar plot",
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("element", "fill_outline")
+      flags = c("element", "fill_outline"),
+      aes = c(.STROKE_AES, "fill")
     ),
     .mark_entry(
       "signif",
@@ -557,7 +612,8 @@ NULL
       emit = .emit_hex,
       phrase = "hex-bin plot",
       na = "remove",
-      flags = c("fill_outline", "trans")
+      flags = c("fill_outline", "trans"),
+      aes = c(.STROKE_AES, "fill")
     ),
     .mark_entry(
       "datashade",
@@ -565,20 +621,28 @@ NULL
       resolve = .resolve_datashade,
       phrase = "datashaded scatter plot"
     ),
-    .mark_entry("rug", emit = .emit_rug, phrase = "rug plot", na = "remove"),
+    .mark_entry(
+      "rug",
+      emit = .emit_rug,
+      phrase = "rug plot",
+      na = "remove",
+      aes = .STROKE_AES
+    ),
     .mark_entry(
       "contour",
       emit = .emit_contour,
       phrase = "contour plot",
       flags = "trans",
-      phrases = c(mark_density_2d = "2-D density contour plot")
+      phrases = c(mark_density_2d = "2-D density contour plot"),
+      aes = .STROKE_AES
     ),
     .mark_entry(
       "contour_filled",
       emit = .emit_contour_filled,
       flags = c("fill_outline", "trans"),
       phrase = "filled contour plot",
-      phrases = c(mark_density_2d_filled = "filled 2-D density plot")
+      phrases = c(mark_density_2d_filled = "filled 2-D density plot"),
+      aes = c(.STROKE_AES, "fill")
     ),
     .mark_entry(
       "sankey",
@@ -688,6 +752,22 @@ NULL
     circlepack = "circle-packing chart",
     "hierarchy chart"
   )
+}
+
+# Resolved layer `L` without the values of the scaled aesthetics its mark
+# does not draw (the mark registry's `aes`), so they train no scale and draw
+# no legend. The layer itself keeps them, for grouping and its rows.
+.drop_undrawn_values <- function(L) {
+  drawn <- .mark_spec(L$mark)$aes
+  if (is.null(drawn)) {
+    return(L)
+  }
+  undrawn <- setdiff(intersect(names(L$values), .SCALED_AES), drawn)
+  if (length(undrawn)) {
+    L$values[undrawn] <- NULL
+    L$types[undrawn] <- NULL
+  }
+  L
 }
 
 # The missing-position policy of `mark` ("remove", "gap" or NULL).

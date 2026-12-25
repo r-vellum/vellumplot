@@ -3887,24 +3887,20 @@ NULL
   }
   vellum::vl_pop(vellum::vl_pop(scene))
 }
-# Lay the guides out in the legend cell. A vertical (left/right) legend stacks
-# the guides top-to-bottom in a mm-height block centred in the cell; a horizontal
-# (top/bottom) legend packs them left-to-right in a mm-width block centred in the
-# cell; guides wider together than `avail_w` (mm, the width the legend's box
-# has) wrap into rows. Each guide is drawn to its own measured
-# extent, so spacing is uniform and
-# resize-stable regardless of how many guides share the legend. The viewport
+# Draw a packed legend (`pack`, `.legend_pack()`) in the legend cell. A
+# vertical (left/right) legend stacks each column's guides top-to-bottom in
+# a mm-height block justified in its column; a horizontal (top/bottom)
+# legend lays each row's guides left-to-right in a mm-width block justified
+# along the row. The packing is the plan's: the drawer measures nothing
+# and arranges the guides as their track was sized. The viewport
 # is `name`, scoped by the plot's composition cell or inset (`scope`, "cell-2"
 # -> "cell-2-legend"); a figure-level legend passes its composition's
 # scope ("legend" at the top level, "comp-2-legend" nested).
 .draw_legends <- function(
   scene,
   cell,
-  guides,
+  pack,
   rt,
-  orient = "vertical",
-  avail_h = Inf,
-  avail_w = Inf,
   name = "legend",
   just = 0.5,
   shift_mm = 0,
@@ -3937,7 +3933,8 @@ NULL
       vellum::vl_rect_grob(gp = .el_gpar_rect(lb), sketch = .el_sketch(lb, 11L))
     )
   }
-  m <- .legend_metrics(rt)
+  m <- pack$m
+  guides <- pack$guides
   n <- length(guides)
   if (!n) {
     if (shift_mm != 0) {
@@ -3965,10 +3962,11 @@ NULL
     )
   )
   scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 2, col = 2))
-  if (orient == "horizontal") {
+  if (identical(pack$orient, "horizontal")) {
     # one row of guides, left to right in a block justified along the row
-    draw_row <- function(scene, gs) {
-      ws <- vapply(gs, .guide_width_mm, 0, m = m)
+    draw_row <- function(scene, idx) {
+      gs <- guides[idx]
+      ws <- pack$stacks[idx]
       total <- sum(ws) + (length(gs) - 1) * m$spacing
       scene <- .push_justified(scene, total, just, "x")
       scene <- vellum::vl_push(
@@ -3995,17 +3993,12 @@ NULL
       .pop_justified(scene, just)
     }
     # Guides that overrun the width the legend has wrap into rows, top to
-    # bottom, as `.legend_height()` measured them.
-    guides <- .legend_fit_h(guides, m, avail_w - m$margin[2] - m$margin[4])
-    rows <- .legend_rows(guides, m, avail_w - m$margin[2] - m$margin[4])
+    # bottom, as the plan packed them.
+    rows <- pack$groups
     if (length(rows) == 1L) {
-      scene <- draw_row(scene, guides)
+      scene <- draw_row(scene, rows[[1]])
     } else {
-      hs <- vapply(
-        rows,
-        function(idx) max(vapply(guides[idx], .guide_height_h_mm, 0, m = m)),
-        0
-      )
+      hs <- pack$sizes
       scene <- vellum::vl_push(
         scene,
         vellum::vl_viewport(
@@ -4020,23 +4013,18 @@ NULL
           scene,
           vellum::vl_viewport(row = 2L * r - 1L, col = 1)
         )
-        scene <- draw_row(scene, guides[rows[[r]]])
+        scene <- draw_row(scene, rows[[r]])
         scene <- vellum::vl_pop(scene)
       }
       scene <- vellum::vl_pop(scene)
     }
   } else {
-    # Pack guides into as many columns as it takes to fit `avail_h` (the figure
-    # height), so a tall stack wraps sideways instead of spilling off the top and
-    # bottom of the page (#80). One column when avail_h is Inf -> unchanged.
-    guides <- .legend_fit_v(guides, m, avail_h)
-    cols <- .legend_columns(guides, m, avail_h)
+    # The guides packed into as many columns as it took to fit the height
+    # the legend has, so a tall stack wraps sideways instead of spilling off
+    # the top and bottom of the page (#80).
+    cols <- pack$groups
     ncol <- length(cols)
-    colw <- vapply(
-      cols,
-      function(idx) max(vapply(guides[idx], .guide_col_width, 0, m = m)),
-      0
-    )
+    colw <- pack$sizes
     scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
@@ -4048,7 +4036,7 @@ NULL
     )
     for (c in seq_len(ncol)) {
       idx <- cols[[c]]
-      hs <- vapply(guides[idx], .guide_height_mm, 0, m = m)
+      hs <- pack$stacks[idx]
       total <- sum(hs) + (length(idx) - 1L) * m$spacing
       scene <- vellum::vl_push(
         scene,

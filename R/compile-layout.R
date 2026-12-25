@@ -1049,46 +1049,115 @@ NULL
   page_height * 25.4 - m$margin[1] - m$margin[3]
 }
 
-# Width (mm) a vertical legend reserves: guides pack into as many columns as it
-# takes to fit `avail_h`, and the reserved width is the sum of the per-column
-# widths (+ inter-column spacing). `.draw_legends()` repeats the same packing so
-# the drawn columns match the reserved width exactly.
-.legend_width <- function(guides, rt, avail_h = Inf) {
-  m <- .legend_metrics(rt)
-  guides <- .legend_fit_v(guides, m, avail_h)
-  cols <- .legend_columns(guides, m, avail_h)
-  if (!length(cols)) {
-    return(vellum::vl_unit(m$margin[2] + m$margin[4], "mm"))
+# A legend's guides packed into the room its box has: the one packing that
+# sizes a legend's track and that `.draw_legends()` draws, so the drawn
+# legend always matches the room reserved for it. A vertical legend (beside
+# the panels, `orient = "vertical"`) packs its guides into as many columns
+# as it takes to fit `avail` mm of height (`.legend_columns()`), a guide
+# taller than that alone splitting its keys into columns
+# (`.legend_fit_v()`; `fit = FALSE`: not split); a horizontal one (above or
+# below them) into rows that fit `avail` mm of width less the legend's side
+# margins (`.legend_rows()`, `.legend_fit_h()`). Inf packs one column (row).
+# Returns a `vellumplot_legend_pack`: `orient`, the metrics `m`, the packed
+# `guides`, `groups` (the guides' indices per column, or per row), `sizes`
+# (each column's width, or each row's height, mm), `stacks` (each guide's
+# height in a vertical legend, its width in a horizontal one, mm), `tallest`
+# (a vertical legend's tallest column, mm, margins left out) and the box
+# (`width`, `height`, mm, the legend margins included). `m` is the legend
+# metrics of the theme `rt` (`.legend_metrics()`).
+.legend_pack <- function(
+  guides,
+  rt,
+  orient = "vertical",
+  avail = Inf,
+  fit = TRUE,
+  m = .legend_metrics(rt)
+) {
+  out <- if (identical(orient, "horizontal")) {
+    .legend_pack_h(guides, m, avail)
+  } else {
+    .legend_pack_v(guides, m, avail, fit)
   }
+  structure(
+    c(list(orient = orient, m = m), out),
+    class = "vellumplot_legend_pack"
+  )
+}
+
+.legend_pack_v <- function(guides, m, avail_h, fit = TRUE) {
+  if (fit) {
+    guides <- .legend_fit_v(guides, m, avail_h)
+  }
+  cols <- .legend_columns(guides, m, avail_h)
+  stacks <- vapply(guides, .guide_height_mm, 0, m = m)
   colw <- vapply(
     cols,
     function(idx) max(vapply(guides[idx], .guide_col_width, 0, m = m)),
     0
   )
-  total <- sum(colw) + (length(cols) - 1L) * m$spacing
-  vellum::vl_unit(total + m$margin[2] + m$margin[4], "mm")
+  col_h <- vapply(
+    cols,
+    function(idx) sum(stacks[idx]) + (length(idx) - 1L) * m$spacing,
+    0
+  )
+  inner_w <- if (length(cols)) {
+    sum(colw) + (length(cols) - 1L) * m$spacing
+  } else {
+    0
+  }
+  tallest <- max(0, col_h)
+  list(
+    guides = guides,
+    groups = cols,
+    sizes = colw,
+    stacks = stacks,
+    tallest = tallest,
+    width = inner_w + m$margin[2] + m$margin[4],
+    height = tallest + m$margin[1] + m$margin[3]
+  )
+}
+
+.legend_pack_h <- function(guides, m, avail_w) {
+  room <- avail_w - m$margin[2] - m$margin[4]
+  guides <- .legend_fit_h(guides, m, room)
+  rows <- .legend_rows(guides, m, room)
+  stacks <- vapply(guides, .guide_width_mm, 0, m = m)
+  hs <- vapply(
+    rows,
+    function(idx) {
+      max(0, vapply(guides[idx], .guide_height_h_mm, 0, m = m))
+    },
+    0
+  )
+  row_w <- vapply(
+    rows,
+    function(idx) sum(stacks[idx]) + (length(idx) - 1L) * m$spacing,
+    0
+  )
+  h <- if (length(hs)) sum(hs) + (length(hs) - 1L) * m$spacing else 0
+  list(
+    guides = guides,
+    groups = rows,
+    sizes = hs,
+    stacks = stacks,
+    tallest = NA_real_,
+    width = max(0, row_w) + m$margin[2] + m$margin[4],
+    height = h + m$margin[1] + m$margin[3]
+  )
+}
+
+# Width (mm) a vertical legend reserves on `avail_h` mm of height: its
+# packed box (`.legend_pack()`).
+.legend_width <- function(guides, rt, avail_h = Inf) {
+  vellum::vl_unit(.legend_pack(guides, rt, "vertical", avail_h)$width, "mm")
 }
 
 # The height (mm) of the tallest column a vertical legend's guides pack into
-# on `avail_h` mm (`.legend_columns()`), `m` its metrics: more than
+# on `avail_h` mm (`.legend_pack()`), `m` its metrics: more than
 # `avail_h` only when a guide alone is taller even with its keys split into
-# columns (`.legend_fit_v()`; `fit = FALSE`: not split).
+# columns (`fit = FALSE`: not split).
 .legend_tallest_mm <- function(guides, m, avail_h, fit = TRUE) {
-  if (fit) {
-    guides <- .legend_fit_v(guides, m, avail_h)
-  }
-  cols <- .legend_columns(guides, m, avail_h)
-  max(
-    0,
-    vapply(
-      cols,
-      function(idx) {
-        hs <- vapply(guides[idx], .guide_height_mm, 0, m = m)
-        sum(hs) + (length(hs) - 1L) * m$spacing
-      },
-      0
-    )
-  )
+  .legend_pack(guides, NULL, "vertical", avail_h, fit = fit, m = m)$tallest
 }
 
 # The widest block (mm) that, centred on the tracks `span[1]` to `span[2]` of
@@ -1185,23 +1254,11 @@ NULL
   c(rows, list(cur))
 }
 
-# Height of a horizontal legend (top/bottom): its guides packed into rows
-# that fit `avail_w` mm less the legend's side margins (`.legend_rows()`;
-# one row by default), each as tall as its tallest guide, the rows
-# `legend.spacing` apart. `.draw_legends()` repeats the same packing.
+# Height of a horizontal legend (top/bottom) on `avail_w` mm of width: its
+# packed box (`.legend_pack()`), its guides in rows (one by default), each
+# as tall as its tallest guide, the rows `legend.spacing` apart.
 .legend_height <- function(guides, rt, avail_w = Inf) {
-  m <- .legend_metrics(rt)
-  guides <- .legend_fit_h(guides, m, avail_w - m$margin[2] - m$margin[4])
-  rows <- .legend_rows(guides, m, avail_w - m$margin[2] - m$margin[4])
-  hs <- vapply(
-    rows,
-    function(idx) {
-      max(0, vapply(guides[idx], .guide_height_h_mm, 0, m = m))
-    },
-    0
-  )
-  h <- if (length(hs)) sum(hs) + (length(hs) - 1L) * m$spacing else 0
-  vellum::vl_unit(h + m$margin[1] + m$margin[3], "mm")
+  vellum::vl_unit(.legend_pack(guides, rt, "horizontal", avail_w)$height, "mm")
 }
 
 # Where a legend guide asked to go (`guide_legend(position =)` & co.), or NULL
