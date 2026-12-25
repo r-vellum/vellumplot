@@ -420,6 +420,11 @@ NULL
     })))
     leg_w <- .centred_room_mm(.tk_units(W), pc, avail_w, .legend_row_just(rt0))
   }
+  # (packed once: its track's size and what the drawer draws,
+  # `.legend_pack()`)
+  fig_pack <- if (has_fig && figside %in% c("top", "bottom")) {
+    .legend_pack(figguides, rt0, "horizontal", leg_w)
+  }
 
   # --- rows ----------------------------------------------------------------
   H <- .tracks()
@@ -433,7 +438,7 @@ NULL
   figsubtitle_row <- band(comp@labels$subtitle, "plot.subtitle", .PAD_MM)
   figlegend_row <- NA_integer_
   if (has_fig && identical(figside, "top")) {
-    figlegend_row <- .tk_add(H, .legend_height(figguides, rt0, leg_w))
+    figlegend_row <- .tk_add(H, vellum::vl_unit(fig_pack$height, "mm"))
     .tk_add(H, gap)
   }
   grow <- vector("list", nr)
@@ -452,7 +457,7 @@ NULL
   }
   if (has_fig && identical(figside, "bottom")) {
     .tk_add(H, gap)
-    figlegend_row <- .tk_add(H, .legend_height(figguides, rt0, leg_w))
+    figlegend_row <- .tk_add(H, vellum::vl_unit(fig_pack$height, "mm"))
   }
   figcaption_row <- band(comp@labels$caption, "plot.caption", .PAD_MM)
 
@@ -493,7 +498,8 @@ NULL
     hp <- .unit_parts(.tk_units(H))
     lm <- .legend_metrics(rt0)$margin
     leg_h <- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
-    W$u[[figlegend_col]] <- .legend_width(figguides, rt0, leg_h)
+    fig_pack <- .legend_pack(figguides, rt0, "vertical", leg_h)
+    W$u[[figlegend_col]] <- vellum::vl_unit(fig_pack$width, "mm")
   }
   list(
     widths = .tk_units(W),
@@ -504,6 +510,9 @@ NULL
     figguides = if (has_fig) figguides else list(),
     figlegend_avail_h = leg_h,
     figlegend_avail_w = leg_w,
+    # the collected legend's guides packed into that room (`.legend_pack()`),
+    # beside the cells and above or below them, which the drawer draws
+    figlegend_pack = fig_pack,
     band_w = band_w,
     figlegend_side = figside,
     figlegend_col = figlegend_col,
@@ -908,10 +917,8 @@ NULL
         col = glo$figlegend_col,
         rowspan = span[2] - span[1] + 1L
       ),
-      glo$figguides,
+      glo$figlegend_pack,
       rt0,
-      orient = "vertical",
-      avail_h = glo$figlegend_avail_h,
       scope = scope
     )
   }
@@ -924,10 +931,8 @@ NULL
         col = span[1],
         colspan = span[2] - span[1] + 1L
       ),
-      glo$figguides,
+      glo$figlegend_pack,
       rt0,
-      orient = "horizontal",
-      avail_w = glo$figlegend_avail_w,
       just = .legend_row_just(rt0),
       scope = scope
     )
