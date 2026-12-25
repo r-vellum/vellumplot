@@ -45,9 +45,45 @@ test_that("render_plot() writes the size it is given, in its units", {
     readChar(g, file.size(g), useBytes = TRUE),
     plot_svg(p, width = 3, height = 2)
   )
+  # a composition and a table count pixels at their own dpi too
+  comp <- concat(cars_pts(), cars_pts())
+  comp@dpi <- 300
+  render_plot(comp, f, width = 1200, height = 600, units = "px")
+  expect_identical(png_dim(), c(1200L, 600L))
+  tab <- vtable(head(mtcars, 3))
+  tab@dpi <- 150
+  render_plot(tab, f, width = 600, height = 300, units = "px")
+  expect_identical(png_dim(), c(600L, 300L))
   expect_error(render_plot(p, f, width = 0), "width")
   expect_error(render_plot(p, f, units = "pt"), "units")
   expect_error(render_plot(p, f, scale = -1), "scale")
+})
+
+test_that("render_plot() warns that scale does nothing for a vector or HTML file", {
+  p <- cars_pts(width = 2, height = 1)
+  expect_warning(
+    render_plot(p, local_tempfile(fileext = ".pdf"), scale = 2),
+    "no effect"
+  )
+  expect_no_warning(render_plot(p, local_tempfile(fileext = ".pdf")))
+  expect_no_warning(
+    render_plot(p, local_tempfile(fileext = ".svg"), scale = 2)
+  )
+})
+
+test_that("render_plot() declines video and animated WebP for any plot", {
+  p <- cars_pts()
+  for (ext in c(".mp4", ".webm", ".mov")) {
+    expect_error(render_plot(p, local_tempfile(fileext = ext)), "ffmpeg")
+    expect_error(
+      render_plot(
+        transition_states(p, cyl),
+        local_tempfile(fileext = ext)
+      ),
+      "ffmpeg"
+    )
+  }
+  expect_error(render_plot(p, local_tempfile(fileext = ".webp")), "magick")
 })
 
 test_that("render_plot() writes a TIFF and declines JPEG", {

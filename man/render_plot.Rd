@@ -59,7 +59,7 @@ file extension:
 \details{
 \itemize{
 \item \code{.png} and \code{.tif}/\code{.tiff}: a raster at \code{dpi}. A TIFF is RGB on an opaque
-background, the form journals ask for.
+background (the form journals ask for) and RGBA otherwise.
 \item \code{.svg} and \code{.pdf}: vector output, at the plot's physical size.
 \item \code{.pptx}: a one-slide PowerPoint file of editable shapes at the plot's
 size, with no other package needed. For several slides use
@@ -73,12 +73,14 @@ the JavaScript into one file; without pandoc the JavaScript goes into a
 \item \code{.gif}, \code{.apng}, and \code{.png} or \code{.svg} given an animation: an animation
 from \code{\link[=animate]{animate()}} is written by \code{\link[=anim_save]{anim_save()}}. A plot with a transition
 (from \code{\link[=transition_states]{transition_states()}} and friends) written to \code{.gif} or \code{.apng} is
-animated with \code{\link[=animate]{animate()}}'s defaults first; call \code{\link[=animate]{animate()}} yourself to
-set the frames. Video is not written (see \code{\link[=anim_save]{anim_save()}}).
+animated with \code{\link[=animate]{animate()}}'s defaults first, at the \code{width}, \code{height},
+\code{dpi} and \code{scale} given here; call \code{\link[=animate]{animate()}} yourself to set the frames.
 }
 
 JPEG is not written: a plot's flat colours and sharp edges are what JPEG
-compresses worst, and PNG and TIFF are lossless.
+compresses worst, and PNG and TIFF are lossless. Neither is video
+(\code{.mp4}, \code{.webm}, \code{.mov}) or animated WebP; see \code{\link[=anim_save]{anim_save()}} for how to
+convert a GIF or APNG.
 
 \code{\link[vellum:vl_render]{vellum::vl_render()}} also works on a plot directly, dispatching through
 the \code{as_vellum_scene()} seam.
@@ -91,12 +93,17 @@ this file, in \code{units}. The size changes the layout: text keeps its point
 size, so a smaller figure has relatively bigger text, as in
 \code{ggplot2::ggsave()}. Pixels (\code{"px"}) count at \code{dpi} (the plot's own when
 \code{dpi} is \code{NULL}), so \verb{width = 1200, units = "px", dpi = 300} is a 4-inch
-figure. An animation keeps the size it was animated at.
+figure. An animation from \code{\link[=animate]{animate()}} keeps the size it was animated at,
+so these arguments are an error for one.
 
 \code{scale} is vellum's resolution multiplier, not \code{ggsave()}'s: \code{scale = 2}
 doubles the pixels of a raster at the same physical size and layout (it
 multiplies \code{dpi}), where \code{ggsave(scale = 2)} doubles the figure's size.
-For a bigger figure, give a bigger \code{width} and \code{height}.
+It also doubles an SVG's \code{width} and \code{height} attributes, which are in
+pixels; a \code{.pdf}, \code{.pptx} or \code{.html} file ignores it, with a warning. For
+a bigger figure, give a bigger \code{width} and \code{height}. The default
+resolution is the plot's, 96 dpi unless set in \code{\link[=vplot]{vplot()}}, where \code{ggsave()}
+uses 300.
 }
 
 \examples{

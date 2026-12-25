@@ -570,7 +570,8 @@ test_that("render_plot() writes an animation through anim_save()", {
     readBin(f2, "raw", file.size(f2))
   )
   # an animation keeps the size it was animated at
-  expect_error(render_plot(a, f, width = 3), "size it was animated at")
+  expect_error(render_plot(a, f, width = 3), "cannot resize an animation")
+  expect_error(render_plot(a, f, scale = 2), "cannot resize an animation")
   expect_error(render_plot(a, withr::local_tempfile(fileext = ".mp4")), "Video")
 })
 
@@ -579,6 +580,24 @@ test_that("render_plot() animates a plot with a transition written to .gif", {
   f <- withr::local_tempfile(fileext = ".gif")
   suppressWarnings(render_plot(p, f), classes = "vellumplot_anim_cut")
   expect_identical(readBin(f, "raw", 4), charToRaw("GIF8"))
+  # the frames take the size, dpi and scale given
+  gif_dim <- function(f) {
+    b <- as.integer(readBin(f, "raw", 10))
+    c(b[7] + 256 * b[8], b[9] + 256 * b[10])
+  }
+  suppressWarnings(
+    render_plot(
+      p,
+      f,
+      width = 4,
+      height = 3,
+      units = "cm",
+      dpi = 127,
+      scale = 2
+    ),
+    classes = "vellumplot_anim_cut"
+  )
+  expect_identical(gif_dim(f), c(400, 300))
   # a still format draws the plot with every state at once
   f2 <- withr::local_tempfile(fileext = ".png")
   render_plot(p, f2)

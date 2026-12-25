@@ -753,9 +753,15 @@ or Word document draws it on the chunk's device, laid out at the chunk's
 `render_plot()` takes `width`, `height`, `units` and `dpi` as
 `ggsave()` does, but its `scale` is vellum's resolution multiplier:
 `scale = 2` doubles the pixels of a PNG or TIFF and leaves the figure's
-physical size and layout alone, so text is just as big relative to the
-plot. `ggsave(scale = 2)` doubles the figure's width and height instead,
-so the text, which keeps its point size, gets relatively smaller.
+layout alone, so text is just as big relative to the plot. It also doubles
+an SVG's `width` and `height` attributes, which count pixels, while its
+layout stays the same; a PDF, PowerPoint or HTML file ignores it.
+`ggsave(scale = 2)` doubles the figure's width and height instead, so the
+text, which keeps its point size, gets relatively smaller.
+
+The default resolution differs too: `render_plot()` uses the plot's own,
+96 dpi unless set in `vplot(dpi =)`, where `ggsave()` uses 300. Pass
+`dpi = 300` for print.
 
 Why: every vellum and vellumplot function that writes a file
 (`vellum::vl_render()`, `anim_frame()`) uses `scale` this way, the retina

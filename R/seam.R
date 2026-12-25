@@ -1738,7 +1738,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' file extension:
 #'
 #' * `.png` and `.tif`/`.tiff`: a raster at `dpi`. A TIFF is RGB on an opaque
-#'   background, the form journals ask for.
+#'   background (the form journals ask for) and RGBA otherwise.
 #' * `.svg` and `.pdf`: vector output, at the plot's physical size.
 #' * `.pptx`: a one-slide PowerPoint file of editable shapes at the plot's
 #'   size, with no other package needed. For several slides use
@@ -1752,11 +1752,13 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' * `.gif`, `.apng`, and `.png` or `.svg` given an animation: an animation
 #'   from [animate()] is written by [anim_save()]. A plot with a transition
 #'   (from [transition_states()] and friends) written to `.gif` or `.apng` is
-#'   animated with [animate()]'s defaults first; call [animate()] yourself to
-#'   set the frames. Video is not written (see [anim_save()]).
+#'   animated with [animate()]'s defaults first, at the `width`, `height`,
+#'   `dpi` and `scale` given here; call [animate()] yourself to set the frames.
 #'
 #' JPEG is not written: a plot's flat colours and sharp edges are what JPEG
-#' compresses worst, and PNG and TIFF are lossless.
+#' compresses worst, and PNG and TIFF are lossless. Neither is video
+#' (`.mp4`, `.webm`, `.mov`) or animated WebP; see [anim_save()] for how to
+#' convert a GIF or APNG.
 #'
 #' [vellum::vl_render()] also works on a plot directly, dispatching through
 #' the `as_vellum_scene()` seam.
@@ -1768,12 +1770,17 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' size, so a smaller figure has relatively bigger text, as in
 #' `ggplot2::ggsave()`. Pixels (`"px"`) count at `dpi` (the plot's own when
 #' `dpi` is `NULL`), so `width = 1200, units = "px", dpi = 300` is a 4-inch
-#' figure. An animation keeps the size it was animated at.
+#' figure. An animation from [animate()] keeps the size it was animated at,
+#' so these arguments are an error for one.
 #'
 #' `scale` is vellum's resolution multiplier, not `ggsave()`'s: `scale = 2`
 #' doubles the pixels of a raster at the same physical size and layout (it
 #' multiplies `dpi`), where `ggsave(scale = 2)` doubles the figure's size.
-#' For a bigger figure, give a bigger `width` and `height`.
+#' It also doubles an SVG's `width` and `height` attributes, which are in
+#' pixels; a `.pdf`, `.pptx` or `.html` file ignores it, with a warning. For
+#' a bigger figure, give a bigger `width` and `height`. The default
+#' resolution is the plot's, 96 dpi unless set in [vplot()], where `ggsave()`
+#' uses 300.
 #'
 #' @param plot A [PlotSpec], a composition, a [vtable()], or an animation from
 #'   [animate()].
@@ -1837,18 +1844,27 @@ render_plot <- function(
     )
   }
   ext <- tolower(tools::file_ext(path))
-  sized <- !is.null(width) || !is.null(height)
-  if (S7::S7_inherits(plot, PlotSpec) && !is.null(plot@transition)) {
-    if (ext %in% c("gif", "apng")) {
-      plot <- .size_plot(plot, width, height, units, dpi)
-      plot <- animate(plot)
-    }
+  # Video and animated WebP: no encoder, so the same advice `anim_save()`
+  # gives, whatever the plot.
+  if (ext %in% c("mp4", "m4v", "mov", "webm", "mkv", "avi", "ogv", "webp")) {
+    .anim_format_error(ext)
+  }
+  if (
+    S7::S7_inherits(plot, PlotSpec) &&
+      !is.null(plot@transition) &&
+      ext %in% c("gif", "apng")
+  ) {
+    # The frames are drawn at the plot's size and resolution, so both are
+    # set before it is animated.
+    plot <- .size_plot(plot, width, height, units, dpi)
+    plot <- S7::set_props(plot, dpi = (dpi %||% plot@dpi) * scale)
+    return(anim_save(path, animate(plot)))
   }
   if (S7::S7_inherits(plot, vellum_animation)) {
-    if (sized || !is.null(dpi) || scale != 1) {
+    if (!is.null(width) || !is.null(height) || !is.null(dpi) || scale != 1) {
       cli::cli_abort(c(
-        "{.fn render_plot} writes an animation at the size it was animated at.",
-        i = "Set {.arg width} and {.arg height} in {.fn vplot} before {.fn animate}."
+        "{.fn render_plot} cannot resize an animation: its frames were drawn when it was animated.",
+        i = "Pass the plot before {.fn animate} to {.fn render_plot} with {.arg width}, {.arg height}, {.arg dpi} or {.arg scale}, or set them on the plot and animate it again."
       ))
     }
     if (identical(ext, "html")) {
@@ -1869,6 +1885,11 @@ render_plot <- function(
     ))
   }
   plot <- .size_plot(plot, width, height, units, dpi)
+  if (scale != 1 && ext %in% c("pdf", "pptx", "html")) {
+    cli::cli_warn(
+      "{.arg scale} multiplies a raster's pixels and has no effect on a {.val .{ext}} file."
+    )
+  }
   if (identical(ext, "html")) {
     return(.render_widget(plot, path))
   }
@@ -1884,7 +1905,8 @@ render_plot <- function(
 }
 
 # `plot` with `width` and `height` (in `units`; NULL keeps the plot's own)
-# set in inches. Pixels convert at `dpi`, else the plot's own resolution.
+# set in inches. Pixels convert at `dpi`, else the plot's own resolution (a
+# plot, a composition and a table each carry one).
 .size_plot <- function(plot, width, height, units, dpi) {
   if (is.null(width) && is.null(height)) {
     return(plot)
@@ -1894,7 +1916,7 @@ render_plot <- function(
     `in` = 1,
     cm = 2.54,
     mm = 25.4,
-    px = dpi %||% (if (S7::S7_inherits(plot, PlotSpec)) plot@dpi else 96)
+    px = dpi %||% plot@dpi
   )
   if (!is.null(width)) {
     .check_dim(width, "width")
@@ -1914,7 +1936,7 @@ render_plot <- function(
   if (!.has_vellumwidget()) {
     cli::cli_abort(c(
       "Writing an {.val .html} file needs the {.pkg vellumwidget} package.",
-      i = "Install it with {.code install.packages(\"vellumwidget\", repos = \"https://schochastics.r-universe.dev\")}."
+      i = "Install it with {.code install.packages(\"vellumwidget\", repos = c(\"https://schochastics.r-universe.dev\", getOption(\"repos\")))}."
     ))
   }
   w <- vellumwidget::as_widget(plot)
