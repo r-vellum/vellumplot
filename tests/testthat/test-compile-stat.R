@@ -1482,6 +1482,43 @@ test_that("mark_summary() leaves out an unused factor level without a warning", 
   expect_no_warning(plot_svg(p |> facet_wrap(~f)))
 })
 
+test_that("mark_summary() keeps a numeric, date or time x on a continuous axis", {
+  p <- vplot(mtcars) |>
+    mark_summary(x = cyl, y = mpg, fun.data = "mean_se") |>
+    mark_summary(x = cyl, y = mpg)
+  b <- vellumplot:::.build_panels(p)
+  expect_identical(b$scales$x$type, "continuous")
+  expect_identical(b$panels[[1]]$resolved[[2]]$values$x, c(4, 6, 8))
+  expect_identical(
+    b$panels[[1]]$resolved[[1]]$values$x,
+    b$panels[[1]]$resolved[[2]]$values$x
+  )
+  d <- data.frame(
+    t = as.Date("2020-01-01") + rep(0:2, each = 3),
+    y = 1:9,
+    g = rep(c("a", "b", "c"), 3)
+  )
+  r <- vellumplot:::.resolve_layers(vplot(d) |> mark_summary(x = t, y = y))[[1]]
+  expect_identical(r$values$x, unique(d$t))
+  expect_equal(r$values$y, c(2, 5, 8))
+  # grouped too
+  r <- vellumplot:::.resolve_layers(
+    vplot(d) |> mark_summary(x = t, y = y, colour = g)
+  )[[1]]
+  expect_s3_class(r$values$x, "Date")
+})
+
+test_that("mark_summary() passes `fun.args` to `fun`", {
+  r <- vellumplot:::.resolve_layers(
+    vplot(mtcars) |>
+      mark_summary(x = factor(cyl), y = mpg, fun.args = list(trim = 0.2))
+  )[[1]]
+  expect_equal(
+    r$values$y,
+    as.vector(tapply(mtcars$mpg, mtcars$cyl, mean, trim = 0.2))
+  )
+})
+
 # --- a grouping aesthetic shorter than the data is recycled -----------------
 
 test_that(".group_key recycles a constant grouping to the row count", {
