@@ -110,7 +110,7 @@ derive <- function() structure(list(), class = "derived")
 .breaks_computed <- function(scalespec) {
   if (.breaks_hidden(scalespec)) {
     scalespec@breaks <- NULL
-    attr(scalespec, "vp_breaks_hidden") <- TRUE
+    scalespec@breaks_hidden <- TRUE
   }
   scalespec
 }
