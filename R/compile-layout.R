@@ -2507,35 +2507,16 @@ NULL
   )
 }
 
-# One placement of `.build_layout()`, with the y-axis titles wrapped to
-# `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
-# to `xtitle_wrap_mm` (NA: as its room on a known width says; an
-# aligned composition cell is given it), a legend beside the
-# panels packed into `legend_side_h` mm (NA: the page's height) and the
-# facet strip labels wrapped to `strip_wrap_mm` (NA: as the panel width on a
-# known page says; an aligned composition cell is given it). The tracks
-# the layout solve left out (`dropped_tracks`, ids of `.plan_tracks()`: the
-# axis titles) take no room.
-.build_layout_once <- function(
-  built,
-  guides = list(),
-  labels = list(),
-  rt = .resolve_theme(.theme_default()),
-  flip = FALSE,
-  coord = NULL,
-  marginal = NULL,
-  page_height = NULL,
-  page_width = NULL,
-  wrap_x = TRUE,
-  ytitle_wrap_mm = NA_real_,
-  y2title_wrap_mm = NA_real_,
-  xtitle_wrap_mm = NA_real_,
-  legend_side_h = NA_real_,
-  strip_wrap_mm = NA_real_,
-  dropped_tracks = character()
+# The rooms a plot's page gives its layout before any track is placed:
+# `legend_avail_h`, the height a legend beside the panels may take (Inf on
+# no page); `side_across` / `row_across`, the most a guide laid out across
+# a legend may take the other way; and `band_w`, the width the title bands
+# wrap to (NA on no page).
+.layout_rooms <- function(
+  page_width,
+  page_height,
+  rt
 ) {
-  # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
-  # instead): the first thing a plot too short for its rows gives up.
   # A vertical legend spans the whole figure height; tell the width/draw code how
   # much height it has so a tall guide stack wraps into columns instead of
   # spilling off the top and bottom of the page (#80).
@@ -2554,72 +2535,29 @@ NULL
     pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
     page_width * 25.4 - pm[2] - pm[4]
   }
-  ms <- .layout_measure(
-    built,
-    guides,
-    rt,
-    flip,
-    coord,
-    marginal,
-    dropped_tracks
+  list(
+    legend_avail_h = legend_avail_h,
+    side_across = side_across,
+    row_across = row_across,
+    band_w = band_w
   )
-  fa <- ms$fa
-  R <- ms$R
-  C <- ms$C
-  has_top <- ms$has_top
-  has_right <- ms$has_right
-  marg <- ms$marg
-  hsc <- ms$hsc
-  free_x <- ms$free_x
-  own_x <- ms$own_x
-  own_y <- ms$own_y
-  panel_w <- ms$panel_w
-  panel_h <- ms$panel_h
-  respect <- ms$respect
-  polar <- ms$polar
-  col_u <- ms$col_u
-  row_u <- ms$row_u
-  h_labs <- ms$h_labs
-  tick_b <- ms$tick_b
-  tick_t <- ms$tick_t
-  xrot <- ms$xrot
-  yrot <- ms$yrot
-  xdodge <- ms$xdodge
-  yl <- ms$yl
-  xt_el <- ms$xt_el
-  xt <- ms$xt
-  x_sec <- ms$x_sec
-  has_y_sec <- ms$has_y_sec
-  has_x_sec <- ms$has_x_sec
-  x2rot <- ms$x2rot
-  x2dodge <- ms$x2dodge
-  y2l <- ms$y2l
-  x2l <- ms$x2l
-  x2t <- ms$x2t
-  x2l1 <- ms$x2l1
-  strip <- ms$strip
-  row_strip <- ms$row_strip
-  gap <- ms$gap
-  gap_y <- ms$gap_y
-  has_col_strip <- ms$has_col_strip
-  has_row_strip <- ms$has_row_strip
-  pos <- ms$pos
-  groups <- ms$groups
-  inside <- ms$inside
-  pside <- ms$pside
-  panel_guides <- ms$panel_guides
-  pleg_w <- ms$pleg_w
-  pleg_h <- ms$pleg_h
-  yt <- ms$ytitle_w(ytitle_wrap_mm)
-  y2t <- ms$y2title_w(y2title_wrap_mm)
-  marg_top_row <- NA_integer_
-  marg_right_col <- NA_integer_
-  # Polar panels carry their axis labels/titles inside the square panel, so the
-  # four cartesian gutter tracks collapse to zero.
-  if (polar) {
-    yt <- yl <- xl <- xt <- vellum::vl_unit(0, "mm")
-    has_y_sec <- has_x_sec <- FALSE
-  }
+}
+
+# The height each legend beside the panels (`groups`, per side) wraps its
+# guides to on a page `page_height` inches tall (`side_avail_h`), kept
+# clear of the title bands (`labels`, wrapping to `band_w` mm) that reach
+# its column, and per side whether the bands step off the legend column
+# instead (`bands_off`).
+.legend_side_room <- function(
+  groups,
+  labels,
+  rt,
+  page_height,
+  legend_avail_h,
+  legend_side_h,
+  band_w,
+  side_across
+) {
   # A legend beside the panels takes its column spanning every row, centred
   # in it, so a stack taller than the room the title bands leave above and
   # below it would reach into them. Its guides wrap into columns
@@ -2728,24 +2666,38 @@ NULL
       }
     }
   }
-  side_w <- function(side) {
-    .legend_width(groups[[side]], rt, side_avail_h[[side]], side_across)
-  }
+  list(
+    side_avail_h = side_avail_h,
+    bands_off = bands_off
+  )
+}
 
-  # Per-x-tick wrap budget (mm): the panel's mm width shared among its x ticks, so
-  # a long discrete label wraps to its own column instead of running into its
-  # neighbour. Only knowable when the page width is set (`band_w`), the labels are
-  # unrotated, the x scale is shared, and the panel is a plain (unweighted) null
-  # track -- aspect/fixed/sf/polar/marginal give the panel a weighted null width
-  # that does not resolve to mm here, so those fall back to single-line labels.
-  # Panel mm = content box less the fixed flanking columns (y title/labels, any
-  # secondary y pair, a row strip, a vertical legend) and the inter-panel gaps,
-  # split across the C panel columns.
-  # The mm width each panel column is left with once the fixed flanking
-  # columns are taken (NA when the page width is unknown or a track does not
-  # resolve to mm, e.g. an aspect-locked panel).
-  # A right marginal takes its weight's share of the null width beside the
-  # panel, and a gap: the panel column gets `1 / panel_share` of what is left.
+# The mm width each panel column has on a page whose bands span `band_w`
+# mm, once the fixed columns beside the panels are taken (`per_panel_mm`;
+# NA on no page, or for an aspect-locked or polar panel), with the gap and
+# the share of the null width a right marginal takes (`marg_gap_mm`,
+# `panel_share`). `side_w(side)` is the width of the legend beside the
+# panels on `side`.
+.layout_panel_width <- function(
+  has_right,
+  gap,
+  C,
+  marginal,
+  band_w,
+  respect,
+  polar,
+  groups,
+  side_w,
+  yt,
+  pleg_w,
+  yl,
+  own_y,
+  has_row_strip,
+  row_strip,
+  has_y_sec,
+  y2l,
+  y2t
+) {
   marg_gap_mm <- if (has_right) vellum::vl_convert(gap, "mm") else 0
   panel_share <- C + if (has_right) marginal@size else 0
   per_panel_mm <- NA_real_
@@ -2771,16 +2723,46 @@ NULL
     gaps_mm <- vellum::vl_convert(gap, "mm") * (C - 1L)
     per_panel_mm <- (band_w - side_mm - gaps_mm - marg_gap_mm) / panel_share
   }
-  # Long wrap / column strip labels wrap to the panel width, and the
-  # strip track grows to the lines they take. Only when the panel width is
-  # known in mm, the strips clip (`strip.clip = "off"` lets a label overflow
-  # instead), and some plain label is wider than its strip; else the strips
-  # keep their single-line layout exactly. The wrapped strips may take at
-  # most `.STRIP_WRAP_MAX_SHARE` of the page height between them (one strip
-  # row per panel row in a wrap facet, one in a grid): taller, and the
-  # labels stay on one line, clipped, rather than squeeze the panels away.
+  list(
+    marg_gap_mm = marg_gap_mm,
+    panel_share = panel_share,
+    per_panel_mm = per_panel_mm
+  )
+}
+
+# The wrap rules of a plot's layout, each a function of the room the box
+# leaves: `strip_wrap(per_mm)` / `strip_track(wrap_mm)`, the width the
+# facet strip labels wrap to on panels `per_mm` wide (capped at
+# `.STRIP_WRAP_MAX_SHARE` of `legend_avail_h`) and the strip track for it
+# (`strip1`: the single-line track); `x_wrap(per_mm)` / `x_track(wrap_mm)`,
+# the x tick labels' budgets and row height, and `x2_wrap(per_mm)` for a
+# secondary x axis's labels (`can_wrap_x`, `can_wrap_x2`: whether they may
+# wrap at all). The x rules keep their state between calls: the labels'
+# measured widths, and whether wrapping has engaged, after which it stays
+# engaged while the end spacers are solved.
+.layout_wrap_rules <- function(
+  fa,
+  R,
+  rt,
+  legend_avail_h,
+  strip1,
+  wrap_x,
+  band_w,
+  hsc,
+  xrot,
+  xdodge,
+  respect,
+  polar,
+  free_x,
+  h_labs,
+  tick_b,
+  has_x_sec,
+  x_sec,
+  x2rot,
+  x2dodge,
+  tick_t
+) {
   strip_labs <- c(fa$wrap_labels, fa$col_labels)
-  strip_wrap_in <- strip_wrap_mm
   strip_rows <- if (fa$type == "wrap") R else 1L
   strip_cap_mm <- .STRIP_WRAP_MAX_SHARE * legend_avail_h / strip_rows
   strip_wrapped_h <- function(wrap_mm) {
@@ -2800,25 +2782,6 @@ NULL
       "mm"
     )
   }
-  strip1 <- strip
-  strip_wrap_mm <- if (is.finite(strip_wrap_in) && length(strip_labs)) {
-    strip_wrap_in
-  } else {
-    strip_wrap(per_panel_mm)
-  }
-  strip <- strip_track(strip_wrap_mm)
-  # (refreshed as the spacers narrow the panels, see `refresh_x()`, unless
-  # the width was given)
-  wrap_strips <- is.finite(strip_wrap_mm) && !is.finite(strip_wrap_in)
-
-  # Per-panel legends beside the panels that would leave them narrower than
-  # `.PANEL_LEGEND_MIN_MM`: the seam collects them instead. Legends
-  # above / below the panels are checked against the panel height once the
-  # rows are laid out (below).
-  panel_legends_squeeze <- any(is.finite(pleg_w)) &&
-    isTRUE(per_panel_mm < .PANEL_LEGEND_MIN_MM)
-
-  xwrap_mm <- NA_real_
   can_wrap_x <- wrap_x &&
     is.finite(band_w) &&
     .x_wrap_allowed(hsc, rt, xrot, xdodge, respect, polar, free_x)
@@ -2863,15 +2826,6 @@ NULL
     labs <- if (.any_wrap(wrap_mm)) hsc$labels else h_labs
     .x_track_h(rt, labs, tick_b, xrot, wrap_mm, xdodge)
   }
-  xwrap_mm <- x_wrap(per_panel_mm)
-  # The x tick-label row height, now that the wrap budget is known (deferred from
-  # the gutter block above). Polar keeps the collapsed zero set earlier.
-  if (!polar) {
-    xl <- x_track(xwrap_mm)
-  }
-  # A secondary x axis wraps its labels the same way, unless its guide
-  # rotates or staggers them.
-  x2wrap_mm <- NA_real_
   can_wrap_x2 <- wrap_x &&
     has_x_sec &&
     !isTRUE(x_sec$labels_gone) &&
@@ -2901,6 +2855,241 @@ NULL
     x2_engaged <<- x2_engaged || .any_wrap(out)
     out
   }
+  list(
+    strip_labs = strip_labs,
+    strip_wrap = strip_wrap,
+    strip_track = strip_track,
+    can_wrap_x = can_wrap_x,
+    x_wrap = x_wrap,
+    x_track = x_track,
+    can_wrap_x2 = can_wrap_x2,
+    x2_wrap = x2_wrap
+  )
+}
+
+# One placement of `.build_layout()`, with the y-axis titles wrapped to
+# `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
+# to `xtitle_wrap_mm` (NA: as its room on a known width says; an
+# aligned composition cell is given it), a legend beside the
+# panels packed into `legend_side_h` mm (NA: the page's height) and the
+# facet strip labels wrapped to `strip_wrap_mm` (NA: as the panel width on a
+# known page says; an aligned composition cell is given it). The tracks
+# the layout solve left out (`dropped_tracks`, ids of `.plan_tracks()`: the
+# axis titles) take no room.
+.build_layout_once <- function(
+  built,
+  guides = list(),
+  labels = list(),
+  rt = .resolve_theme(.theme_default()),
+  flip = FALSE,
+  coord = NULL,
+  marginal = NULL,
+  page_height = NULL,
+  page_width = NULL,
+  wrap_x = TRUE,
+  ytitle_wrap_mm = NA_real_,
+  y2title_wrap_mm = NA_real_,
+  xtitle_wrap_mm = NA_real_,
+  legend_side_h = NA_real_,
+  strip_wrap_mm = NA_real_,
+  dropped_tracks = character()
+) {
+  # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
+  # instead): the first thing a plot too short for its rows gives up.
+  layout_rooms <- .layout_rooms(
+    page_width,
+    page_height,
+    rt
+  )
+  legend_avail_h <- layout_rooms$legend_avail_h
+  side_across <- layout_rooms$side_across
+  row_across <- layout_rooms$row_across
+  band_w <- layout_rooms$band_w
+  ms <- .layout_measure(
+    built,
+    guides,
+    rt,
+    flip,
+    coord,
+    marginal,
+    dropped_tracks
+  )
+  fa <- ms$fa
+  R <- ms$R
+  C <- ms$C
+  has_top <- ms$has_top
+  has_right <- ms$has_right
+  marg <- ms$marg
+  hsc <- ms$hsc
+  free_x <- ms$free_x
+  own_x <- ms$own_x
+  own_y <- ms$own_y
+  panel_w <- ms$panel_w
+  panel_h <- ms$panel_h
+  respect <- ms$respect
+  polar <- ms$polar
+  col_u <- ms$col_u
+  row_u <- ms$row_u
+  h_labs <- ms$h_labs
+  tick_b <- ms$tick_b
+  tick_t <- ms$tick_t
+  xrot <- ms$xrot
+  yrot <- ms$yrot
+  xdodge <- ms$xdodge
+  yl <- ms$yl
+  xt_el <- ms$xt_el
+  xt <- ms$xt
+  x_sec <- ms$x_sec
+  has_y_sec <- ms$has_y_sec
+  has_x_sec <- ms$has_x_sec
+  x2rot <- ms$x2rot
+  x2dodge <- ms$x2dodge
+  y2l <- ms$y2l
+  x2l <- ms$x2l
+  x2t <- ms$x2t
+  x2l1 <- ms$x2l1
+  strip <- ms$strip
+  row_strip <- ms$row_strip
+  gap <- ms$gap
+  gap_y <- ms$gap_y
+  has_col_strip <- ms$has_col_strip
+  has_row_strip <- ms$has_row_strip
+  pos <- ms$pos
+  groups <- ms$groups
+  inside <- ms$inside
+  pside <- ms$pside
+  panel_guides <- ms$panel_guides
+  pleg_w <- ms$pleg_w
+  pleg_h <- ms$pleg_h
+  yt <- ms$ytitle_w(ytitle_wrap_mm)
+  y2t <- ms$y2title_w(y2title_wrap_mm)
+  marg_top_row <- NA_integer_
+  marg_right_col <- NA_integer_
+  # Polar panels carry their axis labels/titles inside the square panel, so the
+  # four cartesian gutter tracks collapse to zero.
+  if (polar) {
+    yt <- yl <- xl <- xt <- vellum::vl_unit(0, "mm")
+    has_y_sec <- has_x_sec <- FALSE
+  }
+  legend_side_room <- .legend_side_room(
+    groups,
+    labels,
+    rt,
+    page_height,
+    legend_avail_h,
+    legend_side_h,
+    band_w,
+    side_across
+  )
+  side_avail_h <- legend_side_room$side_avail_h
+  bands_off <- legend_side_room$bands_off
+  side_w <- function(side) {
+    .legend_width(groups[[side]], rt, side_avail_h[[side]], side_across)
+  }
+
+  # Per-x-tick wrap budget (mm): the panel's mm width shared among its x ticks, so
+  # a long discrete label wraps to its own column instead of running into its
+  # neighbour. Only knowable when the page width is set (`band_w`), the labels are
+  # unrotated, the x scale is shared, and the panel is a plain (unweighted) null
+  # track -- aspect/fixed/sf/polar/marginal give the panel a weighted null width
+  # that does not resolve to mm here, so those fall back to single-line labels.
+  # Panel mm = content box less the fixed flanking columns (y title/labels, any
+  # secondary y pair, a row strip, a vertical legend) and the inter-panel gaps,
+  # split across the C panel columns.
+  # The mm width each panel column is left with once the fixed flanking
+  # columns are taken (NA when the page width is unknown or a track does not
+  # resolve to mm, e.g. an aspect-locked panel).
+  # A right marginal takes its weight's share of the null width beside the
+  # panel, and a gap: the panel column gets `1 / panel_share` of what is left.
+  layout_panel_width <- .layout_panel_width(
+    has_right,
+    gap,
+    C,
+    marginal,
+    band_w,
+    respect,
+    polar,
+    groups,
+    side_w,
+    yt,
+    pleg_w,
+    yl,
+    own_y,
+    has_row_strip,
+    row_strip,
+    has_y_sec,
+    y2l,
+    y2t
+  )
+  marg_gap_mm <- layout_panel_width$marg_gap_mm
+  panel_share <- layout_panel_width$panel_share
+  per_panel_mm <- layout_panel_width$per_panel_mm
+  # Long wrap / column strip labels wrap to the panel width, and the
+  # strip track grows to the lines they take. Only when the panel width is
+  # known in mm, the strips clip (`strip.clip = "off"` lets a label overflow
+  # instead), and some plain label is wider than its strip; else the strips
+  # keep their single-line layout exactly. The wrapped strips may take at
+  # most `.STRIP_WRAP_MAX_SHARE` of the page height between them (one strip
+  # row per panel row in a wrap facet, one in a grid): taller, and the
+  # labels stay on one line, clipped, rather than squeeze the panels away.
+  wr <- .layout_wrap_rules(
+    fa,
+    R,
+    rt,
+    legend_avail_h,
+    strip,
+    wrap_x,
+    band_w,
+    hsc,
+    xrot,
+    xdodge,
+    respect,
+    polar,
+    free_x,
+    h_labs,
+    tick_b,
+    has_x_sec,
+    x_sec,
+    x2rot,
+    x2dodge,
+    tick_t
+  )
+  strip_labs <- wr$strip_labs
+  strip_wrap <- wr$strip_wrap
+  strip_track <- wr$strip_track
+  can_wrap_x <- wr$can_wrap_x
+  x_wrap <- wr$x_wrap
+  x_track <- wr$x_track
+  can_wrap_x2 <- wr$can_wrap_x2
+  x2_wrap <- wr$x2_wrap
+  strip_wrap_in <- strip_wrap_mm
+  strip1 <- strip
+  strip_wrap_mm <- if (is.finite(strip_wrap_in) && length(strip_labs)) {
+    strip_wrap_in
+  } else {
+    strip_wrap(per_panel_mm)
+  }
+  strip <- strip_track(strip_wrap_mm)
+  # (refreshed as the spacers narrow the panels, see `refresh_x()`, unless
+  # the width was given)
+  wrap_strips <- is.finite(strip_wrap_mm) && !is.finite(strip_wrap_in)
+
+  # Per-panel legends beside the panels that would leave them narrower than
+  # `.PANEL_LEGEND_MIN_MM`: the seam collects them instead. Legends
+  # above / below the panels are checked against the panel height once the
+  # rows are laid out (below).
+  panel_legends_squeeze <- any(is.finite(pleg_w)) &&
+    isTRUE(per_panel_mm < .PANEL_LEGEND_MIN_MM)
+
+  xwrap_mm <- x_wrap(per_panel_mm)
+  # The x tick-label row height, now that the wrap budget is known (the
+  # measure leaves it, `.layout_measure()`). Polar keeps the collapsed zero
+  # set earlier.
+  if (!polar) {
+    xl <- x_track(xwrap_mm)
+  }
+  # A secondary x axis wraps its labels the same way, unless its guide
+  # rotates or staggers them.
   x2wrap_mm <- x2_wrap(per_panel_mm)
   if (.any_wrap(x2wrap_mm)) {
     x2l <- .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm, top = TRUE)
