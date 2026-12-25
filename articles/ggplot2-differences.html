@@ -476,6 +476,10 @@
 </h3>
 <p>When layers of different kinds share a legend, ggplot2 draws every layer’s key on top of the others. vellumplot does so for a line layer over filled ones (bars, areas, box plots: their swatches with the line over them), but a point layer’s key replaces the others: a legend shared by points and bars keys points.</p>
 <p>Why: a point drawn over a filled swatch of the same colour is lost in it, and a point key reads as the scatter it stands for.</p>
+</section><section class="level3"><h3 id="a-colour-bar-follows-the-key-size-only-where-the-theme-sets-its-width-or-height">A colour bar follows the key size only where the theme sets its width or height<a class="anchor" aria-label="anchor" href="#a-colour-bar-follows-the-key-size-only-where-the-theme-sets-its-width-or-height"></a>
+</h3>
+<p>ggplot2 4 draws a colour bar <code>legend.key.width</code> thick and five <code>legend.key.height</code>s long (lying down, the other way round), so <code>legend.key.size</code> sizes every bar. vellumplot does that once the theme sets <code>legend.key.width</code> or <code>legend.key.height</code>; otherwise a bar is 6 mm thick and as long as its labels need, whatever <code>legend.key.size</code> says. Set <code>theme(legend.key.width = , legend.key.height = )</code>, or the guide’s <code>barwidth</code> / <code>barheight</code>, to size a bar.</p>
+<p>Why: vellumplot’s bars have always sized themselves to their labels, and tying them to <code>legend.key.size</code> would change every plot that sets it.</p>
 </section><section class="level3"><h3 id="row-strip-labels-read-up">Row strip labels read up<a class="anchor" aria-label="anchor" href="#row-strip-labels-read-up"></a>
 </h3>
 <p>The row strips of <code><a href="../reference/facet_wrap.html">facet_grid()</a></code> turn their labels to read up (<code>strip.text.y</code> has <code>angle = 90</code>), where ggplot2 turns them to read down (<code>angle = -90</code>). Set <code>theme(strip.text.y = element_text(angle = -90))</code> for ggplot2’s direction, or <code>angle = 0</code> for level labels.</p>

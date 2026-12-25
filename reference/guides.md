@@ -170,7 +170,8 @@ guide_colorsteps(
   (`guide_colourbar()`). `barheight` sets the bar's **length** on the
   default vertical bar (and its thickness on a horizontal one);
   `barwidth` its thickness (and the bar length on a horizontal legend).
-  `NULL` auto-sizes.
+  `NULL` follows `theme(legend.key.width = , legend.key.height = )`
+  where the theme sets them, and auto-sizes otherwise.
 
 - ticks:
 

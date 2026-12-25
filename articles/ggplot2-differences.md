@@ -947,6 +947,19 @@ by points and bars keys points.
 Why: a point drawn over a filled swatch of the same colour is lost in
 it, and a point key reads as the scatter it stands for.
 
+### A colour bar follows the key size only where the theme sets its width or height
+
+ggplot2 4 draws a colour bar `legend.key.width` thick and five
+`legend.key.height`s long (lying down, the other way round), so
+`legend.key.size` sizes every bar. vellumplot does that once the theme
+sets `legend.key.width` or `legend.key.height`; otherwise a bar is 6 mm
+thick and as long as its labels need, whatever `legend.key.size` says.
+Set `theme(legend.key.width = , legend.key.height = )`, or the guide’s
+`barwidth` / `barheight`, to size a bar.
+
+Why: vellumplot’s bars have always sized themselves to their labels, and
+tying them to `legend.key.size` would change every plot that sets it.
+
 ### Row strip labels read up
 
 The row strips of

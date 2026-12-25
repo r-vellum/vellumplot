@@ -244,7 +244,9 @@ panels, vertical beside or inside them.</p></dd>
 <dd><p>The colour bar's own width and height, in millimetres
 (<code>guide_colourbar()</code>). <code>barheight</code> sets the bar's <strong>length</strong> on the default
 vertical bar (and its thickness on a horizontal one); <code>barwidth</code> its
-thickness (and the bar length on a horizontal legend). <code>NULL</code> auto-sizes.</p></dd>
+thickness (and the bar length on a horizontal legend). <code>NULL</code> follows
+<code>theme(legend.key.width = , legend.key.height = )</code> where the theme sets
+them, and auto-sizes otherwise.</p></dd>
 
 
 <dt id="arg-ticks">ticks<a class="anchor" aria-label="anchor" href="#arg-ticks"></a></dt>

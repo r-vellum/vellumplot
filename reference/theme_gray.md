@@ -131,8 +131,16 @@ set_theme(
   a side whose ticks are blank or point inward takes none, and an axis
   whose labels are blank keeps the room of its ticks. Legend geometry is
   tunable via `legend.key.size` (key/swatch side, mm),
-  `legend.key.point.min` (the smallest radius, mm, a point key of a
-  layer with a constant `size` is drawn at, default 1 – an unsized
+  `legend.key.width` and `legend.key.height` (the keys' width and
+  height, mm, each `legend.key.size` unless set, as in ggplot2; a colour
+  bar set by them is `legend.key.width` thick and five
+  `legend.key.height`s long upright, `legend.key.height` thick and five
+  `legend.key.width`s long lying down, as in ggplot2 4, unless its guide
+  sets `barwidth` or `barheight`; a bar neither sets is sized to its
+  labels. A small `legend.key.height` makes an upright bar short, and
+  its labels may then overlap: give the guide a `barheight`, or fewer
+  breaks), `legend.key.point.min` (the smallest radius, mm, a point key
+  of a layer with a constant `size` is drawn at, default 1 – an unsized
   point's radius – so tiny points keep readable keys; a size legend
   keeps its mapped sizes), `legend.spacing` (gap between stacked guides,
   mm), and `legend.margin` (inset around the legend block, one or four
