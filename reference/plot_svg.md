@@ -32,12 +32,19 @@ plot_svg(
   A
   [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md),
   [`vtable()`](https://r-vellum.github.io/vellumplot/reference/vtable.md),
-  or composition.
+  or composition. Anything else vellum renders also works: a ggplot or a
+  grid grob (converted at 7 by 7 inches, see
+  [`vellum::as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.html))
+  or a vellum scene.
 
 - width, height:
 
   Optional page-size override in `units` (defaults to the object's own
-  size).
+  size). Only for a
+  [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md),
+  [`vtable()`](https://r-vellum.github.io/vellumplot/reference/vtable.md)
+  or composition; size a ggplot or grob when converting it with
+  [`vellum::as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.html).
 
 - scaling:
 

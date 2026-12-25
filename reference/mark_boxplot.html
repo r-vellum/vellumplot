@@ -23,7 +23,8 @@ mark_errorbar() draws vertical bars from ymin to ymax with horizontal
 caps; mark_linerange() omits the caps. mark_summary() aggregates y per
 x with fun (default mean) and draws the result as points; give it
 fun.data (or fun.min / fun.max) and it draws each summary as a point
-with a range instead, like ggplot2's stat_summary()."><meta property="og:description" content="mark_boxplot() draws a box-and-whisker per x category from the raw y
+with a range instead, like ggplot2's stat_summary(). geom draws them
+with another mark: a line, bars, error bars, a ribbon."><meta property="og:description" content="mark_boxplot() draws a box-and-whisker per x category from the raw y
 values (box = Q1-Q3, median line, 1.5*IQR whiskers, outlier points).
 Its stat gives every row the summary of its box, which after_stat()
 reads. These variables carry ggplot2's stat_boxplot() names: lower,
@@ -41,7 +42,8 @@ mark_errorbar() draws vertical bars from ymin to ymax with horizontal
 caps; mark_linerange() omits the caps. mark_summary() aggregates y per
 x with fun (default mean) and draws the result as points; give it
 fun.data (or fun.min / fun.max) and it draws each summary as a point
-with a range instead, like ggplot2's stat_summary()."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+with a range instead, like ggplot2's stat_summary(). geom draws them
+with another mark: a line, bars, error bars, a ribbon."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -119,7 +121,8 @@ drawn.
 caps; <code>mark_linerange()</code> omits the caps. <code>mark_summary()</code> aggregates <code>y</code> per
 <code>x</code> with <code>fun</code> (default mean) and draws the result as points; give it
 <code>fun.data</code> (or <code>fun.min</code> / <code>fun.max</code>) and it draws each summary as a point
-with a range instead, like ggplot2's <code>stat_summary()</code>.</p>
+with a range instead, like ggplot2's <code>stat_summary()</code>. <code>geom</code> draws them
+with another mark: a line, bars, error bars, a ribbon.</p>
     </div>
 
     <div class="section level2">
@@ -160,11 +163,12 @@ with a range instead, like ggplot2's <code>stat_summary()</code>.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
-<span>  fun <span class="op">=</span> <span class="va">mean</span>,</span>
+<span>  fun <span class="op">=</span> <span class="st">"mean"</span>,</span>
 <span>  fun.data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fun.min <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fun.max <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fun.args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  geom <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sketch <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -272,8 +276,10 @@ of the band (default 0.75, as ggplot2's), which dodged boxes share.</p></dd>
 
 
 <dt id="arg-fun">fun<a class="anchor" aria-label="anchor" href="#arg-fun"></a></dt>
-<dd><p>For <code>mark_summary()</code>, the aggregation function (default <code>mean</code>).
-With <code>fun.min</code> / <code>fun.max</code> it gives the point of the range.</p></dd>
+<dd><p>For <code>mark_summary()</code>, the aggregation function or its name
+(default <code>"mean"</code>). With <code>fun.min</code> / <code>fun.max</code> it gives the point of the
+range. A function given by name (<code>"median"</code>) keeps the plot's spec
+serialisable (<code><a href="spec_to_json.html">spec_to_json()</a></code>) and exportable to Vega-Lite.</p></dd>
 
 
 <dt id="arg-fun-data">fun.data<a class="anchor" aria-label="anchor" href="#arg-fun-data"></a></dt>
@@ -294,6 +300,19 @@ top of each category's range (e.g. <code>fun.min = min, fun.max = max</code>).</
 <dd><p>For <code>mark_summary()</code>, a list of extra arguments to the
 summary functions, e.g. <code>list(mult = 2)</code> for <code>"mean_se"</code> or
 <code>list(conf.int = 0.9)</code> for <code>"mean_cl_normal"</code>.</p></dd>
+
+
+<dt id="arg-geom">geom<a class="anchor" aria-label="anchor" href="#arg-geom"></a></dt>
+<dd><p>For <code>mark_summary()</code>, the mark that draws the summaries:
+<code>"pointrange"</code>, <code>"point"</code>, <code>"line"</code>, <code>"errorbar"</code>, <code>"crossbar"</code>,
+<code>"linerange"</code>, <code>"bar"</code>, <code>"area"</code> or <code>"ribbon"</code>, as ggplot2's
+<code>stat_summary(geom = )</code>. <code>NULL</code> (default) draws points, or points with
+ranges when a range is given. A mark that draws a range (<code>"pointrange"</code>,
+<code>"errorbar"</code>, <code>"crossbar"</code>, <code>"linerange"</code>, <code>"ribbon"</code>) with none of
+<code>fun</code>, <code>fun.data</code>, <code>fun.min</code> and <code>fun.max</code> given draws the mean and its
+standard error (<code>fun.data = "mean_se"</code>), as ggplot2 does; with only <code>fun</code>
+it is an error. Its settings go in <code>...</code> (<code>width = 0.2</code> for error bars,
+<code>group = 1</code> to join one line across the categories).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -332,10 +351,15 @@ horizontal line at <code>y</code>. Both are the identity counterparts of the agg
 <span class="r-in"><span><span class="co"># mean and standard error per category</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_summary</span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">mpg</span>, fun.data <span class="op">=</span> <span class="st">"mean_se"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mark_boxplot-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># the means joined by a line, over error bars</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">mark_summary</span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">mpg</span>, geom <span class="op">=</span> <span class="st">"errorbar"</span>, width <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">mark_summary</span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">mpg</span>, geom <span class="op">=</span> <span class="st">"line"</span>, group <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="mark_boxplot-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># horizontal error bars</span></span></span>
 <span class="r-in"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>term <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span><span class="op">)</span>, lo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">0.2</span>, <span class="fl">1</span><span class="op">)</span>, hi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1.5</span>, <span class="fl">2.4</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">est</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_errorbar</span><span class="op">(</span>y <span class="op">=</span> <span class="va">term</span>, xmin <span class="op">=</span> <span class="va">lo</span>, xmax <span class="op">=</span> <span class="va">hi</span>, width <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span></span></span>
-<span class="r-plt img"><img src="mark_boxplot-4.png" alt="" width="700" height="433"></span>
+<span class="r-plt img"><img src="mark_boxplot-5.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

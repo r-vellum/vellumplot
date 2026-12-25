@@ -20,7 +20,8 @@ the box is drawn. `mark_errorbar()` draws vertical bars from `ymin` to
 `mark_summary()` aggregates `y` per `x` with `fun` (default mean) and
 draws the result as points; give it `fun.data` (or `fun.min` /
 `fun.max`) and it draws each summary as a point with a range instead,
-like ggplot2's `stat_summary()`.
+like ggplot2's `stat_summary()`. `geom` draws them with another mark: a
+line, bars, error bars, a ribbon.
 
 ## Usage
 
@@ -61,11 +62,12 @@ mark_summary(
   plot,
   ...,
   position = "identity",
-  fun = mean,
+  fun = "mean",
   fun.data = NULL,
   fun.min = NULL,
   fun.max = NULL,
   fun.args = list(),
+  geom = NULL,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -183,8 +185,12 @@ mark_crossbar(
 
 - fun:
 
-  For `mark_summary()`, the aggregation function (default `mean`). With
-  `fun.min` / `fun.max` it gives the point of the range.
+  For `mark_summary()`, the aggregation function or its name (default
+  `"mean"`). With `fun.min` / `fun.max` it gives the point of the range.
+  A function given by name (`"median"`) keeps the plot's spec
+  serialisable
+  ([`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md))
+  and exportable to Vega-Lite.
 
 - fun.data:
 
@@ -206,6 +212,20 @@ mark_crossbar(
   For `mark_summary()`, a list of extra arguments to the summary
   functions, e.g. `list(mult = 2)` for `"mean_se"` or
   `list(conf.int = 0.9)` for `"mean_cl_normal"`.
+
+- geom:
+
+  For `mark_summary()`, the mark that draws the summaries:
+  `"pointrange"`, `"point"`, `"line"`, `"errorbar"`, `"crossbar"`,
+  `"linerange"`, `"bar"`, `"area"` or `"ribbon"`, as ggplot2's
+  `stat_summary(geom = )`. `NULL` (default) draws points, or points with
+  ranges when a range is given. A mark that draws a range
+  (`"pointrange"`, `"errorbar"`, `"crossbar"`, `"linerange"`,
+  `"ribbon"`) with none of `fun`, `fun.data`, `fun.min` and `fun.max`
+  given draws the mean and its standard error (`fun.data = "mean_se"`),
+  as ggplot2 does; with only `fun` it is an error. Its settings go in
+  `...` (`width = 0.2` for error bars, `group = 1` to join one line
+  across the categories).
 
 ## Value
 
@@ -251,6 +271,11 @@ vplot(mtcars) |> mark_boxplot(x = mpg, y = factor(cyl))
 
 # mean and standard error per category
 vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg, fun.data = "mean_se")
+
+# the means joined by a line, over error bars
+vplot(mtcars) |>
+  mark_summary(x = factor(cyl), y = mpg, geom = "errorbar", width = 0.2) |>
+  mark_summary(x = factor(cyl), y = mpg, geom = "line", group = 1)
 
 # horizontal error bars
 est <- data.frame(term = c("a", "b", "c"), lo = c(-1, 0.2, 1), hi = c(1, 1.5, 2.4))

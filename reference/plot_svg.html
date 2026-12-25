@@ -100,12 +100,15 @@ string carries a <code>viewBox</code>, so it scales.</p>
 
 
 <dl><dt id="arg-plot">plot<a class="anchor" aria-label="anchor" href="#arg-plot"></a></dt>
-<dd><p>A <a href="PlotSpec.html">PlotSpec</a>, <code><a href="vtable.html">vtable()</a></code>, or composition.</p></dd>
+<dd><p>A <a href="PlotSpec.html">PlotSpec</a>, <code><a href="vtable.html">vtable()</a></code>, or composition. Anything else vellum
+renders also works: a ggplot or a grid grob (converted at 7 by 7 inches,
+see <code><a href="https://r-vellum.github.io/vellum/reference/as_vellum.html" class="external-link">vellum::as_vellum()</a></code>) or a vellum scene.</p></dd>
 
 
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>
 <dd><p>Optional page-size override in <code>units</code> (defaults to the
-object's own size).</p></dd>
+object's own size). Only for a <a href="PlotSpec.html">PlotSpec</a>, <code><a href="vtable.html">vtable()</a></code> or composition; size
+a ggplot or grob when converting it with <code><a href="https://r-vellum.github.io/vellum/reference/as_vellum.html" class="external-link">vellum::as_vellum()</a></code>.</p></dd>
 
 
 <dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
