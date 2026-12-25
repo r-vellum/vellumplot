@@ -506,6 +506,7 @@ NULL
   dodge_preserve = c("total", "single"),
   bw = .BW_RULES,
   scale = c("area", "count", "width"),
+  normalize = c("all", "panels", "xy", "groups", "none"),
   orientation = c("x", "y")
 )
 
@@ -587,6 +588,7 @@ NULL
   "repel",
   "pie",
   "varwidth",
+  "normalize",
   "width",
   "height",
   "point",
