@@ -1751,7 +1751,10 @@ mark_donut <- function(
     position = "stack",
     blend = blend,
     sketch = sketch,
-    data = data
+    data = data,
+    # named here, so a donut called anonymously (`lapply(plots, mark_donut,
+    # ...)`) is not taken for the pie its mark and stat point to
+    constructor = fn
   )
   if (is.null(plot@coord)) {
     plot@coord <- CoordSpec(kind = "polar", theta = "y", rmin = inner_radius)
@@ -3985,7 +3988,8 @@ mark_raincloud <- function(plot, x, y, ..., width = 0.4, alpha = 0.5) {
   y <- rlang::enquo(y)
   dots <- rlang::enquos(...)
   .check_dots_named(dots)
-  plot |>
+  n <- length(plot@layers)
+  plot <- plot |>
     mark_halfeye(x = !!x, y = !!y, !!!dots) |>
     mark_point(
       x = !!x,
@@ -3996,6 +4000,12 @@ mark_raincloud <- function(plot, x, y, ..., width = 0.4, alpha = 0.5) {
       # (which would train a spurious alpha scale + legend)
       alpha = !!alpha
     )
+  # both layers record the raincloud, so alt text, `summary()` and messages
+  # name the function the user called (`summary()` prints them as one)
+  for (i in n + 1:2) {
+    plot@layers[[i]]@constructor <- "mark_raincloud"
+  }
+  plot
 }
 
 #' @rdname mark_tile
