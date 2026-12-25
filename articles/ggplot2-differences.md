@@ -843,6 +843,13 @@ panels by a fraction of a millimetre. To match a ggplot2 layout, set
 them, for example
 `theme(plot.title = element_text(margin = c(0, 0, 1.93, 0)))`.
 
+A side left `NA`, as `ggplot2::margin_part(t = 5)` leaves the sides it
+is not given, keeps that element’s own default margin. ggplot2 4.0 fills
+it by inheritance from the parent element instead, which for an axis
+title loses its 2.75 pt on the panel side. Why: vellumplot’s margins do
+not inherit from a parent element (see above), so the element’s default
+is the only margin an `NA` side can mean.
+
 ### A plot given a size keeps it when printed
 
 Printing a plot lays it out for the device it is drawn in, like ggplot2:

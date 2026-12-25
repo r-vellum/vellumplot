@@ -58,14 +58,18 @@ element_blank()
   `axis.title.y` and `strip.text`. A
   [`ggplot2::margin()`](https://ggplot2.tidyverse.org/reference/element.html)
   (or any absolute grid unit) is converted to millimetres, so
-  `margin(t = 20)` is 20 pt, about 7.03 mm. Set it on those elements
-  themselves: as in ggplot2's complete themes, each of them sets its own
-  margin, so one set on a parent element such as `axis.title` does not
-  reach them. A secondary axis title mirrors its axis's margin
-  (vellumplot has no `axis.title.x.top`: the top x title takes the
-  bottom one's top margin below it). Unset, each keeps the room
-  vellumplot has always given it (for example 1.4 mm above and below the
-  plot title). Tick labels and legend text do not take a margin.
+  `margin(t = 20)` is 20 pt, about 7.03 mm. An `NA` side, such as those
+  [`ggplot2::margin_part()`](https://ggplot2.tidyverse.org/reference/element.html)
+  leaves unset, keeps the element's own default margin on that side
+  (ggplot2 fills it from the parent element instead). Set it on those
+  elements themselves: as in ggplot2's complete themes, each of them
+  sets its own margin, so one set on a parent element such as
+  `axis.title` does not reach them. A secondary axis title mirrors its
+  axis's margin (vellumplot has no `axis.title.x.top`: the top x title
+  takes the bottom one's top margin below it). Unset, each keeps the
+  room vellumplot has always given it (for example 1.4 mm above and
+  below the plot title). Tick labels and legend text do not take a
+  margin.
 
 - weight:
 

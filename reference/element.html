@@ -124,9 +124,11 @@ left), the room around the text of <code>plot.title</code>, <code>plot.subtitle<
 <code>plot.caption</code>, <code>plot.tag</code>, <code>axis.title.x</code>, <code>axis.title.y</code> and
 <code>strip.text</code>. A <code><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">ggplot2::margin()</a></code> (or any absolute grid unit) is
 converted to millimetres, so <code>margin(t = 20)</code> is 20 pt, about 7.03 mm.
-Set it on those elements themselves: as in ggplot2's complete themes,
-each of them sets its own margin, so one set on a parent element such
-as <code>axis.title</code> does not reach them. A secondary axis title mirrors its
+An <code>NA</code> side, such as those <code><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">ggplot2::margin_part()</a></code> leaves unset, keeps
+the element's own default margin on that side (ggplot2 fills it from the
+parent element instead). Set it on those elements themselves: as in
+ggplot2's complete themes, each of them sets its own margin, so one set
+on a parent element such as <code>axis.title</code> does not reach them. A secondary axis title mirrors its
 axis's margin (vellumplot has no <code>axis.title.x.top</code>: the top x title
 takes the bottom one's top margin below it). Unset, each keeps the room
 vellumplot has always given it (for example 1.4 mm above and below the
