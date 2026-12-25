@@ -74,6 +74,9 @@ NULL
 #'   layers for their sketch seed.
 #' * `mark_plots`: how many plots it has drawn as marks, which numbers their
 #'   scopes (`.emit_grob()`).
+#' * `layer_order`: when the plan sorts the layers by `z`, each sorted
+#'   layer's position in the user's spec, for provenance (`.layer_source()`);
+#'   NULL when the layers keep their order.
 #' * `solves`: the provisional plans solved from its build so far, with the
 #'   terms each was solved on (`.ctx_solve()`).
 #'
