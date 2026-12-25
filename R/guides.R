@@ -45,7 +45,7 @@ NULL
 #'   `"right"` (default) or `"left"` of a vertical bar (a legend beside the
 #'   panels), `"bottom"` (default) or `"top"` of a horizontal one (a legend
 #'   above or below them). The break ticks reach in from the labels' side. A
-#'   side that does not fit the bar's direction keeps its default side.
+#'   side that does not fit the bar's direction is an error, as in ggplot2.
 #' @param n.breaks Roughly how many ticks (and labels) to put on a **continuous**
 #'   colour bar --- a target, not a promise: the break algorithm prefers round
 #'   numbers over the bar's range and returns whatever count reads best near the
@@ -500,8 +500,13 @@ guide_axis_logticks <- function(
   n.breaks = NULL,
   position = NULL
 ) {
-  pos <- label.position %||% "right"
-  if (!.is_string(pos) || !pos %in% c("right", "left", "top", "bottom")) {
+  # (NULL: the default side of the bar's direction, which the legend's
+  # place decides; `.check_bar_label_position()` checks a side given)
+  pos <- label.position
+  if (
+    !is.null(pos) &&
+      (!.is_string(pos) || !pos %in% c("right", "left", "top", "bottom"))
+  ) {
     cli::cli_abort(
       "{.arg label.position} must be {.val right}, {.val left}, {.val top} or {.val bottom}."
     )

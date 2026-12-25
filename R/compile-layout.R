@@ -1097,6 +1097,7 @@ NULL
   fit = TRUE,
   m = .legend_metrics(rt)
 ) {
+  .check_bar_label_position(guides, orient)
   out <- if (identical(orient, "horizontal")) {
     .legend_pack_h(guides, m, avail)
   } else {
@@ -1106,6 +1107,39 @@ NULL
     c(list(orient = orient, m = m), out),
     class = "vellumplot_legend_pack"
   )
+}
+
+# Check that the colour bars among `guides` put their labels on a side of
+# their direction (`orient`: a vertical legend's bars run up, a horizontal
+# one's run right): "right" or "left" of a vertical bar, "top" or "bottom"
+# of a horizontal one. ggplot2 errors on any other side, and so does this,
+# rather than draw the labels where they were not asked for.
+.check_bar_label_position <- function(guides, orient) {
+  ok <- if (identical(orient, "horizontal")) {
+    c("top", "bottom")
+  } else {
+    c("right", "left")
+  }
+  for (g in guides) {
+    pos <- g$sc$bar_label_pos
+    if (is.null(pos) || pos %in% ok) {
+      next
+    }
+    fn <- if (identical(g$kind, "color_steps") || isTRUE(g$sc$bins)) {
+      "guide_coloursteps"
+    } else {
+      "guide_colourbar"
+    }
+    cli::cli_abort(
+      c(
+        "On a {orient} colour bar, {.arg label.position} must be {.or {.val {ok}}}, not {.val {pos}}.",
+        i = "Give {.code {fn}(label.position = )} a side of the bar, or place the legend {if (orient == 'horizontal') 'beside' else 'above or below'} the panels."
+      ),
+      class = "vellumplot_error_label_position",
+      call = NULL
+    )
+  }
+  invisible(guides)
 }
 
 .legend_pack_v <- function(guides, m, avail_h, fit = TRUE) {
