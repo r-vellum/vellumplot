@@ -271,6 +271,12 @@ NULL
   bits
 }
 
+# Text shown verbatim in a cli bullet: cli reads `{` and `}` as glue, and the
+# lines carry user strings (labels, titles, parameters) and `{own data}`.
+.cli_verbatim <- function(x) {
+  gsub("}", "}}", gsub("{", "{{", x, fixed = TRUE), fixed = TRUE)
+}
+
 # Print a readable tree: data dims, page size, layers, declared scales.
 .print_plotspec <- function(x, ...) {
   d <- .user_columns(x@data)
@@ -283,21 +289,21 @@ NULL
   )
   if (length(x@layers)) {
     cli::cli_h3("layers")
-    cli::cli_ul(.format_layers(x@layers, x@data))
+    cli::cli_ul(.cli_verbatim(.format_layers(x@layers, x@data)))
   } else {
     cli::cli_text("{.emph no layers}")
   }
   if (length(x@scales)) {
     cli::cli_h3("scales")
-    cli::cli_ul(vapply(x@scales, .format_scale, character(1)))
+    cli::cli_ul(.cli_verbatim(vapply(x@scales, .format_scale, character(1))))
   }
   if (length(x@labels)) {
     cli::cli_h3("labels")
-    cli::cli_ul(vapply(
+    cli::cli_ul(.cli_verbatim(vapply(
       names(x@labels),
       function(nm) paste0(nm, ": ", .lab_str(x@labels[[nm]])),
       character(1)
-    ))
+    )))
   }
   if (!is.null(x@facet)) {
     f <- x@facet

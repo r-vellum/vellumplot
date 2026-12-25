@@ -482,6 +482,18 @@ test_that("summary() prints a constructor's own arguments", {
   expect_match(items[3], "mark_point(x = g, y = v)", fixed = TRUE)
 })
 
+test_that("summary() prints braces in a layer, scale or label as they are", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    annotate("text", x = 3, y = 30, label = "{hi}") |>
+    scale_x_continuous(name = "weight {t}") |>
+    labs(title = "mpg {all}")
+  out <- cli::cli_fmt(summary(p))
+  expect_true(any(grepl("{own data}", out, fixed = TRUE)))
+  expect_true(any(grepl("name=weight {t}", out, fixed = TRUE)))
+  expect_true(any(grepl("title: mpg {all}", out, fixed = TRUE)))
+})
+
 test_that("a layer constructor called anonymously records itself", {
   pie <- data.frame(n = c(3, 5), part = c("a", "b"))
   p <- lapply(list(vplot(pie)), mark_donut, value = n, fill = part)[[1]]

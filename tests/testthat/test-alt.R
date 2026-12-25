@@ -323,6 +323,68 @@ test_that("plot_alt() names each mark by its constructor, with the right article
   }
 })
 
+test_that("a pie's or donut's alt text describes its value and slices, not its axes", {
+  d <- data.frame(n = c(3, 5, 2), part = c("a", "b", "c"))
+  expect_identical(
+    plot_alt(vplot(d) |> mark_pie(value = n, fill = part)),
+    "A pie chart. Its slices show the share of n for each part. Based on 3 observations."
+  )
+  donut <- plot_alt(
+    vplot(d) |>
+      mark_donut(value = n, fill = part) |>
+      labs(y = "Count", fill = "Part")
+  )
+  expect_match(
+    donut,
+    "Its slices show the share of Count for each Part.",
+    fixed = TRUE
+  )
+  expect_no_match(donut, "axis|factor\\(1\\)")
+  expect_match(
+    plot_alt(vplot(d) |> mark_pie(value = n)),
+    "Its slices show the share of n.",
+    fixed = TRUE
+  )
+  # a colour beside the fill that splits the slices is still named
+  expect_match(
+    plot_alt(vplot(d) |> mark_pie(value = n, fill = part, color = n)),
+    "for each part, where colour shows n.",
+    fixed = TRUE
+  )
+})
+
+test_that("only a fill or a discrete colour names a pie's slices", {
+  d <- data.frame(n = c(3, 5, 2), part = c("a", "b", "c"))
+  expect_match(
+    plot_alt(vplot(d) |> mark_pie(value = n, color = part)),
+    "Its slices show the share of n for each part.",
+    fixed = TRUE
+  )
+  # a continuous colour shades the slices but does not name them
+  cont <- plot_alt(vplot(d) |> mark_pie(value = n, color = n))
+  expect_match(
+    cont,
+    "Its slices show the share of n, where colour shows n.",
+    fixed = TRUE
+  )
+  expect_no_match(cont, "for each", fixed = TRUE)
+})
+
+test_that("text drawn over a pie keeps the pie's alt text", {
+  d <- data.frame(n = c(3, 5, 2), part = c("a", "b", "c"))
+  alt <- plot_alt(
+    vplot(d) |>
+      mark_pie(value = n, fill = part) |>
+      mark_text(x = factor(1), y = n, label = n, position = "stack")
+  )
+  expect_match(
+    alt,
+    "Its slices show the share of n for each part.",
+    fixed = TRUE
+  )
+  expect_no_match(alt, "axis|factor\\(1\\)")
+})
+
 test_that("the alt text article follows the sound of the phrase", {
   expect_identical(.with_article("area chart"), "an area chart")
   expect_identical(.with_article("ECDF plot"), "an ECDF plot")

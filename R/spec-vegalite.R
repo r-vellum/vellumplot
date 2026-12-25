@@ -223,7 +223,8 @@ NULL
   "xOffset",
   "yOffset",
   "order",
-  "tooltip"
+  "tooltip",
+  "href"
 )
 
 # Whether an encoding aggregates (a count, sum, ...): Vega-Lite does not
@@ -1831,7 +1832,7 @@ NULL
   }
   out$mark$invalid <- "show"
   filters <- list()
-  for (vlc in setdiff(names(enc), c(shown, "tooltip"))) {
+  for (vlc in setdiff(names(enc), c(shown, "tooltip", "href"))) {
     d <- enc[[vlc]]
     # x2 / y2 have no type of their own: they share x's / y's
     typed <- if (vlc %in% c("x2", "y2")) enc[[substr(vlc, 1, 1)]] else d
@@ -3309,20 +3310,41 @@ NULL
   lapply(vars, function(v) list(field = v))
 }
 
+# A layer's `href` quosure -> Vega-Lite's href channel, which a Vega view
+# opens when the mark is clicked: a bare column is its field, a string the
+# one link of every mark. Vega-Lite has no expression channel, so any other
+# expression is reported and left out.
+.href_to_vl <- function(q, notes) {
+  e <- rlang::quo_get_expr(q)
+  if (is.symbol(e)) {
+    return(list(field = rlang::as_string(e), type = "nominal"))
+  }
+  if (is.character(e) && length(e) == 1L && !is.na(e)) {
+    return(list(value = e))
+  }
+  .vl_note(notes, "href expression")
+  NULL
+}
+
 # The interactive channels vellumplot drops from each layer of `plot`, as
 # they vary within the rows one element of a stat stands for
 # (`.realign_meta()`: a bar that counts its rows, a histogram's bin, a
-# frequency polygon's group), by layer index: those across all panels. The
-# plot is built with its interactivity, which the export takes off before
-# its own build, and quietly, as the export's own build reports; only when
-# a layer with a tooltip or link summarises its rows (a stat, or a bar that
-# counts them), as a layer drawn one element per row drops none.
+# frequency polygon's group), by layer index: those across all panels. A box
+# plot, which vellumplot draws from all its rows, is a Vega-Lite aggregate:
+# a tooltip or link that varies within one box would split it, so it counts
+# as dropped too. The plot is built with its interactivity, which the export
+# takes off before its own build, and quietly, as the export's own build
+# reports; only when a layer with a tooltip or link summarises its rows (a
+# stat, a bar that counts them, a box plot), as a layer drawn one element
+# per row drops none.
 .vl_interactivity_dropped <- function(plot) {
   can_drop <- function(l) {
     counted_bar <- identical(l@mark, "bar") &&
       !all(c("x", "y") %in% names(l@encoding))
     any(c("tooltip", "href") %in% names(l@interactivity)) &&
-      (!identical(l@stat, "identity") || counted_bar)
+      (!identical(l@stat, "identity") ||
+        counted_bar ||
+        identical(l@mark, "boxplot"))
   }
   if (
     !S7::S7_inherits(plot, PlotSpec) ||
@@ -3336,9 +3358,50 @@ NULL
   )
   lapply(seq_along(plot@layers), function(i) {
     unique(unlist(lapply(built$panels, function(p) {
-      if (i <= length(p$resolved)) p$resolved[[i]]$dropped_interactivity
+      RL <- if (i <= length(p$resolved)) p$resolved[[i]]
+      c(RL$dropped_interactivity, .vl_box_varying(RL))
     })))
   })
+}
+
+# The tooltip and link of a box plot layer (resolved, `RL`) that vary
+# within one box: its discrete position and its group.
+.vl_box_varying <- function(RL) {
+  if (!identical(RL$mark, "boxplot") || is.null(RL$meta)) {
+    return(NULL)
+  }
+  parts <- c(
+    Filter(Negate(is.numeric), RL$values[c("x", "y")]),
+    list(.group_key(RL))
+  )
+  parts <- Filter(length, parts)
+  varies <- function(nm) {
+    v <- RL$meta[[nm]]
+    if (length(v) <= 1L) {
+      return(FALSE)
+    }
+    key <- if (length(parts)) interaction(parts, drop = TRUE) else 1L
+    any(tapply(v, rep_len(key, length(v)), function(z) {
+      length(unique(z)) > 1L
+    }))
+  }
+  Filter(varies, c("tooltip", "href"))
+}
+
+# The reverse: an href channel's field as the column, its value as the
+# constant link; NULL for none (or one this does not read, such as a
+# condition).
+.href_from_vl <- function(def) {
+  if (!is.list(def)) {
+    return(NULL)
+  }
+  if (is.character(def$field) && length(def$field) == 1L) {
+    return(rlang::sym(def$field))
+  }
+  if (is.character(def$value) && length(def$value) == 1L) {
+    return(def$value)
+  }
+  NULL
 }
 
 # Type the field entries of an exported tooltip (one definition or a list
@@ -4135,7 +4198,13 @@ NULL
 #' channel: a column exports as that field, any other expression as the fields
 #' it reads (reported). On import, one tooltip field becomes that column, and
 #' an array of fields (or `tooltip: true`) a "title: value" line per field.
-#' Other interactive arguments (`data_id`, `onclick`, ...) are reported.
+#' A layer's `href =` is Vega-Lite's `href` channel, which a Vega view opens
+#' on a click: a column exports as that field and a string as the one link;
+#' any other expression is reported. Both import back as the layer's `href`.
+#' A tooltip or link field that varies within the rows one aggregated element
+#' stands for (a counted bar, a bin, a frequency polygon's line, a box) is
+#' left out and reported, as vellumplot drops it; one constant within each
+#' element is kept. Other interactive arguments (`data_id`, `onclick`, ...) are reported.
 #'
 #' A scale's explicit `breaks` are the `values` of its axis or legend (dates
 #' as DateTime objects in UTC), and read back as its breaks on import. A
@@ -4185,10 +4254,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   notes$dropped <- character(0)
   # Per-row interactivity is taken off the layers before the spec IR is
   # built, which refuses a tooltip expression Vega-Lite can still take as
-  # its fields. A layer's `tooltip` becomes Vega-Lite's tooltip channel;
-  # its other interactive arguments have no Vega-Lite channel and are
-  # reported.
+  # its fields. A layer's `tooltip` becomes Vega-Lite's tooltip channel and
+  # its `href` the href channel; its other interactive arguments have no
+  # Vega-Lite channel and are reported.
   tips <- list()
+  hrefs <- list()
   ia_dropped <- .vl_interactivity_dropped(plot)
   if (S7::S7_inherits(plot, PlotSpec)) {
     for (i in seq_along(plot@layers)) {
@@ -4197,7 +4267,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       tips[i] <- list(ia$tooltip)
-      for (a in setdiff(names(ia), "tooltip")) {
+      hrefs[i] <- list(ia$href)
+      for (a in setdiff(names(ia), c("tooltip", "href"))) {
         .vl_note(notes, paste0("interactivity '", a, "'"))
       }
       plot@layers[[i]]@interactivity <- list()
@@ -4800,21 +4871,27 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
     }
     tip <- if (i <= length(tips)) tips[[i]]
-    # a tooltip vellumplot drops, as it varies within the rows one element
-    # stands for, would split the element in Vega-Lite's aggregate
-    if (
-      !is.null(tip) &&
-        i <= length(ia_dropped) &&
-        "tooltip" %in% ia_dropped[[i]]
-    ) {
+    href <- if (i <= length(hrefs)) hrefs[[i]]
+    # A tooltip or link that varies within the rows one element of a stat
+    # stands for is dropped by vellumplot, which warns; in Vega-Lite its
+    # field would split the aggregate into an element per value.
+    dropped <- if (i <= length(ia_dropped)) ia_dropped[[i]]
+    if (!is.null(tip) && "tooltip" %in% dropped) {
       .vl_note(notes, "tooltip (varies within an aggregated element)")
       tip <- NULL
+    }
+    if (!is.null(href) && "href" %in% dropped) {
+      .vl_note(notes, "href (varies within an aggregated element)")
+      href <- NULL
     }
     if (!is.null(tip)) {
       lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
         plot@layers[[i]]@data %||% plot@data
       }
       enc$tooltip <- .vl_type_tooltip(.tooltip_to_vl(tip, notes), lyr_data)
+    }
+    if (!is.null(href)) {
+      enc$href <- .href_to_vl(href, notes)
     }
     if (counts && is.null(enc[[ca]])) {
       enc[[ca]] <- if (is.null(wfield)) {
@@ -5944,6 +6021,7 @@ spec_from_vegalite <- function(
 
   tooltips <- list()
   tooltip_defs <- list()
+  hrefs <- list()
   # the fields of a discrete y, and whether its order stands as it is (a
   # reversed scale, as the export writes it, or a sort that runs top down
   # already or cannot be followed), for `.vl_discrete_y_from_vl()`
@@ -5986,6 +6064,7 @@ spec_from_vegalite <- function(
     nudged$shifts <- c(nudged$shifts, top_shifts)
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
+    hrefs[length(hrefs) + 1L] <<- list(.href_from_vl(v$encoding$href))
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
     mark <- (if (identical(mk, "arc")) "pie" else .mark_from_vl(mk)) %||%
       {
@@ -6028,8 +6107,8 @@ spec_from_vegalite <- function(
     }
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
-      if (identical(vlc, "tooltip")) {
-        next # read above, into the layer's tooltip
+      if (vlc %in% c("tooltip", "href")) {
+        next # read above, into the layer's tooltip and link
       }
       # the stacking order the export computes is the fill's level order
       if (
@@ -6977,6 +7056,10 @@ spec_from_vegalite <- function(
       q <- rlang::new_quosure(e, env)
       attr(q, "vellumplot_vl_tooltip") <- tooltip_defs[[i]]
       out@layers[[i]]@interactivity$tooltip <- q
+    }
+    h <- if (i <= length(hrefs)) hrefs[[i]]
+    if (!is.null(h)) {
+      out@layers[[i]]@interactivity$href <- rlang::new_quosure(h, env)
     }
   }
   out
