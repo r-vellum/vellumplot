@@ -6,16 +6,22 @@ NULL
 # padding remain fixed here.
 .PAD_MM <- 1.4
 
-# The gap (mm) between an axis's ticks and its labels: half the gutter's
-# padding, so the other half stays between the labels and the axis title.
-.AXIS_LABEL_GAP_MM <- .PAD_MM / 2
+# The room between neighbouring legend labels along a colour bar or a row of
+# bins, and a legend label's default margin (`.TEXT_MARGINS`).
+.LEGEND_KEY_LABEL_GAP_MM <- 1.6
 
-# The text margins (mm, t / r / b / l) the titles, axis titles and strip
-# text take when their element sets none (`element_text(margin =)`): the
-# room around their text. Each of these elements takes its own margin, not
-# one set on a parent element, which matches ggplot2's complete themes,
-# where each of them sets its own. A secondary axis title mirrors its
-# axis's (the top x title takes the bottom one's top margin below it).
+# The text margins (mm, t / r / b / l) the titles, axis titles, tick
+# labels, legend titles and labels and strip text take when their element
+# sets none (`element_text(margin =)`): the room around their text. Each of
+# these elements takes its own margin, not one set on a parent element,
+# which matches ggplot2's complete themes, where each of them sets its own.
+# A secondary axis title mirrors its axis's (the top x title takes the
+# bottom one's top margin below it), and so do the secondary tick labels.
+# A tick label's margin on the panel's side is its gap from the ticks, the
+# far one its gap from the axis title; a legend title's bottom margin is its
+# gap above the keys and a legend label's margin on the side facing its key
+# (the left for labels right of the keys, the top for labels under a
+# horizontal colour bar, ...) its gap from the key.
 .TEXT_MARGINS <- list(
   plot.title = c(1, 0, 1, 0) * .PAD_MM,
   plot.subtitle = c(1, 0, 1, 0) * .PAD_MM / 2,
@@ -23,6 +29,10 @@ NULL
   plot.tag = c(1, 0, 1, 0) * .PAD_MM / 2,
   axis.title.x = c(1, 0, 1, 0) * .PAD_MM / 2,
   axis.title.y = c(0, 1, 0, 1) * .PAD_MM / 2,
+  axis.text.x = c(1, 0, 1, 0) * .PAD_MM / 2,
+  axis.text.y = c(0, 1, 0, 1) * .PAD_MM / 2,
+  legend.title = c(0, 0, 1.2, 0),
+  legend.text = c(1, 1, 1, 1) * .LEGEND_KEY_LABEL_GAP_MM,
   strip.text = c(1, 1, 1, 1) * .PAD_MM
 )
 
@@ -42,6 +52,14 @@ NULL
 # (`.margin_v()`) or left and right (`.margin_h()`).
 .margin_v <- function(el) sum(.el_margin(el)[c(1L, 3L)])
 .margin_h <- function(el) sum(.el_margin(el)[c(2L, 4L)])
+
+# The gap (mm) between an axis's ticks and its tick labels `el` on `side`
+# ("x.bottom", "x.top", "y.left" or "y.right"): the labels' margin on the
+# side facing the panel.
+.axis_text_gap <- function(el, side) {
+  m <- .el_margin(el)
+  switch(side, x.bottom = m[1], x.top = m[3], y.left = m[2], y.right = m[4])
+}
 
 # Where a text element's margins move its text from the centre of its box
 # (mm, `c(x, y)`, y up): half the difference of the opposite margins.
@@ -64,8 +82,6 @@ NULL
 
 .LEGEND_BAR_MM <- 6 # colour-bar thickness
 .LEGEND_ROW_GAP_MM <- 1.4 # vertical gap between key rows
-.LEGEND_TITLE_GAP_MM <- 1.2 # gap below a guide title
-.LEGEND_KEY_LABEL_GAP_MM <- 1.6 # gap between a key and its label
 .LEGEND_INNER_PAD_MM <- 1.4 # legend content inset
 # Narrowest a facet panel may get beside per-panel legends before they are
 # collected into the plot's legend instead.
@@ -782,7 +798,10 @@ NULL
   labs <- .guide_labels(g)
   lw <- .mm_tw(labs, m$text_fs, m$text_el)
   body <- if (g$kind %in% c("color_continuous", "color_steps")) {
-    m$pad + .bar_w_mm(g, m) + m$lab_gap + lw
+    m$pad +
+      .bar_w_mm(g, m) +
+      .lab_gap(m, identical(g$sc$bar_label_pos, "left")) +
+      lw
   } else if (!is.null(g$key_cols)) {
     # keys split into columns (`.legend_fit()`): each column as
     # wide as its padded key and its widest label, `legend.spacing` apart
@@ -1088,15 +1107,18 @@ NULL
 # height in a vertical legend, its width in a horizontal one, mm), `tallest`
 # (a vertical legend's tallest column, mm, margins left out) and the box
 # (`width`, `height`, mm, the legend margins included). `m` is the legend
-# metrics of the theme `rt` (`.legend_metrics()`).
+# metrics of the theme `rt` (`.legend_metrics()`); `collected` packs a
+# composition's collected legend (`.check_bar_label_position()`).
 .legend_pack <- function(
   guides,
   rt,
   orient = "vertical",
   avail = Inf,
   fit = TRUE,
-  m = .legend_metrics(rt)
+  m = .legend_metrics(rt),
+  collected = FALSE
 ) {
+  guides <- .check_bar_label_position(guides, orient, collected)
   out <- if (identical(orient, "horizontal")) {
     .legend_pack_h(guides, m, avail)
   } else {
@@ -1106,6 +1128,56 @@ NULL
     c(list(orient = orient, m = m), out),
     class = "vellumplot_legend_pack"
   )
+}
+
+# The colour bars among `guides` checked to put their labels on a side of
+# their direction (`orient`: a vertical legend's bars run up, a horizontal
+# one's run right): "right" or "left" of a vertical bar, "top" or "bottom"
+# of a horizontal one. ggplot2 errors on any other side, and so does this,
+# rather than draw the labels where they were not asked for. A composition's
+# collected legend (`collected = TRUE`) packs its cells' guides in a
+# direction of its own, which a plot drawn alone may not share: there a
+# side across the bar falls back to the default side, as the plot's own
+# legend had no say in it. Returns the guides.
+.check_bar_label_position <- function(guides, orient, collected = FALSE) {
+  ok <- if (identical(orient, "horizontal")) {
+    c("top", "bottom")
+  } else {
+    c("right", "left")
+  }
+  for (k in seq_along(guides)) {
+    g <- guides[[k]]
+    pos <- g$sc$bar_label_pos
+    if (is.null(pos) || pos %in% ok) {
+      next
+    }
+    if (collected) {
+      guides[[k]]$sc["bar_label_pos"] <- list(NULL)
+      next
+    }
+    fn <- if (identical(g$kind, "color_steps") || isTRUE(g$sc$bins)) {
+      "guide_coloursteps"
+    } else {
+      "guide_colourbar"
+    }
+    own <- .guide_position(g)
+    hint <- if (!is.null(own)) {
+      "The guide's own {.code position = {.val {own}}} makes the bar {orient}: give {.code {fn}(label.position = )} a side of it, or the guide another {.arg position}."
+    } else if (identical(orient, "horizontal")) {
+      "Give {.code {fn}(label.position = )} a side of the bar, or place the legend beside the panels."
+    } else {
+      "Give {.code {fn}(label.position = )} a side of the bar, or place the legend above or below the panels (a legend inside the panels is always vertical)."
+    }
+    cli::cli_abort(
+      c(
+        "On a {orient} colour bar, {.arg label.position} must be {.or {.val {ok}}}, not {.val {pos}}.",
+        i = hint
+      ),
+      class = "vellumplot_error_label_position",
+      call = NULL
+    )
+  }
+  guides
 }
 
 .legend_pack_v <- function(guides, m, avail_h, fit = TRUE) {
@@ -1240,7 +1312,10 @@ NULL
   } else if (g$kind %in% c("color_continuous", "color_steps")) {
     # A horizontal colour bar / stepped bar: title + bar thickness
     # (guide_colourbar(barheight=) or the theme default) + the label row.
-    th + (g$sc$bar_height %||% m$bar_w) + m$text_h + m$lab_gap
+    th +
+      (g$sc$bar_height %||% m$bar_w) +
+      m$text_h +
+      .lab_gap(m, identical(g$sc$bar_label_pos, "top"), horizontal = TRUE)
   } else {
     th + nr * (max(.guide_key_d(g, m), m$text_h) + m$row_gap)
   }
@@ -1490,7 +1565,7 @@ NULL
     } else {
       .axis_probe(labs, rt[["axis.text.x"]])
     },
-    tick + .PAD_MM,
+    tick + .margin_v(rt[["axis.text.x"]]),
     rot = rot,
     wrap_mm = wrap_mm,
     n_dodge = n_dodge,
@@ -1533,6 +1608,7 @@ NULL
   strip_wrap_mm = NA_real_,
   dropped_tracks = character()
 ) {
+  rt <- .rt_dropping(rt, dropped_tracks)
   place <- function(wrap) {
     .build_layout_once(
       built,
@@ -1986,7 +2062,7 @@ NULL
     .track_w_axis(
       rt[["axis.text.y"]],
       .axis_probe(v_labs, rt[["axis.text.y"]]),
-      tick_l + .PAD_MM,
+      tick_l + .margin_h(rt[["axis.text.y"]]),
       rot = yrot,
       n_dodge = ydodge,
       tick_mm = tick_l
@@ -2033,7 +2109,7 @@ NULL
     .track_w_axis(
       rt[["axis.text.y"]],
       .axis_probe(y2_labs, rt[["axis.text.y"]]),
-      tick_r + .PAD_MM,
+      tick_r + .margin_h(rt[["axis.text.y"]]),
       rot = y2rot,
       n_dodge = .axis_guide_of(y_sec)$n.dodge %||% 1L,
       tick_mm = tick_r
@@ -2066,7 +2142,7 @@ NULL
     .track_h_axis(
       rt[["axis.text.x"]],
       .axis_probe(x2_labs, rt[["axis.text.x"]]),
-      tick_t + .PAD_MM,
+      tick_t + .margin_v(rt[["axis.text.x"]]),
       rot = x2rot,
       n_dodge = x2dodge,
       tick_mm = tick_t

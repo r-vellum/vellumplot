@@ -381,3 +381,80 @@ test_that("an element override on a preset warns; a pristine preset does not", {
     vplot(d) |> mark_point(x = x, y = y) |> theme_minimal()
   ))
 })
+
+# The panel border, drawn over the marks.
+
+border_paths <- function(p) {
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
+  regmatches(
+    svg,
+    gregexpr('<path d="M[^"]* Z" fill="none" stroke="#[0-9a-f]{6}"[^>]*>', svg)
+  )[[1]]
+}
+
+test_that("theme_bw(), theme_light() and theme_linedraw() frame their panels", {
+  base <- vplot(mtcars, width = 3, height = 3) |> mark_point(x = wt, y = mpg)
+  expect_length(border_paths(base), 0L)
+  expect_length(border_paths(theme_classic(base)), 0L)
+  frames <- c(bw = "#333333", light = "#b3b3b3", linedraw = "#000000")
+  themes <- list(bw = theme_bw, light = theme_light, linedraw = theme_linedraw)
+  for (nm in names(themes)) {
+    b <- border_paths(themes[[nm]](base))
+    expect_length(b, 1L)
+    expect_match(b, paste0('stroke="', frames[[nm]], '"'))
+  }
+  # theme_bw() outlines its strips too, as ggplot2's does
+  rt <- .resolve_theme(theme_bw(base)@theme)
+  expect_identical(rt[["strip.background"]]@colour, "grey20")
+})
+
+test_that("panel.border draws over the marks, its fill ignored", {
+  p <- vplot(mtcars, width = 3, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~am) |>
+    theme(panel.border = element_rect(colour = "red", fill = "blue"))
+  b <- border_paths(p)
+  # one per panel, unfilled
+  expect_length(b, 2L)
+  expect_match(b, 'stroke="#ff0000"')
+  s <- vellum::as_vellum_scene(p)
+  svg <- vellum::vl_scene_svg(s)
+  expect_no_match(svg, 'fill="#0000ff"')
+  # after the panel's points
+  expect_gt(regexpr('stroke="#ff0000"', svg), regexpr("<circle|<use", svg))
+  # theme(panel.border = element_blank()) takes a preset's frame away
+  expect_length(
+    border_paths(theme_bw(p) |> theme(panel.border = element_blank())),
+    0L
+  )
+})
+
+test_that("panel.border is clipped to the panel with boundary marks too", {
+  inset <- vplot(mtcars) |> mark_point(x = hp, y = qsec)
+  base <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
+  mixed <- base |>
+    annotate("grob", x = 3, y = 25, grob = inset, width = 30, height = 30) |>
+    theme_bw()
+  graph_only <- vplot(mtcars, width = 4, height = 3) |>
+    annotate("grob", x = 3, y = 25, grob = inset, width = 30, height = 30) |>
+    theme_bw()
+  for (p in list(theme_bw(base), mixed, graph_only)) {
+    s <- vellum::as_vellum_scene(p)
+    svg <- vellum::vl_scene_svg(s)
+    b <- border_paths(p)
+    expect_gte(length(b), 1L)
+    # the frame's group is clipped (its stroke cut at the panel's edge)
+    at <- regexpr(b[[1]], svg, fixed = TRUE)
+    before <- substr(svg, 1, at)
+    opened <- regmatches(before, gregexpr("<g[^>]*>|</g>", before))[[1]]
+    stack <- character()
+    for (tag in opened) {
+      if (tag == "</g>") {
+        stack <- utils::head(stack, -1)
+      } else {
+        stack <- c(stack, tag)
+      }
+    }
+    expect_true(any(grepl("clip-path", stack)))
+  }
+})

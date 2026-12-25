@@ -241,6 +241,29 @@ read as a scale.
 To keep every label, give fewer `breaks`, a larger figure or a smaller
 `axis.text` size.
 
+### Only colour and fill scales take `aesthetics`, and train each apart
+
+ggplot2's scales all take `aesthetics`, so one scale can set several
+aesthetics. vellumplot's colour and fill scales take it, for colour and fill:
+`scale_colour_manual(values = ..., aesthetics = c("colour", "fill"))` gives
+both one palette, and one legend where they map the same variable. The other
+scales (size, alpha, line width, shape, line type) set their own aesthetic
+only.
+
+Where colour and fill map different variables, vellumplot declares the same
+scale for each and trains each on its own variable: the palette starts over
+for each, and each draws its own legend. ggplot2 trains its one scale on all
+the values both map, so the levels of both share one palette and one
+legend.
+
+Why: one scale for colour and fill is the common use; a size scale that
+also sets line width mixes units (mm and lwd). Training the two apart keeps
+each a scale of its own, as a spec stores it.
+
+To give two other aesthetics the same mapping, declare a scale for each. To
+share levels between colour and fill that map different variables, give the
+scale `limits` that hold them all.
+
 ## Positions
 
 ### `mark_boxplot(position = "identity")` still places groups side by side
@@ -473,15 +496,25 @@ For the ggplot2 value, transform it yourself:
 data row's own value. ggplot2's `stat_ydensity()` returns a grid of 512
 points per violin instead, and `after_stat()` reads the density at those.
 A violin is drawn in the fill of its first row, as ggplot2 draws it in the
-fill of its first grid point. `n`, `width` and the shape are the same in
-both; `density`, `scaled`, `count` and `violinwidth` are the same curve,
-read at other points. ggplot2's `wdensity` and `quantile` are not provided.
+fill of its first grid point. `width` is the same in both, and so are `n`
+and the shape, as long as every value lies inside the scale's limits;
+`density`, `scaled`, `count` and `violinwidth` are then the same curve, read
+at other points. A value the scale squishes onto a limit, or an infinite
+value, is counted and estimated where it is drawn, on the limit or the
+panel edge, where ggplot2 estimates from the values before the scale moves
+them and leaves an infinite value out: a violin with two infinite values
+has an `n` two higher than ggplot2's. ggplot2's `wdensity` and `quantile` are not provided.
 As in ggplot2, a density on a transformed axis is per transformed unit.
 
 Why: the violin stat keeps the layer's rows, so they stay the violin's
 tooltip and selection keys and train the axes as the data does.
 
 For a value that is the same over the whole violin, map `after_stat(n)`.
+
+`mark_ridgeline()` and `mark_halfeye()` read their densities the same way:
+each row's `density`, `scaled` (and its alias `ndensity`), `count` and `n`
+are its ridge's or slab's, at the row's own value, where ggridges and ggdist
+return a grid of points.
 
 ## Coordinates
 
@@ -601,7 +634,9 @@ The defaults are chosen in lwd. Lines (`mark_line()`, `mark_step()`,
 `mark_smooth()`) default to 1.5, close to ggplot2's 0.5 mm (1.4 lwd) line;
 ggplot2's smoother is twice as wide. Outlines of filled shapes (bars, tiles,
 rectangles, polygons, areas, ribbons, filled contour bands) default to 0.5,
-thinner than ggplot2's 0.5 mm (1.4 lwd).
+thinner than ggplot2's 0.5 mm (1.4 lwd). A mapped `linewidth` spans 0.5 to 4
+lwd, and the levels of a discrete one (`scale_linewidth_discrete()`) 1 to 4
+lwd, where ggplot2 spans 1 to 6 mm and 2 to 6 mm.
 
 Why: lwd is the unit of grid, base R and vellum, and thin outlines keep the
 fill in front.
@@ -731,18 +766,29 @@ and a point key reads as the scatter it stands for.
 `element_text(margin =)` takes a numeric vector of millimetres (top,
 right, bottom, left), or a `ggplot2::margin()`, which is converted from
 points. It applies to the plot title, subtitle, caption and tag, the axis
-titles and the facet strip text, when set on the element itself. That matches ggplot2's complete themes, where each of these
+titles, the axis tick labels (`axis.text.x`, `axis.text.y`), the legend
+title and labels and the facet strip text, when set on the element itself. That matches ggplot2's complete themes, where each of these
 elements sets its own margin, so one set on a parent such as `axis.title`
 does not reach them. vellumplot has no `axis.title.x.top` or
 `axis.title.y.right`: a secondary axis title mirrors its axis's title
 margin, so the top x title takes the bottom one's top margin below it, and
-the right y title the left one's right margin on its left. Unset, they keep vellumplot's spacing rather
+the right y title the left one's right margin on its left, and the
+secondary tick labels mirror the primary ones' margins likewise. Unset, they keep vellumplot's spacing rather
 than ggplot2 4.x's: 1.4 mm above and below the title (ggplot2: 5.5 pt, about
 1.9 mm, below it only), 0.7 mm above and below the subtitle, caption and
 tag, 0.7 mm either side of an axis title (ggplot2: 2.75 pt, about 1 mm, on
 the panel side only) and 1.4 mm around strip text (ggplot2: 4.4 pt, about
-1.6 mm). Axis tick labels and legend text take no margin; their spacing is
-fixed.
+1.6 mm). Tick labels take 0.7 mm on either side (ggplot2: 2.2 pt, about
+0.8 mm, on the panel side only): the side facing the panel is their gap
+from the ticks, the far side their gap from the axis title. A legend
+title's bottom margin, 1.2 mm, is its gap above the keys, in legends
+beside the panels and above or below them alike (vellumplot always puts
+the title on top). A legend label's margin on the side facing its key,
+1.6 mm on every side, is its gap from the key, as ggplot2 takes it by the
+label position: the left one for labels right of their keys, the right
+one for `label.position = "left"`, the top one for labels under a
+horizontal colour bar. The room between neighbouring labels along a
+colour bar stays 1.6 mm whatever the margin.
 
 Why: adopting ggplot2's defaults would move every plot's titles and panels
 by a fraction of a millimetre. To match a ggplot2 layout, set them, for
@@ -774,3 +820,23 @@ embeds it as an SVG laid out at the plot's own size (or at a `fig.width` /
 `fig.height` set on the chunk itself) and scaled to the column, while a PDF
 or Word document draws it on the chunk's device, laid out at the chunk's
 `fig.width` and `fig.height`, document defaults included.
+
+### `render_plot(scale =)` adds pixels, not size
+
+`render_plot()` takes `width`, `height`, `units` and `dpi` as
+`ggsave()` does, but its `scale` is vellum's resolution multiplier:
+`scale = 2` doubles the pixels of a PNG or TIFF and leaves the figure's
+layout alone, so text is just as big relative to the plot. It also doubles
+an SVG's `width` and `height` attributes, which count pixels, while its
+layout stays the same; a PDF, PowerPoint or HTML file ignores it.
+`ggsave(scale = 2)` doubles the figure's width and height instead, so the
+text, which keeps its point size, gets relatively smaller.
+
+The default resolution differs too: `render_plot()` uses the plot's own,
+96 dpi unless set in `vplot(dpi =)`, where `ggsave()` uses 300. Pass
+`dpi = 300` for print.
+
+Why: every vellum and vellumplot function that writes a file
+(`vellum::vl_render()`, `anim_frame()`) uses `scale` this way, the retina
+idiom. For ggsave's effect, give `render_plot()` a bigger `width` and
+`height`.

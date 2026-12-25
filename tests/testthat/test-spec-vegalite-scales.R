@@ -845,3 +845,49 @@ test_that("an imported position domain keeps the missing values' level where it 
   )[[1]]
   expect_identical(col@domain, c("b", "a", NA))
 })
+
+test_that("an imported domain holds one missing values' level however often null repeats", {
+  vl <- list(
+    data = list(values = list(list(x = 1, g = "a"), list(x = 2, g = NULL))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "x", type = "quantitative"),
+      y = list(
+        field = "g",
+        type = "nominal",
+        scale = list(domain = list(NULL, NULL, "a"))
+      ),
+      color = list(
+        field = "g",
+        type = "nominal",
+        scale = list(
+          domain = list(NULL, NULL, "a"),
+          range = list("#7F7F7F", "#7F7F7F", "#FF0000")
+        )
+      )
+    )
+  )
+  sc <- spec_from_vegalite(vl)@scales
+  by_aes <- function(a) Filter(function(s) identical(s@aesthetic, a), sc)[[1]]
+  expect_equal(sum(is.na(by_aes("y")@domain)), 1L)
+  expect_identical(by_aes("color")@domain, c("a", NA))
+  expect_identical(by_aes("color")@na_value, "#7F7F7F")
+})
+
+test_that("limits that hold NA export one null level, its legend key where the limits put it", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", NA, "a"))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(
+      values = c(a = "red", b = "blue"),
+      limits = c(NA, "b", "a")
+    )
+  col <- spec_to_vegalite(p)$encoding$color
+  expect_identical(col$scale$domain, c(NA, "b", "a"))
+  expect_length(col$scale$range, 3L)
+  # the legend lists the domain, null first, labelled as vellumplot draws it
+  expect_null(col$legend$values)
+  expect_match(col$legend$labelExpr, "'NA'", fixed = TRUE)
+  skip_if_not_installed("jsonlite")
+  expect_no_error(spec_from_vegalite(spec_to_vegalite(p, json = TRUE)))
+})

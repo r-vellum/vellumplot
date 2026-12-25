@@ -44,7 +44,8 @@ does.}
 the panel edge.}
 
 \item{repel}{Move overlapping labels apart (force-directed, ggrepel-style),
-with leader lines to the points? Single cartesian panel only.}
+with leader lines to the points? Works under facets and any coord (not
+inside a composition, whose plots are drawn without repel).}
 
 \item{box_padding}{Extra space (mm) kept around each label box during
 repulsion.}

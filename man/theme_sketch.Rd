@@ -16,7 +16,7 @@ theme_sketch(
 )
 }
 \arguments{
-\item{plot}{A \link{PlotSpec}.}
+\item{plot}{A \link{PlotSpec} or a \code{\link[=vtable]{vtable()}}.}
 
 \item{roughness, bowing, fill_style, seed}{Passed to \code{\link[=vl_sketch]{vl_sketch()}} to build the
 plot-wide default (see \code{\link[=vl_sketch]{vl_sketch()}} for the full set of knobs).}

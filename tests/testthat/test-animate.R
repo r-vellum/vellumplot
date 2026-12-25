@@ -483,6 +483,26 @@ test_that("anim_save() writes a GIF and an APNG", {
   expect_true(file.exists(apng))
 })
 
+test_that("anim_save() takes the animation first with a warning", {
+  a <- cars_pts(width = 3, height = 2) |>
+    transition_states(cyl) |>
+    quiet_animate(nframes = 4)
+  f1 <- withr::local_tempfile(fileext = ".gif")
+  f2 <- withr::local_tempfile(fileext = ".gif")
+  anim_save(f1, a)
+  expect_warning(
+    expect_identical(anim_save(a, f2), f2),
+    class = "vellumplot_anim_save_order"
+  )
+  expect_identical(
+    readBin(f2, "raw", file.size(f2)),
+    readBin(f1, "raw", file.size(f1))
+  )
+  # named arguments in either order need no warning
+  expect_no_warning(anim_save(animation = a, filename = f2))
+  expect_error(anim_save(f1, "not an animation"), "vellum_animation")
+})
+
 test_that("anim_save() writes an animated SVG", {
   a <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
@@ -556,14 +576,52 @@ test_that("anim_save() writes .apng and explains video/WebP", {
   expect_match(err(".tiff"), "cannot write")
 })
 
-test_that("render_plot() on an animation points at anim_save()", {
+test_that("render_plot() writes an animation through anim_save()", {
   a <- cars_pts() |>
     transition_states(cyl) |>
     quiet_animate(nframes = 4)
-  expect_error(
-    render_plot(a, withr::local_tempfile(fileext = ".png")),
-    "anim_save"
+  f <- withr::local_tempfile(fileext = ".gif")
+  expect_identical(render_plot(a, f), f)
+  expect_identical(readBin(f, "raw", 4), charToRaw("GIF8"))
+  f2 <- withr::local_tempfile(fileext = ".gif")
+  anim_save(f2, a)
+  expect_identical(
+    readBin(f, "raw", file.size(f)),
+    readBin(f2, "raw", file.size(f2))
   )
+  # an animation keeps the size it was animated at
+  expect_error(render_plot(a, f, width = 3), "cannot resize an animation")
+  expect_error(render_plot(a, f, scale = 2), "cannot resize an animation")
+  expect_error(render_plot(a, withr::local_tempfile(fileext = ".mp4")), "Video")
+})
+
+test_that("render_plot() animates a plot with a transition written to .gif", {
+  p <- cars_pts(width = 3, height = 2) |> transition_states(cyl)
+  f <- withr::local_tempfile(fileext = ".gif")
+  suppressWarnings(render_plot(p, f), classes = "vellumplot_anim_cut")
+  expect_identical(readBin(f, "raw", 4), charToRaw("GIF8"))
+  # the frames take the size, dpi and scale given
+  gif_dim <- function(f) {
+    b <- as.integer(readBin(f, "raw", 10))
+    c(b[7] + 256 * b[8], b[9] + 256 * b[10])
+  }
+  suppressWarnings(
+    render_plot(
+      p,
+      f,
+      width = 4,
+      height = 3,
+      units = "cm",
+      dpi = 127,
+      scale = 2
+    ),
+    classes = "vellumplot_anim_cut"
+  )
+  expect_identical(gif_dim(f), c(400, 300))
+  # a still format draws the plot with every state at once
+  f2 <- withr::local_tempfile(fileext = ".png")
+  render_plot(p, f2)
+  expect_identical(readBin(f2, "raw", 4)[2:4], charToRaw("PNG"))
 })
 
 test_that("a layer's own data is filtered to each keyframe's state", {

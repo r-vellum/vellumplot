@@ -157,7 +157,7 @@ guide_bins <- function(
   lw <- vapply(labs, .mm_tw, 0, fs = m$text_fs, el = m$text_el)
   lw[-(shown + 1L)] <- 0
   tick <- .LEGEND_TICK_MM
-  gap <- m$lab_gap / 2
+  gap <- m$lab_space / 2
   th <- if (isTRUE(m$show_title) && !is.null(sc$name)) {
     m$title_h + m$title_gap
   } else {
@@ -168,7 +168,7 @@ guide_bins <- function(
   if (horizontal) {
     # neighbouring boundary labels sit one cell apart, centred on their ticks
     pair <- if (k > 1L) (lw[-1L] + lw[-(k + 1L)]) / 2 else 0
-    cell <- max(key_d, max(pair) + m$lab_gap)
+    cell <- max(key_d, max(pair) + m$lab_space)
     over_l <- unname(lw[1]) / 2
     over_r <- unname(lw[k + 1L]) / 2
     width <- max(tw, over_l + k * cell + over_r)

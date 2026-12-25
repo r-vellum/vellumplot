@@ -3,6 +3,10 @@
 \name{scale_linewidth}
 \alias{scale_linewidth}
 \alias{scale_linewidth_continuous}
+\alias{scale_linewidth_manual}
+\alias{scale_linewidth_discrete}
+\alias{scale_linewidth_ordinal}
+\alias{scale_linewidth_identity}
 \title{Line-width scale}
 \usage{
 scale_linewidth(
@@ -24,6 +28,41 @@ scale_linewidth_continuous(
   labels = waiver(),
   oob = NULL
 )
+
+scale_linewidth_manual(
+  plot,
+  values,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+)
+
+scale_linewidth_discrete(
+  plot,
+  range = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+)
+
+scale_linewidth_ordinal(
+  plot,
+  range = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  name = waiver(),
+  limits = NULL,
+  na.value = NULL,
+  drop = TRUE
+)
+
+scale_linewidth_identity(plot)
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
@@ -47,6 +86,18 @@ default) computes them and \code{NULL} hides them.}
 default, as in ggplot2: the width is missing, see above), \code{"squish"}
 (the width of the nearest limit), \code{"keep"} (extrapolated past the
 range), or a \verb{function(x, range)}.}
+
+\item{values}{For \code{scale_linewidth_manual()}, the widths, one per level (or
+named by level: a level with no width gets no legend key, as in ggplot2).
+Unnamed widths given with explicit \code{breaks} pair with the breaks in order.}
+
+\item{na.value}{For the discrete forms, the width drawn for missing values,
+or \code{NULL} to draw none.}
+
+\item{drop}{For the discrete forms, drop factor levels that no row uses
+(default \code{TRUE}, as in ggplot2): they get no legend key and no width, so
+the range is spread over the levels that remain. \code{FALSE} keeps every
+level. \code{limits} overrides it.}
 }
 \value{
 The modified \link{PlotSpec}.
@@ -57,6 +108,16 @@ outlined mark -- \code{mark_line()}, \code{mark_segment()}, \code{mark_bar()},
 \code{mark_polygon()} and the others. Data values are rescaled
 linearly onto a line-width \code{range} (in \code{lwd} units, as everywhere else in the
 package) and a line-width legend is drawn automatically.
+
+A factor, character or logical mapped to \code{linewidth} trains a discrete
+scale, as in ggplot2. \code{scale_linewidth_manual()} sets the width of each
+level directly via \code{values} (named values match levels by name).
+\code{scale_linewidth_discrete()} / \code{scale_linewidth_ordinal()} spread the levels
+evenly over \code{range} (default \code{c(1, 4)}); the discrete form, also
+the default for categorical data, warns that a line width is not advised
+for an unordered variable, the ordinal form does not.
+\code{scale_linewidth_identity()} draws the data values as the widths, with no
+legend.
 }
 \details{
 On \code{mark_line()} and \code{mark_step()}, a mapped \code{linewidth} draws each series as
@@ -102,6 +163,10 @@ above.) Missing widths at either end of a series are removed with a
 vplot(pressure) |>
   mark_line(x = temperature, y = pressure, linewidth = pressure) |>
   scale_linewidth(range = c(0.5, 5))
+df <- data.frame(x = rep(1:5, 3), y = c(1:5, 2:6, 3:7), g = rep(c("a", "b", "c"), each = 5))
+vplot(df) |>
+  mark_line(x = x, y = y, linewidth = g) |>
+  scale_linewidth_manual(values = c(a = 0.5, b = 1.5, c = 3))
 }
 \seealso{
 \code{\link[=mark_line]{mark_line()}}, \code{\link[=mark_step]{mark_step()}}, \code{\link[=mark_segment]{mark_segment()}}, \code{\link[=scale_edge_width]{scale_edge_width()}}
