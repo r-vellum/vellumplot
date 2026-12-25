@@ -211,7 +211,8 @@ test_that("a single discrete aesthetic is the key unchanged", {
   d <- cars()
   L <- .resolve_layer(
     (vplot(d) |> mark_point(x = wt, y = mpg, color = gear))@layers[[1]],
-    d
+    d,
+    NULL
   )
   expect_identical(.group_key(L), d$gear)
   # the same variable on two aesthetics splits nothing further
@@ -220,7 +221,8 @@ test_that("a single discrete aesthetic is the key unchanged", {
       mark_point(x = wt, y = mpg, color = gear, fill = gear))@layers[[
       1
     ]],
-    d
+    d,
+    NULL
   )
   expect_identical(.group_key(L), d$gear)
   # a continuous colour never groups
@@ -228,7 +230,8 @@ test_that("a single discrete aesthetic is the key unchanged", {
     (vplot(d) |> mark_point(x = wt, y = mpg, color = hp, shape = am))@layers[[
       1
     ]],
-    d
+    d,
+    NULL
   )
   expect_identical(.group_key(L), d$am)
 })
@@ -595,7 +598,8 @@ test_that("an outlier callout keys only its surviving rows", {
   L <- vellumplot:::.apply_stat(vellumplot:::.resolve_layer(
     (vplot(d) |>
       mark_outlier_label(x = x, y = y, data_id = id, tooltip = id))@layers[[1]],
-    d
+    d,
+    NULL
   ))
   expect_identical(L$meta$data_id, c("k", "l"))
   expect_identical(L$meta$tooltip, c("k", "l"))
@@ -641,7 +645,8 @@ test_that("a summarising stat keeps values constant within each group", {
   L <- vellumplot:::.apply_stat(vellumplot:::.resolve_layer(
     (vplot(d) |>
       mark_density(x = v, fill = g, data_id = g, tooltip = g))@layers[[1]],
-    d
+    d,
+    NULL
   ))
   expect_length(L$meta$data_id, L$n)
   expect_identical(L$meta$data_id, as.character(L$values$fill))
@@ -650,7 +655,8 @@ test_that("a summarising stat keeps values constant within each group", {
   L2 <- vellumplot:::.apply_stat(vellumplot:::.resolve_layer(
     (vplot(d) |>
       mark_density(x = v, fill = g, data_id = g, tooltip = v))@layers[[1]],
-    d
+    d,
+    NULL
   ))
   expect_null(L2$meta$tooltip)
   expect_identical(L2$meta$data_id, as.character(L2$values$fill))

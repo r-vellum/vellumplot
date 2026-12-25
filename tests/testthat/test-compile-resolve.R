@@ -625,3 +625,19 @@ test_that("a mapping of neither length 1 nor the row count aborts, as in ggplot2
       mark_rule(yintercept = c(15, 25))
   ))
 })
+
+test_that("a layer resolves numbers as categories only through its resolve context", {
+  d <- data.frame(x = c(3, 1, 2), y = 1:3)
+  p <- vplot(d) |> mark_point(x = x, y = y) |> scale_x_discrete()
+  layer <- p@layers[[1]]
+  ctx <- vellumplot:::.resolve_ctx(p, layer)
+  expect_identical(ctx$discrete_pos, "x")
+  expect_identical(
+    vellumplot:::.resolve_layer(layer, d, ctx)$values$x,
+    c("3", "1", "2")
+  )
+  expect_true(is.numeric(vellumplot:::.resolve_layer(layer, d, NULL)$values$x))
+  # a continuous axis passes no discrete channels
+  p2 <- vplot(d) |> mark_point(x = x, y = y)
+  expect_null(vellumplot:::.resolve_ctx(p2, p2@layers[[1]])$discrete_pos)
+})

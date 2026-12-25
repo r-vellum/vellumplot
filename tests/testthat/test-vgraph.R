@@ -694,8 +694,8 @@ test_that(".resolve_layer attaches graph_identity to node and edge marks", {
   g <- igraph::make_graph(~ a - b, b - c, c - a)
   node_layer <- vgraph(g) |> mark_nodes()
   edge_layer <- vgraph(g) |> mark_edges()
-  rn <- .resolve_layer(node_layer@layers[[1]], node_layer@data)
-  re <- .resolve_layer(edge_layer@layers[[1]], edge_layer@edge_data)
+  rn <- .resolve_layer(node_layer@layers[[1]], node_layer@data, NULL)
+  re <- .resolve_layer(edge_layer@layers[[1]], edge_layer@edge_data, NULL)
   edf <- igraph::as_data_frame(g, "edges") # igraph's canonical edge order
   expect_identical(rn$graph_identity$kind, "nodes")
   expect_identical(rn$graph_identity$key, c("a", "b", "c"))
