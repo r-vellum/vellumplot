@@ -175,23 +175,27 @@ NULL
 }
 
 # The largest `.box_relwidth()` of box plot layer `L`'s boxes (0 for none),
-# its boxes split as `.by_category()` splits them.
+# its boxes the cells `.by_category()` places. It counts the values the stat
+# summarised, in the value axis's transformed units (`.box_value`), as each
+# box counts them: a value the transform cannot map (0 on a log axis) counts
+# in neither.
 .box_relwidth_max <- function(L) {
   if (!isTRUE(L$n > 0L)) {
     return(0)
   }
   ca <- .dist_axes(.dist_orient(L))
-  cv <- as.character(rep_len(L$values[[ca[["cat"]]]], L$n))
-  v <- as.numeric(rep_len(L$values[[ca[["val"]]]], L$n))
-  g <- .group_key(L)
-  key <- if (is.null(g)) cv else paste(cv, as.character(g), sep = "\r")
+  v <- as.numeric(rep_len(
+    L$values$.box_value %||% L$values[[ca[["val"]]]],
+    L$n
+  ))
   w <- .stat_weights(L)
   r <- vapply(
-    split(seq_len(L$n), key),
-    function(rows) .box_relwidth(v[rows], w[rows]),
+    .dist_cells(L, ca[["cat"]]),
+    # (negative weights have no square root; their box is skipped)
+    function(cl) suppressWarnings(.box_relwidth(v[cl$rows], w[cl$rows])),
     numeric(1)
   )
-  max(r, 0)
+  max(r[is.finite(r)], 0)
 }
 
 # The orientation of a box plot / violin / slab-interval: `"x"` when the categories run along

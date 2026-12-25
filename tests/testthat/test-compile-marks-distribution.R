@@ -1332,6 +1332,35 @@ test_that("mark_boxplot(varwidth = TRUE) sizes boxes by the square root of n, as
   )
 })
 
+test_that("varwidth boxes in facets on a log axis count the values the axis shows", {
+  skip_if_not_installed("ggplot2")
+  # the zeros of panel u fall off the log axis: its widest box holds 3
+  # values, as panel v's boxes hold 4
+  d <- data.frame(
+    g = c(rep("a", 9), rep("b", 3), rep("a", 4), rep("b", 4)),
+    f = rep(c("u", "v"), c(12, 8)),
+    y = c(rep(0, 6), 1:3, 1:3, 1:4, 1:4)
+  )
+  g <- suppressWarnings(ggplot2::layer_data(
+    ggplot2::ggplot(d, ggplot2::aes(g, y)) +
+      ggplot2::geom_boxplot(varwidth = TRUE) +
+      ggplot2::facet_wrap(~f) +
+      ggplot2::scale_y_log10()
+  ))
+  g <- g[g$PANEL == 1, ]
+  v <- suppressWarnings(d2_rects(
+    vplot(d) |>
+      mark_boxplot(x = g, y = y, varwidth = TRUE) |>
+      facet_wrap(~f) |>
+      scale_y_log10()
+  ))
+  expect_equal(
+    d2_x(v),
+    d2_x(data.frame(xmin = round(g$xmin, 4), xmax = round(g$xmax, 4))),
+    tolerance = 1e-3
+  )
+})
+
 # Each drawn violin's centre and width along x, in data units, from the
 # outlines in the SVG (the violins are the only paths with many vertices).
 violin_spans <- function(p) {
