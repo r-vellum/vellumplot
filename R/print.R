@@ -135,11 +135,79 @@ NULL
   paste0(ctor, "(", paste(bits, collapse = ", "), ")")
 }
 
+# The summary lines of `layers` (`.format_layer()`), one per layer, except
+# that a raincloud (`mark_raincloud()`: a half-eye followed by its points,
+# both recording it) prints as the one call that added it.
+.format_layers <- function(layers, data = NULL) {
+  out <- character()
+  i <- 1L
+  while (i <= length(layers)) {
+    layer <- layers[[i]]
+    nxt <- if (i < length(layers)) layers[[i + 1L]]
+    if (.raincloud_pair(layer, nxt)) {
+      out <- c(out, .format_raincloud(layer, nxt, data))
+      i <- i + 2L
+    } else {
+      out <- c(out, .format_layer(layer, data))
+      i <- i + 1L
+    }
+  }
+  out
+}
+
+# Are `a` and `b` the half-eye and the points one `mark_raincloud()` call
+# added?
+.raincloud_pair <- function(a, b) {
+  !is.null(b) &&
+    identical(a@constructor, "mark_raincloud") &&
+    identical(b@constructor, "mark_raincloud") &&
+    identical(a@mark, "halfeye") &&
+    identical(b@mark, "point")
+}
+
+# A raincloud as the `mark_raincloud()` call that added it: its half-eye's
+# encodings (the points share them), and the rain's spread and opacity where
+# they are not the defaults.
+.format_raincloud <- function(slab, rain, data = NULL) {
+  args <- list(
+    width = rain@stat_params$sina_width,
+    alpha = rain@params$alpha
+  )
+  args <- Filter(Negate(is.null), args)
+  rain@params <- list()
+  rain@stat_params <- list()
+  slab@params <- c(slab@params, args)
+  defaults <- formals(mark_raincloud)
+  for (nm in names(args)) {
+    if (identical(as.vector(defaults[[nm]]), as.vector(args[[nm]]))) {
+      slab@params[[nm]] <- NULL
+    }
+  }
+  .format_layer(slab, data)
+}
+
+# The encodings of `layer` under the names its constructor takes: a pie's or
+# donut's slice size is its `value` (stored as the bar's `y`, beside the
+# single band `x = factor(1)` the constructor adds).
+.user_encoding <- function(layer) {
+  enc <- layer@encoding
+  if (
+    .layer_constructor(layer) %in%
+      c("mark_pie", "mark_donut") &&
+      isTRUE(layer@stat_params$pie)
+  ) {
+    enc$x <- NULL
+    names(enc)[names(enc) == "y"] <- "value"
+  }
+  enc
+}
+
 # One line per layer: `mark_point(x = wt, y = mpg, color = hp)  [size = 3]`.
 .format_layer <- function(layer, data = NULL) {
+  encoding <- .user_encoding(layer)
   enc <- vapply(
-    names(layer@encoding),
-    function(nm) paste0(nm, " = ", .channel_label(layer@encoding[[nm]])),
+    names(encoding),
+    function(nm) paste0(nm, " = ", .channel_label(encoding[[nm]])),
     character(1)
   )
   # a per-row nudge prints as the values it holds in its hidden column
@@ -217,11 +285,7 @@ NULL
   )
   if (length(x@layers)) {
     cli::cli_h3("layers")
-    cli::cli_ul(vapply(
-      x@layers,
-      function(l) .format_layer(l, x@data),
-      character(1)
-    ))
+    cli::cli_ul(.format_layers(x@layers, x@data))
   } else {
     cli::cli_text("{.emph no layers}")
   }

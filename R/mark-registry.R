@@ -730,8 +730,13 @@ NULL
 # the record of its mark, else "<mark> plot" so an unregistered mark never
 # produces a broken sentence.
 .layer_phrase <- function(layer) {
+  ctor <- .layer_constructor(layer)
+  ph <- .COMPOSITE_PHRASES[ctor]
+  if (!is.na(ph)) {
+    return(unname(ph))
+  }
   spec <- .mark_spec(layer@mark)
-  ph <- spec$phrases[.layer_constructor(layer)]
+  ph <- spec$phrases[ctor]
   if (length(ph) && !is.na(ph)) {
     return(unname(ph))
   }
@@ -741,6 +746,11 @@ NULL
   }
   ph %||% paste0(layer@mark, " plot")
 }
+
+# The phrases of the constructors that add several layers, each of a
+# different mark, all of which record the constructor: the alt text names the
+# chart once (`plot_alt()` lists each phrase once).
+.COMPOSITE_PHRASES <- c(mark_raincloud = "raincloud plot")
 
 # A hierarchy's phrase names the layout it draws.
 .hierarchy_phrase <- function(layer) {

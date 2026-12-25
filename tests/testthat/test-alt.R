@@ -301,6 +301,8 @@ test_that("plot_alt() names each mark by its constructor, with the right article
     "An ECDF plot." = vplot(d) |> mark_ecdf(x = mpg),
     "A dot plot." = vplot(d) |> mark_dotplot(x = mpg),
     "A half-eye plot." = vplot(d) |> mark_halfeye(x = g, y = mpg),
+    "A raincloud plot." = vplot(d) |> mark_raincloud(x = g, y = mpg),
+    "A donut chart." = lapply(list(vplot(pie)), mark_donut, value = n)[[1]],
     "An interval plot." = vplot(d) |> mark_interval(x = g, y = mpg),
     "A function plot." = vplot(d) |> mark_function(fun = sin),
     "A filled 2-D density plot." = vplot(d) |>
