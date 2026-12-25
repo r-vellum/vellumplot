@@ -837,15 +837,11 @@ test_that("guide_bins() bins a value by the scale's oob, as it is drawn", {
 
 test_that("a size legend's empty NA key is not keyed", {
   d <- data.frame(x = 1:4, y = 1:4, g = factor(c("a", "b", NA, "a")), id = 1:4)
-  r <- suppressWarnings(legend_join(
-    vplot(d) |> mark_point(x = x, y = y, size = g, data_id = id)
-  ))
+  # (size on a factor, and the row with a missing size, both warn)
+  p <- vplot(d) |> mark_point(x = x, y = y, size = g, data_id = id)
+  r <- suppressWarnings(legend_join(p))
   expect_setequal(r$legend_for, c("size:a", "size:b"))
-  sw <- swatches_of(
-    suppressWarnings(
-      vplot(d) |> mark_point(x = x, y = y, size = g, data_id = id)
-    )
-  )
+  sw <- suppressWarnings(swatches_of(p))
   expect_true(all(is.finite(c(sw$x0, sw$y0, sw$x1, sw$y1))))
 })
 
