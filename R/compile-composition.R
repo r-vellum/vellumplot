@@ -31,13 +31,19 @@ NULL
 # like any other), unless its row (or column) puts a secondary axis
 # on its marginal's side (`.comp_marginal_sec_clash()`). An aspect-locked cell (polar, sf, fixed or a theme
 # `aspect.ratio`) still falls back: the shared null tracks would stretch its
-# panel (`.aspect_locked()`). So does a nested composition, a design, or an
-# inset.
+# panel (`.aspect_locked()`). So does a nested composition or a design.
+# Insets over a composition of several cells are drawn over the whole
+# figure after the grid (`.draw_composition()`), so they leave the cells
+# aligned; an inset over one plot is drawn inside that plot's own layout
+# (`.comp_insets_in_plot()`), which the independent layout gives it.
 .comp_alignable <- function(comp) {
   if (!length(comp@plots)) {
     return(FALSE)
   }
-  if (!is.null(comp@design) || length(comp@insets)) {
+  if (
+    !is.null(comp@design) ||
+      (length(comp@insets) && length(comp@plots) == 1L)
+  ) {
     return(FALSE)
   }
   ok <- function(p) {
@@ -863,6 +869,18 @@ NULL
   # plot does (`.dp_push_frame()`); without it the first row's panels would
   # touch the top edge and the last column's the right edge.
   m <- rep_len(rt0[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
+  # Its insets are placed in the whole figure, bands and legend included, as
+  # an independent composition's figure insets are: those with `on_top =
+  # FALSE` behind the cells, the rest over them once the grid is drawn.
+  box_mm <- if (!is.null(page)) page * 25.4
+  scene <- .draw_insets(
+    scene,
+    comp,
+    on_top = FALSE,
+    box_mm = box_mm,
+    scopes = scope$insets,
+    ctx = ctx
+  )
   # nested next to its parent's figure band: no margin on that side, and the
   # end tick labels of its cells there overhang into that band
   # (`.comp_trim_band_margins()`), as into a band of its own
@@ -1063,7 +1081,15 @@ NULL
   for (i in seq_along(glo$tags)) {
     scene <- .draw_tag_corner(scene, glo$map[[i]], glo$tags[i], rt0)
   }
-  vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
+  scene <- vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
+  .draw_insets(
+    scene,
+    comp,
+    on_top = TRUE,
+    box_mm = box_mm,
+    scopes = scope$insets,
+    ctx = ctx
+  )
 }
 
 # The end-tick spacer (mm per side, t / r / b / l) an aligned composition
