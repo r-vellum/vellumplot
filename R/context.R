@@ -22,7 +22,8 @@ NULL
 #'   grob takes stand-in keys, so `vl_scene_model()` lists its elements for
 #'   [provenance_join()].
 #' * `text`: the text-metric memo (`memo`) and the hyphenated-label
-#'   cache (`hyphen`).
+#'   cache (`hyphen`). The keyframe compiles of one `animate()` call share
+#'   one memo.
 #' * `lint`: each plot draw's trained-scale summary with its scope (`cells`)
 #'   and the key counts of each collected legend (`legends`), which a
 #'   composition or table leaves on its scene for the grammar lint rules
@@ -178,7 +179,9 @@ NULL
 # `animate()` call compiling this keyframe; `overrun` a collector of dropped
 # rows (`.ctx_overrun()`), shared when one warning covers several compiles;
 # `memo = FALSE` opens no text-metric memo (an animation's scale training,
-# which is not a compile).
+# which is not a compile); an environment is a memo opened by the caller,
+# which `animate()` shares between the keyframe compiles of one call
+# (`.ctx_text()`).
 .compile_ctx <- function(
   anim = NULL,
   overrun = NULL,
@@ -256,9 +259,18 @@ NULL
   e
 }
 
+# A compile's text group. `memo` is TRUE for a fresh text-metric memo, FALSE
+# for none, or a memo to use. The keyframes of one `animate()` call share
+# one: they draw one plot in one theme, and no font can be registered
+# between them, so a label measured in one keyframe measures the same in the
+# next.
 .ctx_text <- function(memo = TRUE) {
   e <- new.env(parent = emptyenv())
-  e$memo <- if (memo) new.env(parent = emptyenv())
+  e$memo <- if (is.environment(memo)) {
+    memo
+  } else if (isTRUE(memo)) {
+    new.env(parent = emptyenv())
+  }
   e$hyphen <- NULL
   e
 }

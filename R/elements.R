@@ -611,7 +611,8 @@ print.rel <- function(x, ...) {
 # the context when the compile ends, so a cached width never outlives the
 # compile it was measured in: a font registered, or a theme changed,
 # between compiles is measured anew, and a measurement taken outside a compile
-# is never cached. Within a compile the key holds everything the measurement
+# is never cached. The one exception is `animate()`, whose keyframe compiles
+# share a memo for the length of the call, in which no font can change. Within a compile the key holds everything the measurement
 # depends on -- metric, family, face, size, cex, weight, OpenType features,
 # line height and the label itself; a missing label is never cached (its key would collide
 # with the string "NA").
