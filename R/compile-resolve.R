@@ -691,10 +691,10 @@ NULL
     ld <- layer@data %||% data
     trans <- .stat_trans(spec)
     res <- .apply_position(
-      .apply_stat(
-        .resolve_layer(layer, ld, .resolve_ctx(spec, layer)),
-        trans = trans
-      ),
+      # no resolve context: the Vega-Lite export reads the layers' own
+      # values, numbers on a discrete axis included, which Vega-Lite orders
+      # itself
+      .apply_stat(.resolve_layer(layer, ld, NULL), trans = trans),
       trans = trans
     )
     res$selgroup <- .realign_row_value(
