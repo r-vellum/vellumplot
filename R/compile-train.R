@@ -1427,7 +1427,7 @@ NULL
       mm(.track_w_axis(
         rt[["axis.text.y"]],
         .axis_probe(v$labels %||% "00.0", rt[["axis.text.y"]]),
-        tick + .PAD_MM,
+        tick + .margin_h(rt[["axis.text.y"]]),
         rot = v$rot %||% .el_rot(rt[["axis.text.y"]]),
         n_dodge = v$n_dodge %||% 1L,
         tick_mm = tick
@@ -1468,7 +1468,11 @@ NULL
     xl <- if (.is_blank(rt[["axis.text.x"]])) {
       tick
     } else {
-      mm(.track_h(rt[["axis.text.x"]], "0", tick + .PAD_MM))
+      mm(.track_h(
+        rt[["axis.text.x"]],
+        "0",
+        tick + .margin_v(rt[["axis.text.x"]])
+      ))
     }
     xt <- band("axis.title.x", ctx$horizontal_name)
     total <- page[[2]] *

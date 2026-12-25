@@ -392,7 +392,8 @@ NULL
     # collide thin by the overlap rule)
     keep <- .polar_radius_keep(ctx, rbreaks, labs, rel)
     # (past the ticks, or a sliver off the spoke without them)
-    off_mm <- if (tick_mm > 0) tick_mm + .AXIS_LABEL_GAP_MM else 0
+    gap <- .axis_text_gap(rel, if (r_aes == "y") "y.left" else "x.bottom")
+    off_mm <- if (tick_mm > 0) tick_mm + gap else 0
     off_nat <- if (tick_mm > 0) 0 else 0.02
     for (i in seq_along(rbreaks)) {
       if (!keep[i]) {
@@ -721,6 +722,11 @@ NULL
   }
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.text.y" else "axis.text.x"]]
+  # (a secondary axis's labels mirror the primary's margins, as its title
+  # does)
+  if (sec) {
+    el <- .mirror_margin(el, if (is_y) "h" else "v")
+  }
   aline <- rt[[if (is_y) "axis.line.y" else "axis.line.x"]]
   side <- if (is_y) {
     if (sec) "y.right" else "y.left"
@@ -843,9 +849,9 @@ NULL
     wrap_of <- function(i) {
       if (length(wrap_mm) == length(sc$breaks)) wrap_mm[[i]] else wrap_mm[[1]]
     }
-    # The labels sit past the ticks, a small gap beyond the room the ticks
-    # take, measured in mm from the panel edge.
-    off_mm <- tick + .AXIS_LABEL_GAP_MM
+    # The labels sit past the ticks, their margin on the panel's side beyond
+    # the room the ticks take, measured in mm from the panel edge.
+    off_mm <- tick + .axis_text_gap(el, side)
     # Staggered rows / columns: row k sits (k - 1) label extents further from
     # the panel, measured as the layout measured the gutter.
     step_mm <- 0
@@ -2035,9 +2041,11 @@ NULL
     key_point_min = rt[["legend.key.point.min"]],
     bar_w = .LEGEND_BAR_MM,
     row_gap = .LEGEND_ROW_GAP_MM,
-    title_gap = .LEGEND_TITLE_GAP_MM,
+    # (the gap below the title and between a key and its label: the
+    # title's bottom margin and the labels' left one)
+    title_gap = if (no_title) 0 else .el_margin(title)[3],
     spacing = rt[["legend.spacing"]],
-    lab_gap = .LEGEND_KEY_LABEL_GAP_MM,
+    lab_gap = .el_margin(rt[["legend.text"]])[4],
     pad = .LEGEND_INNER_PAD_MM,
     # inset (t, r, b, l) around the whole legend block
     margin = rep_len(rt[["legend.margin"]], 4L),
@@ -3111,12 +3119,17 @@ NULL
   if (.is_blank(el) || is.null(name)) {
     return(scene)
   }
+  # The band is the title's height and its bottom margin: the title sits
+  # where it does in the band of the default margin, moved up by however
+  # much more margin its element sets (so the gap above the keys grows by
+  # just that).
+  extra <- .el_margin(el)[3] - .TEXT_MARGINS$legend.title[3]
   vellum::vl_draw(
     scene,
     vellum::vl_text_grob(
       name,
       x = vellum::vl_unit(0, "npc"),
-      y = vellum::vl_unit(0.4, "npc"),
+      y = vellum::vl_unit(0.4, "npc") + vellum::vl_unit(0.6 * extra, "mm"),
       just = c("left", "centre"),
       gp = .el_gpar_text(el)
     )

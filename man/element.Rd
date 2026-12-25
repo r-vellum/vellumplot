@@ -48,7 +48,8 @@ element_blank()
 \code{cex} is a relative multiplier on the inherited \code{size}; \code{margin} is a
 numeric vector of millimetres (recycled to length 4: top, right, bottom,
 left), the room around the text of \code{plot.title}, \code{plot.subtitle},
-\code{plot.caption}, \code{plot.tag}, \code{axis.title.x}, \code{axis.title.y} and
+\code{plot.caption}, \code{plot.tag}, \code{axis.title.x}, \code{axis.title.y},
+\code{axis.text.x}, \code{axis.text.y}, \code{legend.title}, \code{legend.text} and
 \code{strip.text}. A \code{\link[ggplot2:margin]{ggplot2::margin()}} (or any absolute grid unit) is
 converted to millimetres, so \code{margin(t = 20)} is 20 pt, about 7.03 mm.
 An \code{NA} side, such as those \code{\link[ggplot2:margin_part]{ggplot2::margin_part()}} leaves unset, keeps
@@ -59,7 +60,11 @@ on a parent element such as \code{axis.title} does not reach them. A secondary a
 axis's margin (vellumplot has no \code{axis.title.x.top}: the top x title
 takes the bottom one's top margin below it). Unset, each keeps the room
 vellumplot has always given it (for example 1.4 mm above and below the
-plot title). Tick labels and legend text do not take a margin.}
+plot title). A tick label's margin on the panel's side is its gap
+from the ticks, and the far side its gap from the axis title (a
+secondary axis's labels mirror it); a legend title's bottom margin is
+its gap above the keys and a legend label's left margin its gap from
+its key.}
 
 \item{weight}{Font weight for text: a number from \code{100} to \code{900} in steps
 of 100 (300 light, 400 regular, 600 semi-bold, 700 bold) or a CSS weight

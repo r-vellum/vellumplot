@@ -1,5 +1,6 @@
 # Text margins (`element_text(margin =)`, mm, t / r / b / l) on the titles,
-# axis titles and strip text: the room around their text.
+# axis titles, tick labels, legend titles and labels and strip text: the
+# room around their text.
 
 mg_panel <- function(p) {
   pn <- panels_of(p)
@@ -20,6 +21,8 @@ test_that("the default text margins are the room the layout always gave", {
   expect_identical(.margin_v(rt[["axis.title.x"]]), .PAD_MM)
   expect_identical(.margin_h(rt[["axis.title.y"]]), .PAD_MM)
   expect_identical(.margin_h(rt[["strip.text"]]), 2 * .PAD_MM)
+  expect_identical(.margin_v(rt[["axis.text.x"]]), .PAD_MM)
+  expect_identical(.margin_h(rt[["axis.text.y"]]), .PAD_MM)
 })
 
 test_that("title and axis title margins take room from the panel", {
@@ -238,4 +241,79 @@ test_that("an NA margin side keeps the element's own default margin", {
   def <- .TEXT_MARGINS[["axis.title.x"]]
   expect_equal(rt[["axis.title.x"]]@margin, c(20 * 25.4 / 72.27, def[2:4]))
   expect_identical(.el_margin(element_text(margin = c(1, NA))), c(1, 0, 1, 0))
+})
+
+test_that("tick label margins take room from the panel and set the gap from the ticks", {
+  p <- mg_base()
+  base <- mg_panel(p)
+  px <- 96 / 25.4
+  # 5 mm more between the x ticks and their labels: the panel ends 5 mm
+  # higher, and the labels sit 5 mm further below it
+  xm <- p |> theme(axis.text.x = element_text(margin = c(5.7, 0, 0.7, 0)))
+  expect_equal(base$y1 - mg_panel(xm)$y1, 5 * px, tolerance = 1e-6)
+  lab_y <- function(p) {
+    tx <- drawn_text(vellum::as_vellum_scene(p))
+    pn <- mg_panel(p)
+    tx$y0[tx$label == "3"][1] - pn$y1
+  }
+  expect_equal(lab_y(xm) - lab_y(p), 5 * px, tolerance = 1e-6)
+  # 4 mm more beside the y labels: the panel starts 4 mm further right
+  ym <- p |> theme(axis.text.y = element_text(margin = c(0, 0.7, 0, 4.7)))
+  expect_equal(mg_panel(ym)$x0 - base$x0, 4 * px, tolerance = 1e-6)
+  # (a margin set on axis.text does not reach the leaves, as in ggplot2)
+  expect_equal(
+    mg_panel(p |> theme(axis.text = element_text(margin = c(9, 9, 9, 9)))),
+    base
+  )
+})
+
+test_that("a secondary axis's tick labels mirror the primary's margins", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = dup_axis())
+  px <- 96 / 25.4
+  top_gap <- function(p) {
+    tx <- drawn_text(vellum::as_vellum_scene(p))
+    pn <- mg_panel(p)
+    pn$y0 - max(tx$y1[tx$label == "3"])
+  }
+  wide <- p |> theme(axis.text.x = element_text(margin = c(3.7, 0, 0.7, 0)))
+  expect_equal(top_gap(wide) - top_gap(p), 3 * px, tolerance = 1e-4)
+})
+
+test_that("legend title and label margins set their gaps from the keys", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg, colour = factor(cyl))
+  m0 <- .legend_metrics(.resolve_theme(.theme_of(p)))
+  expect_identical(c(m0$title_gap, m0$lab_gap), c(1.2, 1.6))
+  q <- p |>
+    theme(
+      legend.title = element_text(margin = c(0, 0, 4, 0)),
+      legend.text = element_text(margin = c(0, 0, 0, 3))
+    )
+  m1 <- .legend_metrics(.resolve_theme(.theme_of(q)))
+  expect_identical(c(m1$title_gap, m1$lab_gap), c(4, 3))
+  px <- 96 / 25.4
+  x_of <- function(p, label) {
+    tx <- drawn_text(vellum::as_vellum_scene(p))
+    tx$x0[tx$label == label][1]
+  }
+  y_of <- function(p, label) {
+    tx <- drawn_text(vellum::as_vellum_scene(p))
+    tx$y0[tx$label == label][1]
+  }
+  # the labels sit 1.4 mm further from their keys, the keys 2.8 mm further
+  # below the title
+  expect_equal(
+    (x_of(q, "6") - x_of(q, "factor(cyl)")) -
+      (x_of(p, "6") - x_of(p, "factor(cyl)")),
+    1.4 * px,
+    tolerance = 1e-3
+  )
+  expect_equal(
+    (y_of(q, "6") - y_of(q, "factor(cyl)")) -
+      (y_of(p, "6") - y_of(p, "factor(cyl)")),
+    2.8 * px,
+    tolerance = 1e-3
+  )
 })

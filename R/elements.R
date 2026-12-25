@@ -64,7 +64,8 @@ NULL
 #'   `cex` is a relative multiplier on the inherited `size`; `margin` is a
 #'   numeric vector of millimetres (recycled to length 4: top, right, bottom,
 #'   left), the room around the text of `plot.title`, `plot.subtitle`,
-#'   `plot.caption`, `plot.tag`, `axis.title.x`, `axis.title.y` and
+#'   `plot.caption`, `plot.tag`, `axis.title.x`, `axis.title.y`,
+#'   `axis.text.x`, `axis.text.y`, `legend.title`, `legend.text` and
 #'   `strip.text`. A [ggplot2::margin()] (or any absolute grid unit) is
 #'   converted to millimetres, so `margin(t = 20)` is 20 pt, about 7.03 mm.
 #'   An `NA` side, such as those [ggplot2::margin_part()] leaves unset, keeps
@@ -75,7 +76,11 @@ NULL
 #'   axis's margin (vellumplot has no `axis.title.x.top`: the top x title
 #'   takes the bottom one's top margin below it). Unset, each keeps the room
 #'   vellumplot has always given it (for example 1.4 mm above and below the
-#'   plot title). Tick labels and legend text do not take a margin.
+#'   plot title). A tick label's margin on the panel's side is its gap
+#'   from the ticks, and the far side its gap from the axis title (a
+#'   secondary axis's labels mirror it); a legend title's bottom margin is
+#'   its gap above the keys and a legend label's left margin its gap from
+#'   its key.
 #' @param weight Font weight for text: a number from `100` to `900` in steps
 #'   of 100 (300 light, 400 regular, 600 semi-bold, 700 bold) or a CSS weight
 #'   name such as `"light"` or `"semi-bold"`, for families that ship more than

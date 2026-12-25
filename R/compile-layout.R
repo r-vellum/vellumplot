@@ -6,16 +6,16 @@ NULL
 # padding remain fixed here.
 .PAD_MM <- 1.4
 
-# The gap (mm) between an axis's ticks and its labels: half the gutter's
-# padding, so the other half stays between the labels and the axis title.
-.AXIS_LABEL_GAP_MM <- .PAD_MM / 2
-
-# The text margins (mm, t / r / b / l) the titles, axis titles and strip
-# text take when their element sets none (`element_text(margin =)`): the
-# room around their text. Each of these elements takes its own margin, not
-# one set on a parent element, which matches ggplot2's complete themes,
-# where each of them sets its own. A secondary axis title mirrors its
-# axis's (the top x title takes the bottom one's top margin below it).
+# The text margins (mm, t / r / b / l) the titles, axis titles, tick
+# labels, legend titles and labels and strip text take when their element
+# sets none (`element_text(margin =)`): the room around their text. Each of
+# these elements takes its own margin, not one set on a parent element,
+# which matches ggplot2's complete themes, where each of them sets its own.
+# A secondary axis title mirrors its axis's (the top x title takes the
+# bottom one's top margin below it), and so do the secondary tick labels.
+# A tick label's margin on the panel's side is its gap from the ticks, the
+# far one its gap from the axis title; a legend title's bottom margin is its
+# gap above the keys and a legend label's left margin its gap from its key.
 .TEXT_MARGINS <- list(
   plot.title = c(1, 0, 1, 0) * .PAD_MM,
   plot.subtitle = c(1, 0, 1, 0) * .PAD_MM / 2,
@@ -23,6 +23,10 @@ NULL
   plot.tag = c(1, 0, 1, 0) * .PAD_MM / 2,
   axis.title.x = c(1, 0, 1, 0) * .PAD_MM / 2,
   axis.title.y = c(0, 1, 0, 1) * .PAD_MM / 2,
+  axis.text.x = c(1, 0, 1, 0) * .PAD_MM / 2,
+  axis.text.y = c(0, 1, 0, 1) * .PAD_MM / 2,
+  legend.title = c(0, 0, 1.2, 0),
+  legend.text = c(0, 0, 0, 1.6),
   strip.text = c(1, 1, 1, 1) * .PAD_MM
 )
 
@@ -42,6 +46,14 @@ NULL
 # (`.margin_v()`) or left and right (`.margin_h()`).
 .margin_v <- function(el) sum(.el_margin(el)[c(1L, 3L)])
 .margin_h <- function(el) sum(.el_margin(el)[c(2L, 4L)])
+
+# The gap (mm) between an axis's ticks and its tick labels `el` on `side`
+# ("x.bottom", "x.top", "y.left" or "y.right"): the labels' margin on the
+# side facing the panel.
+.axis_text_gap <- function(el, side) {
+  m <- .el_margin(el)
+  switch(side, x.bottom = m[1], x.top = m[3], y.left = m[2], y.right = m[4])
+}
 
 # Where a text element's margins move its text from the centre of its box
 # (mm, `c(x, y)`, y up): half the difference of the opposite margins.
@@ -64,8 +76,6 @@ NULL
 
 .LEGEND_BAR_MM <- 6 # colour-bar thickness
 .LEGEND_ROW_GAP_MM <- 1.4 # vertical gap between key rows
-.LEGEND_TITLE_GAP_MM <- 1.2 # gap below a guide title
-.LEGEND_KEY_LABEL_GAP_MM <- 1.6 # gap between a key and its label
 .LEGEND_INNER_PAD_MM <- 1.4 # legend content inset
 # Narrowest a facet panel may get beside per-panel legends before they are
 # collected into the plot's legend instead.
@@ -1490,7 +1500,7 @@ NULL
     } else {
       .axis_probe(labs, rt[["axis.text.x"]])
     },
-    tick + .PAD_MM,
+    tick + .margin_v(rt[["axis.text.x"]]),
     rot = rot,
     wrap_mm = wrap_mm,
     n_dodge = n_dodge,
@@ -1986,7 +1996,7 @@ NULL
     .track_w_axis(
       rt[["axis.text.y"]],
       .axis_probe(v_labs, rt[["axis.text.y"]]),
-      tick_l + .PAD_MM,
+      tick_l + .margin_h(rt[["axis.text.y"]]),
       rot = yrot,
       n_dodge = ydodge,
       tick_mm = tick_l
@@ -2033,7 +2043,7 @@ NULL
     .track_w_axis(
       rt[["axis.text.y"]],
       .axis_probe(y2_labs, rt[["axis.text.y"]]),
-      tick_r + .PAD_MM,
+      tick_r + .margin_h(rt[["axis.text.y"]]),
       rot = y2rot,
       n_dodge = .axis_guide_of(y_sec)$n.dodge %||% 1L,
       tick_mm = tick_r
@@ -2066,7 +2076,7 @@ NULL
     .track_h_axis(
       rt[["axis.text.x"]],
       .axis_probe(x2_labs, rt[["axis.text.x"]]),
-      tick_t + .PAD_MM,
+      tick_t + .margin_v(rt[["axis.text.x"]]),
       rot = x2rot,
       n_dodge = x2dodge,
       tick_mm = tick_t
