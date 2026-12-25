@@ -980,7 +980,6 @@
       cell-4-axis-y2-12
       cell-4-axis-title-y
       cell-4-axis-title-y2
-      cell-4-legend
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text <root>: A | B
       text cell-1-strip-col-1: 3
@@ -996,7 +995,6 @@
       text cell-3-axis-title-y2: drat
       text cell-4-axis-title-y: hp
       text cell-4-axis-title-y2: hp
-      text cell-4-legend: cyl_f | 4 | 6 | 8
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
@@ -1048,7 +1046,6 @@
       model cell-4-axis-y-12 (no meta)
       model cell-4-axis-x-3 (no meta)
       model cell-4-axis-y2-12 (no meta)
-      model cell-4-legend (no meta)
       lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
 
 # case 16: container=as_mark facet=none legend=none sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=keys anim=none
@@ -3416,7 +3413,7 @@
       case 11 2ec24c83bd40df5324fe3f0af6ea67ab
       case 12 0600fb64bc2aa35d99297294bce16a39
       case 13 d7c103abeca74ba63d11023677ab109a
-      case 14 96347e164080444ddce072d6defa9b27
+      case 14 34679485b5d10e717eda3c7ad2ff7c58
       case 15 7c80c49be06e48611843f9b0df72ad71
       case 16 44a27b884fe0f0b841e20366352c3e44
       case 17 92c15cd526b960d1504abf2f556bede1
