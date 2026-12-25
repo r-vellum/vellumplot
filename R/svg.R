@@ -10,7 +10,7 @@ NULL
 #' string carries a `viewBox`, so it scales.
 #'
 #' @param plot A [PlotSpec], [vtable()], or composition.
-#' @param width,height Optional page-size override in **inches** (defaults to the
+#' @param width,height Optional page-size override in `units` (defaults to the
 #'   object's own size).
 #' @param scaling `"fixed"` (default) keeps the pixel size; `"fit"` sets the root
 #'   `<svg>` `width`/`height` to `100%` so it fills its container (the `viewBox`
@@ -29,6 +29,9 @@ NULL
 #' @param manifest If `TRUE`, embed a reproducibility manifest (see
 #'   [plot_manifest()]) as an XML comment in the SVG, so the figure carries its
 #'   own data fingerprint; [plot_verify()] reads it back. Default `FALSE`.
+#' @param units The units of `width` and `height`: `"in"` (default), `"cm"`,
+#'   `"mm"` or `"px"` (pixels at the `dpi` of the plot, composition or
+#'   table), as in [render_plot()].
 #' @return A length-1 character SVG string.
 #' @seealso [vsparkline()], [gt_vsparkline()], [render_plot()], [plot_manifest()]
 #' @examples
@@ -47,10 +50,13 @@ plot_svg <- function(
   inline = FALSE,
   recolor = NULL,
   text = "native",
-  manifest = FALSE
+  manifest = FALSE,
+  units = c("in", "cm", "mm", "px")
 ) {
   scaling <- match.arg(scaling)
-  .plot_svg(plot, width, height, scaling, inline, recolor, text, manifest)
+  units <- rlang::arg_match(units)
+  plot <- .size_plot(plot, width, height, units, dpi = NULL)
+  .plot_svg(plot, NULL, NULL, scaling, inline, recolor, text, manifest)
 }
 
 # `plot_svg()` with its arguments checked. `id_prefix`, when given, names the
