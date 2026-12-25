@@ -114,6 +114,16 @@ point, a thick bar for the inner interval and a thin bar for the outer one.
 
 Intervals are equal-tailed quantile intervals at the \code{.width} probabilities
 (widest drawn thinnest). Supply many draws per \code{x} (e.g. posterior samples).
+
+\code{mark_halfeye()}'s stat estimates one density per slab and gives every row
+its slab's \code{density} at the row's own value, \code{scaled} (the density over
+the slab's peak), \code{ndensity} (the same as \code{scaled}), \code{count} (density
+times \code{n}) and \code{n} (the slab's number of values), which \code{\link[=after_stat]{after_stat()}}
+reads. These are named as in ggplot2's \code{stat_density()}, whose \code{wdensity}
+is not provided. A density on a transformed axis is per transformed unit.
+A slab is drawn in the fill of its first row. Where the trained scale
+moves a value (\code{oob = "squish"}, an infinite value on the panel edge), the
+variables are those of the slab drawn from the moved values.
 }
 \examples{
 set.seed(1)

@@ -483,6 +483,26 @@ test_that("anim_save() writes a GIF and an APNG", {
   expect_true(file.exists(apng))
 })
 
+test_that("anim_save() takes the animation first with a warning", {
+  a <- cars_pts(width = 3, height = 2) |>
+    transition_states(cyl) |>
+    quiet_animate(nframes = 4)
+  f1 <- withr::local_tempfile(fileext = ".gif")
+  f2 <- withr::local_tempfile(fileext = ".gif")
+  anim_save(f1, a)
+  expect_warning(
+    expect_identical(anim_save(a, f2), f2),
+    class = "vellumplot_anim_save_order"
+  )
+  expect_identical(
+    readBin(f2, "raw", file.size(f2)),
+    readBin(f1, "raw", file.size(f1))
+  )
+  # named arguments in either order need no warning
+  expect_no_warning(anim_save(animation = a, filename = f2))
+  expect_error(anim_save(f1, "not an animation"), "vellum_animation")
+})
+
 test_that("anim_save() writes an animated SVG", {
   a <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>

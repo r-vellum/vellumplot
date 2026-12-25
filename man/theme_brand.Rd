@@ -16,7 +16,7 @@ theme_brand(
 )
 }
 \arguments{
-\item{plot}{A \link{PlotSpec}.}
+\item{plot}{A \link{PlotSpec} or a \code{\link[=vtable]{vtable()}}.}
 
 \item{brand}{The brand: \code{NULL} (default) to find it (see below), a path to a
 brand.yml file, a \code{brand_yml} object from \code{\link[brand.yml:read_brand_yml]{brand.yml::read_brand_yml()}},

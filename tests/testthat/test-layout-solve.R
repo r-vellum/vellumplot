@@ -451,7 +451,9 @@ test_that("long labels kept on one line thin in nested aligned cells", {
     "cell secondary x tick labels \\(with their ticks\\) and cell x\\s+tick labels"
   )
   for (pl in plans) {
-    expect_true(.is_blank(pl$rt[["axis.text.x"]]))
+    expect_true(.track_dropped(pl$dropped_tracks, "axis-x-labels"))
+    # (the theme stays the user's: the drop lives in the plan)
+    expect_false(.is_blank(pl$rt[["axis.text.x"]]))
   }
 })
 
