@@ -388,18 +388,81 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
 
 # Adaptive knit output. In an HTML target emit a crisp inline SVG (vector,
 # selectable text, resolution-independent) instead of a rasterised device
-# figure; other targets (LaTeX / Word) fall through to the default device render
-# via `print()`, which knitr captures as a figure. Registered at load (see
-# `.register_knit_print()`) so it activates only when knitr is present and a
-# document is knitting -- interactive `print()` is untouched.
+# figure, or, for a plot that declares interactivity, vellumwidget's widget
+# (`.knit_widget_wanted()`); other targets (LaTeX / Word) fall through to the
+# default device render via `print()`, which knitr captures as a figure.
+# Registered at load (see `.register_knit_print()`) so it activates only when
+# knitr is present and a document is knitting -- interactive `print()` is
+# untouched.
 .knit_print_plot <- function(x, ...) {
   if (
     requireNamespace("knitr", quietly = TRUE) && isTRUE(knitr::is_html_output())
   ) {
+    if (.knit_widget_wanted(x)) {
+      return(.knit_widget(x, ...))
+    }
     return(knitr::asis_output(.knit_svg(x)))
   }
   print(x)
   invisible(x)
+}
+
+# Does an HTML knit of `x` become vellumwidget's widget? Yes for a plot or a
+# composition with interactivity a static SVG cannot act on (a tooltip, a
+# data_id, a selection, a filter, a condition() or a scale bind), when
+# vellumwidget is installed and neither the chunk option nor the option
+# `vellumplot.knit_widget` is FALSE (the chunk's wins).
+.knit_widget_wanted <- function(x) {
+  opt <- knitr::opts_current$get("vellumplot.knit_widget")
+  if (is.null(opt)) {
+    opt <- getOption("vellumplot.knit_widget", TRUE)
+  }
+  isTRUE(opt) && .plot_interactive(x) && .knit_widget_installed()
+}
+
+.knit_widget_installed <- function() {
+  requireNamespace("vellumwidget", quietly = TRUE)
+}
+
+# Does a plot, or any plot of a composition (its insets included), declare
+# interactivity (`.spec_interactive()`)?
+.plot_interactive <- function(x) {
+  if (S7::S7_inherits(x, PlotSpec)) {
+    return(.spec_interactive(x))
+  }
+  if (S7::S7_inherits(x, PlotComposition)) {
+    insets <- lapply(x@insets, function(i) i$plot)
+    return(any(vapply(c(x@plots, insets), .plot_interactive, NA)))
+  }
+  FALSE
+}
+
+# The widget an interactive plot knits to, laid out at the chunk's figure size
+# where the plot was given none, as the inline SVG is (`.knit_dims()`).
+.knit_widget <- function(x, ...) {
+  dims <- .knit_dims(x)
+  if (!is.null(dims$width)) {
+    x <- S7::set_props(x, width = dims$width)
+  }
+  if (!is.null(dims$height)) {
+    x <- S7::set_props(x, height = dims$height)
+  }
+  knitr::knit_print(vellumwidget::as_widget(x), ...)
+}
+
+# The size a knit lays a plot out at, in inches: the chunk's figure size
+# (`.knit_fig_size()`) for the dimensions the plot was given no value for
+# (`.size_defaults()`), NULL to keep the plot's own; and the chunk's figure
+# size itself, as `fs`.
+.knit_dims <- function(x) {
+  fs <- .knit_fig_size()
+  free <- .size_defaults(x)
+  w <- if (free[["width"]]) fs$width
+  h <- NULL
+  if (free[["height"]]) {
+    h <- if (!is.null(fs$asp)) (w %||% x@width) * fs$asp else fs$height
+  }
+  list(width = w, height = h, fs = fs)
 }
 
 # The inline SVG a plot knits to in HTML. By default it fills the column
@@ -411,13 +474,10 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
 # stretched to fill it. A chunk's `out-width` becomes the figure's CSS width.
 # A plot given a size keeps it and still fills the column.
 .knit_svg <- function(x) {
-  fs <- .knit_fig_size()
-  free <- .size_defaults(x)
-  w <- if (free[["width"]]) fs$width
-  h <- NULL
-  if (free[["height"]]) {
-    h <- if (!is.null(fs$asp)) (w %||% x@width) * fs$asp else fs$height
-  }
+  dims <- .knit_dims(x)
+  fs <- dims$fs
+  w <- dims$width
+  h <- dims$height
   svg <- .plot_svg(
     x,
     width = w,
