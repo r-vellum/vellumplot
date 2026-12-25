@@ -921,3 +921,15 @@ test_that("a layer whose rows differ in opacity or line type keys each row", {
   )
   check(vplot(df) |> mark_rug(x = x, alpha = a, linetype = g), 1:6)
 })
+
+test_that("a layer's own data is named by its place in the spec when layers draw sorted by z", {
+  d <- data.frame(x = 1:3, y = 1:3)
+  ld <- data.frame(x = c(1.5, 2.5), y = c(2, 1))
+  # the nodes (z = 3) draw after the points, but are the spec's first layer
+  p <- vplot(d) |>
+    mark_nodes(data = ld, x = x, y = y) |>
+    mark_point(x = x, y = y)
+  srcs <- unique(vapply(plot_provenance(p), `[[`, "", "source"))
+  expect_setequal(srcs, c("plot", "layer:1"))
+  expect_setequal(names(provenance_payload(p)$sources), c("plot", "layer:1"))
+})

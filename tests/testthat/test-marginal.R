@@ -173,7 +173,8 @@ test_that(".marg_layer reuses the density / bin stats (identical to the marks)",
   df <- data.frame(v = x)
   hl <- vellumplot:::.resolve_layer(
     (vplot(df) |> mark_histogram(x = v, bins = 20))@layers[[1]],
-    df
+    df,
+    NULL
   )
   hs <- vellumplot:::.apply_stat(hl)
   mh <- vellumplot:::.marg_layer(

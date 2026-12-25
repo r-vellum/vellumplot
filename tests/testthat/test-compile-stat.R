@@ -874,7 +874,8 @@ test_that("a stat run outside the compile still warns itself", {
     vplot(data.frame(x = c(1, 2, Inf))) |>
       mark_density(x = x) |>
       (\(p) p@layers[[1]])(),
-    data.frame(x = c(1, 2, Inf))
+    data.frame(x = c(1, 2, Inf)),
+    NULL
   )
   expect_warning(
     vellumplot:::.apply_stat(L),

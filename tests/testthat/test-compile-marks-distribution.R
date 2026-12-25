@@ -158,7 +158,8 @@ test_that("mark_dotplot() bins and stacks one dot per observation", {
   d <- data.frame(v = c(1, 1, 1, 2, 5))
   L <- vellumplot:::.resolve_layer(
     (vplot(d) |> mark_dotplot(x = v, binwidth = 0.5))@layers[[1]],
-    d
+    d,
+    NULL
   )
   sdf <- vellumplot:::.apply_stat(L)
   # one row per observation, each at y = 0 with its place in the stack
@@ -691,7 +692,7 @@ test_that("dodged violins share the area scale of their panel", {
 test_that("mark_ecdf() computes a cumulative step", {
   df <- data.frame(v = c(3, 1, 2, 4))
   p <- vplot(df) |> mark_ecdf(x = v)
-  L <- vellumplot:::.resolve_layer(p@layers[[1]], df)
+  L <- vellumplot:::.resolve_layer(p@layers[[1]], df, NULL)
   sdf <- vellumplot:::.apply_stat(L)
   # x is sorted; y is the cumulative proportion 1/n..1
   expect_equal(sdf$values$x, c(1, 2, 3, 4))
@@ -738,7 +739,8 @@ test_that("mark_qq() maps sample to theoretical vs observed quantiles", {
   df <- data.frame(s = qnorm(ppoints(50)) * 2 + 1) # linear in normal quantiles
   L <- vellumplot:::.resolve_layer(
     (vplot(df) |> mark_qq(sample = s))@layers[[1]],
-    df
+    df,
+    NULL
   )
   sdf <- vellumplot:::.apply_stat(L)
   # x = theoretical quantiles (roughly symmetric about 0), y = sorted sample
@@ -1347,4 +1349,55 @@ test_that("mark_dotplot() ignores a size, with a warning, and draws no size lege
   expect_snapshot(p <- vplot(d) |> mark_dotplot(x = v, size = s))
   expect_null(p@layers[[1]]@encoding$size)
   expect_null(.build_panels(p)$scales$size)
+})
+
+# the outline width of each shape a distribution mark draws, by grob class
+drawn_lwd <- function(p) {
+  out <- list()
+  local_mocked_bindings(
+    .draw = function(scene, grob, rows = NULL) {
+      if (!inherits(grob, "vellum::grob_points")) {
+        cls <- sub("^vellum::grob_", "", class(grob)[1])
+        out[[cls]] <<- c(out[[cls]], grob@gp@lwd)
+      }
+      scene
+    }
+  )
+  vellumplot:::.compile_plot(p)
+  lapply(out, unique)
+}
+
+test_that("a mapped linewidth draws each group's outline at its width on the distribution marks", {
+  set.seed(3)
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 60),
+    v = rnorm(120),
+    w = rep(c(1, 3), each = 60)
+  )
+  sc <- function(p) p |> scale_linewidth(range = c(0.5, 4))
+  box <- drawn_lwd(
+    vplot(d) |> mark_boxplot(x = g, y = v, linewidth = w) |> sc()
+  )
+  expect_setequal(box$rect, c(0.5, 4))
+  # the median and whiskers take the box's width
+  expect_setequal(box$segments, c(0.5, 4))
+  vio <- drawn_lwd(vplot(d) |> mark_violin(x = g, y = v, linewidth = w) |> sc())
+  expect_setequal(vio$polygon, c(0.5, 4))
+  rid <- suppressMessages(drawn_lwd(
+    vplot(d) |> mark_ridgeline(x = v, y = g, linewidth = w) |> sc()
+  ))
+  expect_setequal(rid$polygon, c(0.5, 4))
+  # a half-eye draws both intervals of a group at its width, as ggdist does
+  he <- drawn_lwd(vplot(d) |> mark_halfeye(x = g, y = v, linewidth = w) |> sc())
+  expect_setequal(he$segments, c(0.5, 4))
+  # a constant width, and the defaults without one
+  expect_identical(
+    drawn_lwd(vplot(d) |> mark_violin(x = g, y = v, linewidth = 2))$polygon,
+    2
+  )
+  expect_identical(drawn_lwd(vplot(d) |> mark_boxplot(x = g, y = v))$rect, 1)
+  expect_setequal(
+    drawn_lwd(vplot(d) |> mark_interval(x = g, y = v))$segments,
+    c(4, 1.5)
+  )
 })

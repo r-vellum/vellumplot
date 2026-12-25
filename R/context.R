@@ -74,6 +74,9 @@ NULL
 #'   layers for their sketch seed.
 #' * `mark_plots`: how many plots it has drawn as marks, which numbers their
 #'   scopes (`.emit_grob()`).
+#' * `layer_order`: when the plan sorts the layers by `z`, each sorted
+#'   layer's position in the user's spec, for provenance (`.layer_source()`);
+#'   NULL when the layers keep their order.
 #' * `solves`: the provisional plans solved from its build so far, with the
 #'   terms each was solved on (`.ctx_solve()`).
 #'
@@ -455,6 +458,7 @@ NULL
   )
   e$layer <- .ctx_layer()
   e$mark_plots <- 0L
+  e$layer_order <- NULL
   e$solves <- list()
   class(e) <- "vellumplot_plot_ctx"
   e
@@ -642,6 +646,13 @@ NULL
 .ctx_put <- function(x, field, value) {
   x[field] <- list(value)
   x
+}
+
+# The user's spec position of each layer, once the plan sorts the layers by
+# `z` (`.plan_plot()`).
+.ctx_set_layer_order <- function(ctx, order) {
+  ctx$layer_order <- order
+  invisible()
 }
 
 # The panel size, once the layout is known (`.plan_plot()`).
