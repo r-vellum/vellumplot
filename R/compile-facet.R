@@ -622,7 +622,8 @@ NULL
 # censored) and the per-row flags the stat step needs.
 .panel_inputs <- function(spec, panel) {
   lapply(seq_along(spec@layers), function(i) {
-    layer <- .mark_discrete_positions(spec, spec@layers[[i]])
+    layer <- spec@layers[[i]]
+    rctx <- .resolve_ctx(spec, layer)
     if (is.null(layer@data)) {
       idx <- panel$idx
       d <- spec@data[idx, , drop = FALSE]
@@ -634,10 +635,10 @@ NULL
     # Rows missing a continuous position are removed before the stat, so they
     # are neither drawn nor counted as drawn by provenance. `.build_panels()`
     # sums the per-panel counts into one warning per layer.
-    miss <- .missing_position_rows(layer, d)
+    miss <- .missing_position_rows(layer, d, rctx)
     # A path (area, ribbon, line, step) keeps such rows, so it can leave
     # a gap there, but they are not drawn and count in the same warning.
-    gap <- .missing_gap_rows(layer, d)
+    gap <- .missing_gap_rows(layer, d, rctx)
     # So are rows a position scale's `oob` (censor by default) puts
     # outside its limits (before the stat, as in ggplot2), counted into the
     # same warning; a bin stat bins only the rows inside them.
@@ -655,8 +656,8 @@ NULL
     # ggplot2 trains its scales before it censors, so the censored rows still
     # widen the range the bin stats bin over (`.stat_bin_ranges()`)
     censored_data <- if (any(cens)) d[cens, , drop = FALSE]
-    ghost <- .dodge_ghosts(layer, d, miss | cens)
-    seen <- .discrete_seen(layer, d, miss | cens)
+    ghost <- .dodge_ghosts(layer, d, miss | cens, rctx)
+    seen <- .discrete_seen(layer, d, miss | cens, rctx)
     if (any(miss | cens)) {
       keep <- !(miss | cens)
       d <- d[keep, , drop = FALSE]
@@ -664,7 +665,7 @@ NULL
       unshown <- unshown[keep]
       dgap <- dgap[keep]
     }
-    L <- .resolve_layer(layer, d)
+    L <- .resolve_layer(layer, d, rctx)
     # an animation's ridgeline draws each panel with the bandwidth settled for
     # it over every keyframe
     L <- .ridge_panel_bw(L, panel)
@@ -678,6 +679,7 @@ NULL
     list(
       i = i,
       layer = layer,
+      rctx = rctx,
       L = L,
       d = d,
       idx = idx,
@@ -764,7 +766,7 @@ NULL
 # the emitter at NaN; "gap" for the paths (line, step, area, ribbon), where an
 # interior NA breaks the path into a gap, as in ggplot2, and the row counts as
 # removed. Layout and graph marks compute their own positions.
-.missing_position_rows <- function(layer, data, na = "remove") {
+.missing_position_rows <- function(layer, data, ctx, na = "remove") {
   n <- nrow(data)
   miss <- rep(FALSE, n)
   if (!n || !identical(.mark_na(layer@mark), na)) {
@@ -776,7 +778,7 @@ NULL
       unlist(.DIAG_POS_CHANNELS, use.names = FALSE),
       names(layer@encoding)
     ),
-    attr(layer, "vp_discrete_pos")
+    ctx$discrete_pos
   )
   for (nm in chans) {
     ch <- layer@encoding[[nm]]
@@ -794,18 +796,18 @@ NULL
 # The rows a path keeps as a gap: `.missing_position_rows()` for the marks
 # whose `na` policy is "gap", under the identity stat only: a stat that reads
 # the row (a density) drops it with its own warning.
-.missing_gap_rows <- function(layer, data) {
+.missing_gap_rows <- function(layer, data, ctx) {
   if (!identical(layer@stat, "identity")) {
     return(rep(FALSE, nrow(data)))
   }
-  .missing_position_rows(layer, data, na = "gap")
+  .missing_position_rows(layer, data, ctx, na = "gap")
 }
 
 # A dodged bar layer's rows removed before the stat (`gone`: a missing or
 # censored length) still hold their slots, as in ggplot2, which dodges before
 # it drops them: the whole layer resolved, its group key and which rows are
 # kept, for `.bar_geometry()`. NULL for any other layer, or with none gone.
-.dodge_ghosts <- function(layer, data, gone) {
+.dodge_ghosts <- function(layer, data, gone, ctx) {
   if (
     !any(gone) ||
       !identical(layer@mark, "bar") ||
@@ -814,7 +816,7 @@ NULL
   ) {
     return(NULL)
   }
-  Lf <- .resolve_layer(layer, data)
+  Lf <- .resolve_layer(layer, data, ctx)
   list(
     kept = !gone,
     values = Lf$values[intersect(c("x", "y", "width"), names(Lf$values))],
@@ -828,11 +830,11 @@ NULL
 # trains its scales before it removes such rows, so a category whose every
 # row is missing a value keeps its place on the axis. NULL when no row goes
 # or no position is discrete.
-.discrete_seen <- function(layer, data, gone) {
+.discrete_seen <- function(layer, data, gone, ctx) {
   if (!any(gone)) {
     return(NULL)
   }
-  Lf <- .resolve_layer(layer, data)
+  Lf <- .resolve_layer(layer, data, ctx)
   out <- list()
   for (axis in c("x", "y")) {
     v <- Lf$values[[axis]]
@@ -1538,7 +1540,9 @@ NULL
     name = if (is.null(layer@data)) {
       "plot"
     } else {
-      paste0("layer:", attr(layer, "vp_spec_index") %||% i)
+      # the plot context keeps the user's layer order when the plan sorted
+      # the layers by `z`
+      paste0("layer:", .ctx_plot()$layer_order[i] %||% i)
     },
     rows = as.integer(idx),
     members = members,
@@ -1778,6 +1782,10 @@ NULL
       function(L) .drop_censored_elements(pspec, L, psc)
     )
   }
+
+  # a half-eye layer's slabs share its tallest density over the panels,
+  # estimated on the trained scales they are drawn on
+  panels <- .share_slab_peak(panels, shared)
 
   # One "Removed n rows" warning per layer, for the rows removed before the
   # stat (missing or censored positions), the elements censored after it, and

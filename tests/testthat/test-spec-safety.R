@@ -176,6 +176,22 @@ test_that("function names given as text must be on the allowlist", {
   }
 })
 
+test_that("a spec read from JSON sets mark_halfeye(normalize =) only to one of its choices", {
+  d <- data.frame(g = rep(c("a", "b"), each = 20), v = rnorm(40))
+  j <- spec_to_json(vplot(d) |> mark_halfeye(x = g, y = v, normalize = "xy"))
+  expect_identical(
+    spec_from_json(j, data = d)@layers[[1]]@stat_params$normalize,
+    "xy"
+  )
+  for (bad in c('"bogus"', "99", "true", '["all","groups"]')) {
+    expect_error(
+      spec_from_json(sub('"xy"', bad, j, fixed = TRUE), data = d),
+      class = "vellumplot_unsafe_spec",
+      info = bad
+    )
+  }
+})
+
 test_that("a symbol that is neither a column nor a constant is refused", {
   spec <- unsafe_spec(list(
     encoding = list(x = list(expr = "log(secret)"), y = list(field = "mpg"))

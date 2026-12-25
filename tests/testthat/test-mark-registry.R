@@ -52,6 +52,28 @@ test_that("registry queries answer for unknown marks without error", {
   expect_null(.mark_footprint(list(mark = "no_such_mark"), "x", NULL))
 })
 
+test_that("each Vega-Lite mark type reads back as one mark that exports as it", {
+  vl <- Filter(Negate(is.null), lapply(.mark_registry(), `[[`, "vl"))
+  imported <- Filter(function(v) isTRUE(v$import), vl)
+  types <- vapply(imported, `[[`, "", "mark")
+  expect_false(anyDuplicated(types) > 0)
+  for (type in types) {
+    expect_identical(.mark_vl(.mark_from_vl(type), "mark"), type)
+  }
+  expect_identical(.mark_from_vl("rule"), "rule")
+  expect_identical(.mark_vl("segment", "mark"), "rule")
+  expect_identical(.mark_from_vl("tick"), "rug")
+  expect_null(.mark_from_vl("arc"))
+  expect_null(.mark_from_vl(NA_character_))
+  expect_null(.mark_vl("no_such_mark", "mark"))
+  for (v in vl) {
+    expect_true(
+      is.null(v$paint) || v$paint[2] %in% c("colour", "fill"),
+      label = v$mark
+    )
+  }
+})
+
 test_that("the stat-backed constructors add registered marks", {
   layers <- list(
     vplot(mtcars) |> mark_histogram(x = wt),

@@ -12,38 +12,9 @@ NULL
 # vignette for the coverage table.
 # ---------------------------------------------------------------------------
 
-# vellumplot mark string <-> Vega-Lite mark type (the reversible core).
-.VL_MARK <- c(
-  point = "point",
-  line = "line",
-  area = "area",
-  bar = "bar",
-  rule = "rule",
-  segment = "rule",
-  tile = "rect",
-  raster = "rect",
-  text = "text",
-  label = "text",
-  boxplot = "boxplot",
-  rug = "tick",
-  errorbar = "errorbar",
-  pie = "arc",
-  donut = "arc",
-  step = "line"
-)
-.VL_MARK_INV <- c(
-  point = "point",
-  line = "line",
-  area = "area",
-  bar = "bar",
-  rule = "rule",
-  rect = "tile",
-  text = "text",
-  boxplot = "boxplot",
-  tick = "rug",
-  errorbar = "errorbar",
-  arc = "pie"
-)
+# vellumplot marks and Vega-Lite mark types map through the `vl` fields of
+# the mark registry (`.mark_vl()`, `.mark_from_vl()`); a pie or donut, a bar
+# around a polar circle, is Vega-Lite's arc (`.vl_pie_layer()`).
 
 # Vega-Lite's step interpolations of a line -> `mark_step()` directions (the
 # export writes the inverse).
@@ -130,25 +101,11 @@ NULL
   }
 }
 
-# The stroke width each vellumplot mark draws with no `linewidth`, in px: an
-# R lwd is 1/96 inch, the size of a CSS px. A point's outline is always 1.
-# Vega-Lite's own defaults differ (2 for a line or a hollow point).
-.VL_STROKE_WIDTH <- c(
-  point = 1,
-  line = 1.5,
-  step = 1.5,
-  area = 0.5,
-  bar = 0.5,
-  tile = 0.5,
-  rule = 1,
-  segment = 1,
-  rug = 0.5
-)
-
 # A mark's stroke width and opacity as Vega-Lite mark properties: the
-# layer's constant `linewidth`, else vellumplot's default (a rug's ticks take
-# it as their `thickness`); and, on a point or rug with no alpha, opacity 1,
-# where Vega-Lite would draw them at 0.7.
+# layer's constant `linewidth`, else vellumplot's default (the mark record's
+# `stroke_width`; a rug's ticks take it as their `thickness`; Vega-Lite's own
+# defaults differ, 2 for a line or a hollow point); and, on a point or rug
+# with no alpha, opacity 1, where Vega-Lite would draw them at 0.7.
 .vl_mark_style <- function(L) {
   out <- list()
   lw <- L$params$linewidth
@@ -158,7 +115,7 @@ NULL
       length(lw) != 1L ||
       !is.finite(lw)
   ) {
-    lw <- .vl_get(.VL_STROKE_WIDTH, L$mark)
+    lw <- .mark_vl(L$mark, "stroke_width")
   }
   if (!is.null(lw)) {
     out[[if (identical(L$mark, "rug")) "thickness" else "strokeWidth"]] <- lw
@@ -174,29 +131,8 @@ NULL
   out
 }
 
-# The colour each vellumplot mark draws with when neither `color` nor `fill`
-# is mapped or set: a light-theme literal, the stroke of a line-like mark or
-# the fill of a filled one (`role`), as the mark emitters pass it to
-# `.geom_paint()`. Vega-Lite would draw every mark in its own blue.
-.VL_MARK_PAINT <- list(
-  point = c("black", "colour"),
-  line = c("black", "colour"),
-  step = c("black", "colour"),
-  segment = c("black", "colour"),
-  rug = c("black", "colour"),
-  errorbar = c("black", "colour"),
-  text = c("black", "colour"),
-  label = c("black", "colour"),
-  rule = c("grey40", "colour"),
-  area = c("grey20", "fill"),
-  bar = c("grey35", "fill"),
-  pie = c("grey35", "fill"),
-  donut = c("grey35", "fill"),
-  tile = c("grey20", "fill"),
-  raster = c("grey20", "fill")
-)
-
-# A mark's default colour as Vega-Lite mark properties, in the theme's
+# A mark's default colour as Vega-Lite mark properties (the mark record's
+# `paint`; Vega-Lite would draw every mark in its own blue), in the theme's
 # version of it (`theme`, the plot's; NULL for the light defaults) and as
 # hex: `color`, which Vega-Lite applies to a filled mark's fill and a stroked
 # one's stroke. A box plot fills its boxes in white and draws its whiskers,
@@ -219,7 +155,7 @@ NULL
       outliers = list(color = ink, filled = TRUE)
     ))
   }
-  p <- .VL_MARK_PAINT[[L$mark]]
+  p <- .mark_vl(L$mark, "paint")
   if (is.null(p)) {
     return(list())
   }
@@ -751,7 +687,7 @@ NULL
 # tile or pie)? With a `fill` beside it, its `color` is the outline,
 # Vega-Lite's `stroke`. A box plot has its own parts.
 .vl_filled_mark <- function(mark) {
-  identical(.VL_MARK_PAINT[[mark]][[2]], "fill")
+  identical(.mark_vl(mark, "paint")[2], "fill")
 }
 
 # A box plot with a colour and no fill: vellumplot draws its boxes in white,
@@ -780,7 +716,7 @@ NULL
     return(params)
   }
   lw <- if (identical(mark, "rug")) m$thickness else m$strokeWidth
-  def <- .vl_get(.VL_STROKE_WIDTH, mark)
+  def <- .mark_vl(mark, "stroke_width")
   if (
     !identical(mark, "point") &&
       is.numeric(lw) &&
@@ -4143,7 +4079,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # a pie or donut (`mark_pie()`: a stacked bar on one band, drawn around
     # a polar theta = "y") is Vega-Lite's arc, its values stacked on theta
     pie <- .vl_pie_layer(L, spec$coord)
-    mk <- if (pie) "arc" else .vl_get(.VL_MARK, L$mark)
+    mk <- if (pie) "arc" else .mark_vl(L$mark, "mark")
     if (is.null(mk)) {
       .vl_note(notes, paste0("mark '", L$mark, "'"))
       mk <- "point"
@@ -5778,7 +5714,7 @@ spec_from_vegalite <- function(
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
     hrefs[length(hrefs) + 1L] <<- list(.href_from_vl(v$encoding$href))
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
-    mark <- .vl_get(.VL_MARK_INV, mk) %||%
+    mark <- (if (identical(mk, "arc")) "pie" else .mark_from_vl(mk)) %||%
       {
         note_dropped(paste0("mark '", mk, "'"))
         "point"
