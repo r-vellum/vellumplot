@@ -423,6 +423,15 @@ NULL
       keeps_rows = TRUE
     ),
     .stat_entry(
+      "ydensity",
+      compute = .stat_ydensity,
+      fn = "mark_violin",
+      weighted = TRUE,
+      computed = c("density", "scaled", "count", "n", "violinwidth", "width"),
+      mark = "violin",
+      keeps_rows = TRUE
+    ),
+    .stat_entry(
       "window",
       compute = .stat_window,
       computed = c("x", "y"),

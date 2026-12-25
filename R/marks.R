@@ -3687,6 +3687,15 @@ mark_qq_line <- function(
 #' `mark_violin()` draws a violin at most 0.8 of the band wide, where
 #' ggplot2 uses 0.9; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #'
+#' `mark_violin()`'s stat estimates one density per violin and gives every
+#' row the variables of ggplot2's `stat_ydensity()` at the row's own value,
+#' which [after_stat()] reads: `density`, `scaled` (the density over the
+#' violin's peak), `count` (density times `n`), `n` (the violin's number of
+#' values), `violinwidth` (the violin's width there, by `scale`, as a
+#' fraction of the widest) and `width` (the share of the band a violin may
+#' take, 0.8). A density on a transformed axis is per transformed unit, as
+#' in ggplot2. A violin is drawn in the fill of its first row.
+#'
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
 #'   `mark_ridgeline()` needs numeric `x` and categorical `y`; `mark_dotplot()`
