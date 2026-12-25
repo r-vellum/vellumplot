@@ -226,6 +226,7 @@ reference:
   - scale_linetype
   - scale_color_identity
   - lims
+  - expand_limits
   - sec_axis
   - derive
   - waiver

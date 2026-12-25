@@ -1952,6 +1952,70 @@ ylim <- function(plot, ...) {
   .lim_scale(plot, "y", c(...))
 }
 
+#' Expand the limits of scales to include values
+#'
+#' `expand_limits()` makes sure the scales of a plot cover the values given,
+#' as ggplot2's `expand_limits()` does: `expand_limits(y = 0)` brings zero
+#' into the y axis, `expand_limits(color = c(0, 100))` stretches a colour
+#' ramp to 0--100. The values become the data of a blank layer, which trains
+#' the scales like any other layer but draws nothing and keys no legend. It
+#' widens a scale and never narrows one; to set limits exactly, use [lims()]
+#' or a scale's `limits`.
+#'
+#' The layer is independent of the plot data, so under facets it repeats on
+#' every panel: with free scales, each panel's scale includes the values.
+#' A scale that only `expand_limits()` maps keys no legend, as nothing in the
+#' plot draws it.
+#'
+#' @param plot A [PlotSpec].
+#' @param ... Named vectors of values, one per aesthetic (`x`, `y`, `color` or
+#'   `colour`, `fill`, `size`, ...). Vectors of different lengths are recycled
+#'   to the longest.
+#' @return The modified [PlotSpec].
+#' @seealso [lims()] to set limits exactly.
+#' @examples
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg) |>
+#'   expand_limits(y = 0)
+#'
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg, color = cyl) |>
+#'   expand_limits(x = 0, y = c(-10, 50), color = c(0, 10))
+#' @export
+expand_limits <- function(plot, ...) {
+  .check_plot(plot)
+  dots <- Filter(Negate(is.null), rlang::list2(...))
+  nm <- names(dots)
+  if (!length(dots)) {
+    return(plot)
+  }
+  if (is.null(nm) || !all(nzchar(nm))) {
+    cli::cli_abort(
+      "All arguments to {.fn expand_limits} must be named by aesthetic."
+    )
+  }
+  nm <- sub("colour", "color", nm, fixed = TRUE)
+  names(dots) <- nm
+  n <- max(lengths(dots))
+  data <- as.data.frame(
+    lapply(dots, rep, length.out = n),
+    optional = TRUE,
+    stringsAsFactors = FALSE
+  )
+  encoding <- lapply(rlang::syms(nm), rlang::new_quosure, env = globalenv())
+  names(encoding) <- nm
+  plot <- .add_layer(
+    plot,
+    "blank",
+    encoding,
+    data = data,
+    constructor = "expand_limits"
+  )
+  # an annotation layer names no axis or legend and repeats on every panel
+  plot@layers[[length(plot@layers)]]@annotation <- TRUE
+  plot
+}
+
 #' Colour scales
 #'
 #' Declare the scale for the `color` or the `fill` channel. Continuous data get a

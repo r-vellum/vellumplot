@@ -22,8 +22,8 @@ NULL
 #   footprint     NULL, or the function giving the native extent
 #                 the mark draws past its data along an axis,
 #                 `fn(L, aes, sc)` (see `.widen_for_footprints()`)
-#   key_glyph     the legend key it draws with: "point", "line", "label" or
-#                 the "square" swatch
+#   key_glyph     the legend key it draws with: "point", "line", "label",
+#                 the "square" swatch, or "blank" for none
 #   phrase        the chart-type phrase of the alt text for a layer its own
 #                 constructor added ("scatter plot"), or a function of the
 #                 layer giving it
@@ -278,6 +278,13 @@ NULL
       ),
       phrases = c(mark_ecdf = "ECDF plot"),
       aes = .STROKE_AES
+    ),
+    .mark_entry(
+      "blank",
+      constructor = "expand_limits",
+      emit = function(scene, L, scales) scene,
+      key_glyph = "blank",
+      phrase = "blank plot"
     ),
     .mark_entry(
       "rule",

@@ -83,12 +83,14 @@ NULL
 # a bare `plot_alt(spec)` builds it from the spec alone.
 .plot_alt_auto <- function(spec, titles = .plot_titles(spec), built = NULL) {
   marks <- vapply(spec@layers, function(L) L@mark, character(1))
-  if (!length(marks)) {
+  # a blank layer (`expand_limits()`) draws nothing to describe
+  if (!length(marks) || all(marks == "blank")) {
     return("An empty plot with no layers.")
   }
   # a dot plot (`mark_dotplot()`) draws points, by its own stat
   dots <- vapply(spec@layers, function(L) identical(L@stat, "dotplot"), NA)
-  phrases <- unique(vapply(spec@layers, .layer_phrase, character(1)))
+  drawn <- spec@layers[marks != "blank"]
+  phrases <- unique(vapply(drawn, .layer_phrase, character(1)))
   s1 <- if (length(phrases) == 1L) {
     a <- .with_article(phrases)
     paste0(toupper(substr(a, 1, 1)), substr(a, 2, nchar(a)), ".")

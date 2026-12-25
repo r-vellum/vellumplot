@@ -1063,6 +1063,10 @@ NULL
   for (L in resolved) {
     if (aesthetic %in% names(L$values)) {
       glyph <- .key_glyph_for_mark(L$mark)
+      # a blank layer (`expand_limits()`) draws no key
+      if (identical(glyph, "blank")) {
+        next
+      }
       # A distribution mark whose `color` is mapped draws coloured outlines, so
       # the colour key is an outlined box. So does a filled mark (bar, tile,
       # area, ...) whose mapped `color` outlines a fill -- a constant one

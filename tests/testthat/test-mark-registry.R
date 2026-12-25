@@ -26,7 +26,7 @@ test_that("mark records carry only known flags, positions and policies", {
       label = spec$id
     )
     expect_true(
-      spec$key_glyph %in% c("point", "line", "label", "square"),
+      spec$key_glyph %in% c("point", "line", "label", "square", "blank"),
       label = spec$id
     )
   }
