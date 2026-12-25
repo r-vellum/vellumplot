@@ -754,11 +754,29 @@ NULL
   )
 }
 
+# The scaled aesthetics a layer of mark `mark` and stat `stat` draws: its
+# mark record's `aes`, and those its stat's own ggplot2 geom draws besides
+# (`.STAT_AES`: `geom_dotplot()` dashes its dots' outlines). NULL when the
+# mark takes them all.
+.drawn_aes <- function(mark, stat = NULL) {
+  drawn <- .mark_spec(mark)$aes
+  if (is.null(drawn)) {
+    return(NULL)
+  }
+  extra <- if (is.character(stat) && length(stat) == 1L) .STAT_AES[[stat]]
+  union(drawn, extra)
+}
+
+# The scaled aesthetics a stat's geom draws beyond those of the mark that
+# draws the stat (a dot plot is a "point" layer, whose points take no line
+# type).
+.STAT_AES <- list(dotplot = "linetype")
+
 # Resolved layer `L` without the values of the scaled aesthetics its mark
-# does not draw (the mark registry's `aes`), so they train no scale and draw
-# no legend. The layer itself keeps them, for grouping and its rows.
+# does not draw (`.drawn_aes()`), so they train no scale and draw no legend.
+# The layer itself keeps them, for grouping and its rows.
 .drop_undrawn_values <- function(L) {
-  drawn <- .mark_spec(L$mark)$aes
+  drawn <- .drawn_aes(L$mark, L$stat)
   if (is.null(drawn)) {
     return(L)
   }

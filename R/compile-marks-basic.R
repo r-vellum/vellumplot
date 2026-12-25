@@ -170,24 +170,42 @@ NULL
   # that paints its rows in order, as ggplot2 does.
   idx <- which(pt_ok) # the built-in markers
   if (length(idx)) {
-    xy <- .dot_lift(.xy_units(scales, xn[idx], yn[idx]), dots, idx, scales)
-    # PROVENANCE: `idx` are the layer rows the grob draws, one per point -- the
-    # row-key refinement (DESIGN §4). This is the canonical example; other
-    # emitters below should pass `rows = idx` the same way. A composite marker
-    # (pch 8, 11) draws several grobs, each keyed to its own rows.
-    parts <- .marker_grobs(
-      xy$x,
-      xy$y,
-      size[idx],
-      shape[idx],
-      sketch = sk,
-      gp = vellum::vl_gpar(),
-      col = col[idx],
-      fill = fillv[idx],
-      alpha = alpha[idx]
-    )
-    for (part in parts) {
-      scene <- .draw(scene, part$grob, rows = idx[part$i])
+    # A dot plot's dots take a line type for their outlines, as
+    # `geom_dotplot()`'s do: one grob per line type, in row order within it.
+    lty <- if (!is.null(dots)) .resolve_lty(L, scales, n)
+    if (!is.null(lty)) {
+      # a missing line type draws no outline, as in ggplot2
+      lty[is.na(lty)] <- "blank"
+    }
+    runs <- if (is.null(lty)) {
+      list(list(rows = idx, gp = vellum::vl_gpar()))
+    } else {
+      lapply(unique(lty[idx]), function(t) {
+        list(rows = idx[lty[idx] == t], gp = vellum::vl_gpar(lty = t))
+      })
+    }
+    for (run in runs) {
+      ri <- run$rows
+      xy <- .dot_lift(.xy_units(scales, xn[ri], yn[ri]), dots, ri, scales)
+      # PROVENANCE: `ri` are the layer rows the grob draws, one per point --
+      # the row-key refinement (DESIGN §4). This is the canonical example;
+      # other emitters below should pass `rows = idx` the same way. A
+      # composite marker (pch 8, 11) draws several grobs, each keyed to its
+      # own rows.
+      parts <- .marker_grobs(
+        xy$x,
+        xy$y,
+        size[ri],
+        shape[ri],
+        sketch = sk,
+        gp = run$gp,
+        col = col[ri],
+        fill = fillv[ri],
+        alpha = alpha[ri]
+      )
+      for (part in parts) {
+        scene <- .draw(scene, part$grob, rows = ri[part$i])
+      }
     }
   }
   # SVG icons: one `vl_svg_grob()` per point. `size` is the icon's longer-side

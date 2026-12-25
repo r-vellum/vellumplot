@@ -794,7 +794,7 @@ after_stat <- function(x) x
   # about as unknown, as in ggplot2; mapped, it stays in the layer, where it
   # still groups the rows and travels with them, but trains no scale and draws
   # no legend (`.drop_undrawn_values()`)
-  drawn <- .mark_spec(mark)$aes
+  drawn <- .drawn_aes(mark, stat)
   undrawn <- if (!is.null(drawn)) {
     setdiff(intersect(dots, .SCALED_AES), drawn)
   }
@@ -3687,7 +3687,8 @@ mark_qq_line <- function(
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
 #'   `mark_ridgeline()` needs numeric `x` and categorical `y`; `mark_dotplot()`
-#'   needs `x`. A mapped `color`/`fill` sets the shape fill.
+#'   needs `x`. A mapped `color`/`fill` sets the shape fill. A `linetype`
+#'   dashes the outlines of `mark_dotplot()`'s dots, as in ggplot2.
 #' @param bw For `mark_violin()` and `mark_ridgeline()`, the smoothing
 #'   bandwidth, as in ggplot2: a positive number, or the name of a rule
 #'   (`"nrd0"`, the default, `"nrd"`, `"ucv"`, `"bcv"`, `"sj"` and `"sj-dpi"`;
