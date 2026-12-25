@@ -79,8 +79,11 @@ NULL
 #'   plot title). A tick label's margin on the panel's side is its gap
 #'   from the ticks, and the far side its gap from the axis title (a
 #'   secondary axis's labels mirror it); a legend title's bottom margin is
-#'   its gap above the keys and a legend label's left margin its gap from
-#'   its key.
+#'   its gap above the keys (the title is always on top, beside the panels
+#'   and above or below them alike), and a legend label's margin on the
+#'   side facing its key its gap from the key: the left for labels right of
+#'   their keys, the right for `label.position = "left"`, the top for
+#'   labels under a horizontal colour bar.
 #' @param weight Font weight for text: a number from `100` to `900` in steps
 #'   of 100 (300 light, 400 regular, 600 semi-bold, 700 bold) or a CSS weight
 #'   name such as `"light"` or `"semi-bold"`, for families that ship more than

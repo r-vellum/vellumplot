@@ -6,6 +6,10 @@ NULL
 # padding remain fixed here.
 .PAD_MM <- 1.4
 
+# The room between neighbouring legend labels along a colour bar or a row of
+# bins, and a legend label's default margin (`.TEXT_MARGINS`).
+.LEGEND_KEY_LABEL_GAP_MM <- 1.6
+
 # The text margins (mm, t / r / b / l) the titles, axis titles, tick
 # labels, legend titles and labels and strip text take when their element
 # sets none (`element_text(margin =)`): the room around their text. Each of
@@ -15,7 +19,9 @@ NULL
 # bottom one's top margin below it), and so do the secondary tick labels.
 # A tick label's margin on the panel's side is its gap from the ticks, the
 # far one its gap from the axis title; a legend title's bottom margin is its
-# gap above the keys and a legend label's left margin its gap from its key.
+# gap above the keys and a legend label's margin on the side facing its key
+# (the left for labels right of the keys, the top for labels under a
+# horizontal colour bar, ...) its gap from the key.
 .TEXT_MARGINS <- list(
   plot.title = c(1, 0, 1, 0) * .PAD_MM,
   plot.subtitle = c(1, 0, 1, 0) * .PAD_MM / 2,
@@ -26,7 +32,7 @@ NULL
   axis.text.x = c(1, 0, 1, 0) * .PAD_MM / 2,
   axis.text.y = c(0, 1, 0, 1) * .PAD_MM / 2,
   legend.title = c(0, 0, 1.2, 0),
-  legend.text = c(0, 0, 0, 1.6),
+  legend.text = c(1, 1, 1, 1) * .LEGEND_KEY_LABEL_GAP_MM,
   strip.text = c(1, 1, 1, 1) * .PAD_MM
 )
 
@@ -792,7 +798,10 @@ NULL
   labs <- .guide_labels(g)
   lw <- .mm_tw(labs, m$text_fs, m$text_el)
   body <- if (g$kind %in% c("color_continuous", "color_steps")) {
-    m$pad + .bar_w_mm(g, m) + m$lab_gap + lw
+    m$pad +
+      .bar_w_mm(g, m) +
+      .lab_gap(m, identical(g$sc$bar_label_pos, "left")) +
+      lw
   } else if (!is.null(g$key_cols)) {
     # keys split into columns (`.legend_fit()`): each column as
     # wide as its padded key and its widest label, `legend.spacing` apart
@@ -1250,7 +1259,10 @@ NULL
   } else if (g$kind %in% c("color_continuous", "color_steps")) {
     # A horizontal colour bar / stepped bar: title + bar thickness
     # (guide_colourbar(barheight=) or the theme default) + the label row.
-    th + (g$sc$bar_height %||% m$bar_w) + m$text_h + m$lab_gap
+    th +
+      (g$sc$bar_height %||% m$bar_w) +
+      m$text_h +
+      .lab_gap(m, identical(g$sc$bar_label_pos, "top"), horizontal = TRUE)
   } else {
     th + nr * (max(.guide_key_d(g, m), m$text_h) + m$row_gap)
   }

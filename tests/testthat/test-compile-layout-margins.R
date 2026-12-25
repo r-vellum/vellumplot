@@ -286,6 +286,7 @@ test_that("legend title and label margins set their gaps from the keys", {
     mark_point(x = wt, y = mpg, colour = factor(cyl))
   m0 <- .legend_metrics(.resolve_theme(.theme_of(p)))
   expect_identical(c(m0$title_gap, m0$lab_gap), c(1.2, 1.6))
+  expect_identical(m0$text_margin, rep(1.6, 4))
   q <- p |>
     theme(
       legend.title = element_text(margin = c(0, 0, 4, 0)),
@@ -316,4 +317,35 @@ test_that("legend title and label margins set their gaps from the keys", {
     2.8 * px,
     tolerance = 1e-3
   )
+})
+
+test_that("a legend label's gap is its margin on the side facing the key", {
+  m <- list(lab_gap = 4, text_margin = c(1, 2, 3, 4))
+  expect_identical(.lab_gap(m), 4)
+  expect_identical(.lab_gap(m, before = TRUE), 2)
+  expect_identical(.lab_gap(m, horizontal = TRUE), 1)
+  expect_identical(.lab_gap(m, before = TRUE, horizontal = TRUE), 3)
+  # a wide left margin on a bottom colour bar leaves the label spacing
+  # along the bar alone: the legend still fits a small plot
+  p <- vplot(pressure, width = 3.2, height = 2.6) |>
+    mark_line(x = temperature, y = pressure, color = pressure) |>
+    theme(
+      legend.position = "bottom",
+      legend.text = element_text(margin = c(1.6, 1.6, 1.6, 6))
+    )
+  s <- vellum::as_vellum_scene(p)
+  expect_false(any(grepl("legend", attr(s, "warnings") %||% character())))
+  expect_no_warning(vellum::as_vellum_scene(p))
+  tx <- drawn_text(s)
+  expect_true(any(
+    tx$label %in% c("200", "400", "600", "800")[-1] & tx$y0 > 150
+  ))
+  # under the bar, the labels' top margin is their gap from it
+  y_lab <- function(q) {
+    tx <- drawn_text(vellum::as_vellum_scene(q))
+    max(tx$y0[tx$label == "400"]) - max(tx$y0[tx$label == "pressure"])
+  }
+  low <- p |>
+    theme(legend.text = element_text(margin = c(4.6, 1.6, 1.6, 1.6)))
+  expect_equal(y_lab(low) - y_lab(p), 3 * 96 / 25.4, tolerance = 1e-3)
 })
