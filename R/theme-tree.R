@@ -431,7 +431,8 @@ NULL
   # margin sets its own. Unset, it is the default room (`.TEXT_MARGINS`),
   # and so is each side it leaves NA (`ggplot2::margin_part()`).
   # The strips of each direction take their own margin, else the one set
-  # on `strip.text`, as ggplot2's complete themes set only `strip.text`'s.
+  # on `strip.text`, as ggplot2's complete themes set only `strip.text`'s;
+  # an NA side fills from `strip.text`'s.
   own_margin <- function(slot) {
     own <- theme[[slot]]
     if (S7::S7_inherits(own, .element_text)) own@margin
@@ -444,10 +445,14 @@ NULL
     from <- .TEXT_MARGIN_FROM[slot]
     from <- if (is.na(from)) slot else from[[1]]
     m <- own_margin(slot)
-    if (is.null(m) && from != slot) {
-      m <- own_margin(from)
+    # (a strip's unset margin, or each side it leaves NA, is its parent's
+    # resolved margin, settled earlier in this loop)
+    parent <- if (from != slot) out[[from]]
+    def <- if (S7::S7_inherits(parent, .element_text)) {
+      parent@margin
+    } else {
+      .TEXT_MARGINS[[from]]
     }
-    def <- .TEXT_MARGINS[[from]]
     if (!is.null(m)) {
       m[is.na(m)] <- def[is.na(m)]
     }

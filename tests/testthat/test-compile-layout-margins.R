@@ -274,3 +274,32 @@ test_that("row and column strips take their own elements", {
   ))
   expect_length(gregexpr('fill="#ffd700"', svg)[[1]], 3L)
 })
+
+test_that("strip.text.x's angle turns the column strips, which grow to fit", {
+  d <- transform(mtcars, am = ifelse(am == 1, "manual gearbox", "automatic"))
+  p <- vplot(d, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(cols = vars(am))
+  strip_h <- function(p) {
+    tk <- .plan_plot(p, ctx = NULL)$tracks
+    tk$mm[tk$id == "strip-col"][1]
+  }
+  up <- p |> theme(strip.text.x = element_text(angle = 90))
+  expect_gt(strip_h(up), strip_h(p) + 10)
+  tx <- drawn_text(vellum::as_vellum_scene(up))
+  lab <- tx[tx$label == "manual gearbox", ]
+  expect_gt(lab$y1 - lab$y0, lab$x1 - lab$x0)
+})
+
+test_that("an NA strip margin side fills from strip.text's margin", {
+  rt <- .resolve_theme(
+    .merge_theme(
+      .theme_default(),
+      list(
+        strip.text = element_text(margin = c(3, 3, 3, 3)),
+        strip.text.x = element_text(margin = c(NA, 1, NA, 1))
+      )
+    )
+  )
+  expect_identical(rt[["strip.text.x"]]@margin, c(3, 1, 3, 1))
+})

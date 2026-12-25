@@ -326,8 +326,11 @@ NULL
 #'   `strip.text.y` and `strip.background.y` its row strips, each inheriting
 #'   from `strip.text` or `strip.background`. A row strip's text is turned by
 #'   `strip.text.y`'s `angle`: 90 by default (reading up), `-90` reading
-#'   down as in ggplot2, `0` level, its strip as wide as its widest label. A
-#'   margin set on `strip.text` reaches both unless one sets its own.
+#'   down as in ggplot2, `0` level, its strip as wide as its widest label;
+#'   `strip.text.x`'s `angle` turns the wrap and column strips likewise, the
+#'   strip as tall as its tallest turned label (a turned label does not
+#'   wrap). A margin set on `strip.text` reaches both unless one sets its
+#'   own, and fills the sides one leaves `NA`.
 #'   `strip.placement` sets where the top facet strips go when the plot has a
 #'   secondary x axis on top, and the right strips of [facet_grid()] when it
 #'   has a secondary y axis, as in ggplot2: `"inside"` (the default) puts

@@ -290,14 +290,36 @@ NULL
 }
 
 # The rotation (degrees) of the strips along `dir` ("x": the wrap and column
-# strips, "y": the row strips): a row strip's element angle, else turned a
-# quarter (vellumplot's default, `strip.text.y`'s angle in the complete
-# themes); a wrap or column strip draws level.
+# strips, "y": the row strips): their element's angle, else level for a
+# wrap or column strip and turned a quarter for a row strip (vellumplot's
+# default, `strip.text.y`'s angle in the complete themes).
 .strip_rot <- function(el, dir) {
-  if (dir == "x" || .is_blank(el)) {
-    return(if (dir == "x") 0 else 90)
+  def <- if (dir == "x") 0 else 90
+  if (.is_blank(el)) {
+    return(def)
   }
-  el@angle %||% 90
+  el@angle %||% def
+}
+
+# The height of the wrap / column strips of labels `labs` (element `el`),
+# their top and bottom margins included: level, the height of their tallest
+# label; turned (`strip.text.x`'s angle), the tallest label as it is drawn.
+.col_strip_h <- function(labs, el) {
+  rot <- .strip_rot(el, "x")
+  if (.is_blank(el) || !length(labs) || rot %% 180 == 0) {
+    return(.track_h(el, .strip_probe(labs, el), .margin_v(el)))
+  }
+  labs <- if (is.list(labs)) labs else as.list(labs)
+  h <- max(vapply(
+    labs,
+    function(l) {
+      .measure_mm("strip-h-rot", list(l, el, rot), function() {
+        vellum::vl_grob_height(.strip_text_grob(l, rot, .el_gpar_text(el), el))
+      })
+    },
+    numeric(1)
+  ))
+  vellum::new_vl_unit(h + .margin_v(el), "mm")
 }
 
 # The width the wrap / column strip labels `labs` wrap to (theme `rt`) on
@@ -313,6 +335,7 @@ NULL
   if (
     !length(labs) ||
       .is_blank(el) ||
+      .strip_rot(el, "x") != 0 ||
       identical(rt[["strip.clip"]], "off") ||
       !isTRUE(per_mm > .margin_h(el))
   ) {
@@ -2134,11 +2157,7 @@ NULL
   }
   # Strip tracks fit their tallest label (a labeller can make several lines):
   # `strip` for the wrap / column strips, `row_strip` for the rotated row strips.
-  strip <- .track_h(
-    rt[["strip.text.x"]],
-    .strip_probe(c(fa$wrap_labels, fa$col_labels), rt[["strip.text.x"]]),
-    .margin_v(rt[["strip.text.x"]])
-  )
+  strip <- .col_strip_h(c(fa$wrap_labels, fa$col_labels), rt[["strip.text.x"]])
   # (a row strip's text is turned: its width takes the left and right
   # margins, as in ggplot2)
   row_strip <- .row_strip_w(fa$row_labels, rt[["strip.text.y"]])
