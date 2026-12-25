@@ -961,10 +961,10 @@ NULL
   col <- lay$band_col %||% 1
   # (`band_ncol`: bands stepping off a legend column)
   ncol <- lay$band_ncol %||% lay$ncol_total
-  # the first column, the column count and the wrap width (mm) of the
-  # band of element `el`
-  span <- function(el, w) {
-    if (!.band_on_panels(rt, el)) {
+  # the first column, the column count and the wrap width (mm) of band
+  # `kind`
+  span <- function(kind, w) {
+    if (!.band_on_panels(rt, kind)) {
       return(list(col = col, ncol = ncol, w = w %||% lay$band_w))
     }
     first <- lay$panel_col[1]
@@ -978,15 +978,16 @@ NULL
     if (is.na(lay$tag_row)) {
       return(scene)
     }
-    .draw_tag(scene, lay$tag_row, ncol, labels$tag, rt, col = col)
+    .draw_band_kind(scene, "tag", lay$tag_row, ncol, labels$tag, rt, col = col)
   }
   if (tag_first) {
     scene <- tag(scene)
   }
-  ts <- span("plot.title", lay$title_w)
+  ts <- span("title", lay$title_w)
   if (!is.na(lay$title_row)) {
-    scene <- .draw_title(
+    scene <- .draw_band_kind(
       scene,
+      "title",
       lay$title_row,
       ts$ncol,
       labels$title,
@@ -996,8 +997,9 @@ NULL
     )
   }
   if (!is.na(lay$subtitle_row)) {
-    scene <- .draw_subtitle(
+    scene <- .draw_band_kind(
       scene,
+      "subtitle",
       lay$subtitle_row,
       ts$ncol,
       labels$subtitle,
@@ -1007,9 +1009,10 @@ NULL
     )
   }
   if (!is.na(lay$caption_row)) {
-    cs <- span("plot.caption", lay$caption_w)
-    scene <- .draw_caption(
+    cs <- span("caption", lay$caption_w)
+    scene <- .draw_band_kind(
       scene,
+      "caption",
       lay$caption_row,
       cs$ncol,
       labels$caption,

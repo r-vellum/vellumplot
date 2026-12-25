@@ -1552,8 +1552,14 @@ NULL
   vellum::vl_pop(scene)
 }
 
-.draw_title <- function(
+# Draw band `kind` (`.BANDS`: "tag", "title", "subtitle" or "caption") with
+# text `text` in row `row` across `ncol` columns from `col`, in its theme
+# element of `rt` and its default hjust. A band that wraps wraps to
+# `band_w` mm and keys its text in an animation (`.draw_band()`); the tag
+# keeps one line, its track sized to a single line.
+.draw_band_kind <- function(
   scene,
+  kind,
   row,
   ncol,
   text,
@@ -1561,75 +1567,29 @@ NULL
   band_w = NA_real_,
   col = 1
 ) {
+  b <- .BANDS[[kind]]
+  if (!b$wraps) {
+    return(.draw_band(
+      scene,
+      row,
+      ncol,
+      text,
+      .band_el(rt, kind),
+      b$hjust,
+      col = col
+    ))
+  }
   .draw_band(
     scene,
     row,
     ncol,
     text,
-    rt[["plot.title"]],
-    0,
+    .band_el(rt, kind),
+    b$hjust,
     band_w,
-    "title",
+    kind,
     col = col
   )
-}
-
-.draw_subtitle <- function(
-  scene,
-  row,
-  ncol,
-  text,
-  rt,
-  band_w = NA_real_,
-  col = 1
-) {
-  .draw_band(
-    scene,
-    row,
-    ncol,
-    text,
-    rt[["plot.subtitle"]],
-    0,
-    band_w,
-    "subtitle",
-    col = col
-  )
-}
-
-.draw_caption <- function(
-  scene,
-  row,
-  ncol,
-  text,
-  rt,
-  band_w = NA_real_,
-  col = 1
-) {
-  .draw_band(
-    scene,
-    row,
-    ncol,
-    text,
-    rt[["plot.caption"]],
-    1,
-    band_w,
-    "caption",
-    col = col
-  )
-}
-
-.draw_tag <- function(
-  scene,
-  row,
-  ncol,
-  text,
-  rt,
-  band_w = NA_real_,
-  col = 1
-) {
-  # The tag never wraps -- it is a short corner mark, and its track is sized to a
-  # single line -- so it keeps the single-line box.
-  .draw_band(scene, row, ncol, text, rt[["plot.tag"]], 0, col = col)
 }
 
 # --- legend -----------------------------------------------------------------
