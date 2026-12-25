@@ -174,8 +174,6 @@ NULL
     alpha = rain@params$alpha
   )
   args <- Filter(Negate(is.null), args)
-  rain@params <- list()
-  rain@stat_params <- list()
   slab@params <- c(slab@params, args)
   defaults <- formals(mark_raincloud)
   for (nm in names(args)) {
