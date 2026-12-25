@@ -540,6 +540,43 @@ test_that("a frequency polygon keeps a link constant per line through its aggreg
   expect_identical(vl$transform[[4]]$groupby, list("k"))
 })
 
+test_that("a frequency polygon drops a link or tooltip that varies along its line", {
+  # constant within each bin but not along each line: vellumplot keeps one
+  # per bin, but in Vega-Lite the field would split each line into one per
+  # value
+  d <- data.frame(
+    v = c(1.1, 1.9, 2.1, 3.2, 1.2, 2.2, 2.3, 3.1),
+    k = rep(c("p", "q"), each = 4)
+  )
+  d$u <- paste0("https://x.org/bin", round(d$v))
+  d$site <- rep(c("https://a.org", "https://b.org"), 4)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, color = k, href = u, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  expect_identical(vl$transform[[4]]$groupby, list("k"))
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, color = k, tooltip = u, binwidth = 1)
+    ),
+    "tooltip (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$tooltip)
+  # one line with no group: any link that varies splits it
+  expect_warning(
+    spec_to_vegalite(
+      vplot(d) |> mark_freqpoly(x = v, href = site, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+})
+
 test_that("an exported tooltip types its fields", {
   d <- data.frame(a = c(1, 2), g = c("u", "v"), b = c(3, 4))
   vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, tooltip = g))

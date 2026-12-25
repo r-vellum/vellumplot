@@ -3357,21 +3357,39 @@ NULL
     error = function(e) NULL
   )
   lapply(seq_along(plot@layers), function(i) {
+    # an `after_stat()` value (`tooltip = after_stat(count)`) is the
+    # aggregate's own output, which Vega-Lite computes per element too
+    ia <- plot@layers[[i]]@interactivity
+    stat_out <- Filter(
+      function(nm) !is.null(.after_stat_inner(ia[[nm]])),
+      intersect(c("tooltip", "href"), names(ia))
+    )
     unique(unlist(lapply(built$panels, function(p) {
       RL <- if (i <= length(p$resolved)) p$resolved[[i]]
-      c(RL$dropped_interactivity, .vl_box_varying(RL))
+      c(
+        RL$dropped_interactivity,
+        setdiff(.vl_element_varying(RL), stat_out)
+      )
     })))
   })
 }
 
-# The tooltip and link of a box plot layer (resolved, `RL`) that vary
-# within one box: its discrete position and its group.
-.vl_box_varying <- function(RL) {
-  if (!identical(RL$mark, "boxplot") || is.null(RL$meta)) {
+# The tooltip and link of a layer (resolved, `RL`) that vary within one
+# element Vega-Lite draws from several of vellumplot's: a box plot's box
+# (its discrete position and its group), and a frequency polygon's whole
+# line (its group), where vellumplot keeps one per bin. A field that varies
+# along the line joins the line's groups in Vega-Lite and splits it. (The
+# empty bins that pad a polygon have no row, so no value.)
+.vl_element_varying <- function(RL) {
+  if (is.null(RL$meta)) {
+    return(NULL)
+  }
+  freqpoly <- identical(RL$mark, "line") && identical(RL$stat, "bin")
+  if (!identical(RL$mark, "boxplot") && !freqpoly) {
     return(NULL)
   }
   parts <- c(
-    Filter(Negate(is.numeric), RL$values[c("x", "y")]),
+    if (!freqpoly) Filter(Negate(is.numeric), RL$values[c("x", "y")]),
     list(.group_key(RL))
   )
   parts <- Filter(length, parts)
@@ -3382,7 +3400,7 @@ NULL
     }
     key <- if (length(parts)) interaction(parts, drop = TRUE) else 1L
     any(tapply(v, rep_len(key, length(v)), function(z) {
-      length(unique(z)) > 1L
+      length(unique(z[!is.na(z)])) > 1L
     }))
   }
   Filter(varies, c("tooltip", "href"))
@@ -4202,9 +4220,11 @@ NULL
 #' on a click: a column exports as that field and a string as the one link;
 #' any other expression is reported. Both import back as the layer's `href`.
 #' A tooltip or link field that varies within the rows one aggregated element
-#' stands for (a counted bar, a bin, a frequency polygon's line, a box) is
-#' left out and reported, as vellumplot drops it; one constant within each
-#' element is kept. Other interactive arguments (`data_id`, `onclick`, ...) are reported.
+#' stands for (a counted bar, a bin) is left out and reported, as vellumplot
+#' drops it too. A box plot's box and a frequency polygon's whole line are one
+#' element in Vega-Lite, where vellumplot keeps a box's first link and one per
+#' bin: a field that varies within a box or along a line would split it, so
+#' it is left out and reported. One constant within each element is kept. Other interactive arguments (`data_id`, `onclick`, ...) are reported.
 #'
 #' A scale's explicit `breaks` are the `values` of its axis or legend (dates
 #' as DateTime objects in UTC), and read back as its breaks on import. A
