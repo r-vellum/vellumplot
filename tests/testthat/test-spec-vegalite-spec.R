@@ -877,6 +877,18 @@ test_that("a base text size or colour the config carries is not reported as drop
   expect_no_warning(spec_to_vegalite(
     p |> theme(text = element_text(size = 16, colour = "red"))
   ))
+  # a faceted plot's strip labels, which config has no key for, take the
+  # base size, so it is still reported; so does a caption
+  for (q in list(
+    p |> facet_wrap(~cyl) |> theme_minimal(base_size = 16),
+    p |> labs(caption = "Source") |> theme_minimal(base_size = 16)
+  )) {
+    expect_warning(
+      spec_to_vegalite(q),
+      "Dropped custom theme elements (text)",
+      fixed = TRUE
+    )
+  }
   # a base font family has no config key, so it is still reported
   expect_warning(
     spec_to_vegalite(p |> theme_minimal(base_size = 16, base_family = "serif")),

@@ -2469,7 +2469,9 @@ NULL
 
 # The `config` block of `.vl_theme_config()` and whether it is `complete`:
 # every covered setting the plot's theme changes was written (a size that is
-# not one finite number, or a colour that is not one string, is not).
+# not one finite number, or a colour that is not one string, is not), and
+# the plot draws no text the config has no key for
+# (`.vl_text_outside_config()`).
 .vl_theme_config_parts <- function(plot) {
   th <- plot@theme
   if (is.null(th)) {
@@ -2506,7 +2508,26 @@ NULL
       }
     }
   }
+  if (length(.vl_text_outside_config(plot))) {
+    complete <- FALSE
+  }
   list(config = if (length(out)) out, complete = complete)
+}
+
+# The theme elements a plot draws text with that inherit from `text` and
+# have no key in a Vega-Lite `config` block (`.VL_CONFIG_THEME`): a facet's
+# strip labels, a caption, a tag. Through them the root `text` element's
+# size and colour still show beyond what the config carries.
+.vl_text_outside_config <- function(plot) {
+  given <- function(nm) {
+    lab <- plot@labels[[nm]]
+    !is.null(lab) && !identical(lab, "") && !.is_na_label(lab)
+  }
+  c(
+    if (!is.null(plot@facet)) "strip.text",
+    if (given("caption")) "plot.caption",
+    if (given("tag")) "plot.tag"
+  )
 }
 
 # The theme a plot read back from Vega-Lite starts from, which its `config`
@@ -2525,7 +2546,8 @@ NULL
 # element left with none); a full theme takes them from its preset. When the
 # `config` block is `complete`, the root `text` element's size and colour
 # count as carried too: they reach Vega-Lite through the elements that
-# inherit them (`theme_minimal(base_size = 16)` writes every size).
+# inherit them (`theme_minimal(base_size = 16)` writes every size), and no
+# other drawn text inherits them.
 .vl_theme_without_config <- function(th, complete = FALSE) {
   if (is.null(th)) {
     return(th)
