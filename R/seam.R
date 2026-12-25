@@ -1826,6 +1826,16 @@ render_plot <- function(
     .check_dpi(dpi)
   }
   .check_dim(scale, "scale")
+  if (
+    !S7::S7_inherits(plot, vellum_animation) &&
+      !S7::S7_inherits(plot, PlotSpec) &&
+      !S7::S7_inherits(plot, PlotComposition) &&
+      !S7::S7_inherits(plot, VTable)
+  ) {
+    cli::cli_abort(
+      "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition}, {.cls VTable}, or an animation."
+    )
+  }
   ext <- tolower(tools::file_ext(path))
   sized <- !is.null(width) || !is.null(height)
   if (S7::S7_inherits(plot, PlotSpec) && !is.null(plot@transition)) {
@@ -1845,15 +1855,6 @@ render_plot <- function(
       return(.render_widget(plot, path))
     }
     return(anim_save(path, plot))
-  }
-  if (
-    !S7::S7_inherits(plot, PlotSpec) &&
-      !S7::S7_inherits(plot, PlotComposition) &&
-      !S7::S7_inherits(plot, VTable)
-  ) {
-    cli::cli_abort(
-      "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition}, {.cls VTable}, or an animation."
-    )
   }
   if (ext %in% c("gif", "apng")) {
     cli::cli_abort(c(
