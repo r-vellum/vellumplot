@@ -31,6 +31,75 @@ test_that("mark_rect() is a layer mark with corner bounds", {
   expect_setequal(data_keys(k), recs$id)
 })
 
+test_that("mark_summary(geom = ) draws the summaries with the named mark", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  values_of <- function(p) .build_panels(p)$panels[[1]]$resolved[[1]]$values
+  means <- as.vector(tapply(d$mpg, d$cyl, mean))
+  p <- vplot(d) |> mark_summary(x = cyl, y = mpg, geom = "line", group = 1)
+  expect_identical(p@layers[[1]]@mark, "line")
+  expect_identical(p@layers[[1]]@stat, "aggregate")
+  expect_equal(values_of(p)$y, means)
+  p <- vplot(d) |> mark_summary(x = cyl, y = mpg, geom = "bar")
+  expect_identical(p@layers[[1]]@mark, "bar")
+  expect_equal(values_of(p)$y, means)
+  # a range mark with no summary given draws the mean and its standard error
+  p <- vplot(d) |>
+    mark_summary(x = cyl, y = mpg, geom = "errorbar", width = 0.2)
+  expect_identical(p@layers[[1]]@mark, "errorbar")
+  expect_identical(p@layers[[1]]@stat_params$fun.data, "mean_se")
+  se <- as.vector(tapply(d$mpg, d$cyl, function(v) sd(v) / sqrt(length(v))))
+  expect_equal(values_of(p)$ymax, means + se)
+  p <- vplot(d) |>
+    mark_summary(
+      x = cyl,
+      y = mpg,
+      geom = "crossbar",
+      fun.min = min,
+      fun.max = max
+    )
+  expect_identical(p@layers[[1]]@mark, "crossbar")
+  expect_equal(values_of(p)$ymin, as.vector(tapply(d$mpg, d$cyl, min)))
+  # the default stays points, or points with ranges
+  expect_identical(
+    (vplot(d) |> mark_summary(x = cyl, y = mpg))@layers[[1]]@mark,
+    "point"
+  )
+  expect_identical(
+    (vplot(d) |> mark_summary(x = cyl, y = mpg, fun.data = "mean_se"))@layers[[
+      1
+    ]]@mark,
+    "pointrange"
+  )
+})
+
+test_that("mark_summary(geom = ) refuses a range mark given only a point", {
+  expect_error(
+    vplot(mtcars) |>
+      mark_summary(x = factor(cyl), y = mpg, geom = "ribbon", fun = median),
+    "needs a range",
+    class = "vellumplot_summary_geom"
+  )
+  expect_error(
+    vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg, geom = "tile"),
+    "`geom` must be one of"
+  )
+})
+
+test_that("mark_summary() with its default and with `geom` round-trips through JSON", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  plots <- list(
+    vplot(d) |> mark_summary(x = cyl, y = mpg),
+    vplot(d) |> mark_summary(x = cyl, y = mpg, geom = "line", group = 1),
+    vplot(d) |> mark_summary(x = cyl, y = mpg, geom = "errorbar")
+  )
+  for (p in plots) {
+    back <- spec_from_json(spec_to_json(p), data = d)
+    expect_identical(back@layers[[1]]@mark, p@layers[[1]]@mark)
+    expect_identical(spec_to_json(back), spec_to_json(p))
+    expect_identical(scene_digest(back), scene_digest(p))
+  }
+})
+
 test_that("mark_rect() outlines with color when a fill is given", {
   fo <- function(...) {
     p <- vplot(recs) |>
