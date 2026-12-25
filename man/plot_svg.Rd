@@ -45,7 +45,8 @@ for maximum portability).}
 own data fingerprint; \code{\link[=plot_verify]{plot_verify()}} reads it back. Default \code{FALSE}.}
 
 \item{units}{The units of \code{width} and \code{height}: \code{"in"} (default), \code{"cm"},
-\code{"mm"} or \code{"px"} (pixels at the \code{dpi} of the plot, composition or table), as in \code{\link[=render_plot]{render_plot()}}.}
+\code{"mm"} or \code{"px"} (pixels at the \code{dpi} of the plot, composition or
+table), as in \code{\link[=render_plot]{render_plot()}}.}
 }
 \value{
 A length-1 character SVG string.

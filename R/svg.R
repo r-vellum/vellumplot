@@ -30,7 +30,8 @@ NULL
 #'   [plot_manifest()]) as an XML comment in the SVG, so the figure carries its
 #'   own data fingerprint; [plot_verify()] reads it back. Default `FALSE`.
 #' @param units The units of `width` and `height`: `"in"` (default), `"cm"`,
-#'   `"mm"` or `"px"` (pixels at the `dpi` of the plot, composition or table), as in [render_plot()].
+#'   `"mm"` or `"px"` (pixels at the `dpi` of the plot, composition or
+#'   table), as in [render_plot()].
 #' @return A length-1 character SVG string.
 #' @seealso [vsparkline()], [gt_vsparkline()], [render_plot()], [plot_manifest()]
 #' @examples
