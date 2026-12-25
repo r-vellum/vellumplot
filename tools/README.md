@@ -127,7 +127,8 @@ default is this checkout, so both renders run the same documents),
 `--gallery` (the vellumgallery checkout, by default `$VELLUMGALLERY` or
 `../vellumgallery` next to `--src`; the render stops when it is not found,
 so a worktree cannot silently leave the gallery out, and `--gallery none`
-renders without it) and
+renders without it; the pages run in a temporary copy of its `gallery/`
+directory, so the figures they save never touch the checkout) and
 `--only REGEX` (just the sources whose name matches, for example
 `--only '^art_facets'`). A full render (about 780 scenes) takes
 about four minutes.

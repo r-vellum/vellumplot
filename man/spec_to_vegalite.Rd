@@ -362,7 +362,13 @@ position axis to zero. A layer's \verb{tooltip =} is Vega-Lite's \code{tooltip}
 channel: a column exports as that field, any other expression as the fields
 it reads (reported). On import, one tooltip field becomes that column, and
 an array of fields (or \code{tooltip: true}) a "title: value" line per field.
-Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
+A layer's \verb{href =} is Vega-Lite's \code{href} channel, which a Vega view opens
+on a click: a column exports as that field and a string as the one link;
+any other expression is reported. Both import back as the layer's \code{href}.
+A tooltip or link field that varies within the rows one aggregated element
+stands for (a counted bar, a bin, a frequency polygon's line, a box) is
+left out and reported, as vellumplot drops it; one constant within each
+element is kept. Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
 
 A scale's explicit \code{breaks} are the \code{values} of its axis or legend (dates
 as DateTime objects in UTC), and read back as its breaks on import. A
