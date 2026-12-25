@@ -1407,38 +1407,14 @@ NULL
 }
 
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel
-# from: the extent (mm) of the legends on each side, measured from the
-# trained legend scales exactly as the layout sizes them, and the vertical
-# axis's labels, name and guide (its label gutter narrows the panels).
-# `scales` holds the trained legend scales, and the vertical position scale
-# when it is trained; `titles` the axis titles.
+# from: the legends (`guides`), built from the trained legend scales as the
+# layout places them, and the vertical axis's labels, name and guide (its
+# label gutter narrows the panels). `scales` holds the trained legend
+# scales, and the vertical position scale when it is trained; `titles` the
+# axis titles.
 .axis_fit_ctx <- function(spec, scales, titles, flip = FALSE) {
   rt <- .resolve_theme(.theme_of(spec))
-  leg <- c(top = 0, right = 0, bottom = 0, left = 0)
   guides <- tryCatch(.legend_guides(scales), error = function(e) list())
-  if (length(guides)) {
-    groups <- .legend_groups(guides, rt)
-    page <- .fit_page(spec)
-    avail_h <- .legend_avail_h(page[[2]], rt)
-    side_across <- .legend_across_mm(page[[1]], rt, "w")
-    row_across <- .legend_across_mm(page[[2]], rt, "h")
-    for (sd in c("left", "right")) {
-      if (length(groups[[sd]])) {
-        leg[[sd]] <- vellum::vl_convert(
-          .legend_width(groups[[sd]], rt, avail_h, side_across),
-          "mm"
-        )
-      }
-    }
-    for (sd in c("top", "bottom")) {
-      if (length(groups[[sd]])) {
-        leg[[sd]] <- vellum::vl_convert(
-          .legend_height(groups[[sd]], rt, across = row_across),
-          "mm"
-        )
-      }
-    }
-  }
   va <- if (flip) "x" else "y"
   ha <- if (flip) "y" else "x"
   vsc <- scales[[va]]
@@ -1454,7 +1430,7 @@ NULL
     )
   }
   list(
-    legend = leg,
+    guides = guides,
     vertical = vertical,
     horizontal_name = titles$title[[ha]]
   )

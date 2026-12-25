@@ -38,7 +38,7 @@ test_that("the date-break fit lays out the panel the plot draws", {
       )
   }
   plots <- list(
-    # (a legend beside the panels comes off the box)
+    # (a legend beside the panels takes a column of its own)
     vplot(two_months, width = 5, height = 3) |>
       mark_line(x = d, y = v, color = h),
     base |> facet_grid(rows = vars(h)),
@@ -66,6 +66,27 @@ test_that("vertical date breaks fit a panel whose long title the layout leaves o
       labs(
         title = "A long title that wraps to two lines when the legend column is taken off"
       )
+    expect_identical(
+      vellumplot:::.build_panels(p)$scales$y$labels,
+      c("Jan 01", "Jan 15", "Feb 01", "Feb 15", "Mar 01"),
+      info = paste(ht, "in")
+    )
+  }
+})
+
+test_that("vertical date breaks fit beside a legend under a caption spanning the plot", {
+  groups <- transform(
+    two_months,
+    g = rep(c("a fairly long group", "b"), each = 30)
+  )
+  for (ht in c(1.7, 1.8)) {
+    # (the caption wraps to the plot's width, legend column included)
+    p <- vplot(groups, width = 3.2, height = ht) |>
+      mark_line(x = v, y = d, color = g) |>
+      labs(
+        caption = "A long caption that wraps to two lines when the legend column is taken off the box"
+      ) |>
+      theme(plot.caption.position = "plot")
     expect_identical(
       vellumplot:::.build_panels(p)$scales$y$labels,
       c("Jan 01", "Jan 15", "Feb 01", "Feb 15", "Mar 01"),

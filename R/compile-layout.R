@@ -4845,8 +4845,8 @@ NULL
 # fitted (`.axis_label_fit()`), before the scales are trained: the plot
 # `spec` (theme `rt`) laid out as it will be (`.build_layout()`), on the box
 # it is drawn into (`.fit_page()`: its page, a composition cell's or an
-# inset's box) less the extents of its legends (`ctx$legend`, from the fit
-# context `.axis_fit_ctx()`), so its facet strips, secondary axes, title
+# inset's box) with its legends (`ctx$guides`, from the fit context
+# `.axis_fit_ctx()`), so its legends, facet strips, secondary axes, title
 # bands and tag take the room they will. The axes not trained yet stand in
 # with short labels: the vertical axis's labels, name and guide when it is
 # trained (`ctx$vertical`), else a short number; the horizontal axis's a
@@ -4859,12 +4859,7 @@ NULL
   pctx <- .ctx_plot()
   fa <- pctx$layout$facet %||% .facet_assign(spec)
   n <- if (horiz) fa$C else fa$R
-  page <- .fit_page(spec)
-  leg <- ctx$legend %||% c(top = 0, right = 0, bottom = 0, left = 0)
-  # (the legends sit beside / above and below the panels: off the box, as
-  # the layout gives them their own tracks)
-  box <- page -
-    c(leg[["left"]] + leg[["right"]], leg[["top"]] + leg[["bottom"]]) / 25.4
+  box <- .fit_page(spec)
   key <- list(horiz, ctx, box)
   hit <- if (!is.null(pctx)) .ctx_fit_panel(pctx, key)
   if (!is.null(hit)) {
@@ -4942,7 +4937,7 @@ NULL
   panel_mm <- function(labels) {
     lay <- .build_layout(
       built,
-      list(),
+      ctx$guides %||% list(),
       labels,
       rt,
       flip,
@@ -4953,14 +4948,14 @@ NULL
     )
     .lay_panel_mm(lay, box, rt)
   }
-  # Panels left smaller than `.PANEL_MIN_MM` are ones the layout solve
+  # Panels left shorter than `.PANEL_MIN_MM` are ones the layout solve
   # makes room for by leaving out the caption, then the subtitle, then the
   # title (`.DROP_TABLE`), so the panel is fitted as it is drawn without
-  # them.
+  # them. (Panels too narrow lose side tracks instead, and keep the bands.)
   labels <- spec@labels
   pmm <- panel_mm(labels)
   for (band in c("caption", "subtitle", "title")) {
-    if (!is.null(pmm) && all(pmm >= .PANEL_MIN_MM)) {
+    if (!is.null(pmm) && pmm[["h"]] >= .PANEL_MIN_MM) {
       break
     }
     if (!is.null(labels[[band]])) {
