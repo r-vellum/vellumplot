@@ -1888,8 +1888,10 @@ NULL
 }
 
 # Does the collected legend of an aligned composition run off its room even
-# with its guides wrapped and its keys split into columns or rows, by the
-# rule of a lone plot's legend (`.legend_overruns()`)? Beside the cells it
+# with its guides wrapped and its keys split into columns or rows, or take
+# more than `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the
+# cells' panels once split, by the rules of a lone plot's legend
+# (`.legend_overruns()`)? Beside the cells it
 # is judged on the height its column packs into (`figlegend_avail_h`) and
 # the width of the cells' panel columns beside it; above or below them on
 # the width its row packs into (`figlegend_avail_w`). `lay` is the laid-out
@@ -1918,8 +1920,8 @@ NULL
   groups[[side]] <- guides
   panels_w <- NA_real_
   if (across) {
-    # (overrun by a legend packed wider than the page, the panels' width
-    # is negative, as a lone plot's `.panel_extent()` gives it)
+    # (a legend packed wider than the page leaves the panels no width,
+    # never less, as a lone plot's)
     one <- .comp_null_mm(glo, lay$m, page, overflow = TRUE)
     if (is.finite(one[["w"]])) {
       cols <- unique(unlist(lapply(seq_along(lay$plans), function(i) {
@@ -1927,7 +1929,7 @@ NULL
       })))
       wp <- .unit_parts(glo$widths)
       col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
-      panels_w <- sum(col_mm[cols], na.rm = TRUE)
+      panels_w <- max(sum(col_mm[cols], na.rm = TRUE), 0)
     }
   }
   h <- glo$figlegend_avail_h
