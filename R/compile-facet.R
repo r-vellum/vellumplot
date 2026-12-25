@@ -1776,11 +1776,11 @@ NULL
     panels[[i]] <- p
   }
 
-  # A box plot whose trained position scale moves its values (bins, a
-  # squish, an infinite value) is summarised again from the mapped values
-  # (`.box_refit()`), and its `after_stat()` channels with it; the shared
-  # legend scales those channels feed are trained again, so they cover what
-  # the boxes draw. A frozen (animation) compile keeps its scales: the
+  # A box plot or density mark whose trained position scale moves its
+  # values (bins, a squish, an infinite value) is summarised or estimated
+  # again from the mapped values (`.stat_refit()`), and its `after_stat()`
+  # channels with it; the shared legend scales those channels feed are
+  # trained again, so they cover what the shapes draw. A frozen (animation) compile keeps its scales: the
   # animation refitted its pooled layers against the frozen position scales
   # and trained the legends from them (`.freeze_scales()`), as each keyframe
   # refits its boxes here.
@@ -1790,7 +1790,7 @@ NULL
       x = panels[[i]]$x_sc %||% shared$x,
       y = panels[[i]]$y_sc %||% shared$y
     )
-    rf <- .box_refit_all(panels[[i]]$resolved, psc)
+    rf <- .stat_refit_all(panels[[i]]$resolved, psc)
     panels[[i]]$resolved <- rf$resolved
     changed <- union(changed, rf$changed)
   }
