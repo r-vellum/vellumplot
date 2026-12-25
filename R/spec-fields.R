@@ -345,10 +345,17 @@ spec_fields <- function(data, n_examples = 3L) {
 # Can `layer` lose rows only the built panels know of: for its size
 # (`.can_drop_size()`), an element whose position a scale with limits
 # censors after the stat (`.censored_elements()`), a rule intercept
-# outside them or missing (`.drop_censored_rules()`), or an abline missing its
-# slope or intercept (`.count_missing_ablines()`)?
+# outside them or missing (`.drop_censored_rules()`), an abline missing its
+# slope or intercept (`.count_missing_ablines()`), or a row outside the
+# limits a position scale's limits function gives each panel
+# (`.panel_limit_specs()`), which only the build computes?
 .can_drop_late <- function(plot, layer) {
   .can_drop_size(layer) ||
+    any(vapply(
+      plot@scales,
+      function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
+      logical(1)
+    )) ||
     (identical(layer@mark, "abline") &&
       (anyNA(layer@params$slope) || anyNA(layer@params$intercept))) ||
     (identical(layer@mark, "rule") &&

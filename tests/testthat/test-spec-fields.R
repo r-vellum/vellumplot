@@ -397,6 +397,42 @@ test_that("limits counts follow each scale's oob handler", {
   expect_identical(c(col$dropped, col$oob), c(0L, 2L))
 })
 
+test_that("the report counts the rows a limits function removes, as the compile warns", {
+  removed <- function(p) {
+    n <- 0L
+    withCallingHandlers(
+      vellum::as_vellum_scene(p),
+      vellumplot_missing_rows = function(c) {
+        n <<- n + c$n_rows
+        invokeRestart("muffleWarning")
+      }
+    )
+    n
+  }
+  d <- data.frame(g = c("a", "b", "c", "d"), y = 1:4)
+  plots <- list(
+    discrete = vplot(d) |>
+      mark_bar(x = g, y = y, stat = "identity") |>
+      scale_x_discrete(limits = function(x) x[1:2]),
+    continuous = vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_x_continuous(limits = function(r) c(2, 4)),
+    binned = vplot(mtcars) |>
+      mark_histogram(x = wt, bins = 10) |>
+      scale_x_continuous(limits = function(r) c(2, 4)),
+    free = vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      facet_wrap(~cyl, scales = "free_x") |>
+      scale_x_continuous(limits = function(r) c(r[1] + 0.5, r[2]))
+  )
+  expected <- c(discrete = 2L, continuous = 8L, binned = 8L, free = 25L)
+  for (nm in names(plots)) {
+    rep <- suppressWarnings(spec_diagnose(plots[[nm]]))$report
+    expect_identical(rep$limits, expected[[nm]], label = nm)
+    expect_identical(rep$dropped, removed(plots[[nm]]), label = nm)
+  }
+})
+
 test_that("a facet variable missing from a layer's data is caught", {
   ann <- data.frame(x = 3, y = 30)
   p <- vplot(mtcars) |>
