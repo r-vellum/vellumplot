@@ -3043,20 +3043,23 @@ NULL
       titles
     ))
   }
-  # A factor, character or logical mapped to size or alpha trains a discrete
-  # scale (ggplot2's scale_size_discrete() / scale_alpha_discrete()), so its
-  # legend keys are the levels, not the factor's integer codes. So does an
-  # explicit discrete scale (scale_size_manual(), scale_alpha_ordinal(), ...).
+  # A factor, character or logical mapped to size, alpha or line width trains
+  # a discrete scale (ggplot2's scale_size_discrete() / scale_alpha_discrete()
+  # / scale_linewidth_discrete()), so its legend keys are the levels, not the
+  # factor's integer codes. So does an explicit discrete scale
+  # (scale_size_manual(), scale_alpha_ordinal(), ...).
   if (
     aes %in%
       .DISCRETE_SIZED_AES &&
       (.discrete_values(values) || stype %in% c("discrete", "ordinal"))
   ) {
-    if (
-      identical(aes, "size") &&
-        (is.null(scalespec) || is.null(scalespec@range))
-    ) {
-      out_range <- .SIZE_RANGE_DISCRETE
+    if (is.null(scalespec) || is.null(scalespec@range)) {
+      out_range <- switch(
+        aes,
+        size = .SIZE_RANGE_DISCRETE,
+        linewidth = .LINEWIDTH_RANGE_DISCRETE,
+        out_range
+      )
     }
     # Manual values on a numeric variable: ggplot2 refuses it, rather than
     # giving every distinct number its own size.
@@ -3196,9 +3199,10 @@ NULL
   )
 }
 
-# The sized aesthetics that train a discrete scale for categorical data. The
-# widths stay continuous: a categorical line width is a linetype's job.
-.DISCRETE_SIZED_AES <- c("size", "alpha")
+# The sized aesthetics that train a discrete scale for categorical data, as
+# ggplot2's `scale_size_discrete()`, `scale_alpha_discrete()` and
+# `scale_linewidth_discrete()` do. A graph edge's width stays continuous.
+.DISCRETE_SIZED_AES <- c("size", "alpha", "linewidth")
 
 # Is a pooled channel categorical (any layer maps a factor, character or
 # logical)? An empty or all-NA layer (an empty facet cell) carries no type
@@ -3349,8 +3353,12 @@ NULL
 # Edge-width output range (lwd multiples) a mapped edge `linewidth` spans.
 .EDGE_WIDTH_RANGE <- c(0.3, 3)
 
-# Line-width output range (lwd units) a mapped `linewidth` spans.
+# Line-width output range (lwd units) a mapped `linewidth` spans, and the
+# range the levels of a discrete one spread over: it starts thicker, as
+# ggplot2's `scale_linewidth_ordinal()` range (2 to 6 mm) starts above its
+# continuous one (1 to 6 mm), and ends at the same width.
 .LINEWIDTH_RANGE <- c(0.5, 4)
+.LINEWIDTH_RANGE_DISCRETE <- c(1, 4)
 
 # The layers of `resolved` whose mark carries (or, with `invert`, does not
 # carry) mark-registry flag `flag`.

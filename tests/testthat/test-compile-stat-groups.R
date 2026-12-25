@@ -817,3 +817,19 @@ test_that("an unused factor level forms no group and warns nothing", {
   v <- layer_values(plots[[1]])
   expect_setequal(as.character(unique(v$fill)), c("a", "b"))
 })
+
+test_that("a number that is also the group key keeps its continuous scale through a grouped stat", {
+  sm <- vplot(mtcars) |>
+    mark_smooth(
+      x = wt,
+      y = mpg,
+      linewidth = am,
+      color = am,
+      group = am,
+      method = "lm",
+      formula = y ~ x
+    )
+  sc <- expect_no_warning(train_scales(sm))
+  expect_identical(sc$linewidth$type, "continuous")
+  expect_identical(sc$color$type, "continuous")
+})

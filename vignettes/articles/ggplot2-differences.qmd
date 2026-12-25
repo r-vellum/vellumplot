@@ -585,7 +585,9 @@ The defaults are chosen in lwd. Lines (`mark_line()`, `mark_step()`,
 `mark_smooth()`) default to 1.5, close to ggplot2's 0.5 mm (1.4 lwd) line;
 ggplot2's smoother is twice as wide. Outlines of filled shapes (bars, tiles,
 rectangles, polygons, areas, ribbons, filled contour bands) default to 0.5,
-thinner than ggplot2's 0.5 mm (1.4 lwd).
+thinner than ggplot2's 0.5 mm (1.4 lwd). A mapped `linewidth` spans 0.5 to 4
+lwd, and the levels of a discrete one (`scale_linewidth_discrete()`) 1 to 4
+lwd, where ggplot2 spans 1 to 6 mm and 2 to 6 mm.
 
 Why: lwd is the unit of grid, base R and vellum, and thin outlines keep the
 fill in front.
