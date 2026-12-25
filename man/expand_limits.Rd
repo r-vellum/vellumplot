@@ -10,8 +10,10 @@ expand_limits(plot, ...)
 \item{plot}{A \link{PlotSpec}.}
 
 \item{...}{Named vectors of values, one per aesthetic (\code{x}, \code{y}, \code{color} or
-\code{colour}, \code{fill}, \code{size}, ...). Vectors of different lengths are recycled
-to the longest.}
+\code{colour}, \code{fill}, \code{size}, ...), or data frames whose columns are such
+vectors. Vectors of different lengths are recycled to the longest. A name
+that is not an aesthetic, such as a facet variable, becomes a column of
+the layer's data without being mapped.}
 }
 \value{
 The modified \link{PlotSpec}.
@@ -27,9 +29,10 @@ or a scale's \code{limits}.
 }
 \details{
 The layer is independent of the plot data, so under facets it repeats on
-every panel: with free scales, each panel's scale includes the values.
-A scale that only \code{expand_limits()} maps keys no legend, as nothing in the
-plot draws it.
+every panel: with free scales, each panel's scale includes the values. A
+value given for a facet variable (\code{expand_limits(y = 100, cyl = 4)} under
+\code{facet_wrap(~cyl)}) limits it to that panel instead. A scale that only
+\code{expand_limits()} maps keys no legend, as nothing in the plot draws it.
 }
 \examples{
 vplot(mtcars) |>
@@ -39,6 +42,12 @@ vplot(mtcars) |>
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg, color = cyl) |>
   expand_limits(x = 0, y = c(-10, 50), color = c(0, 10))
+
+# only the panel of the 4-cylinder cars reaches 50
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg) |>
+  facet_wrap(~cyl, scales = "free_y") |>
+  expand_limits(data.frame(y = 50, cyl = 4))
 }
 \seealso{
 \code{\link[=lims]{lims()}} to set limits exactly.

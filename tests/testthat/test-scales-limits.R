@@ -107,3 +107,28 @@ test_that("expand_limits() recycles its values to the longest", {
   expect_identical(nrow(d), 2L)
   expect_identical(d$x, c(0, 0))
 })
+
+test_that("an expand_limits() value for a facet variable limits it to that panel, without a warning", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~cyl, scales = "free_y")
+  expect_no_warning(b <- .build_panels(p |> expand_limits(y = 50, cyl = 4)))
+  highs <- vapply(b$panels, function(pn) pn$y_sc$domain[2], numeric(1))
+  lvl <- vapply(b$panels, function(pn) as.character(pn$lvl[[1]]), "")
+  expect_gt(highs[lvl == "4"], 50)
+  expect_true(all(highs[lvl != "4"] < 40))
+})
+
+test_that("expand_limits() takes the columns of a data frame", {
+  base <- trained(cars_pts() |> expand_limits(x = 0, y = 0))
+  sc <- trained(cars_pts() |> expand_limits(data.frame(x = 0, y = 0)))
+  expect_equal(sc$y$domain, base$y$domain)
+  expect_equal(sc$x$domain, base$x$domain)
+})
+
+test_that("expand_limits() names an aesthetic given twice", {
+  expect_error(
+    cars_pts() |> expand_limits(color = 0, colour = 500),
+    "more than one set of values for .*color"
+  )
+})

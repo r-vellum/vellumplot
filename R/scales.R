@@ -1963,14 +1963,17 @@ ylim <- function(plot, ...) {
 #' or a scale's `limits`.
 #'
 #' The layer is independent of the plot data, so under facets it repeats on
-#' every panel: with free scales, each panel's scale includes the values.
-#' A scale that only `expand_limits()` maps keys no legend, as nothing in the
-#' plot draws it.
+#' every panel: with free scales, each panel's scale includes the values. A
+#' value given for a facet variable (`expand_limits(y = 100, cyl = 4)` under
+#' `facet_wrap(~cyl)`) limits it to that panel instead. A scale that only
+#' `expand_limits()` maps keys no legend, as nothing in the plot draws it.
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Named vectors of values, one per aesthetic (`x`, `y`, `color` or
-#'   `colour`, `fill`, `size`, ...). Vectors of different lengths are recycled
-#'   to the longest.
+#'   `colour`, `fill`, `size`, ...), or data frames whose columns are such
+#'   vectors. Vectors of different lengths are recycled to the longest. A name
+#'   that is not an aesthetic, such as a facet variable, becomes a column of
+#'   the layer's data without being mapped.
 #' @return The modified [PlotSpec].
 #' @seealso [lims()] to set limits exactly.
 #' @examples
@@ -1981,10 +1984,27 @@ ylim <- function(plot, ...) {
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg, color = cyl) |>
 #'   expand_limits(x = 0, y = c(-10, 50), color = c(0, 10))
+#'
+#' # only the panel of the 4-cylinder cars reaches 50
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg) |>
+#'   facet_wrap(~cyl, scales = "free_y") |>
+#'   expand_limits(data.frame(y = 50, cyl = 4))
 #' @export
 expand_limits <- function(plot, ...) {
   .check_plot(plot)
-  dots <- Filter(Negate(is.null), rlang::list2(...))
+  dots <- rlang::list2(...)
+  # a data frame contributes its columns, as ggplot2's `expand_limits()` takes
+  # them
+  frames <- vapply(dots, is.data.frame, logical(1))
+  dots[frames] <- lapply(dots[frames], as.list)
+  dots <- unlist(
+    lapply(seq_along(dots), function(i) {
+      if (frames[i]) dots[[i]] else dots[i]
+    }),
+    recursive = FALSE
+  )
+  dots <- Filter(Negate(is.null), dots)
   nm <- names(dots)
   if (!length(dots)) {
     return(plot)
@@ -1995,6 +2015,15 @@ expand_limits <- function(plot, ...) {
     )
   }
   nm <- sub("colour", "color", nm, fixed = TRUE)
+  dup <- unique(nm[duplicated(nm)])
+  if (length(dup)) {
+    cli::cli_abort(c(
+      "{.fn expand_limits} got more than one set of values for
+        {.field {dup}}.",
+      i = "Give each aesthetic once ({.code colour} and {.code color} are
+        the same aesthetic)."
+    ))
+  }
   names(dots) <- nm
   n <- max(lengths(dots))
   data <- as.data.frame(
@@ -2002,8 +2031,11 @@ expand_limits <- function(plot, ...) {
     optional = TRUE,
     stringsAsFactors = FALSE
   )
-  encoding <- lapply(rlang::syms(nm), rlang::new_quosure, env = globalenv())
-  names(encoding) <- nm
+  # only the aesthetics are mapped; another column (a facet variable) stays
+  # in the data, where the facets read it
+  aes <- nm[nm %in% .MARK_ARGS]
+  encoding <- lapply(rlang::syms(aes), rlang::new_quosure, env = globalenv())
+  names(encoding) <- aes
   plot <- .add_layer(
     plot,
     "blank",
