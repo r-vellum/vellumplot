@@ -1320,7 +1320,7 @@ NULL
   len_mm <- NULL
   function(breaks, labels, domain) {
     if (is.null(len_mm)) {
-      len_mm <<- .axis_fit_len_mm(
+      len_mm <<- .axis_fit_panel_mm(
         spec,
         rt,
         horiz,

@@ -561,8 +561,9 @@ NULL
 # extent to a native span (sunburst labels, a chord's guessed extent);
 # the laid-out panel size (mm, w / h), set by the drawer once the layout is
 # known (`.lay_panel_mm()`); whether the plot draws several panels
-# (`faceted`, `.default_keys()`); and the panel grid while its panels are
-# built (`panel_grid`, `.axis_fit_len_mm()`); and the room (mm) beside an
+# (`faceted`, `.default_keys()`); the panel grid and the facet layout while
+# its panels are built (`panel_grid`, `facet`, `.axis_fit_panel_mm()`); and
+# the room (mm) beside an
 # aspect-locked lone panel inside its track (`panel_room`, l / r / b / t,
 # `.lay_panel_room()`), into which polar angle labels may reach.
 .ctx_layout <- function(
@@ -570,14 +571,16 @@ NULL
   panel_mm = NULL,
   faceted = NULL,
   panel_grid = NULL,
-  panel_room = NULL
+  panel_room = NULL,
+  facet = NULL
 ) {
   list(
     page = page,
     panel_mm = panel_mm,
     faceted = faceted,
     panel_grid = panel_grid,
-    panel_room = panel_room
+    panel_room = panel_room,
+    facet = facet
   )
 }
 
@@ -688,9 +691,29 @@ NULL
   invisible(old)
 }
 
-# The panel grid of the panels being built (`.build_panels()`).
-.ctx_set_panel_grid <- function(ctx, grid) {
+# The panel grid of the panels being built (`.build_panels()`), and their
+# facet layout (`.facet_assign()`), which the date-break fit lays out
+# (`.axis_fit_panel_mm()`).
+.ctx_set_panel_grid <- function(ctx, grid, facet = NULL) {
   ctx$layout <- .ctx_put(ctx$layout, "panel_grid", grid)
+  ctx$layout <- .ctx_put(ctx$layout, "facet", facet)
+  invisible()
+}
+
+# The panel length (mm) the date-break fit found for `key` while the plot of
+# `ctx` is built (`.axis_fit_panel_mm()`), or NULL: a free scale's panels
+# each fit their breaks to the same panel, laid out once.
+.ctx_fit_panel <- function(ctx, key) {
+  for (e in ctx$fit_panel) {
+    if (identical(e$key, key)) {
+      return(e$mm)
+    }
+  }
+  NULL
+}
+
+.ctx_set_fit_panel <- function(ctx, key, mm) {
+  ctx$fit_panel <- c(ctx$fit_panel, list(list(key = key, mm = mm)))
   invisible()
 }
 

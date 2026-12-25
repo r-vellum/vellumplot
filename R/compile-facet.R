@@ -1649,9 +1649,9 @@ NULL
   old_ctx <- .ctx_bind(bctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   fa <- .facet_assign(spec)
-  # The panel grid, for the date-break label fit (`.axis_label_fit()`), which
-  # shares the plot's width among the facet columns.
-  .ctx_set_panel_grid(bctx, c(R = fa$R %||% 1L, C = fa$C %||% 1L))
+  # The panel grid and facet layout, for the date-break label fit
+  # (`.axis_label_fit()`), which lays the panels out with their strips.
+  .ctx_set_panel_grid(bctx, c(R = fa$R %||% 1L, C = fa$C %||% 1L), fa)
   # a frozen-scale compile (an animation's keyframe) shares every scale (see
   # below), and its bins the range of every state (`.frozen_bin_range()`)
   free <- if (is.null(frozen_scales)) {

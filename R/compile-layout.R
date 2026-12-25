@@ -4916,6 +4916,126 @@ NULL
   if (!all(is.finite(out)) || any(out <= 0)) NULL else out
 }
 
+# The length (mm) of one panel along the axis whose date breaks are being
+# fitted (`.axis_label_fit()`), before the scales are trained: the plot
+# `spec` (theme `rt`) laid out as it will be (`.build_layout()`), on the box
+# it is drawn into (`.fit_page()`: its page, a composition cell's or an
+# inset's box) less the extents of its legends (`ctx$legend`, from the fit
+# context `.axis_fit_ctx()`), so its facet strips, secondary axes, title
+# bands and tag take the room they will. The axes not trained yet stand in
+# with short labels: the vertical axis's labels, name and guide when it is
+# trained (`ctx$vertical`), else a short number; the horizontal axis's a
+# single "0" and its name (`ctx$horizontal_name`). `horiz`: the length
+# along the horizontal axis (the panel's width), else along the vertical.
+# Never below a sliver, so a cramped plot still thins rather than erroring.
+# A plot's free scales fit their breaks to the same panel, laid out once.
+.axis_fit_panel_mm <- function(spec, rt, horiz, ctx = NULL) {
+  pctx <- .ctx_plot()
+  fa <- pctx$layout$facet %||% .facet_assign(spec)
+  n <- if (horiz) fa$C else fa$R
+  page <- .fit_page(spec)
+  leg <- ctx$legend %||% c(top = 0, right = 0, bottom = 0, left = 0)
+  # (the legends sit beside / above and below the panels: off the box, as
+  # the layout gives them their own tracks)
+  box <- page -
+    c(leg[["left"]] + leg[["right"]], leg[["top"]] + leg[["bottom"]]) / 25.4
+  key <- list(horiz, ctx, box)
+  hit <- if (!is.null(pctx)) .ctx_fit_panel(pctx, key)
+  if (!is.null(hit)) {
+    return(hit)
+  }
+  sliver <- 10 / n
+  if (!all(is.finite(box)) || any(box <= 0)) {
+    return(sliver)
+  }
+  flip <- identical(.coord_of(spec)@kind, "flip")
+  guide <- function(shows = TRUE, rot = NULL, dodge = NULL) {
+    list(
+      kind = if (isFALSE(shows)) "none" else "axis",
+      n.dodge = dodge %||% 1L,
+      cap = "none",
+      angle = rot
+    )
+  }
+  v <- ctx$vertical
+  # a secondary axis of position aesthetic `aes`: its labels the pretty
+  # values of the primary's labelled range (`labels`, when they are
+  # numbers) through its transform, else a short number
+  sec_of <- function(aes, labels = NULL) {
+    ss <- .scale_for(spec, aes)
+    sec <- .sec_axis_of(ss)
+    if (is.null(sec)) {
+      return(NULL)
+    }
+    rng <- suppressWarnings(range(as.numeric(labels), na.rm = TRUE))
+    vals <- if (all(is.finite(rng))) {
+      suppressWarnings(as.numeric(sec@transform(rng)))
+    }
+    labs <- if (isFALSE(sec@breaks)) {
+      character(0)
+    } else if (length(vals) == 2L && all(is.finite(vals))) {
+      as.character(pretty(vals))
+    } else {
+      "00.0"
+    }
+    .attach_sec_guide(
+      list(domain = c(0, 1), breaks = NULL, labels = labs, name = sec@name),
+      sec,
+      ss
+    )
+  }
+  # under coord_flip() the horizontal axis shows the y scale
+  h_aes <- if (flip) "y" else "x"
+  v_aes <- if (flip) "x" else "y"
+  hsc <- list(
+    name = ctx$horizontal_name,
+    labels = "0",
+    breaks = NULL,
+    domain = c(0, 1),
+    axis_guide = guide(),
+    sec = sec_of(h_aes)
+  )
+  vsc <- list(
+    name = v$name,
+    labels = v$labels %||% "00.0",
+    breaks = NULL,
+    domain = c(0, 1),
+    axis_guide = guide(v$shows_labels, v$rot, v$n_dodge),
+    sec = sec_of(v_aes, v$labels)
+  )
+  scales <- if (flip) list(x = vsc, y = hsc) else list(x = hsc, y = vsc)
+  built <- list(
+    fa = fa,
+    scales = scales,
+    panels = lapply(fa$panels, function(p) {
+      list(r = p$r, c = p$c, x_sc = scales$x, y_sc = scales$y)
+    }),
+    free_x = .resolve_for(spec, "x") == "independent",
+    free_y = .resolve_for(spec, "y") == "independent"
+  )
+  lay <- .build_layout(
+    built,
+    list(),
+    spec@labels,
+    rt,
+    flip,
+    NULL,
+    spec@marginal,
+    page_height = box[[2]],
+    page_width = box[[1]]
+  )
+  pmm <- .lay_panel_mm(lay, box, rt)
+  out <- if (is.null(pmm)) {
+    sliver
+  } else {
+    max(pmm[[if (horiz) "w" else "h"]], sliver)
+  }
+  if (!is.null(pctx)) {
+    .ctx_set_fit_panel(pctx, key, out)
+  }
+  out
+}
+
 # The weight of a plain `null` track unit (`vl_unit(2, "null")` -> 2), or 0 for
 # any other unit (fixed, or a compound sum).
 .null_weight <- function(u) {
