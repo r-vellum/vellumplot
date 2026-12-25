@@ -139,9 +139,9 @@ test_that("strip labels wrap to the panel width less the strip margins", {
   rt[["strip.text.x"]]@margin <- c(1, 5, 1, 4)
   expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 21)
   # and the wrapped strip is as tall as its lines and its top and bottom
-  h1 <- .strip_wrapped_h(labs, rt[["strip.text"]], 21)
-  rt[["strip.text"]]@margin <- c(6, 5, 6, 4)
-  expect_equal(.strip_wrapped_h(labs, rt[["strip.text"]], 21) - h1, 10)
+  h1 <- .strip_wrapped_h(labs, rt[["strip.text.x"]], 21)
+  rt[["strip.text.x"]]@margin <- c(6, 5, 6, 4)
+  expect_equal(.strip_wrapped_h(labs, rt[["strip.text.x"]], 21) - h1, 10)
 })
 
 test_that("an x title wraps to its room less its own left and right margins", {
