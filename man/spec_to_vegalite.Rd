@@ -47,7 +47,11 @@ aligns it with: \code{"group"}, the data area, for \code{"panel"} and \code{"bou
 the whole view with its axes, for \code{"plot"}. On import a title's \code{frame}
 sets \code{plot.title.position}; a title with none takes the frame Vega-Lite
 gives it (a single or layered view's group, a faceted view's bounds). A
-blank title (\code{labs(title = NULL)} or \code{""}) exports no \code{title}.
+blank title (\code{labs(title = NULL)} or \code{""}) exports no \code{title}. A subtitle
+exports as the title's \code{subtitle} (under a blank title text when the plot
+has no title, as Vega draws no title with an empty text) and reads back;
+a title or subtitle given as an array of lines imports joined by newlines. Vega-Lite has no place for a caption or a
+tag, so they are reported and left out.
 
 On import the \code{config} block sets the theme where it can: the font size
 (in px, read at 96 to the inch as points) and colour of the axis labels
@@ -362,7 +366,17 @@ position axis to zero. A layer's \verb{tooltip =} is Vega-Lite's \code{tooltip}
 channel: a column exports as that field, any other expression as the fields
 it reads (reported). On import, one tooltip field becomes that column, and
 an array of fields (or \code{tooltip: true}) a "title: value" line per field.
-Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
+A layer's \verb{href =} is Vega-Lite's \code{href} channel, which a Vega view opens
+on a click: a column exports as that field and a string as the one link;
+any other expression is reported. Both import back as the layer's \code{href};
+a conditional link imports as its default field or value, and its
+\code{condition} is reported.
+A tooltip or link field that varies within the rows one aggregated element
+stands for (a counted bar, a bin) is left out and reported, as vellumplot
+drops it too. A box plot's box and a frequency polygon's whole line are one
+element in Vega-Lite, where vellumplot keeps a box's first link and one per
+bin: a field that varies within a box or along a line would split it, so
+it is left out and reported. One constant within each element is kept. Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
 
 A scale's explicit \code{breaks} are the \code{values} of its axis or legend (dates
 as DateTime objects in UTC), and read back as its breaks on import. A

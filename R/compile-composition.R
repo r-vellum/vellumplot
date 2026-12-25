@@ -31,13 +31,19 @@ NULL
 # like any other), unless its row (or column) puts a secondary axis
 # on its marginal's side (`.comp_marginal_sec_clash()`). An aspect-locked cell (polar, sf, fixed or a theme
 # `aspect.ratio`) still falls back: the shared null tracks would stretch its
-# panel (`.aspect_locked()`). So does a nested composition, a design, or an
-# inset.
+# panel (`.aspect_locked()`). So does a nested composition or a design.
+# Insets over a composition of several cells are drawn over the whole
+# figure after the grid (`.draw_composition()`), so they leave the cells
+# aligned; an inset over one plot is drawn inside that plot's own layout
+# (`.comp_insets_in_plot()`), which the independent layout gives it.
 .comp_alignable <- function(comp) {
   if (!length(comp@plots)) {
     return(FALSE)
   }
-  if (!is.null(comp@design) || length(comp@insets)) {
+  if (
+    !is.null(comp@design) ||
+      (length(comp@insets) && length(comp@plots) == 1L)
+  ) {
     return(FALSE)
   }
   ok <- function(p) {
@@ -428,14 +434,14 @@ NULL
 
   # --- rows ----------------------------------------------------------------
   H <- .tracks()
-  band <- function(label, el) {
+  band <- function(label, kind) {
     if (is.null(label)) {
       return(NA_integer_)
     }
-    .tk_add(H, .track_h_band(rt0[[el]], label, band_w))
+    .tk_add(H, .track_h_band(.band_el(rt0, kind), label, band_w))
   }
-  figtitle_row <- band(comp@labels$title, "plot.title")
-  figsubtitle_row <- band(comp@labels$subtitle, "plot.subtitle")
+  figtitle_row <- band(comp@labels$title, "title")
+  figsubtitle_row <- band(comp@labels$subtitle, "subtitle")
   figlegend_row <- NA_integer_
   if (has_fig && identical(figside, "top")) {
     figlegend_row <- .tk_add(H, vellum::vl_unit(fig_pack$height, "mm"))
@@ -448,7 +454,7 @@ NULL
       ctag_row[r] <- .tk_add(
         H,
         .umax(lapply(in_row(r), function(i) {
-          .track_h_band(rt0[["plot.tag"]], ctags[i], NA_real_)
+          .track_h_band(.band_el(rt0, "tag"), ctags[i], NA_real_)
         }))
       )
     }
@@ -459,7 +465,7 @@ NULL
     .tk_add(H, gap)
     figlegend_row <- .tk_add(H, vellum::vl_unit(fig_pack$height, "mm"))
   }
-  figcaption_row <- band(comp@labels$caption, "plot.caption")
+  figcaption_row <- band(comp@labels$caption, "caption")
 
   map <- lapply(seq_along(plans), function(i) {
     e <- cell[[i]]
@@ -486,15 +492,22 @@ NULL
   })
   panel_rows <- vapply(map, `[[`, 1, "panel_row")
   panel_cols <- vapply(map, `[[`, 1, "panel_col")
-  # A collected legend beside the cells spans their panel rows, so it wraps
-  # its guides into columns that fit the height those rows get: the figure's
-  # content height `avail_h` less the fixed rows above and below them (the
-  # figure bands, a row's own title, axis and strip rows) and the legend's
-  # own margins.
+  # The rows of the cells, from the first row's tag band to the last row:
+  # all but the figure's own bands (and a collected legend above or below).
+  cell_rows <- c(
+    min(c(ctag_row[1], grow[[1]]), na.rm = TRUE),
+    max(grow[[nr]])
+  )
+  # A collected legend beside the cells wraps its guides into columns that
+  # fit the height of the cells' rows, as an independent composition's
+  # does (`.comp_indep_leg_avail_h()`) and a lone plot's legend does beside
+  # its rows: the figure's content height `avail_h` less the figure bands
+  # and the legend's own margins. It is drawn centred on the cells' panel
+  # rows when it fits there, else on the cells' rows
+  # (`.draw_composition()`).
   leg_h <- avail_h
   if (!is.na(figlegend_col)) {
-    span <- range(panel_rows)
-    out <- setdiff(seq_along(H$u), span[1]:span[2])
+    out <- setdiff(seq_along(H$u), cell_rows[1]:cell_rows[2])
     hp <- .unit_parts(.tk_units(H))
     lm <- .legend_metrics(rt0)$margin
     leg_h <- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
@@ -518,6 +531,7 @@ NULL
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
     panel_row_span = range(panel_rows),
+    cell_row_span = cell_rows,
     panel_col_span = range(panel_cols),
     figtitle_row = figtitle_row,
     figsubtitle_row = figsubtitle_row,
@@ -754,8 +768,9 @@ NULL
   # as a lone plot's do; NA: unknown, one line)
   band_w <- glo$band_w %||% NA_real_
   if (!is.na(glo$figtitle_row)) {
-    scene <- .draw_title(
+    scene <- .draw_band_kind(
       scene,
+      "title",
       glo$figtitle_row,
       glo$ncol_total,
       comp@labels$title,
@@ -764,8 +779,9 @@ NULL
     )
   }
   if (!is.na(glo$figsubtitle_row)) {
-    scene <- .draw_subtitle(
+    scene <- .draw_band_kind(
       scene,
+      "subtitle",
       glo$figsubtitle_row,
       glo$ncol_total,
       comp@labels$subtitle,
@@ -774,8 +790,9 @@ NULL
     )
   }
   if (!is.na(glo$figcaption_row)) {
-    scene <- .draw_caption(
+    scene <- .draw_band_kind(
       scene,
+      "caption",
       glo$figcaption_row,
       glo$ncol_total,
       comp@labels$caption,
@@ -852,6 +869,18 @@ NULL
   # plot does (`.dp_push_frame()`); without it the first row's panels would
   # touch the top edge and the last column's the right edge.
   m <- rep_len(rt0[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
+  # Its insets are placed in the whole figure, bands and legend included, as
+  # an independent composition's figure insets are: those with `on_top =
+  # FALSE` behind the cells, the rest over them once the grid is drawn.
+  box_mm <- if (!is.null(page)) page * 25.4
+  scene <- .draw_insets(
+    scene,
+    comp,
+    on_top = FALSE,
+    box_mm = box_mm,
+    scopes = scope$insets,
+    ctx = ctx
+  )
   # nested next to its parent's figure band: no margin on that side, and the
   # end tick labels of its cells there overhang into that band
   # (`.comp_trim_band_margins()`), as into a band of its own
@@ -910,6 +939,17 @@ NULL
   }
   if (collect && length(glo$figguides) && !is.na(glo$figlegend_col)) {
     span <- glo$panel_row_span
+    # (taller than the panel rows, it centres on the cells' rows, whose
+    # height it packed into, `.composition_grid()`)
+    if (!is.null(page)) {
+      one_h <- .comp_null_mm(glo, m, page)[["h"]]
+      hp <- .unit_parts(glo$heights)
+      row_mm <- ifelse(hp$weight > 0, hp$weight * one_h, hp$mm)
+      panel_h <- sum(row_mm[span[1]:span[2]], na.rm = TRUE)
+      if (isTRUE(glo$figlegend_pack$height > panel_h + 0.01)) {
+        span <- glo$cell_row_span
+      }
+    }
     scene <- .draw_legends(
       scene,
       list(
@@ -1041,7 +1081,15 @@ NULL
   for (i in seq_along(glo$tags)) {
     scene <- .draw_tag_corner(scene, glo$map[[i]], glo$tags[i], rt0)
   }
-  vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
+  scene <- vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
+  .draw_insets(
+    scene,
+    comp,
+    on_top = TRUE,
+    box_mm = box_mm,
+    scopes = scope$insets,
+    ctx = ctx
+  )
 }
 
 # The end-tick spacer (mm per side, t / r / b / l) an aligned composition
@@ -1509,9 +1557,9 @@ NULL
   col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
   changed <- FALSE
   bands <- list(
-    title = list(row = "title_row", el = "plot.title"),
-    subtitle = list(row = "subtitle_row", el = "plot.subtitle"),
-    caption = list(row = "caption_row", el = "plot.caption")
+    title = list(row = "title_row", kind = "title"),
+    subtitle = list(row = "subtitle_row", kind = "subtitle"),
+    caption = list(row = "caption_row", kind = "caption")
   )
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
@@ -1524,8 +1572,8 @@ NULL
     w <- sum(col_mm[gm$first_col:gm$last_col], na.rm = TRUE)
     # (a band aligned with the panels wraps to their columns)
     pw <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
-    tw <- if (.band_on_panels(pl$rt, "plot.title")) pw else w
-    cw <- if (.band_on_panels(pl$rt, "plot.caption")) pw else w
+    tw <- if (.band_on_panels(pl$rt, "title")) pw else w
+    cw <- if (.band_on_panels(pl$rt, "caption")) pw else w
     if (
       identical(lay$band_w, w) &&
         identical(lay$title_w, tw) &&
@@ -1535,9 +1583,9 @@ NULL
     }
     for (b in bands[has]) {
       h <- .track_h_band(
-        pl$rt[[b$el]],
-        pl$spec@labels[[sub("_row$", "", b$row)]],
-        if (identical(b$el, "plot.caption")) cw else tw
+        .band_el(pl$rt, b$kind),
+        pl$spec@labels[[b$kind]],
+        if (identical(b$kind, "caption")) cw else tw
       )
       old <- vellum::vl_convert(lay$heights[lay[[b$row]]], "mm")
       if (!isTRUE(all.equal(old, vellum::vl_convert(h, "mm")))) {
@@ -1976,7 +2024,7 @@ NULL
 # A composition's auto-tag labels, one per sub-plot, or NULL when it has none
 # (no `tag_levels`, or a blank plot.tag element).
 .comp_tags <- function(comp, n, rt) {
-  if (is.null(comp@tag) || .is_blank(rt[["plot.tag"]])) {
+  if (is.null(comp@tag) || .is_blank(.band_el(rt, "tag"))) {
     return(NULL)
   }
   .format_tags(n, comp@tag)
@@ -1988,5 +2036,5 @@ NULL
 # angle as the plot tag is.
 .draw_tag_corner <- function(scene, gm, text, rt) {
   ncol <- gm$last_col - gm$first_col + 1L
-  .draw_tag(scene, gm$ctag_row, ncol, text, rt, col = gm$first_col)
+  .draw_band_kind(scene, "tag", gm$ctag_row, ncol, text, rt, col = gm$first_col)
 }
