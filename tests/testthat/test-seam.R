@@ -734,3 +734,59 @@ test_that("a pure graph plot stays fully unclipped (no overlay split, unchanged)
   # no overlay split -- byte-identical to the previous behaviour.
   expect_error(vellum::vl_why_size(sc, "panel-1-1-overlay"))
 })
+
+test_that("the panel border lies outside the group a widget pans, clipped to the panel", {
+  skip_if_not_installed("xml2")
+  frame_of <- function(p) {
+    doc <- xml2::read_xml(vellum::vl_scene_svg(vellum::as_vellum_scene(p)))
+    xml2::xml_ns_strip(doc)
+    list(
+      in_pan = xml2::xml_find_all(
+        doc,
+        "//g[@data-vellum-pan]//path[@stroke='#333333' and @fill='none']"
+      ),
+      clipped = xml2::xml_find_all(
+        doc,
+        "//g[@clip-path and not(@data-vellum-panel)]/path[@stroke='#333333' and @fill='none']"
+      )
+    )
+  }
+  # one frame per panel, none of them in a pan group
+  f <- frame_of(cars_pts() |> theme_bw())
+  expect_length(f$in_pan, 0L)
+  expect_length(f$clipped, 1L)
+  f <- frame_of(cars_pts() |> facet_wrap(~cyl) |> theme_bw())
+  expect_length(f$in_pan, 0L)
+  expect_length(f$clipped, 3L)
+  # a theme with no border draws no frame viewport
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(cars_pts()))
+  expect_no_match(
+    svg,
+    "<g clip-path=\"[^\"]*\"><path[^>]*fill=\"none\"[^>]*/></g>"
+  )
+})
+
+test_that("a masked panel keeps its border inside the panel, masked with the marks", {
+  skip_if_not_installed("xml2")
+  tri <- data.frame(x = c(2, 5, 3.5), y = c(12, 12, 32))
+  b <- cars_pts() |> theme_bw()
+  for (p in list(
+    set_mask(b, feather = 0.5),
+    clip_to(b, tri),
+    clip_to(b, tri, invert = TRUE)
+  )) {
+    sc <- vellum::as_vellum_scene(p)
+    doc <- xml2::read_xml(vellum::vl_scene_svg(sc))
+    xml2::xml_ns_strip(doc)
+    frame <- "//path[@stroke='#333333' and @fill='none']"
+    # the frame is drawn in the masked panel viewport, as before the frame
+    # left the pan group, so the mask covers it as it covers the marks
+    expect_length(
+      xml2::xml_find_all(
+        doc,
+        paste0("//g[@data-vellum-panel='panel-1-1']", frame)
+      ),
+      1L
+    )
+  }
+})

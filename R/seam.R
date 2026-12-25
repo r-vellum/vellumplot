@@ -533,6 +533,9 @@ NULL
     this_clip <- panel_clip
     ov_xscale <- hsc$domain
     ov_yscale <- vsc$domain
+    # Whether the panel viewport carries a clip_to()/set_mask() mask: its
+    # frame is then drawn inside it, masked in one group with the marks.
+    masked <- FALSE
     if (polar) {
       ctx <- .polar_ctx(
         co,
@@ -594,6 +597,8 @@ NULL
       } else {
         rt
       }
+      panel_mask <- .clip_mask(spec@clip, hsc$domain, vsc$domain)
+      masked <- !is.null(panel_mask)
       scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
@@ -604,7 +609,7 @@ NULL
           clip = panel_clip,
           # A clip_to()/set_mask() geometry mask, built in this panel's native
           # coords (NULL when none is set, leaving the common path untouched).
-          mask = .clip_mask(spec@clip, hsc$domain, vsc$domain),
+          mask = panel_mask,
           name = vname,
           meta = .panel_meta(hsc, vsc, .scope_unit(dp$scope), rt_bg),
           # Clip-stable pan group so a host (vellumwidget) can pan/zoom this panel's
@@ -647,10 +652,14 @@ NULL
         panel = mkey,
         layer_index = which(!boundary)
       )
-      # (the frame in the clipped panel viewport, under the boundary marks,
-      # so its stroke is cut at the panel's edge as everywhere else)
-      scene <- .draw_panel_border(scene, rt)
-      scene <- vellum::vl_pop(scene) # leave the clipped panel viewport
+      # (the frame under the boundary marks)
+      scene <- .draw_panel_frame(
+        scene,
+        rt,
+        lay$panel_row[p$r],
+        lay$panel_col[p$c],
+        masked
+      )
       scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
@@ -672,12 +681,51 @@ NULL
       scene <- vellum::vl_pop(scene) # leave the overlay
     } else {
       scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
-      # (an unclipped panel, a graph plot's, clips its frame alone)
-      scene <- .draw_panel_border(scene, rt, clip = !this_clip)
-      scene <- vellum::vl_pop(scene)
+      scene <- .draw_panel_frame(
+        scene,
+        rt,
+        lay$panel_row[p$r],
+        lay$panel_col[p$c],
+        masked,
+        clip = !this_clip
+      )
     }
   }
   scene
+}
+
+# Leave the panel viewport (current here) and draw its frame
+# (`panel.border`) over the panel cell at `row`, `col`, clipped to it, so its
+# stroke is cut at the panel's edge. The frame lies outside the panel
+# viewport, and so outside the group a host (vellumwidget) pans and zooms: it
+# stays put, as the axes do, while the marks move. A panel under a
+# clip_to()/set_mask() mask (`masked`) keeps its frame inside its viewport,
+# drawn before it is left (clipped there when `clip`, the viewport being
+# unclipped): the mask covers the marks and the frame as one group, which a
+# mask on a viewport of the frame's own would not reproduce to the pixel, so
+# there the frame moves with a pan. A blank border draws nothing.
+.draw_panel_frame <- function(
+  scene,
+  rt,
+  row,
+  col,
+  masked = FALSE,
+  clip = FALSE
+) {
+  if (masked) {
+    scene <- .draw_panel_border(scene, rt, clip = clip)
+    return(vellum::vl_pop(scene))
+  }
+  scene <- vellum::vl_pop(scene)
+  if (.is_blank(rt[["panel.border"]] %||% element_blank())) {
+    return(scene)
+  }
+  scene <- vellum::vl_push(
+    scene,
+    vellum::new_vl_viewport(row = row, col = col, clip = TRUE)
+  )
+  scene <- .draw_panel_border(scene, rt)
+  vellum::vl_pop(scene)
 }
 
 # Cartesian axes down the left / along the bottom: per panel when a facet_wrap
