@@ -233,6 +233,24 @@ test_that("an aligned cell's legend stays on the page", {
   expect_length(off_page(s, 4, 0.9), 0L)
 })
 
+test_that("aligned and design compositions pack a collected legend alike", {
+  key_x <- function(s) {
+    t <- drawn_text(s)
+    sort(unique(round(t$x0[grepl("^c[0-9]", t$label)], 1)))
+  }
+  for (n in c(12, 20, 40)) {
+    d <- data.frame(x = 1:n, y = 1:n, g = factor(sprintf("c%02d", 1:n)))
+    a <- vplot(d) |>
+      mark_point(x = x, y = y, color = g) |>
+      labs(title = "cell title")
+    al <- layout_scene(hconcat(a, a, width = 6, height = 3))
+    de <- layout_scene(concat(a, a, design = "AB", width = 6, height = 3))
+    # the same key columns at the same places
+    expect_identical(key_x(al), key_x(de))
+    expect_length(off_page(al, 6, 3), 0L)
+  }
+})
+
 # --- legends ------------------------------------------------------------------
 
 test_that("one guide taller than its page splits its keys into columns", {
@@ -337,7 +355,7 @@ test_that("an aligned composition's collected legend is in the drop order", {
   mk <- function(i) {
     vplot(lf_keys(6, letters[i])) |> mark_point(x = x, y = y, color = f)
   }
-  p <- hconcat(mk(1), mk(2), guides = "collect", width = 4, height = 1.3)
+  p <- hconcat(mk(1), mk(2), guides = "collect", width = 4, height = 1.1)
   s <- layout_scene(p)
   expect_match(scene_warnings(s), "figure legend", fixed = TRUE)
   expect_false(any(grepl("^[ab][0-9]$", drawn_text(s)$label)))
