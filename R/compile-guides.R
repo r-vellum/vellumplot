@@ -741,7 +741,11 @@ NULL
   ticks <- !identical(guide$kind, "none") &&
     (!.is_blank(rt[[paste0("axis.ticks.", side)]]) ||
       !.is_blank(rt[[paste0("axis.minor.ticks.", side)]]))
-  if (.is_blank(el) && .is_blank(aline) && !ticks) {
+  # (nothing to draw: no labels, line or ticks; a secondary axis whose
+  # labels the layout solve gave back draws no labels, whatever its
+  # element)
+  gone <- sec && isTRUE(sc$labels_gone)
+  if ((gone || .is_blank(el)) && .is_blank(aline) && !ticks) {
     return(scene)
   }
   geom <- if (is_y && !sec) {

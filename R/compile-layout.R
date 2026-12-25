@@ -3572,7 +3572,14 @@ NULL
   # faces another panel, not the page edge).
   add <- function(sc, el_name, rot, gjust, axis, lo, hi, wrap_mm = NA_real_) {
     el <- rt[[el_name]]
-    if (is.null(sc) || .is_blank(el) || !.axis_shows_labels(sc)) {
+    # (a secondary axis whose labels the layout solve gave back has none
+    # to overhang)
+    if (
+      is.null(sc) ||
+        .is_blank(el) ||
+        isTRUE(sc$labels_gone) ||
+        !.axis_shows_labels(sc)
+    ) {
       return()
     }
     guide <- .axis_guide_of(sc)
