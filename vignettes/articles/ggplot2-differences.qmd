@@ -288,6 +288,18 @@ boxes never overlap.
 
 There is no option for the ggplot2 layout.
 
+### A box plot counts an infinite value on the panel edge
+
+`mark_boxplot()` draws an infinite value on the panel edge and counts it in
+its box's summary, so `varwidth = TRUE` sizes that box by one more value,
+and the other boxes against it. ggplot2 leaves infinite values out of the
+summary and of `varwidth`.
+
+Why: the box summarises the values as the panel draws them, as a value the
+scale squishes onto a limit is summarised on the limit.
+
+For the ggplot2 result, drop the infinite values from the data first.
+
 ### Bars with a discrete length do not stack
 
 `mark_bar(x = f, y = g)` with a discrete `y` draws each bar from 0 to its
