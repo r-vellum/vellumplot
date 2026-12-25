@@ -803,8 +803,8 @@ compose_annotation <- function(
   gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
   leg <- length(figguides) > 0L
   inner_w <- if (is.finite(box_w)) max(box_w - m[2] - m[4], 0) else NA_real_
-  band <- function(label, el) {
-    if (has(label)) .track_h_band(rt0[[el]], label, inner_w)
+  band <- function(label, kind) {
+    if (has(label)) .track_h_band(.band_el(rt0, kind), label, inner_w)
   }
   leg_w <- if (is.finite(inner_w)) inner_w else Inf
   # (a collected legend above or below the cells packed once: its row's
@@ -818,15 +818,15 @@ compose_annotation <- function(
   out <- list(
     top = list(
       margin = if (top) vellum::vl_unit(m[1], "mm"),
-      title = band(lab$title, "plot.title"),
-      subtitle = band(lab$subtitle, "plot.subtitle"),
+      title = band(lab$title, "title"),
+      subtitle = band(lab$subtitle, "subtitle"),
       legend = if (leg && side == "top") leg_h,
       legend_gap = if (leg && side == "top") gap
     ),
     bottom = list(
       legend_gap = if (leg && side == "bottom") gap,
       legend = if (leg && side == "bottom") leg_h,
-      caption = band(lab$caption, "plot.caption"),
+      caption = band(lab$caption, "caption"),
       margin = if (bottom) vellum::vl_unit(m[3], "mm")
     )
   )
@@ -2044,8 +2044,9 @@ compose_annotation <- function(
     top <- row_of[a$r]
     span <- row_of[a$r + a$rs - 1L] - top + 1L
     if (!is.null(ctags)) {
-      scene <- .draw_tag(
+      scene <- .draw_band_kind(
         scene,
+        "tag",
         top - 1L,
         a$cs,
         ctags[match(i, drawn)],
@@ -2193,7 +2194,7 @@ compose_annotation <- function(
     lapply(seq_len(comp@nrow), function(r) {
       hit <- vapply(drawn, function(i) .comp_cell_area(comp, i)$r == r, NA)
       .umax(lapply(ctags[hit], function(tg) {
-        .track_h_band(rt0[["plot.tag"]], tg, NA_real_)
+        .track_h_band(.band_el(rt0, "tag"), tg, NA_real_)
       }))
     })
   }

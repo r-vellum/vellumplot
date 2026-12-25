@@ -1479,9 +1479,9 @@ NULL
       leg[["bottom"]] -
       xl -
       xt -
-      band("plot.title", labs$title) -
-      band("plot.subtitle", labs$subtitle) -
-      band("plot.caption", labs$caption) -
+      band(.BANDS$title$el, labs$title) -
+      band(.BANDS$subtitle$el, labs$subtitle) -
+      band(.BANDS$caption$el, labs$caption) -
       (grid[["R"]] - 1) * gap
     n <- grid[["R"]]
   }
