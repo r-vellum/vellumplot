@@ -3357,6 +3357,27 @@ NULL
   NULL
 }
 
+# Does vellumplot drop layer `i`'s link in any panel of `plot` (with its
+# interactivity), as it varies within the rows one element of a stat stands
+# for (`.realign_meta()`: a bar that counts its rows, a histogram's bin).
+.vl_href_dropped <- function(plot, i) {
+  if (!S7::S7_inherits(plot, PlotSpec)) {
+    return(FALSE)
+  }
+  built <- tryCatch(
+    suppressWarnings(.build_panels(plot)),
+    error = function(e) NULL
+  )
+  any(vapply(
+    built$panels,
+    function(p) {
+      L <- if (i <= length(p$resolved)) p$resolved[[i]]
+      "href" %in% L$dropped_interactivity
+    },
+    logical(1)
+  ))
+}
+
 # The reverse: an href channel's field as the column, its value as the
 # constant link; NULL for none (or one this does not read, such as a
 # condition).
@@ -3981,6 +4002,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # Vega-Lite channel and are reported.
   tips <- list()
   hrefs <- list()
+  linked <- plot
   if (S7::S7_inherits(plot, PlotSpec)) {
     for (i in seq_along(plot@layers)) {
       ia <- plot@layers[[i]]@interactivity
@@ -4596,7 +4618,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       enc$tooltip <- .vl_type_tooltip(.tooltip_to_vl(tip, notes), lyr_data)
     }
     href <- if (i <= length(hrefs)) hrefs[[i]]
-    if (!is.null(href)) {
+    if (!is.null(href) && .vl_href_dropped(linked, i)) {
+      # a link that varies within the rows one bar, bin or group stands for
+      # is dropped by vellumplot, which warns; in Vega-Lite the field would
+      # split the aggregate into an element per link
+      .vl_note(notes, "href (varies within an aggregated element)")
+    } else if (!is.null(href)) {
       enc$href <- .href_to_vl(href, notes)
     }
     if (counts && is.null(enc[[ca]])) {

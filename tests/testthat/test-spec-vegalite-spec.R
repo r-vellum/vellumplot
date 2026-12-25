@@ -436,6 +436,37 @@ test_that("a layer's href exports as Vega-Lite's href channel and reads back", {
     "href expression"
   )
   expect_null(vl$encoding$href)
+  # an aggregated layer keeps a link constant within each element, and
+  # drops one that varies there, as vellumplot does, so the field does not
+  # split the aggregate into an element per link
+  agg <- data.frame(
+    cls = c("a", "a", "b", "b", "b"),
+    url = paste0("https://x.org/", 1:5),
+    site = c("https://a.org", "https://a.org", rep("https://b.org", 3)),
+    v = c(1, 1.2, 3, 3.1, 3.3)
+  )
+  expect_warning(
+    vl <- spec_to_vegalite(vplot(agg) |> mark_bar(x = cls, href = url)),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(agg) |> mark_bar(x = cls, href = site)
+  ))
+  expect_identical(vl$encoding$href$field, "site")
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(agg) |> mark_histogram(x = v, href = url, binwidth = 1)
+    ),
+    "href (varies within an aggregated element)",
+    fixed = TRUE
+  )
+  expect_null(vl$encoding$href)
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(agg) |> mark_histogram(x = v, href = "https://a.org", binwidth = 1)
+  ))
+  expect_identical(vl$encoding$href, list(value = "https://a.org"))
   # an href field does not split a stacked bar
   vl <- spec_to_vegalite(
     vplot(d) |> mark_bar(x = x, y = y, href = url)
