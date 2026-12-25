@@ -1674,7 +1674,6 @@ NULL
     p
   })
   panels <- .share_dodge_n(panels)
-  panels <- .share_varwidth_max(panels)
 
   all_res <- unlist(lapply(panels, function(p) p$resolved), recursive = FALSE)
   zero_x <- .needs_zero(all_res, "x")
@@ -1797,6 +1796,10 @@ NULL
     panels[[i]]$resolved <- rf$resolved
     changed <- union(changed, rf$changed)
   }
+  # A varwidth box plot sizes its boxes against the widest box of the
+  # layer as drawn, so the widest is found once the refit has counted the
+  # values the trained scales move (an infinite value on the panel edge).
+  panels <- .share_varwidth_max(panels)
   if (length(changed) && is.null(frozen_scales)) {
     shared <- .retrain_legend_scales(
       shared,
