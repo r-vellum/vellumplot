@@ -266,6 +266,30 @@ still read as a scale.
 To keep every label, give fewer `breaks`, a larger figure or a smaller
 `axis.text` size.
 
+### Only colour and fill scales take `aesthetics`, and train each apart
+
+ggplot2’s scales all take `aesthetics`, so one scale can set several
+aesthetics. vellumplot’s colour and fill scales take it, for colour and
+fill:
+`scale_colour_manual(values = ..., aesthetics = c("colour", "fill"))`
+gives both one palette, and one legend where they map the same variable.
+The other scales (size, alpha, line width, shape, line type) set their
+own aesthetic only.
+
+Where colour and fill map different variables, vellumplot declares the
+same scale for each and trains each on its own variable: the palette
+starts over for each, and each draws its own legend. ggplot2 trains its
+one scale on all the values both map, so the levels of both share one
+palette and one legend.
+
+Why: one scale for colour and fill is the common use; a size scale that
+also sets line width mixes units (mm and lwd). Training the two apart
+keeps each a scale of its own, as a spec stores it.
+
+To give two other aesthetics the same mapping, declare a scale for each.
+To share levels between colour and fill that map different variables,
+give the scale `limits` that hold them all.
+
 ## Positions
 
 ### `mark_boxplot(position = "identity")` still places groups side by side
@@ -906,3 +930,27 @@ embeds it as an SVG laid out at the plot’s own size (or at a `fig.width`
 / `fig.height` set on the chunk itself) and scaled to the column, while
 a PDF or Word document draws it on the chunk’s device, laid out at the
 chunk’s `fig.width` and `fig.height`, document defaults included.
+
+### `render_plot(scale =)` adds pixels, not size
+
+[`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)
+takes `width`, `height`, `units` and `dpi` as `ggsave()` does, but its
+`scale` is vellum’s resolution multiplier: `scale = 2` doubles the
+pixels of a PNG or TIFF and leaves the figure’s layout alone, so text is
+just as big relative to the plot. It also doubles an SVG’s `width` and
+`height` attributes, which count pixels, while its layout stays the
+same; a PDF, PowerPoint or HTML file ignores it. `ggsave(scale = 2)`
+doubles the figure’s width and height instead, so the text, which keeps
+its point size, gets relatively smaller.
+
+The default resolution differs too:
+[`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)
+uses the plot’s own, 96 dpi unless set in `vplot(dpi =)`, where
+`ggsave()` uses 300. Pass `dpi = 300` for print.
+
+Why: every vellum and vellumplot function that writes a file
+([`vellum::vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.html),
+[`anim_frame()`](https://r-vellum.github.io/vellumplot/reference/anim_frame.md))
+uses `scale` this way, the retina idiom. For ggsave’s effect, give
+[`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)
+a bigger `width` and `height`.

@@ -44,7 +44,8 @@ scale_fill_binned(
   labels = waiver(),
   na_value = "grey80",
   name = waiver(),
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_color_binned(
@@ -56,7 +57,8 @@ scale_color_binned(
   labels = waiver(),
   na_value = "grey80",
   name = waiver(),
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_color_steps(
@@ -70,7 +72,8 @@ scale_color_steps(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_colour_steps(
@@ -84,7 +87,8 @@ scale_colour_steps(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_fill_steps(
@@ -98,7 +102,8 @@ scale_fill_steps(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_color_steps2(
@@ -114,7 +119,8 @@ scale_color_steps2(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_color_stepsn(
@@ -128,7 +134,8 @@ scale_color_stepsn(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_color_fermenter(
@@ -143,7 +150,8 @@ scale_color_fermenter(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_color_viridis_b(
@@ -157,7 +165,8 @@ scale_color_viridis_b(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_fill_steps2(
@@ -173,7 +182,8 @@ scale_fill_steps2(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_fill_stepsn(
@@ -187,7 +197,8 @@ scale_fill_stepsn(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_fill_fermenter(
@@ -202,7 +213,8 @@ scale_fill_fermenter(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_fill_viridis_b(
@@ -216,7 +228,8 @@ scale_fill_viridis_b(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "fill"
 )
 
 scale_colour_steps2(
@@ -232,7 +245,8 @@ scale_colour_steps2(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_colour_stepsn(
@@ -246,7 +260,8 @@ scale_colour_stepsn(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_colour_fermenter(
@@ -261,7 +276,8 @@ scale_colour_fermenter(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 
 scale_colour_viridis_b(
@@ -275,7 +291,8 @@ scale_colour_viridis_b(
   n.breaks = NULL,
   na.value = "grey50",
   oob = NULL,
-  show.limits = FALSE
+  show.limits = FALSE,
+  aesthetics = "colour"
 )
 ```
 
@@ -357,6 +374,13 @@ scale_colour_viridis_b(
   follow this unless they set their own `show.limits`;
   [`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
   keys only the breaks, as in ggplot2, whatever `show.limits` says.
+
+- aesthetics:
+
+  The aesthetics the scale sets: its own (`"colour"` or `"fill"`) by
+  default, or both, `c("colour", "fill")`, to give colour and fill one
+  scale, as ggplot2's `aesthetics` does. The two are trained apart, each
+  on the variable it maps (see the ggplot2 differences article).
 
 - low, mid, high, midpoint:
 

@@ -388,8 +388,12 @@ idiomatic "label just the hubs" filter. <code>NULL</code> (default) labels every
 <dt id="arg-repel">repel<a class="anchor" aria-label="anchor" href="#arg-repel"></a></dt>
 <dd><p>For <code>mark_node_text()</code>, <code>TRUE</code> to move overlapping labels apart
 with a force-directed layout (ggrepel-style), drawing a thin leader line back
-to each vertex. <code>box_padding</code>, <code>point_padding</code>, <code>min_segment_length</code>, and
-<code>seed</code> tune it exactly as in <code><a href="mark_text.html">mark_text()</a></code>.</p></dd>
+to each vertex. Labels never end on a node glyph (a <code>mark_nodes()</code> marker
+or a <code>mark_node_pie()</code> pie, their own node's included); a label that finds
+no clear spot within reach stays where it is, with a warning. On a
+Cartesian panel a fully transparent glyph is no obstacle.
+<code>box_padding</code>, <code>point_padding</code>, <code>min_segment_length</code>, and <code>seed</code> tune it
+exactly as in <code><a href="mark_text.html">mark_text()</a></code>.</p></dd>
 
 
 <dt id="arg-box-padding-point-padding-min-segment-length-seed">box_padding, point_padding, min_segment_length, seed<a class="anchor" aria-label="anchor" href="#arg-box-padding-point-padding-min-segment-length-seed"></a></dt>

@@ -20,7 +20,8 @@ scale_colour_date(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_colour_datetime(
@@ -34,7 +35,8 @@ scale_colour_datetime(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_color_date(
@@ -48,7 +50,8 @@ scale_color_date(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_color_datetime(
@@ -62,7 +65,8 @@ scale_color_datetime(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_fill_date(
@@ -76,7 +80,8 @@ scale_fill_date(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_fill_datetime(
@@ -90,7 +95,8 @@ scale_fill_datetime(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_size_date(
@@ -200,6 +206,13 @@ scale_alpha_datetime(
   What to do with dates outside `limits`: `"censor"`, `"squish"`,
   `"keep"` or a `function(x, range)`. `NULL` (default) censors, as in
   ggplot2.
+
+- aesthetics:
+
+  The aesthetics the scale sets: its own (`"colour"` or `"fill"`) by
+  default, or both, `c("colour", "fill")`, to give colour and fill one
+  scale, as ggplot2's `aesthetics` does. The two are trained apart, each
+  on the variable it maps (see the ggplot2 differences article).
 
 - range:
 

@@ -17,7 +17,8 @@ scale_color_hue(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_colour_hue(
@@ -32,7 +33,8 @@ scale_colour_hue(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_fill_hue(
@@ -47,7 +49,8 @@ scale_fill_hue(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_color_grey(
@@ -59,7 +62,8 @@ scale_color_grey(
   labels = waiver(),
   limits = NULL,
   na.value = "red",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_colour_grey(
@@ -71,7 +75,8 @@ scale_colour_grey(
   labels = waiver(),
   limits = NULL,
   na.value = "red",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_fill_grey(
@@ -83,7 +88,8 @@ scale_fill_grey(
   labels = waiver(),
   limits = NULL,
   na.value = "red",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_color_ordinal(
@@ -94,7 +100,8 @@ scale_color_ordinal(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_colour_ordinal(
@@ -105,7 +112,8 @@ scale_colour_ordinal(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_fill_ordinal(
@@ -116,7 +124,8 @@ scale_fill_ordinal(
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 ```
 
@@ -172,6 +181,13 @@ scale_fill_ordinal(
   `TRUE`, as in ggplot2): they get no legend key and no palette entry,
   so the colours go to the levels that remain. `FALSE` keeps every
   level. `limits` overrides it.
+
+- aesthetics:
+
+  The aesthetics the scale sets: its own (`"colour"` or `"fill"`) by
+  default, or both, `c("colour", "fill")`, to give colour and fill one
+  scale, as ggplot2's `aesthetics` does. The two are trained apart, each
+  on the variable it maps (see the ggplot2 differences article).
 
 - start, end:
 

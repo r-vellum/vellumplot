@@ -20,7 +20,8 @@ scale_color_viridis_c(
   name = waiver(),
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_color_viridis_d(
@@ -29,7 +30,8 @@ scale_color_viridis_d(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_fill_viridis_c(
@@ -40,7 +42,8 @@ scale_fill_viridis_c(
   name = waiver(),
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_fill_viridis_d(
@@ -49,7 +52,8 @@ scale_fill_viridis_d(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_color_brewer(
@@ -60,7 +64,8 @@ scale_color_brewer(
   name = waiver(),
   type = "seq",
   direction = 1,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_fill_brewer(
@@ -71,7 +76,8 @@ scale_fill_brewer(
   name = waiver(),
   type = "seq",
   direction = 1,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_color_distiller(
@@ -84,7 +90,8 @@ scale_color_distiller(
   direction = -1,
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_fill_distiller(
@@ -97,7 +104,8 @@ scale_fill_distiller(
   direction = -1,
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_colour_viridis_c(
@@ -108,7 +116,8 @@ scale_colour_viridis_c(
   name = waiver(),
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_colour_viridis_d(
@@ -117,7 +126,8 @@ scale_colour_viridis_d(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_colour_brewer(
@@ -128,7 +138,8 @@ scale_colour_brewer(
   name = waiver(),
   type = "seq",
   direction = 1,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_colour_distiller(
@@ -141,7 +152,8 @@ scale_colour_distiller(
   direction = -1,
   limits = NULL,
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 ```
 
@@ -172,6 +184,13 @@ scale_colour_distiller(
   (`"censor"`, `"squish"`, `"keep"` or a function; `NULL`, the default,
   censors) and the colour of missing values, as for
   [`scale_color_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_color_continuous.md).
+
+- aesthetics:
+
+  The aesthetics the scale sets: its own (`"colour"` or `"fill"`) by
+  default, or both, `c("colour", "fill")`, to give colour and fill one
+  scale, as ggplot2's `aesthetics` does. The two are trained apart, each
+  on the variable it maps (see the ggplot2 differences article).
 
 - drop:
 

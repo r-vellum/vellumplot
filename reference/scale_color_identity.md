@@ -10,11 +10,11 @@ colours/sizes you want to draw.
 ## Usage
 
 ``` r
-scale_color_identity(plot)
+scale_color_identity(plot, aesthetics = "colour")
 
-scale_fill_identity(plot)
+scale_fill_identity(plot, aesthetics = "fill")
 
-scale_colour_identity(plot)
+scale_colour_identity(plot, aesthetics = "colour")
 
 scale_size_identity(plot)
 
@@ -31,6 +31,13 @@ scale_linetype_identity(plot)
 
   A
   [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
+
+- aesthetics:
+
+  The aesthetics the scale sets: its own (`"colour"` or `"fill"`) by
+  default, or both, `c("colour", "fill")`, to give colour and fill one
+  scale, as ggplot2's `aesthetics` does. The two are trained apart, each
+  on the variable it maps (see the ggplot2 differences article).
 
 ## Value
 

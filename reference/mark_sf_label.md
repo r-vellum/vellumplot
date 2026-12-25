@@ -70,7 +70,8 @@ mark_sf_label(
 - repel:
 
   Move overlapping labels apart (force-directed, ggrepel-style), with
-  leader lines to the points? Single cartesian panel only.
+  leader lines to the points? Works under facets and any coord (not
+  inside a composition, whose plots are drawn without repel).
 
 - box_padding:
 

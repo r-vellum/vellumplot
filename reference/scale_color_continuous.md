@@ -22,7 +22,8 @@ scale_color_continuous(
   labels = waiver(),
   name = waiver(),
   oob = NULL,
-  na.value = NULL
+  na.value = NULL,
+  aesthetics = "colour"
 )
 
 scale_color_discrete(
@@ -31,7 +32,8 @@ scale_color_discrete(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_color_manual(
@@ -42,7 +44,8 @@ scale_color_manual(
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_color_gradient(
@@ -54,7 +57,8 @@ scale_color_gradient(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_color_gradient2(
@@ -68,7 +72,8 @@ scale_color_gradient2(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_fill_continuous(
@@ -79,7 +84,8 @@ scale_fill_continuous(
   labels = waiver(),
   name = waiver(),
   oob = NULL,
-  na.value = NULL
+  na.value = NULL,
+  aesthetics = "fill"
 )
 
 scale_color_gradientn(
@@ -90,7 +96,8 @@ scale_color_gradientn(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_fill_gradientn(
@@ -101,7 +108,8 @@ scale_fill_gradientn(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_colour_gradientn(
@@ -112,7 +120,8 @@ scale_colour_gradientn(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_fill_discrete(
@@ -121,7 +130,8 @@ scale_fill_discrete(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_fill_manual(
@@ -132,7 +142,8 @@ scale_fill_manual(
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "fill"
 )
 
 scale_fill_gradient(
@@ -144,7 +155,8 @@ scale_fill_gradient(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_fill_gradient2(
@@ -158,7 +170,8 @@ scale_fill_gradient2(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_colour_continuous(
@@ -169,7 +182,8 @@ scale_colour_continuous(
   labels = waiver(),
   name = waiver(),
   oob = NULL,
-  na.value = NULL
+  na.value = NULL,
+  aesthetics = "colour"
 )
 
 scale_colour_discrete(
@@ -178,7 +192,8 @@ scale_colour_discrete(
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_colour_manual(
@@ -189,7 +204,8 @@ scale_colour_manual(
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
-  drop = TRUE
+  drop = TRUE,
+  aesthetics = "colour"
 )
 
 scale_colour_gradient(
@@ -201,7 +217,8 @@ scale_colour_gradient(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_colour_gradient2(
@@ -215,7 +232,8 @@ scale_colour_gradient2(
   breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 ```
 
@@ -282,6 +300,13 @@ scale_colour_gradient2(
   at either end of a line or step, is then removed with a "Removed n
   rows" warning, as in ggplot2; a filled mark or a segment simply draws
   nothing there.
+
+- aesthetics:
+
+  The aesthetics the scale sets: its own (`"colour"` or `"fill"`) by
+  default, or both, `c("colour", "fill")`, to give colour and fill one
+  scale, as ggplot2's `aesthetics` does. The two are trained apart, each
+  on the variable it maps (see the ggplot2 differences article).
 
 - drop:
 
