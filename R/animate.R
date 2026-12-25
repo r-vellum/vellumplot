@@ -1290,8 +1290,6 @@ animate <- function(
   # every frame draws the frozen scales, not this build's own
   .drop_time_caps(caps)
   frozen <- .train_scales(base, pooled)
-  # a half-eye's slabs keep one height scale over the frames
-  base <- .freeze_slab_peak(base, list(bp), frozen)
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
   attr(frozen, "limits") <- limits
   # A data label's frame variables are filled in per frame too.

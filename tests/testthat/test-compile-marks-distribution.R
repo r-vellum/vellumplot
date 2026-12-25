@@ -934,6 +934,31 @@ test_that("an animated mark_halfeye() keeps one slab height scale over its keyfr
   )
 })
 
+test_that("each transition_reveal() frame scales mark_halfeye()'s slabs on its own", {
+  set.seed(1)
+  d <- data.frame(
+    t = 1:400,
+    g = rep(c("a", "b"), 200),
+    v = rnorm(400) * rep(c(1, 3), 200)
+  )
+  ratios <- numeric(0)
+  local_mocked_bindings(
+    .density_offset = function(d, extent, peak = max(d$y)) {
+      ratios <<- c(ratios, max(d$y) / peak)
+      (d$y / peak) * extent
+    }
+  )
+  suppressWarnings(animate(
+    vplot(d) |> mark_halfeye(x = g, y = v) |> transition_reveal(t),
+    nframes = 4
+  ))
+  # no slab reaches past the scale, and in each frame drawn (two slabs) the
+  # taller fills it
+  expect_gt(length(ratios), 2L)
+  expect_true(all(ratios <= 1 + 1e-9))
+  expect_equal(sum(abs(ratios - 1) < 1e-9), length(ratios) / 2)
+})
+
 test_that("mark_interval does not widen the x domain (no slab)", {
   set.seed(1)
   d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))

@@ -689,7 +689,9 @@ NULL
 # (each keyframe's `.build_panels()`), on the frozen scales `frozen` the
 # keyframes draw with. A slab then keeps its height from keyframe to
 # keyframe, as the frozen scales keep the axes; ggdist under gganimate scales
-# each frame on its own instead.
+# each frame on its own instead. Only the state and time transitions freeze
+# it: a reveal's early frames hold fewer rows, and taller densities, than
+# the whole data.
 .freeze_slab_peak <- function(base, builds, frozen) {
   for (j in seq_along(base@layers)) {
     lay <- base@layers[[j]]

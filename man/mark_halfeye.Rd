@@ -68,10 +68,12 @@ slab in proportion to it, so slabs compare as densities do; \code{"panels"}
 does so within each panel; \code{"xy"} within each category; \code{"groups"} draws
 each slab to its own peak, the default up to vellumplot 0.31.0; \code{"none"}
 draws the density as it is, a density of 1 spanning the full \code{scale}, so
-a slab can reach past the \code{scale} band the axis reserves for it. In an
-animation, \code{"all"} takes the tallest density over every keyframe, so a
-slab keeps its height while another changes (ggdist under gganimate
-scales each frame on its own).}
+a slab can reach past the \code{scale} band the axis reserves for it. Under
+\code{\link[=transition_states]{transition_states()}} or \code{\link[=transition_time]{transition_time()}}, \code{"all"} takes the tallest
+density over every keyframe, so a slab keeps its height while another
+changes; each frame of \code{\link[=transition_reveal]{transition_reveal()}} scales on its own, as
+ggdist under gganimate scales every frame, since its early frames hold
+fewer rows and taller densities.}
 
 \item{orientation}{\code{NA} (default) to infer it from the data (horizontal when
 \code{y} is discrete and \code{x} is not, as in ggplot2), \code{"x"} for vertical intervals
