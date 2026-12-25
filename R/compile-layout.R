@@ -27,12 +27,15 @@ NULL
 )
 
 # The margins (mm, t / r / b / l) of a resolved text element `el`; none for
-# a blank one.
+# a blank one, nor on a side left NA (`ggplot2::margin_part()`) where the
+# element has no default margin to fill it from.
 .el_margin <- function(el) {
   if (.is_blank(el) || is.null(el@margin)) {
     return(c(0, 0, 0, 0))
   }
-  rep_len(as.numeric(el@margin), 4L)
+  m <- rep_len(as.numeric(el@margin), 4L)
+  m[is.na(m)] <- 0
+  m
 }
 
 # The room a text element's margins add across its text: above and below
@@ -1631,11 +1634,13 @@ NULL
 # `wrap`, the width it wraps to (NA: it fits on one line, or the room is too
 # narrow to wrap to), `h`, its height wrapped (mm, NA when it does not
 # wrap), and `overrun`, TRUE when it is wider than the room and the room
-# narrower than `.xtitle_min_room_mm()`. The one rule of a lone plot
-# (`.build_layout()`) and of an aligned composition cell
-# (`.comp_wrap_titles()`).
+# narrower than `.xtitle_min_room_mm()`. The title's own left and right
+# margins keep its text off the ends of the room, so its text has the room
+# less those. The one rule of a lone plot (`.build_layout()`) and of an
+# aligned composition cell (`.comp_wrap_titles()`).
 .xtitle_fit <- function(name, el, room) {
   out <- list(wrap = NA_real_, h = NA_real_, overrun = FALSE)
+  room <- room - .margin_h(el)
   w <- .measure_mm("xtitle-w", list(name, el), function() {
     vellum::vl_grob_width(.axis_title_grob(name, el, 0))
   })
@@ -1706,6 +1711,9 @@ NULL
   }
   rows <- lay$panel_row[1]:lay$panel_row[lay$R]
   room <- sum(ifelse(hp$weight[rows] > 0, hp$weight[rows] * one, hp$mm[rows]))
+  # (its own top and bottom margins keep the text off the ends of the rows;
+  # a secondary title mirrors only its left and right ones)
+  room <- room - .margin_v(el)
   wrap <- (if (sec) lay$y2title_wrap_mm else lay$ytitle_wrap_mm) %||% NA_real_
   ext <- .ytitle_extent(name, el, wrap)
   list(len = ext$len, room = room, lines = ext$lines)
@@ -2124,7 +2132,13 @@ NULL
       )
       hj <- rt[[el]]@hjust %||% hjust
       # (a band aligned with the panels never reaches a legend beside them)
-      list(h = h, w = tw, hj = hj, reach = tag || !.band_on_panels(rt, el))
+      list(
+        h = h,
+        w = tw,
+        hj = hj,
+        m = .el_margin(rt[[el]]),
+        reach = tag || !.band_on_panels(rt, el)
+      )
     }
     top <- Filter(
       Negate(is.null),
@@ -2136,16 +2150,20 @@ NULL
     )
     cap <- band(labels$caption, "plot.caption", 1)
     # does band `b`'s text reach a legend `lw` mm wide on side `sd`? (a
-    # band that wraps, or on an unknown width, fills it)
+    # band that wraps, or on an unknown width, fills its text's room: the
+    # band less the element's left and right margins, which also move the
+    # text, as `.band_text_grob()` draws it)
     reaches <- function(b, sd, lw) {
       if (!b$reach) {
         return(FALSE)
       }
-      if (!is.finite(band_w) || b$w >= band_w) {
+      if (!is.finite(band_w)) {
         return(TRUE)
       }
-      x0 <- b$hj * (band_w - b$w)
-      if (sd == "left") x0 < lw else x0 + b$w > band_w - lw
+      inner <- band_w - b$m[2] - b$m[4]
+      w <- min(b$w, inner)
+      x0 <- b$m[4] + b$hj * (inner - w)
+      if (sd == "left") x0 < lw else x0 + w > band_w - lw
     }
     # how far the bands that reach the legend's column come in from the
     # top and the bottom of it, past its own margins

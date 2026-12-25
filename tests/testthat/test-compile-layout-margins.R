@@ -126,7 +126,6 @@ test_that("a margin is millimetres, or a ggplot2 margin() converted from points"
   expect_snapshot(error = TRUE, {
     element_text(margin = "a")
     element_text(margin = -1)
-    element_text(margin = c(1, NA, 1, 1))
     element_text(margin = 1:3)
     element_text(margin = grid::unit(1, "npc"))
     element_text(margin = grid::unit(-1, "pt"))
@@ -143,4 +142,84 @@ test_that("strip labels wrap to the panel width less the strip margins", {
   h1 <- .strip_wrapped_h(labs, rt[["strip.text"]], 21)
   rt[["strip.text"]]@margin <- c(6, 5, 6, 4)
   expect_equal(.strip_wrapped_h(labs, rt[["strip.text"]], 21) - h1, 10)
+})
+
+test_that("an NA margin side keeps the element's default, as margin_part() means", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  el <- element_text(margin = ggplot2::margin_part(t = 20))
+  expect_equal(el@margin, c(20 * 25.4 / 72.27, NA, NA, NA))
+  rt <- .resolve_theme((vplot(mtcars) |> theme(axis.title.x = el))@theme)
+  def <- .TEXT_MARGINS[["axis.title.x"]]
+  expect_equal(rt[["axis.title.x"]]@margin, c(20 * 25.4 / 72.27, def[2:4]))
+  expect_identical(.el_margin(element_text(margin = c(1, NA))), c(1, 0, 1, 0))
+})
+
+test_that("an x title wraps to its room less its own left and right margins", {
+  name <- "A rather long x axis title that has to wrap across the panel width"
+  el <- .resolve_theme(.theme_default())[["axis.title.x"]]
+  expect_equal(.xtitle_fit(name, el, 60)$wrap, 60)
+  el@margin <- c(1, 10, 1, 5)
+  expect_equal(.xtitle_fit(name, el, 60)$wrap, 45)
+  # and drawn, the wrapped title keeps 12 mm clear of the room's ends
+  px <- 96 / 25.4
+  p <- vplot(mtcars, width = 4, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(x = name) |>
+    theme(axis.title.x = element_text(margin = c(1, 12, 1, 12)))
+  s <- vellum::as_vellum_scene(p)
+  tx <- drawn_text(s)
+  t <- tx[startsWith(tx$label, "A rather"), ]
+  pn <- scene_panel(s, "panel-1-1")
+  expect_lte(t$x1 - t$x0, (pn$x1 - pn$x0) - 24 * px + 0.5)
+  # in an aligned composition cell too
+  q <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(x = name) |>
+    theme(axis.title.x = element_text(margin = c(1, 12, 1, 12)))
+  s2 <- vellum::as_vellum_scene(vconcat(q, cars_pts(), width = 4, height = 6))
+  tx2 <- drawn_text(s2)
+  t2 <- tx2[startsWith(tx2$label, "A rather"), ]
+  pn2 <- scene_panels(s2)
+  pn2 <- pn2[grepl("panel", pn2$name), ][1, ]
+  expect_lte(t2$x1 - t2$x0, (pn2$x1 - pn2$x0) - 24 * px + 0.5)
+})
+
+test_that("a y title wraps to the panel height less its own top and bottom margins", {
+  name <- "A long y axis title that has to wrap along the panel height"
+  p <- vplot(mtcars, width = 4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(y = name)
+  px <- 96 / 25.4
+  span <- function(p) {
+    s <- vellum::as_vellum_scene(p)
+    tx <- drawn_text(s)
+    t <- tx[startsWith(tx$label, "A long"), ]
+    pn <- scene_panel(s, "panel-1-1")
+    c(title = t$y1 - t$y0, panel = pn$y1 - pn$y0)
+  }
+  base <- span(p)
+  expect_gt(base[["title"]], base[["panel"]] - 15 * px)
+  m <- span(p |> theme(axis.title.y = element_text(margin = c(8, 1, 8, 1))))
+  expect_lte(m[["title"]], m[["panel"]] - 16 * px + 0.5)
+})
+
+test_that("a title's side margin that keeps it off the legend column keeps it full width", {
+  d <- data.frame(x = 1:16, y = 1:16, g = factor(sprintf("level %02d", 1:16)))
+  title_x1 <- function(r) {
+    p <- vplot(d, width = 6, height = 3) |>
+      mark_point(x = x, y = y, colour = g) |>
+      labs(title = "Short title") |>
+      theme(
+        plot.title.position = "plot",
+        plot.title = element_text(hjust = 1, margin = c(1.4, r, 1.4, 0))
+      )
+    tx <- drawn_text(vellum::as_vellum_scene(p))
+    tx$x1[tx$label == "Short title"]
+  }
+  px <- 96 / 25.4
+  # (flush right, the title reaches the legend column and steps off it; 50
+  # mm in from the right, it clears the legend and spans the page)
+  page_right <- 6 * 96 - 5.5 / 72.27 * 96
+  expect_lt(title_x1(0), page_right - 30 * px)
+  expect_equal(title_x1(50), page_right - 50 * px, tolerance = 0.5)
 })
