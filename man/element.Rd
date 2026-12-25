@@ -51,8 +51,7 @@ left), the room around the text of \code{plot.title}, \code{plot.subtitle},
 \code{plot.caption}, \code{plot.tag}, \code{axis.title.x}, \code{axis.title.y} and
 \code{strip.text}. A \code{\link[ggplot2:margin]{ggplot2::margin()}} (or any absolute grid unit) is
 converted to millimetres, so \code{margin(t = 20)} is 20 pt, about 7.03 mm.
-An \code{NA} side, such as those \code{\link[ggplot2:margin_part]{ggplot2::margin_part()}} leaves unset, keeps
-the element's default margin on that side. Set it on those elements themselves: as in ggplot2's complete themes,
+Set it on those elements themselves: as in ggplot2's complete themes,
 each of them sets its own margin, so one set on a parent element such
 as \code{axis.title} does not reach them. A secondary axis title mirrors its
 axis's margin (vellumplot has no \code{axis.title.x.top}: the top x title

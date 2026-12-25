@@ -1405,10 +1405,9 @@ NULL
     # a y title (`sec`: the secondary one) along the panel rows
     y_fit <- function(name, el, sec) {
       col <- if (sec) pl$lay$y2title_col else pl$lay$ytitle_col
-      # (less its own top and bottom margins, as a lone plot's)
-      room <- rows_h - .margin_v(el)
       if (
-        !is.finite(room) ||
+        !is.finite(rows_h) ||
+          rows_h <= 0 ||
           .is_blank(el) ||
           (!sec && .track_dropped(pl$dropped_tracks, "axis-y-title")) ||
           is.null(name) ||
@@ -1418,10 +1417,14 @@ NULL
       ) {
         return(NULL)
       }
+      # (less its own top and bottom margins, as a lone plot's: margins that
+      # take all the rows leave the title no room, and it goes)
+      room <- rows_h - .margin_v(el)
+      if (room <= 0) {
+        return("drop")
+      }
       # (on one line, as a lone plot first measures it)
-      if (
-        room <= 0 || .ytitle_verdict(.ytitle_extent(name, el), room) == "fits"
-      ) {
+      if (.ytitle_verdict(.ytitle_extent(name, el), room) == "fits") {
         return(NULL)
       }
       if (.ytitle_verdict(.ytitle_extent(name, el, room), room) == "fits") {

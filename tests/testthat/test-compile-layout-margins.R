@@ -126,6 +126,7 @@ test_that("a margin is millimetres, or a ggplot2 margin() converted from points"
   expect_snapshot(error = TRUE, {
     element_text(margin = "a")
     element_text(margin = -1)
+    element_text(margin = c(1, NA, 1, 1))
     element_text(margin = 1:3)
     element_text(margin = grid::unit(1, "npc"))
     element_text(margin = grid::unit(-1, "pt"))
@@ -142,16 +143,6 @@ test_that("strip labels wrap to the panel width less the strip margins", {
   h1 <- .strip_wrapped_h(labs, rt[["strip.text"]], 21)
   rt[["strip.text"]]@margin <- c(6, 5, 6, 4)
   expect_equal(.strip_wrapped_h(labs, rt[["strip.text"]], 21) - h1, 10)
-})
-
-test_that("an NA margin side keeps the element's default, as margin_part() means", {
-  skip_if_not_installed("ggplot2", "3.5.2")
-  el <- element_text(margin = ggplot2::margin_part(t = 20))
-  expect_equal(el@margin, c(20 * 25.4 / 72.27, NA, NA, NA))
-  rt <- .resolve_theme((vplot(mtcars) |> theme(axis.title.x = el))@theme)
-  def <- .TEXT_MARGINS[["axis.title.x"]]
-  expect_equal(rt[["axis.title.x"]]@margin, c(20 * 25.4 / 72.27, def[2:4]))
-  expect_identical(.el_margin(element_text(margin = c(1, NA))), c(1, 0, 1, 0))
 })
 
 test_that("an x title wraps to its room less its own left and right margins", {
@@ -215,4 +206,27 @@ test_that("a title's side margin that keeps it off the legend column keeps it fu
   page_right <- 6 * 96 - 5.5 / 72.27 * 96
   expect_lt(title_x1(0), page_right - 30 * px)
   expect_equal(title_x1(70), page_right - 70 * px, tolerance = 0.5)
+})
+
+test_that("an aligned cell's y title goes when its margins take all of its rows", {
+  long <- "A long y axis title that has to wrap along the panels"
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(y = long) |>
+    scale_y_continuous(
+      sec.axis = sec_axis(~ . * 2, name = paste(long, "again"))
+    )
+  drawn <- function(m) {
+    q <- p |> theme(axis.title.y = element_text(margin = c(m, 1, m, 1)))
+    s <- layout_scene(hconcat(q, q, width = 6, height = 2.5))
+    list(
+      n = sum(startsWith(drawn_text(s)$label, "A long")),
+      warnings = scene_warnings(s)
+    )
+  }
+  n <- vapply(c(0, 8, 30), function(m) drawn(m)$n, 0L)
+  # wider margins never bring a title back
+  expect_identical(n, sort(n, decreasing = TRUE))
+  expect_identical(n[3], 0L)
+  expect_match(drawn(30)$warnings, "cell y-axis titles", fixed = TRUE)
 })
