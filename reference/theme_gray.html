@@ -149,7 +149,15 @@ one of <code>"right"</code> (default), <code>"left"</code>, <code>"top"</code>, 
 <code>legend.position.inside = c(x, y)</code> (fractions of the panel area; the older
 <code>legend.position = c(x, y)</code> works too), its <code>legend.justification</code> point
 (<code>c(x, y)</code> or words such as <code>c("right", "top")</code>, defaulting to the
-position) on that spot. Legends drawn beside each facet panel
+position) on that spot. <code>"auto"</code> puts the legend inside the panels at a
+spot their marks leave empty: a corner, else the middle of an edge,
+else any clear spot, keeping 1 mm clear of the ink; where no spot is
+clear it goes on the right. A faceted plot's legend is placed on the
+panel area as a whole, so an empty facet slot can take it. ggplot2 has
+no <code>"auto"</code>; this follows matplotlib's <code>loc = "best"</code>. A plot in a
+composition has its auto legend on the right; an animation places it
+once, from the whole plot, and keeps it there in every frame. Legends
+drawn beside each facet panel
 (<code>guide_legend(position = "panel")</code>) sit on the side <code>legend.position</code>
 names, justified along the panel edge by <code>legend.justification</code> (e.g.
 <code>"top"</code> aligns a legend right of a panel with the panel's top).
