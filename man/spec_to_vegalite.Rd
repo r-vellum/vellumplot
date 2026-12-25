@@ -391,6 +391,15 @@ coordinates, layer effects, patterns, statistical marks without a Vega-Lite
 equivalent, a jittered or sina position — is \strong{reported} via a warning listing the dropped features, never
 silently diverged.
 
+A stat exports where Vega-Lite computes it: the bin stat as \code{bin}, the
+count stat as a \code{count} aggregate, the density stat as a \code{density}
+transform (with Vega-Lite's own bandwidth unless \code{bw} is a number), and a
+summary by a named function (\code{fun = "mean"}, \code{"median"}, \code{"min"}, \code{"max"},
+\code{"sum"}, \code{"var"}, \code{"sd"}) as an aggregate of the value axis, its mean and
+standard error (\code{fun.data = "mean_se"}) on an error bar as the
+\code{"stderr"} extent. This holds for a stat drawn by another mark
+(\code{mark_line(stat = "density")}) too. Other stats are reported.
+
 A layer's own data (a layer's \verb{data =}) exports as that layer's \code{data}:
 its rows inline as \code{values}, up to the size the plot's data is written
 inline at, else by name (\code{"layer2"}), as the plot's data is. A faceted

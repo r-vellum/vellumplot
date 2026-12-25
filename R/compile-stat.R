@@ -234,7 +234,10 @@ NULL
   if (stat == "identity") {
     if (length(L$after) || length(L$meta$after)) {
       cli::cli_abort(
-        "{.fn after_stat} needs a statistical mark (e.g. {.fn mark_histogram})."
+        c(
+          "{.fn after_stat} needs a statistical mark (e.g. {.fn mark_histogram}).",
+          i = "Or give the mark a stat to compute, as in {.code mark_text(stat = \"count\", label = after_stat(count))}."
+        )
       )
     }
     return(L)
@@ -370,9 +373,10 @@ NULL
     return("bar")
   }
   if (
-    (identical(stat, "bin") && mark %in% c("bar", "line")) ||
-      (identical(stat, "count") && mark %in% c("text", "label")) ||
-      (identical(stat, "density") && identical(mark, "area"))
+    .is_string(stat) &&
+      stat %in% c("bin", "count", "density") &&
+      .is_string(mark) &&
+      mark %in% .STAT_ORIENT_MARKS
   ) {
     return("stat")
   }
@@ -386,6 +390,20 @@ NULL
   }
   NULL
 }
+
+# The marks that bin, count or estimate a density along y when the layer
+# maps `y` and no `x` (`.orient_rule()`): those `stat =` can feed
+# (`.STAT_MARK_NEEDS`) with one value per position.
+.STAT_ORIENT_MARKS <- c(
+  "bar",
+  "line",
+  "step",
+  "area",
+  "point",
+  "text",
+  "label",
+  "tile"
+)
 
 # Record a layer's orientation (`.bar_orient()`) in its stat params, so the
 # position, training and drawing steps read the same answer after the stat
@@ -1151,8 +1169,10 @@ NULL
 #     output row: every carried aesthetic is indexed by it.
 #   * A grouped stat returns `group`, the `.group_key()` level of each output
 #     row. The aesthetic that *is* the key takes that factor (keeping its level
-#     order for the scale); one constant within every group takes its group's
-#     value, so `group = id, color = treatment` keeps each fit's own treatment.
+#     order for the scale), unless it is numeric: a numeric key keeps its
+#     values, and so its continuous scale, through the next rule. One constant
+#     within every group takes its group's value, so `group = id, color =
+#     treatment` keeps each fit's own treatment.
 #   * An ungrouped stat keeps an aesthetic only if it is constant.
 #
 # An aesthetic that varies within a group has no single value for a summary row,
@@ -3263,7 +3283,8 @@ NULL
   !is_na
 }
 
-# Summarise y per x category (per group) with `fun` (default mean). `fun` sees
+# Summarise y per x category (per group) with `fun` (default mean), called
+# with `fun.args` after the values. `fun` sees
 # every value in a category (including NAs); a category whose summary is `NA` is
 # dropped with a warning, and a category with no rows is left out. The grouped path uses `na.action = na.pass` so it feeds
 # `fun` the same NA-inclusive values the ungrouped `tapply` path does.
@@ -3273,7 +3294,9 @@ NULL
 .stat_aggregate <- function(L) {
   x <- L$values$x
   y <- as.numeric(L$values$y)
-  fun <- match.fun(.stat_param(L, "fun", "aggregate"))
+  f <- match.fun(.stat_param(L, "fun", "aggregate"))
+  args <- L$stat_params[["fun.args"]] %||% list()
+  fun <- if (length(args)) function(v) do.call(f, c(list(v), args)) else f
   xlevs <- .cat_levels(x)
   xf <- .level_factor(as.character(x), xlevs)
   grp <- .group_key(L)
@@ -3310,6 +3333,11 @@ NULL
       group = .level_factor(as.character(agg$gf[keep]), glevs),
       y = agg$y[keep]
     )
+  }
+  # a numeric, date or time x stays on a continuous axis, each category at
+  # its value, as the summary stat and ggplot2's `stat_summary()` keep it
+  if (.is_continuous_group(x)) {
+    out$x <- x[match(as.character(out$x), as.character(x))]
   }
   if (any(skip)) .stat_dropped(out, which(skip)) else out
 }

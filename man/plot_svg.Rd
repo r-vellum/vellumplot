@@ -17,10 +17,13 @@ plot_svg(
 )
 }
 \arguments{
-\item{plot}{A \link{PlotSpec}, \code{\link[=vtable]{vtable()}}, or composition.}
+\item{plot}{A \link{PlotSpec}, \code{\link[=vtable]{vtable()}}, or composition. Anything else vellum
+renders also works: a ggplot or a grid grob (converted at 7 by 7 inches,
+see \code{\link[vellum:as_vellum]{vellum::as_vellum()}}) or a vellum scene.}
 
 \item{width, height}{Optional page-size override in \code{units} (defaults to the
-object's own size).}
+object's own size). Only for a \link{PlotSpec}, \code{\link[=vtable]{vtable()}} or composition; size
+a ggplot or grob when converting it with \code{\link[vellum:as_vellum]{vellum::as_vellum()}}.}
 
 \item{scaling}{\code{"fixed"} (default) keeps the pixel size; \code{"fit"} sets the root
 \verb{<svg>} \code{width}/\code{height} to \verb{100\%} so it fills its container (the \code{viewBox}

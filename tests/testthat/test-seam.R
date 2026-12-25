@@ -83,18 +83,34 @@ test_that("render_plot() declines video and animated WebP for any plot", {
       "ffmpeg"
     )
   }
-  expect_error(render_plot(p, local_tempfile(fileext = ".webp")), "magick")
+  expect_error(
+    render_plot(transition_states(p, cyl), local_tempfile(fileext = ".webp")),
+    "magick"
+  )
 })
 
-test_that("render_plot() writes a TIFF and declines JPEG", {
+test_that("render_plot() declines a still plot as WebP and suggests a PNG", {
+  expect_snapshot(
+    render_plot(cars_pts(), "plot.webp"),
+    error = TRUE
+  )
+})
+
+test_that("render_plot() writes a TIFF and a JPEG", {
   p <- cars_pts(width = 2, height = 1)
   f <- local_tempfile(fileext = ".tiff")
   render_plot(p, f, dpi = 50)
   expect_identical(rawToChar(readBin(f, "raw", 2)), "II")
-  expect_error(
-    render_plot(p, local_tempfile(fileext = ".jpg")),
-    "does not write JPEG"
-  )
+  jpg <- local_tempfile(fileext = ".jpg")
+  render_plot(p, jpg, dpi = 50)
+  b <- readBin(jpg, "raw", file.size(jpg))
+  expect_identical(b[1:3], as.raw(c(0xFF, 0xD8, 0xFF)))
+  expect_identical(rawToChar(b[7:10]), "JFIF")
+  # `quality` reaches the encoder: a lower one is a smaller file
+  small <- local_tempfile(fileext = ".jpeg")
+  render_plot(p, small, dpi = 50, quality = 20)
+  expect_lt(file.size(small), file.size(jpg))
+  expect_error(render_plot(p, small, quality = 0), "quality")
   expect_error(
     render_plot(p, local_tempfile(fileext = ".gif")),
     "for an animation"
@@ -717,4 +733,60 @@ test_that("a pure graph plot stays fully unclipped (no overlay split, unchanged)
   # All layers are boundary marks, so the panel itself is unclipped and there is
   # no overlay split -- byte-identical to the previous behaviour.
   expect_error(vellum::vl_why_size(sc, "panel-1-1-overlay"))
+})
+
+test_that("the panel border lies outside the group a widget pans, clipped to the panel", {
+  skip_if_not_installed("xml2")
+  frame_of <- function(p) {
+    doc <- xml2::read_xml(vellum::vl_scene_svg(vellum::as_vellum_scene(p)))
+    xml2::xml_ns_strip(doc)
+    list(
+      in_pan = xml2::xml_find_all(
+        doc,
+        "//g[@data-vellum-pan]//path[@stroke='#333333' and @fill='none']"
+      ),
+      clipped = xml2::xml_find_all(
+        doc,
+        "//g[@clip-path and not(@data-vellum-panel)]/path[@stroke='#333333' and @fill='none']"
+      )
+    )
+  }
+  # one frame per panel, none of them in a pan group
+  f <- frame_of(cars_pts() |> theme_bw())
+  expect_length(f$in_pan, 0L)
+  expect_length(f$clipped, 1L)
+  f <- frame_of(cars_pts() |> facet_wrap(~cyl) |> theme_bw())
+  expect_length(f$in_pan, 0L)
+  expect_length(f$clipped, 3L)
+  # a theme with no border draws no frame viewport
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(cars_pts()))
+  expect_no_match(
+    svg,
+    "<g clip-path=\"[^\"]*\"><path[^>]*fill=\"none\"[^>]*/></g>"
+  )
+})
+
+test_that("a masked panel keeps its border inside the panel, masked with the marks", {
+  skip_if_not_installed("xml2")
+  tri <- data.frame(x = c(2, 5, 3.5), y = c(12, 12, 32))
+  b <- cars_pts() |> theme_bw()
+  for (p in list(
+    set_mask(b, feather = 0.5),
+    clip_to(b, tri),
+    clip_to(b, tri, invert = TRUE)
+  )) {
+    sc <- vellum::as_vellum_scene(p)
+    doc <- xml2::read_xml(vellum::vl_scene_svg(sc))
+    xml2::xml_ns_strip(doc)
+    frame <- "//path[@stroke='#333333' and @fill='none']"
+    # the frame is drawn in the masked panel viewport, as before the frame
+    # left the pan group, so the mask covers it as it covers the marks
+    expect_length(
+      xml2::xml_find_all(
+        doc,
+        paste0("//g[@data-vellum-panel='panel-1-1']", frame)
+      ),
+      1L
+    )
+  }
 })

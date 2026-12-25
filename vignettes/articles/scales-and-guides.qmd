@@ -454,6 +454,16 @@ vplot(mtcars) |>
   guides(color = "none")
 ```
 
+`theme(legend.position = "auto")` puts the legend inside the panel where the
+marks leave room for it, in the first clear corner (top right first), and on
+the right when there is no clear spot:
+
+```{r}
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+  theme(legend.position = "auto")
+```
+
 Every legend guide takes `position =` (`"right"`, `"left"`, `"top"`,
 `"bottom"` or `"inside"`), which overrides `theme(legend.position = )` for that
 one legend, as in ggplot2 3.5. Legends can then sit on different sides of one

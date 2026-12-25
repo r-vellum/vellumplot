@@ -533,6 +533,9 @@ NULL
     this_clip <- panel_clip
     ov_xscale <- hsc$domain
     ov_yscale <- vsc$domain
+    # Whether the panel viewport carries a clip_to()/set_mask() mask: its
+    # frame is then drawn inside it, masked in one group with the marks.
+    masked <- FALSE
     if (polar) {
       ctx <- .polar_ctx(
         co,
@@ -594,6 +597,8 @@ NULL
       } else {
         rt
       }
+      panel_mask <- .clip_mask(spec@clip, hsc$domain, vsc$domain)
+      masked <- !is.null(panel_mask)
       scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
@@ -604,7 +609,7 @@ NULL
           clip = panel_clip,
           # A clip_to()/set_mask() geometry mask, built in this panel's native
           # coords (NULL when none is set, leaving the common path untouched).
-          mask = .clip_mask(spec@clip, hsc$domain, vsc$domain),
+          mask = panel_mask,
           name = vname,
           meta = .panel_meta(hsc, vsc, .scope_unit(dp$scope), rt_bg),
           # Clip-stable pan group so a host (vellumwidget) can pan/zoom this panel's
@@ -616,9 +621,7 @@ NULL
       )
       scene <- .draw_panel_bg(scene, hsc, vsc, rt_bg)
       # where this panel's node glyphs sit, for the repel pass
-      if (!flip) {
-        .repel_note_panel_glyphs(vname, psc$node_glyphs)
-      }
+      .repel_note_panel_glyphs(vname, psc$node_glyphs, flip = flip)
       if (identical(co@kind, "sf") && !is.null(co@graticule)) {
         scene <- .draw_graticule(
           scene,
@@ -649,10 +652,14 @@ NULL
         panel = mkey,
         layer_index = which(!boundary)
       )
-      # (the frame in the clipped panel viewport, under the boundary marks,
-      # so its stroke is cut at the panel's edge as everywhere else)
-      scene <- .draw_panel_border(scene, rt)
-      scene <- vellum::vl_pop(scene) # leave the clipped panel viewport
+      # (the frame under the boundary marks)
+      scene <- .draw_panel_frame(
+        scene,
+        rt,
+        lay$panel_row[p$r],
+        lay$panel_col[p$c],
+        masked
+      )
       scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
@@ -674,12 +681,51 @@ NULL
       scene <- vellum::vl_pop(scene) # leave the overlay
     } else {
       scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
-      # (an unclipped panel, a graph plot's, clips its frame alone)
-      scene <- .draw_panel_border(scene, rt, clip = !this_clip)
-      scene <- vellum::vl_pop(scene)
+      scene <- .draw_panel_frame(
+        scene,
+        rt,
+        lay$panel_row[p$r],
+        lay$panel_col[p$c],
+        masked,
+        clip = !this_clip
+      )
     }
   }
   scene
+}
+
+# Leave the panel viewport (current here) and draw its frame
+# (`panel.border`) over the panel cell at `row`, `col`, clipped to it, so its
+# stroke is cut at the panel's edge. The frame lies outside the panel
+# viewport, and so outside the group a host (vellumwidget) pans and zooms: it
+# stays put, as the axes do, while the marks move. A panel under a
+# clip_to()/set_mask() mask (`masked`) keeps its frame inside its viewport,
+# drawn before it is left (clipped there when `clip`, the viewport being
+# unclipped): the mask covers the marks and the frame as one group, which a
+# mask on a viewport of the frame's own would not reproduce to the pixel, so
+# there the frame moves with a pan. A blank border draws nothing.
+.draw_panel_frame <- function(
+  scene,
+  rt,
+  row,
+  col,
+  masked = FALSE,
+  clip = FALSE
+) {
+  if (masked) {
+    scene <- .draw_panel_border(scene, rt, clip = clip)
+    return(vellum::vl_pop(scene))
+  }
+  scene <- vellum::vl_pop(scene)
+  if (.is_blank(rt[["panel.border"]] %||% element_blank())) {
+    return(scene)
+  }
+  scene <- vellum::vl_push(
+    scene,
+    vellum::new_vl_viewport(row = row, col = col, clip = TRUE)
+  )
+  scene <- .draw_panel_border(scene, rt)
+  vellum::vl_pop(scene)
 }
 
 # Cartesian axes down the left / along the bottom: per panel when a facet_wrap
@@ -1646,6 +1692,9 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   # the compile's context, kept for the repel pass, which reads the node
   # glyphs the marks noted in it
   ctx <- .compile_ctx(element_keys = element_keys)
+  # (`legend.position = "auto"` placed before the compile, from a probe of
+  # the plot drawn without its legend)
+  x <- .resolve_auto_legend(x)
   scene <- .compile_plot(x, ctx = ctx)
   # Label repulsion is a single post-compile pass over the built scene: the
   # engine solver moves each named label (and its background) by an absolute mm
@@ -1748,6 +1797,9 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #'
 #' * `.png` and `.tif`/`.tiff`: a raster at `dpi`. A TIFF is RGB on an opaque
 #'   background (the form journals ask for) and RGBA otherwise.
+#' * `.jpg`/`.jpeg`: the same raster, compressed lossily at `quality`, for
+#'   the journals and upload forms that ask for JPEG. JPEG has no
+#'   transparency, so a transparent background is flattened on white.
 #' * `.svg` and `.pdf`: vector output, at the plot's physical size.
 #' * `.pptx`: a one-slide PowerPoint file of editable shapes at the plot's
 #'   size, with no other package needed. For several slides use
@@ -1764,10 +1816,10 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #'   animated with [animate()]'s defaults first, at the `width`, `height`,
 #'   `dpi` and `scale` given here; call [animate()] yourself to set the frames.
 #'
-#' JPEG is not written: a plot's flat colours and sharp edges are what JPEG
-#' compresses worst, and PNG and TIFF are lossless. Neither is video
-#' (`.mp4`, `.webm`, `.mov`) or animated WebP; see [anim_save()] for how to
-#' convert a GIF or APNG.
+#' Prefer PNG or TIFF to JPEG where you can: they are lossless, and a
+#' plot's flat colours and sharp edges are what JPEG compresses worst. Video
+#' (`.mp4`, `.webm`, `.mov`) and animated WebP are not written; see
+#' [anim_save()] for how to convert a GIF or APNG.
 #'
 #' [vellum::vl_render()] also works on a plot directly, dispatching through
 #' the `as_vellum_scene()` seam.
@@ -1814,6 +1866,11 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' @param units The units of `width` and `height`: `"in"` (default), `"cm"`,
 #'   `"mm"` or `"px"`.
 #' @param scale Resolution multiplier (default `1`); see *Size*.
+#' @param quality JPEG quality, a whole number from 1 (smallest file) to 100
+#'   (best picture). The default, 90, is higher than the 75 of `ggsave()`'s
+#'   JPEG devices: at 90 and above the colour is not subsampled, so thin
+#'   coloured lines and small text keep their colour. Ignored for other
+#'   formats (see [vellum::vl_render()]).
 #' @return `path`, invisibly.
 #' @examples
 #' p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1822,6 +1879,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' render_plot(p, f, dpi = 300) # denser raster, same physical size
 #' render_plot(p, f, width = 12, height = 8, units = "cm")
 #' render_plot(p, f, cvd = "deuteranopia") # preview for red-green colour blindness
+#' render_plot(p, tempfile(fileext = ".jpg")) # for a form that asks for JPEG
 #'
 #' # a one-slide PowerPoint file of editable shapes
 #' render_plot(p, tempfile(fileext = ".pptx"))
@@ -1835,7 +1893,8 @@ render_plot <- function(
   width = NULL,
   height = NULL,
   units = c("in", "cm", "mm", "px"),
-  scale = 1
+  scale = 1,
+  quality = 90
 ) {
   units <- rlang::arg_match(units)
   if (!is.null(dpi)) {
@@ -1853,6 +1912,16 @@ render_plot <- function(
     )
   }
   ext <- tolower(tools::file_ext(path))
+  animated <- S7::S7_inherits(plot, vellum_animation) ||
+    (S7::S7_inherits(plot, PlotSpec) && !is.null(plot@transition))
+  # A still plot as WebP: no WebP encoder, and the advice is for a still.
+  if (identical(ext, "webp") && !animated) {
+    cli::cli_abort(c(
+      "{.fn render_plot} cannot write {.val .webp} files.",
+      x = "WebP is not supported: vellum has no WebP encoder.",
+      i = "Use {.val .png} (lossless) or {.val .jpg} instead."
+    ))
+  }
   # Video and animated WebP: no encoder, so the same advice `anim_save()`
   # gives, whatever the plot.
   if (ext %in% c("mp4", "m4v", "mov", "webm", "mkv", "avi", "ogv", "webp")) {
@@ -1887,12 +1956,6 @@ render_plot <- function(
       i = "Add a transition (such as {.fn transition_states}) to animate the plot."
     ))
   }
-  if (ext %in% c("jpg", "jpeg")) {
-    cli::cli_abort(c(
-      "{.fn render_plot} does not write JPEG files.",
-      i = "Write a {.val .png} or {.val .tiff}: both are lossless, and JPEG blurs a plot's sharp edges and flat colours."
-    ))
-  }
   plot <- .size_plot(plot, width, height, units, dpi)
   if (scale != 1 && ext %in% c("pdf", "pptx", "html")) {
     cli::cli_warn(
@@ -1909,7 +1972,14 @@ render_plot <- function(
     if (!is.null(dpi)) {
       scene <- S7::set_props(scene, dpi = as.double(dpi))
     }
-    vellum::vl_render(scene, path, text = text, cvd = cvd, scale = scale)
+    vellum::vl_render(
+      scene,
+      path,
+      text = text,
+      cvd = cvd,
+      scale = scale,
+      quality = quality
+    )
   })
 }
 

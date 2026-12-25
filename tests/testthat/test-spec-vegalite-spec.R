@@ -1278,6 +1278,49 @@ test_that("strip text with its own size and colour does not report the base text
   )
 })
 
+test_that("strips read their side's text element when the export reports the base text", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  base <- element_text(size = 16, colour = "grey20")
+  own <- element_text(size = 9, colour = "blue")
+  dropped <- function(q) {
+    w <- character()
+    withCallingHandlers(
+      spec_to_vegalite(q),
+      warning = function(c) {
+        w <<- c(w, conditionMessage(c))
+        invokeRestart("muffleWarning")
+      }
+    )
+    w <- grep("Dropped custom theme elements", w, value = TRUE)
+    w <- sub(".*Dropped custom theme elements \\(([^)]*)\\).*", "\\1", w)
+    sort(unlist(strsplit(w, ",? and |, ")))
+  }
+  # wrap strips draw with strip.text.x: set there, the base text reaches no
+  # text outside the config, and only the strip styling is lost
+  expect_identical(
+    dropped(p |> facet_wrap(~cyl) |> theme(text = base, strip.text.x = own)),
+    "strip.text.x"
+  )
+  # strip.text.y styles no wrap strip, so the base text still shows there
+  expect_true(
+    "text" %in%
+      dropped(p |> facet_wrap(~cyl) |> theme(text = base, strip.text.y = own))
+  )
+  # a grid's row strips draw with strip.text.y
+  grid <- p |> facet_grid(am ~ cyl)
+  expect_true(
+    "text" %in% dropped(grid |> theme(text = base, strip.text.x = own))
+  )
+  expect_identical(
+    dropped(grid |> theme(text = base, strip.text.x = own, strip.text.y = own)),
+    c("strip.text.x", "strip.text.y")
+  )
+  expect_identical(
+    dropped(facet_grid(p, am ~ .) |> theme(text = base, strip.text.y = own)),
+    "strip.text.y"
+  )
+})
+
 test_that("a per-side axis element is reported dropped, not written to the axis config", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>

@@ -1031,7 +1031,8 @@ NULL
       g <- lay$legend_groups[[sd]]
       if (length(g)) {
         h <- lay$legend_side_avail_h[[sd]] %||% Inf
-        out[[sd]] <- .legend_tallest_mm(g, m_leg, h) +
+        a <- lay$legend_side_across %||% Inf
+        out[[sd]] <- .legend_tallest_mm(g, m_leg, h, across = a) +
           sum(m_leg$margin[c(1, 3)]) <=
           room + 0.01
       }
@@ -1060,7 +1061,9 @@ NULL
         next
       }
       h <- lay$legend_side_avail_h[[sd]] %||% Inf
-      half <- (.legend_tallest_mm(g, m_leg, h) + sum(m_leg$margin[c(1, 3)])) /
+      a <- lay$legend_side_across %||% Inf
+      half <- (.legend_tallest_mm(g, m_leg, h, across = a) +
+        sum(m_leg$margin[c(1, 3)])) /
         2
       # (one taller than its room stays centred: the solve packed or left
       # it out)

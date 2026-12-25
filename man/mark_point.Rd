@@ -233,6 +233,41 @@ Unlike ggplot2, a constant \code{color = NA} on a filled shape (\code{shape = 21
 to \code{25}) draws the point without an outline; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
 }
 
+\section{Stats}{
+
+A mark that draws its rows as they are takes \verb{stat =} in \code{...}, as a
+ggplot2 geom does, and draws what the stat computes:
+\code{mark_line(x = mpg, stat = "density")} draws a density curve,
+\code{mark_area(x = mpg, stat = "bin")} a histogram's outline filled,
+\code{mark_errorbar(x = cyl, y = mpg, stat = "summary")} each group's mean and
+standard error, \code{mark_tile(x = wt, y = mpg, stat = "bin_2d", fill = after_stat(count))} a 2-D histogram, and \code{mark_text(x = cyl, stat = "count", label = after_stat(count))} each category's count. The stat's
+parameters go in \code{...} too (\code{bw = 2}, \code{bins = 20}, \code{fun = "median"}), and
+\code{\link[=after_stat]{after_stat()}} reads what it computes. The summary stat takes
+\code{fun}, \code{fun.data}, \code{fun.min}, \code{fun.max} and \code{fun.args} as
+\code{\link[=mark_summary]{mark_summary()}} does, and with none of them draws the mean and its
+standard error (\code{fun.data = "mean_se"}), as ggplot2's \code{stat_summary()};
+a range mark given only \code{fun} is an error, as it would draw no range. The
+summary stats summarise \code{y} per \code{x} whatever the \code{orientation}, as
+\code{\link[=mark_summary]{mark_summary()}} does. With only \code{x} or only \code{y} mapped, the bin, count
+and density stats work along the mapped axis, and the other axis is
+titled \code{"count"} or \code{"density"}. An \code{\link[=after_stat]{after_stat()}} position
+(\code{y = after_stat(prop)}) maps no data, so \code{mark_bar(x = cyl, y = after_stat(prop), stat = "count")} counts along x.
+
+The stats are those of the statistical marks, by their vellumplot or
+ggplot2 names: \code{"count"}, \code{"sum"}, \code{"bin"}, \code{"bin_2d"}, \code{"density_2d"},
+\code{"hexbin"}, \code{"density"}, \code{"aggregate"}, \code{"summary"}, \code{"smooth"},
+\code{"quantile"}, \code{"ecdf"}, \code{"qq"}, \code{"qq_line"}, \code{"dotplot"}, \code{"ellipse"} and
+\code{"hull"}. The cartesian marks take them: \code{\link[=mark_point]{mark_point()}}, \code{\link[=mark_line]{mark_line()}},
+\code{\link[=mark_step]{mark_step()}}, \code{\link[=mark_area]{mark_area()}}, \code{\link[=mark_bar]{mark_bar()}}, \code{\link[=mark_tile]{mark_tile()}}, \code{\link[=mark_text]{mark_text()}},
+\code{\link[=mark_label]{mark_label()}}, \code{\link[=mark_ribbon]{mark_ribbon()}}, \code{\link[=mark_errorbar]{mark_errorbar()}}, \code{\link[=mark_linerange]{mark_linerange()}},
+\code{\link[=mark_pointrange]{mark_pointrange()}} and \code{\link[=mark_crossbar]{mark_crossbar()}}. A mark that computes a stat of
+its own (\code{\link[=mark_histogram]{mark_histogram()}}, \code{\link[=mark_boxplot]{mark_boxplot()}}, ...), a stat the mark
+cannot draw (\code{mark_errorbar(stat = "aggregate")} has no \code{ymin} and
+\code{ymax}), and the stats of the box plot, violin, ridgeline and half-eye,
+which only their own marks draw, are errors of class
+\code{vellumplot_stat_mark} that say what is missing.
+}
+
 \section{Interactivity}{
 
 Any mark accepts reserved, per-row arguments (captured like encodings, via tidy
@@ -290,4 +325,11 @@ vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
 # Declare interactivity (inert on a static render):
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
 vplot(df) |> mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
+
+# A stat drawn by another mark: a density curve as a line, and group means
+# with their standard errors
+vplot(mtcars) |> mark_line(x = mpg, stat = "density")
+vplot(mtcars) |>
+  mark_point(x = factor(cyl), y = mpg, alpha = 0.3) |>
+  mark_errorbar(x = factor(cyl), y = mpg, stat = "summary", width = 0.2)
 }

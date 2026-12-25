@@ -1061,9 +1061,12 @@ NULL
   rt,
   side_avail_h,
   row_w,
-  panels_w = NA_real_
+  panels_w = NA_real_,
+  across = c(side = Inf, row = Inf)
 ) {
   m <- .legend_metrics(rt)
+  # (the sides whose legend goes for its width, not its height)
+  wide_sides <- character()
   cols <- vapply(
     c(left = "left", right = "right"),
     function(sd) {
@@ -1072,15 +1075,29 @@ NULL
       if (!length(g) || !is.finite(h)) {
         return(FALSE)
       }
-      if (.legend_tallest_mm(g, m, h) > h + 0.01) {
+      a <- across[["side"]]
+      if (.legend_tallest_mm(g, m, h, across = a) > h + 0.01) {
         return(TRUE)
       }
       if (!isTRUE(is.finite(panels_w))) {
         return(FALSE)
       }
-      w <- vellum::vl_convert(.legend_width(g, rt, h), "mm")
-      w1 <- vellum::vl_convert(.legend_width(g, rt), "mm")
-      .legend_split_too_wide(w, w1, panels_w + w)
+      w <- vellum::vl_convert(.legend_width(g, rt, h, a), "mm")
+      w1 <- vellum::vl_convert(.legend_width(g, rt, across = a), "mm")
+      # (a horizontal guide here, wrapped to the width it may take, still
+      # goes when the legend leaves the panels too little of the width or
+      # takes more than its share of it)
+      wide <- any(vapply(
+        .guides_directed(g, m, "vertical"),
+        .guide_horizontal,
+        NA
+      )) &&
+        (panels_w < .PANEL_MIN_MM ||
+          w > .LEGEND_SPLIT_MAX_SHARE * (panels_w + w) + 0.01)
+      if (wide) {
+        wide_sides <<- c(wide_sides, sd)
+      }
+      wide || .legend_split_too_wide(w, w1, panels_w + w)
     },
     NA
   )
@@ -1093,12 +1110,17 @@ NULL
       }
       g <- .guides_directed(groups[[sd]], m, "horizontal")
       g <- .legend_fit(g, m, avail_w, horizontal = TRUE)
+      # (a vertical guide here, split into the key columns that fit the
+      # height it may take, as the packing splits it)
+      a <- across[["row"]]
+      g <- .legend_fit(g, m, a - m$margin[1] - m$margin[3])
       length(g) > 0L &&
         max(vapply(g, .guide_w_mm, 0, m = m)) > avail_w + 0.01
     },
     NA
   )
   out <- c(cols, rows)
+  attr(out, "wide") <- wide_sides
   attr(out, "cols") <- any(cols)
   attr(out, "rows") <- any(rows)
   out
@@ -1143,7 +1165,10 @@ NULL
   }
   for (sd in c("left", "right")) {
     if (isTRUE(leg_over[[sd]])) {
-      out[[paste0("legend-", sd)]] <- "row"
+      # (one that goes for its width, `.legend_overruns()`, runs short in
+      # the columns)
+      wide <- sd %in% attr(leg_over, "wide")
+      out[[paste0("legend-", sd)]] <- if (wide) "col" else "row"
     }
   }
   for (sd in c("top", "bottom")) {
@@ -1209,11 +1234,16 @@ NULL
 # (`.legend_fit()`; `fit = FALSE`: not split); a horizontal one (above or
 # below them) into rows that fit `avail` mm of width less the legend's side
 # margins (`.legend_rows()`, `.legend_fit()`). Inf packs one column (row).
+# A guide laid out across the legend (a horizontal guide beside the panels,
+# a vertical one above or below them) splits its keys into rows (columns)
+# that fit `across` mm the other way (`.legend_across_mm()`), as a guide
+# along a legend above or below the panels wraps; Inf splits none.
 # `orient` is the direction of the legend's place, which its guides take
 # unless they or the theme set their own (`.guide_direction()`); the
 # theme's `legend.box` (`m$box`) may stack them the other way, a row of
 # guides beside the panels or a column of them above or below, which wraps
-# into no further columns (rows), as the room `avail` runs the other way.
+# into no further columns (rows) and splits no keys, as the room `avail`
+# and `across` run the other way.
 # Returns a `vellumplot_legend_pack`: `orient` (the direction the guides
 # stack in), `side_orient` (the direction of the legend's place), the
 # metrics `m`, the packed
@@ -1232,18 +1262,20 @@ NULL
   avail = Inf,
   fit = TRUE,
   m = .legend_metrics(rt),
-  collected = FALSE
+  collected = FALSE,
+  across = Inf
 ) {
   guides <- .guides_directed(guides, m, orient)
   guides <- .check_bar_label_position(guides, orient, collected, m)
   box <- m$box %||% orient
   if (!identical(box, orient)) {
     avail <- Inf
+    across <- Inf
   }
   out <- if (identical(box, "horizontal")) {
-    .legend_pack_h(guides, m, avail)
+    .legend_pack_h(guides, m, avail, across)
   } else {
-    .legend_pack_v(guides, m, avail, fit)
+    .legend_pack_v(guides, m, avail, fit, across)
   }
   structure(
     c(list(orient = box, side_orient = orient, m = m), out),
@@ -1314,10 +1346,17 @@ NULL
   guides
 }
 
-.legend_pack_v <- function(guides, m, avail_h, fit = TRUE) {
+.legend_pack_v <- function(guides, m, avail_h, fit = TRUE, across = Inf) {
   if (fit) {
     guides <- .legend_fit(guides, m, avail_h)
   }
+  # (the horizontal guides among them, fitted to the width they may take)
+  guides <- .legend_fit(
+    guides,
+    m,
+    across - m$margin[2] - m$margin[4],
+    horizontal = TRUE
+  )
   cols <- .legend_columns(guides, m, avail_h)
   stacks <- vapply(guides, .guide_h_mm, 0, m = m)
   colw <- vapply(
@@ -1347,9 +1386,11 @@ NULL
   )
 }
 
-.legend_pack_h <- function(guides, m, avail_w) {
+.legend_pack_h <- function(guides, m, avail_w, across = Inf) {
   room <- avail_w - m$margin[2] - m$margin[4]
   guides <- .legend_fit(guides, m, room, horizontal = TRUE)
+  # (the vertical guides among them, fitted to the height they may take)
+  guides <- .legend_fit(guides, m, across - m$margin[1] - m$margin[3])
   rows <- .legend_rows(guides, m, room)
   stacks <- vapply(guides, .guide_w_mm, 0, m = m)
   hs <- vapply(
@@ -1378,16 +1419,31 @@ NULL
 
 # Width (mm) a vertical legend reserves on `avail_h` mm of height: its
 # packed box (`.legend_pack()`).
-.legend_width <- function(guides, rt, avail_h = Inf) {
-  vellum::vl_unit(.legend_pack(guides, rt, "vertical", avail_h)$width, "mm")
+.legend_width <- function(guides, rt, avail_h = Inf, across = Inf) {
+  pack <- .legend_pack(guides, rt, "vertical", avail_h, across = across)
+  vellum::vl_unit(pack$width, "mm")
 }
 
 # The height (mm) of the tallest column a vertical legend's guides pack into
 # on `avail_h` mm (`.legend_pack()`), `m` its metrics: more than
 # `avail_h` only when a guide alone is taller even with its keys split into
 # columns (`fit = FALSE`: not split).
-.legend_tallest_mm <- function(guides, m, avail_h, fit = TRUE) {
-  .legend_pack(guides, NULL, "vertical", avail_h, fit = fit, m = m)$tallest
+.legend_tallest_mm <- function(
+  guides,
+  m,
+  avail_h,
+  fit = TRUE,
+  across = Inf
+) {
+  .legend_pack(
+    guides,
+    NULL,
+    "vertical",
+    avail_h,
+    fit = fit,
+    m = m,
+    across = across
+  )$tallest
 }
 
 # The widest block (mm) that, centred on the tracks `span[1]` to `span[2]` of
@@ -1491,8 +1547,23 @@ NULL
 # Height of a horizontal legend (top/bottom) on `avail_w` mm of width: its
 # packed box (`.legend_pack()`), its guides in rows (one by default), each
 # as tall as its tallest guide, the rows `legend.spacing` apart.
-.legend_height <- function(guides, rt, avail_w = Inf) {
-  vellum::vl_unit(.legend_pack(guides, rt, "horizontal", avail_w)$height, "mm")
+.legend_height <- function(guides, rt, avail_w = Inf, across = Inf) {
+  pack <- .legend_pack(guides, rt, "horizontal", avail_w, across = across)
+  vellum::vl_unit(pack$height, "mm")
+}
+
+# The most (mm) a guide laid out across its legend may take the other way
+# (`.legend_pack(across = )`): `.LEGEND_SPLIT_MAX_SHARE` of the page's
+# `page_in` inches (its width for a legend beside the panels, `side =
+# "w"`, its height above or below them, `"h"`) less the plot margins. Inf
+# on an unknown page.
+.legend_across_mm <- function(page_in, rt, side = "w") {
+  if (is.null(page_in) || !is.finite(page_in)) {
+    return(Inf)
+  }
+  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+  edge <- if (side == "w") pm[2] + pm[4] else pm[1] + pm[3]
+  .LEGEND_SPLIT_MAX_SHARE * max(page_in * 25.4 - edge, 0)
 }
 
 # Where a legend guide asked to go (`guide_legend(position =)` & co.), or NULL
@@ -1502,9 +1573,16 @@ NULL
 }
 
 # The theme's legend position as one of "right" / "left" / "top" / "bottom" /
-# "inside" / "none" (`legend.position = c(x, y)` is "inside").
+# "inside" / "none" (`legend.position = c(x, y)` is "inside", and an
+# unplaced "auto" is "right").
 .legend_default_position <- function(rt) {
-  if (!is.null(.legend_inside(rt))) "inside" else rt[["legend.position"]]
+  pos <- rt[["legend.position"]]
+  if (!is.null(.legend_inside(rt))) {
+    return("inside")
+  }
+  # (an "auto" legend not placed before the compile, `.resolve_auto_legend()`,
+  # as in a composition's cell, goes on the right)
+  if (identical(pos, "auto")) "right" else pos
 }
 
 # Split the guides by where they are drawn: each guide's own `position =`, else
@@ -2034,6 +2112,10 @@ NULL
   # much height it has so a tall guide stack wraps into columns instead of
   # spilling off the top and bottom of the page (#80).
   legend_avail_h <- .legend_avail_h(page_height, rt)
+  # (the most a guide laid out across a legend may take the other way:
+  # a horizontal guide beside the panels, a vertical one above or below)
+  side_across <- .legend_across_mm(page_width, rt, "w")
+  row_across <- .legend_across_mm(page_height, rt, "h")
   # The mm width a full-width title/subtitle/caption band spans: the page content
   # box, i.e. the page less its left/right plot margins (the band viewport spans
   # every column of that box). Long bands wrap to it; NA when the page width is
@@ -2434,7 +2516,7 @@ NULL
       # (judged against the legend as wide as it gets, wrapped clear of
       # every band)
       all_h <- inner_h - 2 * over_of(sd, Inf)
-      lw <- vellum::vl_convert(.legend_width(g, rt, all_h), "mm")
+      lw <- vellum::vl_convert(.legend_width(g, rt, all_h, side_across), "mm")
       over <- over_of(sd, lw)
       if (over <= 0) {
         next
@@ -2442,7 +2524,8 @@ NULL
       clear_h <- inner_h - 2 * over
       # (judged on the guides as they are: a guide too tall alone keeps
       # the room it had rather than split its keys)
-      if (.legend_tallest_mm(g, lm, clear_h, fit = FALSE) <= clear_h) {
+      tall <- .legend_tallest_mm(g, lm, clear_h, FALSE, side_across)
+      if (tall <= clear_h) {
         side_avail_h[[sd]] <- clear_h
       } else {
         bands_off[[sd]] <- TRUE
@@ -2450,7 +2533,7 @@ NULL
     }
   }
   side_w <- function(side) {
-    .legend_width(groups[[side]], rt, side_avail_h[[side]])
+    .legend_width(groups[[side]], rt, side_avail_h[[side]], side_across)
   }
   # Per-panel legends (`position = "panel"`): one legend track per panel
   # column (beside the panels) or per panel row (above / below them), as wide
@@ -2794,7 +2877,7 @@ NULL
   if (length(groups$top)) {
     legend_rows[["top"]] <- .tk_add(
       H,
-      .legend_height(groups$top, rt, leg_row_w)
+      .legend_height(groups$top, rt, leg_row_w, row_across)
     )
   }
   # Per-panel legend rows, placed as the columns are: beside their panel row,
@@ -2908,7 +2991,7 @@ NULL
   if (length(groups$bottom)) {
     legend_rows[["bottom"]] <- .tk_add(
       H,
-      .legend_height(groups$bottom, rt, leg_row_w)
+      .legend_height(groups$bottom, rt, leg_row_w, row_across)
     )
   }
   caption_row <- if (!is.null(labels$caption)) {
@@ -3161,7 +3244,8 @@ NULL
     rt,
     side_avail_h,
     leg_row_w,
-    panels_w = if (length(short)) short[["w"]] * C else NA_real_
+    panels_w = if (length(short)) short[["w"]] * C else NA_real_,
+    across = c(side = side_across, row = row_across)
   )
   out <- list(
     widths = .tk_units(W),
@@ -3247,7 +3331,12 @@ NULL
         if (!length(g) || !length(short) || !is.finite(short[["h"]])) {
           return(NA)
         }
-        .legend_tallest_mm(g, .legend_metrics(rt), side_avail_h[[sd]]) +
+        .legend_tallest_mm(
+          g,
+          .legend_metrics(rt),
+          side_avail_h[[sd]],
+          across = side_across
+        ) +
           sum(.legend_metrics(rt)$margin[c(1, 3)]) <=
           short[["h"]] * R + 0.01
       },
@@ -3255,6 +3344,8 @@ NULL
     ),
     # the width a legend above or below the panels wraps its guides to
     legend_row_avail_w = leg_row_w,
+    legend_side_across = side_across,
+    legend_row_across = row_across,
     # where along its row a legend above or below the panels sits
     # (`legend.justification`)
     legend_row_just = leg_row_just,

@@ -395,10 +395,14 @@ NULL
 
 # Note where a cartesian panel's node glyphs are (`.node_glyphs()`), under
 # the panel's viewport name `vname`, for the repel pass to place in device
-# space.
-.repel_note_panel_glyphs <- function(vname, glyphs) {
+# space. Under `coord_flip()` (`flip`) the panel's horizontal axis shows y,
+# so the glyphs' mapped positions swap.
+.repel_note_panel_glyphs <- function(vname, glyphs, flip = FALSE) {
   if (is.null(glyphs) || !nrow(glyphs)) {
     return(invisible())
+  }
+  if (flip) {
+    glyphs[c("xn", "yn")] <- glyphs[c("yn", "xn")]
   }
   .ctx_note_glyph(.ctx_compile(), paste0("panel:", vname), glyphs)
   invisible()
@@ -406,11 +410,13 @@ NULL
 
 # The scene's visible node glyphs in device px: `circles` (`cx`, `cy`, `r`)
 # for those of cartesian panels, placed from their scale-mapped positions
-# through the panel's scales, and `boxes` (`x0`/`y0`/`x1`/`y1`, the drawn
-# elements of the node layers) for the panels whose glyphs were not noted
-# (polar, flipped and transformed coords). Hidden glyphs (fully transparent,
-# or a marker missing its colour) are skipped only on cartesian panels: the
-# drawn elements do not say how they are painted. NULL when there are none.
+# through the panel's scales (flipped ones included), and `boxes`
+# (`x0`/`y0`/`x1`/`y1`, the drawn elements of the node layers) for the
+# panels whose glyphs were not noted (polar and transformed coords, whose
+# warp the compile does not map to the device). Hidden glyphs (fully
+# transparent, or a marker missing its colour) are skipped only on noted
+# panels: the drawn elements do not say how they are painted. NULL when
+# there are none.
 .repel_glyphs <- function(scene) {
   model <- vellum::vl_scene_model(scene)
   pn <- model$panels

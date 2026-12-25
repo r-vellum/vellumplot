@@ -1514,18 +1514,24 @@ NULL
   guides <- tryCatch(.legend_guides(scales), error = function(e) list())
   if (length(guides)) {
     groups <- .legend_groups(guides, rt)
-    avail_h <- .legend_avail_h(.fit_page(spec)[[2]], rt)
+    page <- .fit_page(spec)
+    avail_h <- .legend_avail_h(page[[2]], rt)
+    side_across <- .legend_across_mm(page[[1]], rt, "w")
+    row_across <- .legend_across_mm(page[[2]], rt, "h")
     for (sd in c("left", "right")) {
       if (length(groups[[sd]])) {
         leg[[sd]] <- vellum::vl_convert(
-          .legend_width(groups[[sd]], rt, avail_h),
+          .legend_width(groups[[sd]], rt, avail_h, side_across),
           "mm"
         )
       }
     }
     for (sd in c("top", "bottom")) {
       if (length(groups[[sd]])) {
-        leg[[sd]] <- vellum::vl_convert(.legend_height(groups[[sd]], rt), "mm")
+        leg[[sd]] <- vellum::vl_convert(
+          .legend_height(groups[[sd]], rt, across = row_across),
+          "mm"
+        )
       }
     }
   }
@@ -2434,10 +2440,16 @@ NULL
   }
 
   scalespec <- .scale_for(spec, aes)
+  # a scale declared for colour and fill at once trains on the values of
+  # both, so a level gets one colour in either, as in ggplot2
+  channels <- c(channel, .linked_channels(spec, scalespec, channel, aes))
+  for (ch in channels[-1L]) {
+    values <- c(values, .pool_values(resolved, ch))
+  }
   explicit_type <- !is.null(scalespec) &&
     length(scalespec@type) &&
     nzchar(scalespec@type)
-  chan_type <- .colour_channel_type(resolved, channel, explicit_type)
+  chan_type <- .colour_channel_type(resolved, channels, explicit_type)
   # A date or date-time trains a continuous scale with date labels, as
   # ggplot2's default scale_colour_date() / scale_colour_datetime() do; an
   # explicit discrete scale still draws one key per value.
@@ -2457,7 +2469,11 @@ NULL
   # numeric variable: ggplot2 refuses it, rather than giving every distinct
   # number its own colour.
   if (explicit_type && identical(type, "discrete")) {
-    .check_discrete_colour(resolved, channel, aes)
+    # each linked channel on its own: one mapping a number is refused even
+    # when the other maps a factor
+    for (ch in channels) {
+      .check_discrete_colour(resolved, ch, aes)
+    }
   }
   title <- titles$title[[aes]]
 
@@ -2919,6 +2935,24 @@ NULL
     )
   }
   invisible()
+}
+
+# The other aesthetics whose values colour or fill scale `scalespec` (of
+# `aes`, trained on `channel`) trains on: those its declaration also set
+# (`aesthetics = c("colour", "fill")`), while their own scale is still that
+# declaration's (a later `scale_fill_*()` unlinks fill). Empty for any other
+# scale.
+.linked_channels <- function(spec, scalespec, channel, aes) {
+  linked <- if (!is.null(scalespec)) scalespec@aesthetics
+  if (length(linked) < 2L || !identical(channel, aes)) {
+    return(character())
+  }
+  others <- setdiff(linked, aes)
+  others[vapply(
+    others,
+    function(a) identical(.scale_for(spec, a)@aesthetics, linked),
+    logical(1)
+  )]
 }
 
 # The encoding type driving a colour scale, from every layer mapping one of
