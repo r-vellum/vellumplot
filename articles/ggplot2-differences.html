@@ -227,6 +227,11 @@
 <p>vellumplot dodges the boxes into equal slots and then narrows each box inside its slot by its group size. ggplot2 applies <code>varwidth</code> before dodging, so the slots themselves vary in width and the boxes sit at other positions.</p>
 <p>Why: equal slots keep each box centred over its own place in the group, and boxes never overlap.</p>
 <p>There is no option for the ggplot2 layout.</p>
+</section><section class="level3"><h3 id="a-box-plot-counts-an-infinite-value-on-the-panel-edge">A box plot counts an infinite value on the panel edge<a class="anchor" aria-label="anchor" href="#a-box-plot-counts-an-infinite-value-on-the-panel-edge"></a>
+</h3>
+<p><code><a href="../reference/mark_boxplot.html">mark_boxplot()</a></code> draws an infinite value on the panel edge and counts it in its box’s summary, so <code>varwidth = TRUE</code> sizes that box by one more value, and the other boxes against it. ggplot2 leaves infinite values out of the summary and of <code>varwidth</code>.</p>
+<p>Why: the box summarises the values as the panel draws them, as a value the scale squishes onto a limit is summarised on the limit.</p>
+<p>For the ggplot2 result, drop the infinite values from the data first.</p>
 </section><section class="level3"><h3 id="bars-with-a-discrete-length-do-not-stack">Bars with a discrete length do not stack<a class="anchor" aria-label="anchor" href="#bars-with-a-discrete-length-do-not-stack"></a>
 </h3>
 <p><code>mark_bar(x = f, y = g)</code> with a discrete <code>y</code> draws each bar from 0 to its level’s position, as ggplot2 does. Two bars at the same <code>x</code> overlap there. ggplot2 stacks them by their level positions: levels 1 and 2 at one <code>x</code> become bars from 0 to 2 and from 2 to 3.</p>
