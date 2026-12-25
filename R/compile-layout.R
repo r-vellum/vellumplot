@@ -1794,14 +1794,13 @@ NULL
 #
 # A y-axis title longer than the panels it spans are tall (on a known page)
 # wraps to their height, its column widening to the lines it takes, as a
-# lone plot's title band wraps to its width: the layout is placed
-# again with the title wrapped (`ytitle_wrap_mm`, which the drawer wraps
-# to), and once more when that changed the height
-# (`.solve_ytitle_wraps()`). A title still longer (one word longer than the
-# panels), or one that would take more than `.YTITLE_WRAP_MAX_LINES` lines,
-# is recorded as not fitting (`lay$fit`), which the track model turns into
-# its overrun (`.overrun_record()`): the layout solve leaves it out and says
-# so (`.plan_solve()`). An aligned
+# lone plot's title band wraps to its width: the layout is placed again with
+# the title wrapped (`ytitle_wrap_mm`, which the drawer wraps to), and once
+# more when that changed the height (`.solve_ytitle_wraps()`). A title still
+# longer (one word longer than the panels), or one that would take more than
+# `.YTITLE_WRAP_MAX_LINES` lines, is recorded as not fitting (`lay$fit`),
+# which the track model turns into its overrun (`.overrun_record()`): the
+# layout solve leaves it out and says so (`.plan_solve()`). An aligned
 # composition decides its cells' wraps on its grid by the same rule
 # (`.ytitle_verdict()`, `.comp_wrap_titles()`) and passes them in
 # (`ytitle_wrap_mm`).
@@ -3852,15 +3851,15 @@ NULL
 
   # An x title wider than the room it has, centred under the panels on a
   # known width (a narrow inset, a plot drawn as a mark, a small plot), wraps
-  # to that room, on as many lines as it takes, breaking a word
-  # longer than the room; when those rows leave the panels too short, the
-  # drop step leaves the title out, short of height, and so does the solve
-  # when the wrapped title would be taller than a panel row. A room
-  # narrower than three characters (`.xtitle_min_room_mm()`), where it
-  # would break into slivers, records it as overrunning short of width: the
-  # solve leaves it out (`.overrun_record()`, `.plan_solve()`). An aligned composition
-  # cell, laid out on no box, is given the width to wrap to
-  # (`xtitle_wrap_mm`, `.comp_wrap_titles()`).
+  # to that room, on as many lines as it takes, breaking a word longer than
+  # the room; when those rows leave the panels too short, the drop step
+  # leaves the title out, short of height, and so does the solve when the
+  # wrapped title would be taller than a panel row. A room narrower than
+  # three characters (`.xtitle_min_room_mm()`), where it would break into
+  # slivers, records it as overrunning short of width: the solve leaves it
+  # out (`.overrun_record()`, `.plan_solve()`). An aligned composition cell,
+  # laid out on no box, is given the width to wrap to (`xtitle_wrap_mm`,
+  # `.comp_wrap_titles()`).
   xtf <- .layout_xtitle(
     xtitle_wrap_mm,
     polar,

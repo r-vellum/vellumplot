@@ -541,9 +541,9 @@ NULL
 
 # The y-axis titles' wrap: a layout placed by `place(wrap)` (`wrap`: the
 # widths the primary and secondary y titles wrap to, NA for one line) whose
-# y title is longer than the panels it spans are tall wraps to their
-# height and is placed again, up to three times, since a wider title
-# column can change the panels' height. `need_of(lay, sec)` is what the
+# y title is longer than the panels it spans are tall: the title wraps to
+# their height and the layout is placed again, at most three placements in
+# all, since a wider title column can change the panels' height. `need_of(lay, sec)` is what the
 # title needs on the placed layout (`.ytitle_need()`; NULL when that is
 # not known: no page, no title). A title still too long, or one that
 # would take more than `.YTITLE_WRAP_MAX_LINES` lines (`.ytitle_verdict()`),
