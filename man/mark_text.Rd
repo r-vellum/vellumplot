@@ -107,19 +107,22 @@ values, as in ggplot2), device-resolved so the nudge is constant regardless
 of scale or panel aspect. Default \code{0}.}
 
 \item{repel}{Move overlapping labels apart (force-directed, ggrepel-style),
-with leader lines to the points? Single cartesian panel only.}
+with leader lines to the points? Works under facets and any coord (not
+inside a composition, whose plots are drawn without repel).}
 
 \item{box_padding}{Extra space (mm) kept around each label box during
 repulsion.}
 
-\item{point_padding}{Retained for back-compatibility and currently ignored:
-the repulsion solver is deterministic and pads uniformly.}
+\item{point_padding}{Ignored, with a warning when given: the repulsion
+solver pads every label by \code{box_padding}. Kept so code ported from ggrepel
+runs.}
 
 \item{min_segment_length}{Shortest leader line (mm) worth drawing; a label
 that barely moved gets none.}
 
-\item{seed}{Retained for back-compatibility and currently a no-op: the repel
-layout is deterministic, so there is nothing for a seed to vary.}
+\item{seed}{Ignored, with a warning when given: the repel layout is
+deterministic, so there is nothing for a seed to vary. Kept so code ported
+from ggrepel runs.}
 
 \item{effects}{A list of layer render effects applied to the mark at draw
 time — \code{\link[=glow]{glow()}}, \code{\link[=outline]{outline()}}, and \code{\link[=shadow]{shadow()}}. Available on stroked and point

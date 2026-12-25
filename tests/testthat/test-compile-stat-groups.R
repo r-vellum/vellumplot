@@ -817,3 +817,21 @@ test_that("an unused factor level forms no group and warns nothing", {
   v <- layer_values(plots[[1]])
   expect_setequal(as.character(unique(v$fill)), c("a", "b"))
 })
+
+test_that("a number mapped to colour that is also the group keeps its continuous scale through a grouped stat", {
+  sm <- vplot(mtcars) |>
+    mark_smooth(
+      x = wt,
+      y = mpg,
+      color = cyl,
+      group = cyl,
+      method = "lm",
+      formula = y ~ x
+    )
+  expect_no_warning(expect_no_message(sc <- train_scales(sm)))
+  expect_identical(sc$color$type, "continuous")
+  expect_equal(sc$color$range, c(4, 8))
+  # each fit keeps its group's number
+  v <- layer_values(sm)
+  expect_setequal(unique(v$color), c(4, 6, 8))
+})

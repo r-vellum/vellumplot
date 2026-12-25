@@ -525,13 +525,3 @@ test_that("overflowing transforms: near the largest number, binned, many", {
     "800, 900, 1000 and 2 more map to infinity"
   )
 })
-
-test_that("density marks say they do not support after_stat()", {
-  d <- data.frame(g = c("a", "a", "b"), y = c(1, 2, 3))
-  expect_error(
-    build_panels(
-      vplot(d) |> mark_violin(x = g, y = y, tooltip = after_stat(n))
-    ),
-    "`mark_violin\\(\\)` does not support"
-  )
-})

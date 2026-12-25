@@ -615,6 +615,10 @@ NULL
         )
       )
       scene <- .draw_panel_bg(scene, hsc, vsc, rt_bg)
+      # where this panel's node glyphs sit, for the repel pass
+      if (!flip) {
+        .repel_note_panel_glyphs(vname, psc$node_glyphs)
+      }
       if (identical(co@kind, "sf") && !is.null(co@graticule)) {
         scene <- .draw_graticule(
           scene,
@@ -1258,7 +1262,7 @@ NULL
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   cell <- !is.null(placed)
   lay <- placed %||% plan$lay
-  rt <- plan$rt
+  rt <- .rt_dropping(plan$rt, plan$dropped_tracks)
   built <- plan$built
   spec <- plan$spec
   scope <- plan$scope

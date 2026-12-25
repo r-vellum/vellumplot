@@ -2516,15 +2516,18 @@ mark_step <- function(
 #'   `label_padding` sizes the box that is drawn; `box_padding` is extra room
 #'   kept around that box when `repel` moves labels apart, and draws nothing.
 #' @param repel Move overlapping labels apart (force-directed, ggrepel-style),
-#'   with leader lines to the points? Single cartesian panel only.
+#'   with leader lines to the points? Works under facets and any coord (not
+#'   inside a composition, whose plots are drawn without repel).
 #' @param box_padding Extra space (mm) kept around each label box during
 #'   repulsion.
-#' @param point_padding Retained for back-compatibility and currently ignored:
-#'   the repulsion solver is deterministic and pads uniformly.
+#' @param point_padding Ignored, with a warning when given: the repulsion
+#'   solver pads every label by `box_padding`. Kept so code ported from ggrepel
+#'   runs.
 #' @param min_segment_length Shortest leader line (mm) worth drawing; a label
 #'   that barely moved gets none.
-#' @param seed Retained for back-compatibility and currently a no-op: the repel
-#'   layout is deterministic, so there is nothing for a seed to vary.
+#' @param seed Ignored, with a warning when given: the repel layout is
+#'   deterministic, so there is nothing for a seed to vary. Kept so code ported
+#'   from ggrepel runs.
 #' @param parse If `TRUE`, each label is read as R's plotmath notation and
 #'   typeset as math (see [vl_plotmath()]), as in ggplot2. A `label` can also be a
 #'   rich label itself: one [vl_md()] or [vl_tex()] label for every row, or a list
@@ -2565,6 +2568,7 @@ mark_text <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_text", !missing(point_padding), !missing(seed))
   stat <- rlang::arg_match(stat)
   .add_layer(
     plot,
@@ -2658,6 +2662,7 @@ mark_label <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_label", !missing(point_padding), !missing(seed))
   stat <- rlang::arg_match(stat)
   .add_layer(
     plot,
@@ -3687,6 +3692,24 @@ mark_qq_line <- function(
 #' `mark_violin()` draws a violin at most 0.8 of the band wide, where
 #' ggplot2 uses 0.9; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #'
+#' `mark_violin()`'s stat estimates one density per violin and gives every
+#' row these variables of ggplot2's `stat_ydensity()` at the row's own value,
+#' which [after_stat()] reads: `density`, `scaled` (the density over the
+#' violin's peak), `ndensity` (the same as `scaled`), `count` (density times
+#' `n`), `n` (the violin's number of values), `violinwidth` (the violin's
+#' width there, by `scale`, as a fraction of the widest) and `width` (the
+#' share of the band a violin may take, 0.8). ggplot2's `wdensity` and
+#' `quantile` are not provided. A density on a transformed axis is per
+#' transformed unit, as in ggplot2. A violin is drawn in the fill of its
+#' first row. Where the trained scale moves a value (`oob = "squish"`, an
+#' infinite value on the panel edge), the variables are those of the violin
+#' drawn from the moved values.
+#' `mark_ridgeline()`'s stat likewise gives every row its ridge's `density`
+#' at the row's value, `scaled` (over the ridge's peak), `ndensity` (the same
+#' as `scaled`), `count` (density times `n`) and `n`; ggplot2's `wdensity` is
+#' not provided. Where the trained scale moves a value, the variables are
+#' those of the ridges drawn from the moved values.
+#'
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
 #'   `mark_ridgeline()` needs numeric `x` and categorical `y`; `mark_dotplot()`
@@ -3852,6 +3875,16 @@ mark_dotplot <- function(
 #'
 #' Intervals are equal-tailed quantile intervals at the `.width` probabilities
 #' (widest drawn thinnest). Supply many draws per `x` (e.g. posterior samples).
+#'
+#' `mark_halfeye()`'s stat estimates one density per slab and gives every row
+#' its slab's `density` at the row's own value, `scaled` (the density over
+#' the slab's peak), `ndensity` (the same as `scaled`), `count` (density
+#' times `n`) and `n` (the slab's number of values), which [after_stat()]
+#' reads. These are named as in ggplot2's `stat_density()`, whose `wdensity`
+#' is not provided. A density on a transformed axis is per transformed unit.
+#' A slab is drawn in the fill of its first row. Where the trained scale
+#' moves a value (`oob = "squish"`, an infinite value on the panel edge), the
+#' variables are those of the slab drawn from the moved values.
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): a categorical `x` and the sample `y`
@@ -4824,8 +4857,12 @@ mark_path <- function(
 #'   idiomatic "label just the hubs" filter. `NULL` (default) labels every vertex.
 #' @param repel For `mark_node_text()`, `TRUE` to move overlapping labels apart
 #'   with a force-directed layout (ggrepel-style), drawing a thin leader line back
-#'   to each vertex. `box_padding`, `point_padding`, `min_segment_length`, and
-#'   `seed` tune it exactly as in [mark_text()].
+#'   to each vertex. Labels never end on a node glyph (a `mark_nodes()` marker
+#'   or a `mark_node_pie()` pie, their own node's included); a label that finds
+#'   no clear spot within reach stays where it is, with a warning. On a
+#'   Cartesian panel a fully transparent glyph is no obstacle.
+#'   `box_padding`, `point_padding`, `min_segment_length`, and `seed` tune it
+#'   exactly as in [mark_text()].
 #' @param box_padding,point_padding,min_segment_length,seed Repel
 #'   tuning for `mark_node_text(repel = TRUE)`; see [mark_text()].
 #' @param cols For `mark_node_pie()`, the compositional columns (a character
@@ -5138,6 +5175,7 @@ mark_node_text <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  .repel_warn_ignored("mark_node_text", !missing(point_padding), !missing(seed))
   # `top_n`/`by`: label only the n vertices with the largest `by` (a per-layer
   # data filter -- the idiomatic "label the hubs" move made a one-liner). The
   # centroid for the radial offset stays the *full* layout, so kept labels still

@@ -74,7 +74,7 @@ NULL
 #' directory with [systemfonts::add_fonts()]. Fonts registered this way are
 #' used for drawing and measuring text in every output format.
 #'
-#' @param plot A [PlotSpec].
+#' @param plot A [PlotSpec] or a [vtable()].
 #' @param brand The brand: `NULL` (default) to find it (see below), a path to a
 #'   brand.yml file, a `brand_yml` object from [brand.yml::read_brand_yml()],
 #'   or a list with `light` and `dark` entries (each a path or a `brand_yml`
@@ -123,7 +123,7 @@ theme_brand <- function(
   palette = TRUE,
   fetch_fonts = FALSE
 ) {
-  .check_plot(plot)
+  .check_themeable(plot)
   mode <- rlang::arg_match(mode)
   if (!is.function(base)) {
     cli::cli_abort(

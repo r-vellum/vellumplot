@@ -110,9 +110,6 @@ NULL
   "series",
   # `coord_trans()` warps it
   "trans",
-  # estimates its density while it draws, with no stat
-  # output for an `after_stat()` to read
-  "draw_stat",
   # a density shape per group, one fill and outline each, so a style that
   # varies within a group is dropped (`.drop_varying_shape_style()`)
   "density_shape"
@@ -508,7 +505,6 @@ NULL
         "outline",
         "series",
         "trans",
-        "draw_stat",
         "density_shape"
       ),
       aes = .FILLED_AES
@@ -525,7 +521,6 @@ NULL
         "outline",
         "series",
         "trans",
-        "draw_stat",
         "density_shape"
       ),
       phrase = "ridgeline plot"
@@ -540,7 +535,6 @@ NULL
         "paint",
         "own_position",
         "nudge_map",
-        "draw_stat",
         "density_shape"
       ),
       phrase = "half-eye plot"

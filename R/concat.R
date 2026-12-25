@@ -709,8 +709,8 @@ compose_annotation <- function(
 # in compile-composition.R) shares one track grid across sub-plots so panel edges
 # line up and legends collect; it handles plots on a regular grid whose panel
 # grids line up (`.comp_alignable()`). Anything else (faceted cells whose panel
-# counts differ, aspect-locked cells, designs, insets, nesting) falls back to
-# the independent per-cell layout.
+# counts differ, aspect-locked cells, designs, nesting, an inset over a single
+# plot) falls back to the independent per-cell layout.
 # --- composition cell ids ----------------------------------------------------
 # Every leaf plot of a composition is a *cell*, numbered depth-first ("cell-1",
 # "cell-2", ...; spacers and insets are not cells). The compiler prefixes each
@@ -1014,7 +1014,8 @@ compose_annotation <- function(
         spec = plan$spec,
         built = plan$built,
         rt = plan$rt,
-        guides = plan$guides
+        guides = plan$guides,
+        dropped_tracks = plan$dropped_tracks
       )
       steps <- Filter(
         function(s) s$kind %in% before,

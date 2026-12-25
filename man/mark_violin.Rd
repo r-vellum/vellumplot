@@ -119,6 +119,24 @@ number of dots a row stands for, so it must be a whole number.
 \details{
 \code{mark_violin()} draws a violin at most 0.8 of the band wide, where
 ggplot2 uses 0.9; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
+
+\code{mark_violin()}'s stat estimates one density per violin and gives every
+row these variables of ggplot2's \code{stat_ydensity()} at the row's own value,
+which \code{\link[=after_stat]{after_stat()}} reads: \code{density}, \code{scaled} (the density over the
+violin's peak), \code{ndensity} (the same as \code{scaled}), \code{count} (density times
+\code{n}), \code{n} (the violin's number of values), \code{violinwidth} (the violin's
+width there, by \code{scale}, as a fraction of the widest) and \code{width} (the
+share of the band a violin may take, 0.8). ggplot2's \code{wdensity} and
+\code{quantile} are not provided. A density on a transformed axis is per
+transformed unit, as in ggplot2. A violin is drawn in the fill of its
+first row. Where the trained scale moves a value (\code{oob = "squish"}, an
+infinite value on the panel edge), the variables are those of the violin
+drawn from the moved values.
+\code{mark_ridgeline()}'s stat likewise gives every row its ridge's \code{density}
+at the row's value, \code{scaled} (over the ridge's peak), \code{ndensity} (the same
+as \code{scaled}), \code{count} (density times \code{n}) and \code{n}; ggplot2's \code{wdensity} is
+not provided. Where the trained scale moves a value, the variables are
+those of the ridges drawn from the moved values.
 }
 \examples{
 df <- data.frame(g = rep(letters[1:3], each = 50), v = rnorm(150))

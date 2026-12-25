@@ -24,7 +24,8 @@ scale_colour_date(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_colour_datetime(
@@ -38,7 +39,8 @@ scale_colour_datetime(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_color_date(
@@ -52,7 +54,8 @@ scale_color_date(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_color_datetime(
@@ -66,7 +69,8 @@ scale_color_datetime(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "colour"
 )
 
 scale_fill_date(
@@ -80,7 +84,8 @@ scale_fill_date(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_fill_datetime(
@@ -94,7 +99,8 @@ scale_fill_datetime(
   low = "#132B43",
   high = "#56B1F7",
   na.value = NULL,
-  oob = NULL
+  oob = NULL,
+  aesthetics = "fill"
 )
 
 scale_size_date(
@@ -179,6 +185,12 @@ dates and of dates outside \code{limits}. \code{NULL} keeps the default grey.}
 \item{oob}{What to do with dates outside \code{limits}: \code{"censor"}, \code{"squish"},
 \code{"keep"} or a \verb{function(x, range)}. \code{NULL} (default) censors, as in
 ggplot2.}
+
+\item{aesthetics}{The aesthetics the scale sets: its own (\code{"colour"} or
+\code{"fill"}) by default, or both, \code{c("colour", "fill")}, to give colour and
+fill one scale, as ggplot2's \code{aesthetics} does. The two are trained
+apart, each on the variable it maps (see the ggplot2 differences
+article).}
 
 \item{range}{For the size and alpha forms, the numeric length-2 output
 range: point size in mm (default \code{c(1, 6)}) or opacity (default
