@@ -3378,8 +3378,9 @@ NULL
 # element Vega-Lite draws from several of vellumplot's: a box plot's box
 # (its discrete position and its group), and a frequency polygon's whole
 # line (its group), where vellumplot keeps one per bin. A field that varies
-# along the line joins the line's groups in Vega-Lite and splits it. (The
-# empty bins that pad a polygon have no row, so no value.)
+# along the line joins the line's groups in Vega-Lite and splits it. The
+# empty bins that pad a polygon stand for no row, so their missing value
+# is left out; a missing link in a box or a bin with rows counts.
 .vl_element_varying <- function(RL) {
   if (is.null(RL$meta)) {
     return(NULL)
@@ -3393,15 +3394,23 @@ NULL
     list(.group_key(RL))
   )
   parts <- Filter(length, parts)
+  els <- RL$source$elements
   varies <- function(nm) {
     v <- RL$meta[[nm]]
     if (length(v) <= 1L) {
       return(FALSE)
     }
     key <- if (length(parts)) interaction(parts, drop = TRUE) else 1L
-    any(tapply(v, rep_len(key, length(v)), function(z) {
-      length(unique(z[!is.na(z)])) > 1L
-    }))
+    key <- rep_len(key, length(v))
+    if (freqpoly && length(els) == length(v)) {
+      has_rows <- lengths(els) > 0L
+      v <- v[has_rows]
+      key <- key[has_rows]
+    }
+    any(
+      tapply(v, key, function(z) length(unique(z)) > 1L),
+      na.rm = TRUE
+    )
   }
   Filter(varies, c("tooltip", "href"))
 }
