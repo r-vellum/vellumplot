@@ -1092,3 +1092,41 @@ Why: at 90 and above the colour is not subsampled, so thin coloured
 lines and small text keep their colour and edges, which matters more for
 a plot than for a photograph. Pass `quality = 75` for ggsave’s file
 size.
+
+## Compositions
+
+These compare vellumplot’s compositions
+([`hconcat()`](https://r-vellum.github.io/vellumplot/reference/concat.md),
+[`vconcat()`](https://r-vellum.github.io/vellumplot/reference/concat.md),
+[`concat()`](https://r-vellum.github.io/vellumplot/reference/concat.md),
+[`wrap_plots()`](https://r-vellum.github.io/vellumplot/reference/concat.md))
+with patchwork’s.
+
+### A polar, map or fixed-aspect cell takes its whole cell area
+
+A cell whose panel keeps its shape
+([`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md),
+[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md),
+[`coord_sf()`](https://r-vellum.github.io/vellumplot/reference/coord_sf.md)
+or an sf layer,
+[`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
+`theme(aspect.ratio =)`) is laid out as a block of the composition’s
+grid: it fills its row’s and column’s whole area, axis tracks included,
+and keeps its aspect inside it, while the other cells stay aligned. This
+matches patchwork’s `free(type = "panel")`. Two differences:
+
+- `widths` and `heights` share out the panel tracks, not the whole cell
+  boxes, as patchwork does: `hconcat(pa, pb, widths = c(3, 1))` at 8 x 3
+  in gives the panels 474 and 158 px. A composition laid out on separate
+  boxes, as one with such a cell used to be, gives each cell box its
+  share instead (517 and 106.5 px).
+- Cells keep no `plot.margin` of their own: the figure keeps its margin
+  around the grid and `panel.spacing` between cells. patchwork keeps
+  every plot’s margin.
+
+A composition whose cells are all such blocks (or spacers) has nothing
+to align, and lays each cell out on its own box.
+
+Why: a single cell that cannot share its neighbours’ tracks used to put
+the whole composition on separate boxes, so the panels of the other
+cells no longer lined up.

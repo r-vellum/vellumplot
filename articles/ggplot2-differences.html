@@ -510,6 +510,19 @@
 </h3>
 <p><code>render_plot(p, "x.jpg")</code> compresses at <code>quality = 90</code>, where <code>ggsave()</code>’s JPEG device (<code><a href="https://rdrr.io/r/grDevices/png.html" class="external-link">grDevices::jpeg()</a></code> or <code><a href="https://ragg.r-lib.org/reference/agg_jpeg.html" class="external-link">ragg::agg_jpeg()</a></code>) uses 75. A transparent background is flattened on white, as JPEG has no alpha.</p>
 <p>Why: at 90 and above the colour is not subsampled, so thin coloured lines and small text keep their colour and edges, which matters more for a plot than for a photograph. Pass <code>quality = 75</code> for ggsave’s file size.</p>
+</section></section><section class="level2"><h2 id="compositions">Compositions<a class="anchor" aria-label="anchor" href="#compositions"></a>
+</h2>
+<p>These compare vellumplot’s compositions (<code><a href="../reference/concat.html">hconcat()</a></code>, <code><a href="../reference/concat.html">vconcat()</a></code>, <code><a href="../reference/concat.html">concat()</a></code>, <code><a href="../reference/concat.html">wrap_plots()</a></code>) with patchwork’s.</p>
+<section class="level3"><h3 id="a-polar-map-or-fixed-aspect-cell-takes-its-whole-cell-area">A polar, map or fixed-aspect cell takes its whole cell area<a class="anchor" aria-label="anchor" href="#a-polar-map-or-fixed-aspect-cell-takes-its-whole-cell-area"></a>
+</h3>
+<p>A cell whose panel keeps its shape (<code><a href="../reference/coord_polar.html">coord_polar()</a></code>, <code><a href="../reference/coord_polar.html">coord_radial()</a></code>, <code><a href="../reference/coord_sf.html">coord_sf()</a></code> or an sf layer, <code><a href="../reference/coord_cartesian.html">coord_fixed()</a></code>, <code>theme(aspect.ratio =)</code>) is laid out as a block of the composition’s grid: it fills its row’s and column’s whole area, axis tracks included, and keeps its aspect inside it, while the other cells stay aligned. This matches patchwork’s <code>free(type = "panel")</code>. Two differences:</p>
+<ul>
+<li>
+<code>widths</code> and <code>heights</code> share out the panel tracks, not the whole cell boxes, as patchwork does: <code>hconcat(pa, pb, widths = c(3, 1))</code> at 8 x 3 in gives the panels 474 and 158 px. A composition laid out on separate boxes, as one with such a cell used to be, gives each cell box its share instead (517 and 106.5 px).</li>
+<li>Cells keep no <code>plot.margin</code> of their own: the figure keeps its margin around the grid and <code>panel.spacing</code> between cells. patchwork keeps every plot’s margin.</li>
+</ul>
+<p>A composition whose cells are all such blocks (or spacers) has nothing to align, and lays each cell out on its own box.</p>
+<p>Why: a single cell that cannot share its neighbours’ tracks used to put the whole composition on separate boxes, so the panels of the other cells no longer lined up.</p>
 </section></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
