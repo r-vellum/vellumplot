@@ -889,6 +889,9 @@ Combine plots into a single figure, or repeat one over a variable.
 - [`plot_spacer()`](https://r-vellum.github.io/vellumplot/reference/plot_spacer.md)
   : Reserve an empty cell in a composition
 
+- [`free()`](https://r-vellum.github.io/vellumplot/reference/free.md) :
+  Free a composition cell from the alignment of its neighbours
+
 - [`area()`](https://r-vellum.github.io/vellumplot/reference/area.md) :
 
   Define a layout area for `design =`

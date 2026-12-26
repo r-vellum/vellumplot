@@ -1131,6 +1131,29 @@ Why: a single cell that cannot share its neighbours’ tracks used to put
 the whole composition on separate boxes, so the panels of the other
 cells no longer lined up.
 
+### `free()` supports `type = "panel"` on all four sides only
+
+[`free()`](https://r-vellum.github.io/vellumplot/reference/free.md)
+takes a cell out of its composition’s alignment, as patchwork’s does:
+the cell is laid out on its whole cell area, axis tracks included, and
+its neighbours stay aligned with each other. A freed composition is one
+block. The type and side settings combine over several
+[`free()`](https://r-vellum.github.io/vellumplot/reference/free.md)
+calls, and freeing a side twice overwrites it with a warning, as in
+patchwork. A composition with a `design =` lays every cell out on its
+own box, so freeing one of its cells has no effect there. Three
+differences:
+
+- `type = "label"` (axis titles beside the cell’s own tick labels) and
+  `type = "space"` (axes that take no room) are errors that say they are
+  not supported yet.
+- `type = "panel"` must free all four sides (`"trbl"`, possibly over
+  several calls); freeing some sides only is an error. patchwork aligns
+  the other sides.
+- A freed cell keeps no `plot.margin` of its own, like every cell of a
+  vellumplot composition, so it sits flush with its cell area; patchwork
+  keeps the plot’s margin.
+
 ### A faceted cell whose panel grid does not line up, or a nested composition, takes its whole cell area too
 
 Faceted cells align panel by panel when the cells of a composition row
@@ -1145,11 +1168,13 @@ neighbours’ panels.
 
 A block gets its composition column’s (or row’s) share of the panel
 tracks only, not the room its neighbours’ axis tracks take, and fits its
-own axes inside it, as patchwork’s `free()` does. Beside a plot with a
-long y-axis title the faceted block’s panels therefore come out narrower
-than on separate boxes: `hconcat(p, q)` at 3 in, with a long y title on
-`p` and `q` faceted, draws the panels 73 and 29 px wide (49 and 46 px on
-separate boxes), and the block keeps one of its three x tick labels.
+own axes inside it, as patchwork’s
+[`free()`](https://r-vellum.github.io/vellumplot/reference/free.md)
+does. Beside a plot with a long y-axis title the faceted block’s panels
+therefore come out narrower than on separate boxes: `hconcat(p, q)` at 3
+in, with a long y title on `p` and `q` faceted, draws the panels 73 and
+29 px wide (49 and 46 px on separate boxes), and the block keeps one of
+its three x tick labels.
 
 A nested composition is a block as well: it is laid out on its cell area
 as it would be on a page, its legends collected into the outer
