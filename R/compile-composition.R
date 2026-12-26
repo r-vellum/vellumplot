@@ -17,12 +17,14 @@ NULL
 # Identical legends are collected into one (guides = "collect"), a track of
 # the composition decided from the plans the cells draw from.
 #
-# A cell that cannot share its neighbours' tracks (polar, sf, fixed aspect)
-# is a block of the grid (`.comp_cell_modes()`): it takes its row's and
-# column's whole area and is laid out there as a plot on its own box, and a
-# spacer is an empty block. A composition the aligned grid cannot place
-# (`.comp_alignable()`) takes the independent layout, each cell drawn in its
-# own sub-grid, the plan solved on its cell's box.
+# A cell that cannot share its neighbours' tracks (polar, sf, fixed aspect,
+# a panel grid that does not line up, a nested composition) is a block of
+# the grid (`.comp_cell_modes()`): it takes its row's and column's whole
+# area and is laid out there as a plot (or composition) on its own box, and
+# a spacer is an empty block. A composition the aligned grid cannot place
+# (`.comp_alignable()`: a design, or nothing but blocks) takes the
+# independent layout, each cell drawn in its own sub-grid, the plan solved
+# on its cell's box.
 # ============================================================================
 
 # How each cell of a composition sits in the shared aligned grid: "aligned"
@@ -30,20 +32,25 @@ NULL
 # (a block the grid sizes but does not see into: it takes its composition
 # row's and column's whole area, tracks included, and is laid out and
 # drawn there as a plot on its own box, the way patchwork places a free
-# plot) or "empty" (a `plot_spacer()`, a block with nothing drawn). An
-# aspect-locked cell (polar, sf, fixed or a theme `aspect.ratio`) is
-# opaque, since the shared null tracks would stretch its panel
-# (`.aspect_locked()`); so is a plot with no layers. A nested composition is
-# NA: the composition then takes the independent layout.
+# plot) or "empty" (a `plot_spacer()`, a block with nothing drawn). A cell
+# is opaque when:
+# - its panel keeps its aspect (polar, sf, fixed or a theme
+#   `aspect.ratio`, `.aspect_locked()`), which the shared null tracks would
+#   stretch, or it has no layers;
+# - it is itself a composition, laid out on its block as it would be on a
+#   page;
+# - its panel grid does not line up with its neighbours' (`.comp_grid_odd()`);
+# - it is a marginal cell whose row or column puts a secondary axis on its
+#   marginal's side (`.comp_marginal_sec_clash()`).
 .comp_cell_modes <- function(comp) {
-  vapply(
+  modes <- vapply(
     comp@plots,
     function(p) {
       if (S7::S7_inherits(p, Spacer)) {
         return("empty")
       }
       if (!S7::S7_inherits(p, PlotSpec)) {
-        return(NA_character_)
+        return("opaque")
       }
       locked <- !length(p@layers) ||
         .coord_of(p)@kind %in% c("polar", "sf") ||
@@ -53,26 +60,77 @@ NULL
     },
     character(1)
   )
+  modes[.comp_grid_odd(comp, modes)] <- "opaque"
+  al <- which(modes == "aligned")
+  modes[al[.comp_marginal_sec_clash(comp, al)]] <- "opaque"
+  modes
 }
 
-# Can the composition be placed on the shared aligned grid? Its aligned
-# cells' tracks merge by id and number (`.comp_merge_tracks()`), which lines
-# their panels up directly when the aligned cells of a composition row have
-# as many panel rows, and those of a composition column as many panel
-# columns: a faceted cell aligns then, its panel tracks merged with its
-# neighbours' like any other; with different counts a panel would span part
-# of another's tracks, so the composition falls back. A marginal cell aligns
-# (its marginal tracks merge like any other), unless its row (or column)
-# puts a secondary axis on its marginal's side
-# (`.comp_marginal_sec_clash()`). Opaque and empty cells
-# (`.comp_cell_modes()`) are blocks of the grid that align nothing, so they
-# take part in neither test; a composition of nothing but blocks has
-# nothing to align and keeps the independent layout. A nested composition
-# or a design falls back. Insets over a composition of several cells are
-# drawn over the whole figure after the grid (`.draw_composition()`), so
-# they leave the cells aligned; an inset over one plot is drawn inside that
-# plot's own layout (`.comp_insets_in_plot()`), which the independent
-# layout gives it.
+# Which cells of `comp`, aligned by their `modes` (`.comp_cell_modes()`),
+# have a panel grid that does not line up with their neighbours'? The
+# aligned cells' tracks merge by id and number (`.comp_merge_tracks()`), so
+# their panels line up when the aligned cells of a composition row have as
+# many panel rows, and those of a composition column as many panel columns:
+# a faceted cell aligns then, its panel tracks merged with its neighbours'
+# like any other. With different counts a panel would span part of
+# another's tracks, so in each composition row (and column) the count most
+# of its aligned cells have stays aligned, a tie going to the smallest
+# count (a faceted plot keeps its own panel grid on a block, where a plain
+# one beside it would align with nothing), and the cells with another
+# count are opaque blocks. Leaving a cell out of a row can change its column's count, so
+# the rule runs until no cell moves. Returns a logical vector over the
+# cells.
+.comp_grid_odd <- function(comp, modes) {
+  odd <- logical(length(modes))
+  al <- which(modes == "aligned")
+  if (length(al) < 2L) {
+    return(odd)
+  }
+  # each aligned cell's panel grid (1 x 1 unfaceted)
+  dims <- vapply(
+    comp@plots[al],
+    function(p) {
+      if (is.null(p@facet)) {
+        c(1, 1)
+      } else {
+        as.numeric(unlist(.facet_assign(p)[c("R", "C")]))
+      }
+    },
+    numeric(2)
+  )
+  cell <- vapply(al, function(i) unlist(.comp_cell(i, comp)), numeric(2))
+  keep <- rep(TRUE, length(al))
+  repeat {
+    moved <- FALSE
+    for (d in 1:2) {
+      # (panel rows across a composition row, panel columns down a column)
+      for (k in unique(cell[d, keep])) {
+        in_k <- which(keep & cell[d, ] == k)
+        v <- dims[d, in_k]
+        n <- table(v)
+        win <- min(as.numeric(names(n)[n == max(n)]))
+        out <- in_k[v != win]
+        if (length(out)) {
+          keep[out] <- FALSE
+          moved <- TRUE
+        }
+      }
+    }
+    if (!moved) break
+  }
+  odd[al[!keep]] <- TRUE
+  odd
+}
+
+# Can the composition be placed on the shared aligned grid? Any cell that
+# cannot share its neighbours' tracks is a block of the grid
+# (`.comp_cell_modes()`), so it can when at least one cell aligns: a
+# composition of nothing but blocks has nothing to align and keeps the
+# independent layout, as does a design. Insets over a composition of
+# several cells are drawn over the whole figure after the grid
+# (`.draw_composition()`), so they leave the cells aligned; an inset over
+# one plot is drawn inside that plot's own layout
+# (`.comp_insets_in_plot()`), which the independent layout gives it.
 .comp_alignable <- function(comp) {
   if (!length(comp@plots)) {
     return(FALSE)
@@ -83,32 +141,18 @@ NULL
   ) {
     return(FALSE)
   }
-  modes <- .comp_cell_modes(comp)
-  if (anyNA(modes) || !any(modes == "aligned")) {
-    return(FALSE)
-  }
-  al <- which(modes == "aligned")
-  # each aligned cell's panel grid (1 x 1 unfaceted)
-  dims <- lapply(comp@plots[al], function(p) {
-    if (is.null(p@facet)) c(1L, 1L) else unlist(.facet_assign(p)[c("R", "C")])
-  })
-  cell <- lapply(al, .comp_cell, comp = comp)
-  same <- function(by, d) {
-    g <- vapply(cell, `[[`, numeric(1), by)
-    v <- vapply(dims, `[[`, numeric(1), d)
-    all(tapply(v, g, function(x) length(unique(x)) == 1L))
-  }
-  same("r", 1L) && same("c", 2L) && !.comp_marginal_sec_clash(comp, al)
+  any(.comp_cell_modes(comp) == "aligned")
 }
 
-# Does a composition row mix a top marginal with a secondary x axis, or a
-# column a right marginal with a secondary y axis? The merged grid puts each
-# kind of track on one side of the other (`.TRACK_ORDER`): the marginal next
-# to its panel, the secondary axis outside it, so the neighbour's secondary
-# axis would float the marginal's size away from its panel (and the other
-# order detaches the marginal). Such a composition takes the independent
-# layout, where each cell keeps its own tracks. `cells`: the aligned cells,
-# the only ones whose tracks merge.
+# Which of the aligned `cells` of `comp` are marginal cells whose
+# composition row also has a secondary x axis on the top marginal's side,
+# or whose column a secondary y axis on the right marginal's side? The
+# merged grid puts each kind of track on one side of the other
+# (`.TRACK_ORDER`): the marginal next to its panel, the secondary axis
+# outside it, so the neighbour's secondary axis would float the marginal's
+# size away from its panel (and the other order detaches the marginal).
+# Such a marginal cell takes a block of the grid, where it keeps its own
+# tracks. Returns a logical vector over `cells`.
 .comp_marginal_sec_clash <- function(comp, cells = seq_along(comp@plots)) {
   side <- lapply(comp@plots[cells], function(p) {
     m <- p@marginal
@@ -124,19 +168,23 @@ NULL
       y2 = "y" %in% sec
     )
   })
-  cell <- lapply(cells, .comp_cell, comp = comp)
-  clash <- function(by, marg, sec) {
-    g <- vapply(cell, `[[`, numeric(1), by)
-    any(vapply(
-      unique(g),
-      function(k) {
-        in_k <- side[g == k]
-        any(vapply(in_k, `[[`, NA, marg)) && any(vapply(in_k, `[[`, NA, sec))
-      },
-      NA
-    ))
+  out <- logical(length(cells))
+  if (!length(cells)) {
+    return(out)
   }
-  clash("r", "top", "x2") || clash("c", "right", "y2")
+  cell <- lapply(cells, .comp_cell, comp = comp)
+  for (by in list(c("r", "top", "x2"), c("c", "right", "y2"))) {
+    g <- vapply(cell, `[[`, numeric(1), by[1])
+    marg <- vapply(side, `[[`, NA, by[2])
+    sec <- vapply(side, `[[`, NA, by[3])
+    for (k in unique(g)) {
+      in_k <- g == k
+      if (any(sec[in_k])) {
+        out <- out | (in_k & marg)
+      }
+    }
+  }
+  out
 }
 
 # Does a plot lock its panel's aspect (`coord_fixed()`, a Venn diagram, a
@@ -165,8 +213,9 @@ NULL
 .comp_plans <- function(comp, scope = NULL, ctx, page = NULL) {
   pages <- .comp_build_pages(comp, page %||% c(comp@width, comp@height))
   modes <- .comp_cell_modes(comp)
+  nested <- vapply(comp@plots, S7::S7_inherits, NA, PlotComposition)
   builds <- lapply(seq_along(comp@plots), function(i) {
-    if (!identical(modes[[i]], "empty")) {
+    if (!identical(modes[[i]], "empty") && !nested[[i]]) {
       .plan_build(
         comp@plots[[i]],
         scope$plots[[i]] %||% .scope_root(),
@@ -176,18 +225,61 @@ NULL
     }
   })
   collect <- identical(comp@guides, "collect")
+  # (a nested composition that collects gives its collected legend up to
+  # this one, `.comp_collect_up()`, built for its share of the page)
+  up <- lapply(seq_along(comp@plots), function(i) {
+    if (collect && nested[[i]]) {
+      .comp_collect_up(
+        comp@plots[[i]],
+        scope$plots[[i]],
+        ctx,
+        box_mm = if (!is.null(pages[[i]])) pages[[i]] * 25.4
+      )
+    }
+  })
   outside <- if (collect) {
-    lapply(builds, function(b) if (!is.null(b)) .build_outside_guides(b))
+    lapply(seq_along(builds), function(i) {
+      if (nested[[i]]) {
+        up[[i]]$guides
+      } else if (!is.null(builds[[i]])) {
+        .build_outside_guides(builds[[i]])
+      }
+    })
   }
   plans <- lapply(seq_along(builds), function(i) {
     keys <- if (collect) vapply(outside[[i]], .guide_key, "")
     if (identical(modes[[i]], "aligned")) {
       .plan_solve(builds[[i]], collected = keys, solve = FALSE)
+    } else if (nested[[i]]) {
+      .comp_nested_plan(comp@plots[[i]], up[[i]], scope$plots[[i]], ctx)
     } else {
       .comp_block_plan(builds[[i]], keys)
     }
   })
   list(plans = plans, guides = if (collect) .pool_guides(outside) else list())
+}
+
+# The block plan of a nested composition `comp` (`.comp_block_plan()`):
+# it keeps the composition, its scope `scope` and the compile context `ctx`
+# to lay it out on its block once the grid is solved
+# (`.comp_block_draw()`), and its placement when it gave its collected
+# legend up to its parent (`up`, `.comp_collect_up()`, NULL when it did
+# not).
+.comp_nested_plan <- function(comp, up, scope, ctx) {
+  pl <- .comp_block_plan(NULL)
+  pl$drawn <- TRUE
+  pl$nested <- comp
+  pl$place <- up$place
+  pl$scope <- scope
+  pl$ctx <- ctx
+  pl$interactive <- isTRUE(up$interactive)
+  pl
+}
+
+# Does cell plan `pl` declare an interaction (its plot, or the cells of a
+# nested composition that gave its collected legend up)?
+.comp_plan_interactive <- function(pl) {
+  isTRUE(pl$interactive) || (!is.null(pl$spec) && .spec_interactive(pl$spec))
 }
 
 # The plan an opaque or empty cell (`.comp_cell_modes()`) takes in the
@@ -229,6 +321,7 @@ NULL
   )
   list(
     block = TRUE,
+    drawn = !is.null(build),
     build = build,
     collected = keys,
     spec = build$spec,
@@ -339,7 +432,11 @@ NULL
 
 # Draw opaque cell plan `pl` (cell `i` of the grid `glo`, whose `null`
 # unit is `null_mm` mm, w / h, inside the figure margin `m`) into its
-# block, laid out there as a plot.
+# block, laid out there as a plot. A nested composition is laid out on its
+# block as on a page, aligned when it can be (`.comp_alignable()`), without
+# an outer margin of its own and with the room past the block as the room
+# its end tick labels may overhang into (the `trim` and `trim_room` of its
+# placement, `.comp_trim_band_margins()`).
 .comp_block_draw <- function(
   scene,
   pl,
@@ -358,7 +455,35 @@ NULL
       colspan = box$cols[2] - box$cols[1] + 1L
     )
   )
-  scene <- .draw_planned(scene, .comp_block_solve(pl, box))
+  if (is.null(pl$nested)) {
+    scene <- .draw_planned(scene, .comp_block_solve(pl, box))
+    return(vellum::vl_pop(scene))
+  }
+  place <- pl$place %||% .comp_place()
+  place$trim <- c(top = TRUE, right = TRUE, bottom = TRUE, left = TRUE)
+  place$trim_room <- stats::setNames(
+    box$room,
+    c("top", "right", "bottom", "left")
+  )
+  scene <- if (.comp_alignable(pl$nested)) {
+    .draw_composition(
+      scene,
+      pl$nested,
+      page = if (!is.null(box$mm)) pmax(box$mm, 0) / 25.4,
+      scope = pl$scope,
+      place = place,
+      ctx = pl$ctx
+    )
+  } else {
+    .compile_composition_independent(
+      scene,
+      pl$nested,
+      box_mm = if (!is.null(box$mm)) pmax(box$mm, 0),
+      scope = pl$scope,
+      place = place,
+      ctx = pl$ctx
+    )
+  }
   vellum::vl_pop(scene)
 }
 
@@ -601,7 +726,7 @@ NULL
   # as in the independent layout (`.comp_tag_bands()`).
   drawn <- which(vapply(
     plans,
-    function(pl) !.comp_block(pl) || !is.null(pl$build),
+    function(pl) !.comp_block(pl) || isTRUE(pl$drawn),
     NA
   ))
   ctags <- .comp_tags(comp, length(drawn), rt0)
@@ -1121,11 +1246,7 @@ NULL
       # (the first cell's that draws a plot)
       .theme_of(Find(Negate(is.null), lapply(plans, `[[`, "spec")))
     },
-    legend_interactive = any(vapply(
-      plans,
-      function(pl) !is.null(pl$spec) && .spec_interactive(pl$spec),
-      NA
-    ))
+    legend_interactive = any(vapply(plans, .comp_plan_interactive, NA))
   )
   old_ctx <- .ctx_bind(fig_ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
@@ -1336,7 +1457,7 @@ NULL
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (.comp_block(pl)) {
-      if (!is.null(pl$build)) {
+      if (isTRUE(pl$drawn)) {
         scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m)
       }
       next

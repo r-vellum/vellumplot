@@ -396,10 +396,11 @@ test_that("frame and legend viewports are scoped by cell and inset", {
   expect_true(all(c(frame, "legend") %in% nn(p)))
   # the cell-by-cell layout, an inset and a marginal plot
   # (an inset wide enough to keep its legend)
-  ni <- nn(hconcat(
+  ni <- nn(concat(
     inset(p |> add_marginal(), q, left = 0.2, bottom = 0.4),
     q |> facet_wrap(~am),
-    guides = "keep"
+    guides = "keep",
+    design = "AB"
   ))
   expect_false(anyDuplicated(ni) > 0L)
   expect_false(any(c(frame, "legend") %in% ni))
