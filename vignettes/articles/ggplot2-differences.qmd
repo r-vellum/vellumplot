@@ -970,6 +970,27 @@ Why: a single cell that cannot share its neighbours' tracks used to put
 the whole composition on separate boxes, so the panels of the other cells
 no longer lined up.
 
+### `free()` supports `type = "panel"` on all four sides only
+
+`free()` takes a cell out of its composition's alignment, as patchwork's
+does: the cell is laid out on its whole cell area, axis tracks included,
+and its neighbours stay aligned with each other. A freed composition is
+one block. The type and side settings combine over several `free()` calls,
+and freeing a side twice overwrites it with a warning, as in patchwork. A
+composition with a `design =` lays every cell out on its own box, so
+freeing one of its cells has no effect there.
+Three differences:
+
+- `type = "label"` (axis titles beside the cell's own tick labels) and
+  `type = "space"` (axes that take no room) are errors that say they are
+  not supported yet.
+- `type = "panel"` must free all four sides (`"trbl"`, possibly over
+  several calls); freeing some sides only is an error. patchwork aligns
+  the other sides.
+- A freed cell keeps no `plot.margin` of its own, like every cell of a
+  vellumplot composition, so it sits flush with its cell area; patchwork
+  keeps the plot's margin.
+
 ### A faceted cell whose panel grid does not line up, or a nested composition, takes its whole cell area too
 
 Faceted cells align panel by panel when the cells of a composition row

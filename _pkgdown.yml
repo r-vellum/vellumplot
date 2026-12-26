@@ -255,6 +255,7 @@ reference:
   - concat
   - inset
   - plot_spacer
+  - free
   - area
   - repeat_
   - compose_annotation
