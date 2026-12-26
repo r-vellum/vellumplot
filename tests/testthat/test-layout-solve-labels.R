@@ -967,10 +967,15 @@ test_that("an aligned composition cell wraps its x title", {
   expect_identical(nrow(t), 1L)
   expect_match(t$label, "\n")
   # under its own cell's panel, not its neighbour's: it may reach into the
-  # gap between the cells, as a lone plot's reaches into its margin
+  # gap between the cells, as a lone plot's reaches into its margin, but
+  # ends before the neighbour's y-axis title and tick labels
   pn <- scene_panel(s, "cell-1-panel-1-1")
   pn2 <- scene_panel(s, "cell-2-panel-1-1")
-  expect_lte(t$x1, (pn$px1 + pn2$px0) / 2)
+  tx <- drawn_text(s)
+  mid <- (tx$x0 + tx$x1) / 2
+  y2 <- tx[mid > pn$px1 & mid < pn2$px0 & !grepl("^Gross", tx$label), ]
+  expect_gt(nrow(y2), 0L)
+  expect_lte(t$x1, min(y2$x0))
   # on a page too short for it, it goes from that cell alone
   p <- hconcat(
     labs(base, x = paste(rep(para, 4), collapse = " ")),

@@ -1937,12 +1937,16 @@ NULL
       # (centred under the panels, it may reach over the tracks of its
       # composition column and into the room past them, the figure margin
       # at the edge of the grid and half the gap between cells inside, as
-      # a lone plot's reaches into its margins)
+      # a lone plot's reaches into its margins; beside the collected legend
+      # it stops at its column's edge)
       half_gap <- (glo$gap_mm %||% 0) / 2
+      side <- if (length(glo$figguides)) glo$figlegend_side %||% "none"
+      edge_l <- if (identical(side, "left")) 0 else m[4]
+      edge_r <- if (identical(side, "right")) 0 else m[2]
       blk <- c(
-        if (gm$cell$c == 1L) m[4] else half_gap,
+        if (gm$cell$c == 1L) edge_l else half_gap,
         col_mm[gm$first_col:gm$last_col],
-        if (gm$cell$c == length(glo$merged$gcol)) m[2] else half_gap
+        if (gm$cell$c == length(glo$merged$gcol)) edge_r else half_gap
       )
       blk[is.na(blk)] <- 0
       s1 <- gm$panel_col - gm$first_col + 2L
@@ -2260,8 +2264,11 @@ NULL
     # goes), its facet strips wrap to its panels' width, then its x-axis
     # title wraps to its panels' width
     # and its y-axis titles to their height: each
-    # stage on the grid the one before left, its rows wrapped again.
-    for (what in c("legend", "strip", "x", "y")) {
+    # stage on the grid the one before left, its rows wrapped again. A y
+    # title wrapped to its rows widens its column and narrows the panels,
+    # so the x titles are wrapped again on the grid it leaves, to stay
+    # within the room they reach into.
+    for (what in c("legend", "strip", "x", "y", "x", "y")) {
       yw <- .comp_wrap_titles(plans, glo, m0, page, what)
       if (yw$changed) {
         plans <- yw$plans
