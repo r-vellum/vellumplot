@@ -2537,9 +2537,10 @@ NULL
 # `legend_avail_h`, the height a legend beside the panels may take (Inf on
 # no page); `content_h`, the page height less its plot margins, which the
 # wrapped strips and x tick labels may take a share of (Inf on no page), as
-# a composition cell's take a share of its row; `side_across` / `row_across`, the most a guide laid out across
-# a legend may take the other way; and `band_w`, the width the title bands
-# wrap to (NA on no page).
+# a composition cell's take a share of its row; `side_across` /
+# `row_across`, the most a guide laid out across a legend may take the
+# other way; and `band_w`, the width the title bands wrap to (NA on no
+# page).
 .layout_rooms <- function(
   page_width,
   page_height,
