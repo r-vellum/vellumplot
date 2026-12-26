@@ -232,54 +232,117 @@ NULL
 # places them without laying the cell out twice), and lays each cell out
 # without the ones it gave up. `page` is the box (inches) the composition is
 # drawn into, its own size when NULL; each cell is built for its share of it
-# (`.comp_build_pages()`).
-.comp_plans <- function(comp, scope = NULL, ctx, page = NULL) {
-  pages <- .comp_build_pages(comp, page %||% c(comp@width, comp@height))
+# (`.comp_build_pages()`), its date breaks fitted to that share less the
+# figure's bands (`.comp_fit_pages()`). A cell whose breaks were fitted is
+# built again once the collected legend is known, for the box the legend
+# leaves it, unless the composition gives its legend up (`place$up`) to a
+# parent that places it. `place` is the composition's placement
+# (`.comp_place()`), whose trim the fit boxes take.
+.comp_plans <- function(
+  comp,
+  scope = NULL,
+  ctx,
+  page = NULL,
+  place = .comp_place()
+) {
+  page <- page %||% c(comp@width, comp@height)
+  pages <- .comp_build_pages(comp, page)
+  rt0 <- .resolve_theme(.comp_figure_theme(comp))
+  box_mm <- if (.known_page(page)) page * 25.4
+  up <- isTRUE(place$up)
+  fit_pages <- .comp_fit_pages(comp, box_mm, rt0, place = place)
   modes <- .comp_cell_modes(comp)
   nested <- vapply(comp@plots, S7::S7_inherits, NA, PlotComposition)
-  builds <- lapply(seq_along(comp@plots), function(i) {
-    if (!identical(modes[[i]], "empty") && !nested[[i]]) {
-      .plan_build(
-        comp@plots[[i]],
-        scope$plots[[i]] %||% .scope_root(),
-        ctx,
-        page = pages[[i]]
-      )
-    }
-  })
   collect <- identical(comp@guides, "collect")
-  # (a nested composition that collects gives its collected legend up to
-  # this one, `.comp_collect_up()`, built for its share of the page)
-  up <- lapply(seq_along(comp@plots), function(i) {
-    if (collect && nested[[i]]) {
-      .comp_collect_up(
+  n <- length(comp@plots)
+  builds <- vector("list", n)
+  given <- vector("list", n)
+  outside <- if (collect) vector("list", n)
+  for (i in seq_len(n)) {
+    if (nested[[i]]) {
+      # (a nested composition that collects gives its collected legend up
+      # to this one, `.comp_collect_up()`, built for its share of the page)
+      if (collect) {
+        given[i] <- list(.comp_collect_up(
+          comp@plots[[i]],
+          scope$plots[[i]],
+          ctx,
+          box_mm = if (!is.null(pages[[i]])) pages[[i]] * 25.4
+        ))
+        outside[i] <- list(given[[i]]$guides)
+      }
+      next
+    }
+    if (identical(modes[[i]], "empty")) {
+      next
+    }
+    so_far <- if (collect) unname(.pool_guides(outside[seq_len(i - 1L)]))
+    builds[i] <- list(.plan_build(
+      comp@plots[[i]],
+      scope$plots[[i]] %||% .scope_root(),
+      ctx,
+      page = pages[[i]],
+      fit = .comp_fit_guess(
+        comp,
+        box_mm,
+        rt0,
+        so_far,
+        place,
+        fit_pages[[i]],
+        i,
+        room = !up
+      )
+    ))
+    if (collect) {
+      outside[i] <- list(.build_outside_guides(builds[[i]]))
+    }
+  }
+  guides <- if (collect) .pool_guides(outside) else list()
+  if (length(guides)) {
+    if (!up && !is.null(box_mm)) {
+      fit_pages <- .comp_fit_pages(comp, box_mm, rt0, unname(guides), place)
+    }
+    builds <- lapply(seq_along(builds), function(i) {
+      .comp_refit(
+        builds[[i]],
         comp@plots[[i]],
         scope$plots[[i]],
         ctx,
-        box_mm = if (!is.null(pages[[i]])) pages[[i]] * 25.4
+        pages[[i]],
+        list(
+          page = fit_pages[[i]],
+          collected = vapply(outside[[i]], .guide_key, "")
+        )
       )
-    }
-  })
-  outside <- if (collect) {
-    lapply(seq_along(builds), function(i) {
-      if (nested[[i]]) {
-        up[[i]]$guides
-      } else if (!is.null(builds[[i]])) {
-        .build_outside_guides(builds[[i]])
-      }
     })
   }
   plans <- lapply(seq_along(builds), function(i) {
     keys <- if (collect) vapply(outside[[i]], .guide_key, "")
-    if (identical(modes[[i]], "aligned")) {
+    if (nested[[i]]) {
+      return(.comp_nested_plan(
+        comp@plots[[i]],
+        given[[i]],
+        scope$plots[[i]],
+        ctx
+      ))
+    }
+    pl <- if (identical(modes[[i]], "aligned")) {
       .plan_solve(builds[[i]], collected = keys, solve = FALSE)
-    } else if (nested[[i]]) {
-      .comp_nested_plan(comp@plots[[i]], up[[i]], scope$plots[[i]], ctx)
     } else {
       .comp_block_plan(builds[[i]], keys)
     }
+    # (to build it again for the box it is drawn on: a block's,
+    # `.comp_block_draw()`, or a nested composition's, `.comp_nested_refit()`)
+    pl$cell <- list(
+      plot = comp@plots[[i]],
+      scope = scope$plots[[i]],
+      ctx = ctx,
+      page = pages[[i]],
+      keys = keys
+    )
+    pl
   })
-  list(plans = plans, guides = if (collect) .pool_guides(outside) else list())
+  list(plans = plans, guides = guides)
 }
 
 # The block plan of a nested composition `comp` (`.comp_block_plan()`):
@@ -510,15 +573,17 @@ NULL
     )
   )
   if (is.null(pl$nested)) {
+    pl$build <- .comp_block_refit(pl, box)
     scene <- .draw_planned(scene, .comp_block_solve(pl, box))
     return(vellum::vl_pop(scene))
   }
-  place <- pl$place %||% .comp_place()
-  place$trim <- c(top = TRUE, right = TRUE, bottom = TRUE, left = TRUE)
-  place$trim_room <- stats::setNames(
+  pl$place <- pl$place %||% .comp_place()
+  pl$place$trim <- c(top = TRUE, right = TRUE, bottom = TRUE, left = TRUE)
+  pl$place$trim_room <- stats::setNames(
     box$room,
     c("top", "right", "bottom", "left")
   )
+  place <- .comp_nested_refit(pl, box)
   scene <- if (.comp_alignable(pl$nested)) {
     .draw_composition(
       scene,
@@ -539,6 +604,96 @@ NULL
     )
   }
   vellum::vl_pop(scene)
+}
+
+# The build of opaque cell plan `pl` for its block's box `box`
+# (`.comp_block_box()`): built again (`.comp_refit()`) when its date
+# breaks were fitted to the cell's share of the page, which a block, given
+# only its column's panel share, does not get. The fit lays the plot out
+# with its own plot margin, which the block's solve leaves out
+# (`.comp_block_solve()`), so it fits to the box with that margin added.
+.comp_block_refit <- function(pl, box) {
+  cell <- pl$cell
+  if (is.null(cell) || is.null(box$mm)) {
+    return(pl$build)
+  }
+  pm <- rep_len(pl$build$rt[["plot.margin"]] %||% 0, 4L)
+  .comp_refit(
+    pl$build,
+    cell$plot,
+    cell$scope,
+    cell$ctx,
+    cell$page,
+    list(
+      page = pmax(box$mm + c(pm[2] + pm[4], pm[1] + pm[3]), 0) / 25.4,
+      collected = pl$collected
+    )
+  )
+}
+
+# The placement nested composition plan `pl` is drawn with on its block's
+# box `box`: the one it gave its legend up with (`.comp_collect_up()`),
+# whose builds fitted their date breaks to the nested composition's share
+# of its parent's page, with those builds fitted again to the block. The
+# block trims the nested composition's outer margins (`place$trim`), so
+# the fit boxes are taken with that trim. A cell fitted to another box
+# than its box in the block (`.comp_fit_pages()`) is built again on it,
+# the guides it gave up left out, and an aligned one's plan solved again
+# from that build.
+.comp_nested_refit <- function(pl, box) {
+  place <- pl$place
+  if (!isTRUE(place$up) || is.null(box$mm)) {
+    return(place)
+  }
+  comp <- pl$nested
+  rtn <- .resolve_theme(.comp_figure_theme(comp))
+  fits <- .comp_fit_pages(comp, pmax(box$mm, 0), rtn, place = place)
+  moved <- function(build, i) {
+    isTRUE(build$ctx$fit_read$yes) &&
+      !isTRUE(all.equal(
+        unname(build$ctx$layout$fit$page),
+        unname(fits[[i]])
+      ))
+  }
+  if (!is.null(place$plans)) {
+    # (an aligned cell is solved again from its new build; a block builds
+    # itself again for its own box when drawn, `.comp_block_draw()`)
+    for (i in seq_along(place$plans$plans)) {
+      plan <- place$plans$plans[[i]]
+      cell <- plan$cell
+      if (is.null(cell) || .comp_block(plan) || !moved(plan$build, i)) {
+        next
+      }
+      build <- .comp_refit(
+        plan$build,
+        cell$plot,
+        cell$scope,
+        cell$ctx,
+        cell$page,
+        list(page = fits[[i]], collected = cell$keys)
+      )
+      plan <- .plan_solve(build, collected = cell$keys, solve = FALSE)
+      plan$cell <- cell
+      place$plans$plans[[i]] <- plan
+    }
+    return(place)
+  }
+  pages <- .comp_build_pages(comp, box$mm / 25.4)
+  for (i in seq_along(place$cells)) {
+    cell <- place$cells[[i]]
+    if (!is.null(cell$build) && moved(cell$build, i)) {
+      place$cells[[i]]$build <- .comp_refit(
+        cell$build,
+        comp@plots[[i]],
+        pl$scope$plots[[i]],
+        pl$ctx,
+        pages[[i]],
+        list(page = fits[[i]], collected = cell$collected)
+      )
+    }
+  }
+  place$fit_pages <- fits
+  place
 }
 
 # The box (inches) each cell of `comp` is built for when the composition is
@@ -1270,9 +1425,10 @@ NULL
   # for the nested composition's share of its parent's page, not for the
   # block it is drawn on (`.comp_block_draw()`): a build reads its box only
   # to estimate the panel length its date breaks fit (`.comp_build_pages()`),
-  # and the plans are solved here on `page`, so they draw as plans built
-  # for the block would, save that estimate)
-  cp <- place$plans %||% .comp_plans(comp, scope, ctx, page = page)
+  # which the block refits (`.comp_nested_refit()`), and the plans are
+  # solved here on `page`, so they draw as plans built for the block would)
+  cp <- place$plans %||%
+    .comp_plans(comp, scope, ctx, page = page, place = place)
   plans <- cp$plans
   figguides <- if (collect && !isTRUE(place$up)) cp$guides else list()
   # Figure-level chrome (title/subtitle/caption bands, the collected legend, panel
@@ -2264,13 +2420,19 @@ NULL
     # goes), its facet strips wrap to its panels' width, then its x-axis
     # title wraps to its panels' width
     # and its y-axis titles to their height: each
-    # stage on the grid the one before left, its rows wrapped again. A y
-    # title wrapped to its rows widens its column and narrows the panels,
-    # so the x titles are wrapped again on the grid it leaves, to stay
-    # within the room they reach into.
+    # stage on the grid the one before left, its rows wrapped again.
+    # A y title wrapped to its rows' height widens its column, which can
+    # rewrap the x labels and change that height: it is checked again on
+    # the grid its wrap left, three times at most, as a lone plot's is
+    # (`.solve_ytitle_wraps()`). Its wider column narrows the panels, so
+    # the x titles are wrapped again on the grid it leaves, to stay within
+    # the room they reach into, and the y titles checked once more.
     for (what in c("legend", "strip", "x", "y", "x", "y")) {
-      yw <- .comp_wrap_titles(plans, glo, m0, page, what)
-      if (yw$changed) {
+      for (pass in seq_len(if (what == "y") 3L else 1L)) {
+        yw <- .comp_wrap_titles(plans, glo, m0, page, what)
+        if (!yw$changed) {
+          break
+        }
         plans <- yw$plans
         glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
         rewrap(m0)

@@ -1399,11 +1399,15 @@ NULL
   min(need(w, along), need(h, across))
 }
 
-# The box (inches, w / h) the plot being built is drawn into: its plot
-# context's page, else its own size.
+# The box (inches, w / h) the date-break fit lays the plot being built out
+# on: its plot context's fit box (a composition cell's box less the
+# figure's bands and collected legend), else its page, else its own size.
 .fit_page <- function(spec) {
-  page <- .ctx_plot()$layout$page
-  if (.known_page(page)) page else c(spec@width, spec@height)
+  lay <- .ctx_plot()$layout
+  if (.known_page(lay$fit$page)) {
+    return(lay$fit$page)
+  }
+  if (.known_page(lay$page)) lay$page else c(spec@width, spec@height)
 }
 
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel
@@ -1415,6 +1419,12 @@ NULL
 .axis_fit_ctx <- function(spec, scales, titles, flip = FALSE) {
   rt <- .resolve_theme(.theme_of(spec))
   guides <- tryCatch(.legend_guides(scales), error = function(e) list())
+  # (the guides a composition collects from the plot take no room beside
+  # its panels)
+  collected <- .ctx_plot()$layout$fit$collected
+  if (length(collected)) {
+    guides <- Filter(function(g) !.guide_key(g) %in% collected, guides)
+  }
   va <- if (flip) "x" else "y"
   ha <- if (flip) "y" else "x"
   vsc <- scales[[va]]

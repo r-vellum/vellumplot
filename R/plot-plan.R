@@ -160,34 +160,38 @@ NULL
 # decides its collected legend from a solve, then the cell is solved without
 # it), so the panels are built once. `page` is the box (inches, w / h) the
 # plot is drawn into when it is not its own page, as far as it is known
-# before the layout: the date-break fit estimates the panel length on it.
-# A composition measures a cell in several passes (its collected legend, its
-# figure bands, the draw); the cell is built once per compile, in the first
-# pass, and the later ones take that build from the compile context
-# (`.ctx_build()`), keyed by the plot, its scope and its box. An animation keyframe
+# before the layout: the date-break fit estimates the panel length on it,
+# or on the fit terms `fit` when given (`.plot_ctx()`: a composition
+# cell's box less the figure's bands and collected legend, and the guides
+# collected from it). A composition measures a cell in
+# several passes (its collected legend, its figure bands, the draw); the
+# cell is built once per compile and fit box, and the later passes take
+# that build from the compile context (`.ctx_build()`), keyed by the plot,
+# its scope and its boxes. An animation keyframe
 # (`frozen_scales`) is built afresh.
 .plan_build <- function(
   spec,
   scope = .scope_root(),
   ctx,
   frozen_scales = NULL,
-  page = NULL
+  page = NULL,
+  fit = NULL
 ) {
   cache <- if (is.null(frozen_scales)) .ctx_compile(ctx)$builds
   if (!is.null(cache)) {
-    hit <- .ctx_build(cache, spec, scope, page)
+    hit <- .ctx_build(cache, spec, scope, page, fit)
     if (!is.null(hit)) {
       return(hit)
     }
   }
-  build <- .plan_build_new(spec, scope, ctx, frozen_scales, page)
+  build <- .plan_build_new(spec, scope, ctx, frozen_scales, page, fit)
   if (!is.null(cache)) {
-    .ctx_set_build(cache, spec, scope, page, build)
+    .ctx_set_build(cache, spec, scope, page, build, fit)
   }
   build
 }
 
-.plan_build_new <- function(spec, scope, ctx, frozen_scales, page) {
+.plan_build_new <- function(spec, scope, ctx, frozen_scales, page, fit) {
   # Non-column single-value symbols are settings, not mappings.
   spec <- .settle_constants(spec)
   spec0 <- spec # as the user wrote it, for the alt text
@@ -204,7 +208,7 @@ NULL
   # (an inset sub-plot via `.emit_grob`) gets its own, so the outer plot's is
   # untouched; the compile's provenance keeps accumulating. The panels are
   # built in it, and `.draw_planned()` draws in it.
-  pctx <- .plot_ctx(ctx, spec, scope, page = page)
+  pctx <- .plot_ctx(ctx, spec, scope, page = page, fit = fit)
   old_ctx <- .ctx_bind(pctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   # Draw-order bands: layers sort by `z` (stable — insertion order within a band).
