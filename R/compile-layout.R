@@ -2535,7 +2535,9 @@ NULL
 
 # The rooms a plot's page gives its layout before any track is placed:
 # `legend_avail_h`, the height a legend beside the panels may take (Inf on
-# no page); `side_across` / `row_across`, the most a guide laid out across
+# no page); `content_h`, the page height less its plot margins, which the
+# wrapped strips and x tick labels may take a share of (Inf on no page), as
+# a composition cell's take a share of its row; `side_across` / `row_across`, the most a guide laid out across
 # a legend may take the other way; and `band_w`, the width the title bands
 # wrap to (NA on no page).
 .layout_rooms <- function(
@@ -2555,14 +2557,20 @@ NULL
   # box, i.e. the page less its left/right plot margins (the band viewport spans
   # every column of that box). Long bands wrap to it; NA when the page width is
   # unknown (the composition path), where bands stay single-line.
+  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
   band_w <- if (is.null(page_width)) {
     NA_real_
   } else {
-    pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
     page_width * 25.4 - pm[2] - pm[4]
+  }
+  content_h <- if (is.null(page_height)) {
+    Inf
+  } else {
+    page_height * 25.4 - pm[1] - pm[3]
   }
   list(
     legend_avail_h = legend_avail_h,
+    content_h = content_h,
     side_across = side_across,
     row_across = row_across,
     band_w = band_w
@@ -2759,7 +2767,8 @@ NULL
 # The wrap rules of a plot's layout, each a function of the room the box
 # leaves: `strip_wrap(per_mm)` / `strip_track(wrap_mm)`, the width the
 # facet strip labels wrap to on panels `per_mm` wide (capped at
-# `.STRIP_WRAP_MAX_SHARE` of `legend_avail_h`) and the strip track for it
+# `.STRIP_WRAP_MAX_SHARE` of `content_h`, the page height less its plot
+# margins, `.layout_rooms()`) and the strip track for it
 # (`strip1`: the single-line track); `x_wrap(per_mm)` / `x_track(wrap_mm)`,
 # the x tick labels' budgets and row height, and `x2_wrap(per_mm)` for a
 # secondary x axis's labels (`can_wrap_x`, `can_wrap_x2`: whether they may
@@ -2770,7 +2779,7 @@ NULL
   fa,
   R,
   rt,
-  legend_avail_h,
+  content_h,
   strip1,
   wrap_x,
   band_w,
@@ -2790,7 +2799,7 @@ NULL
 ) {
   strip_labs <- c(fa$wrap_labels, fa$col_labels)
   strip_rows <- if (fa$type == "wrap") R else 1L
-  strip_cap_mm <- .STRIP_WRAP_MAX_SHARE * legend_avail_h / strip_rows
+  strip_cap_mm <- .STRIP_WRAP_MAX_SHARE * content_h / strip_rows
   strip_wrapped_h <- function(wrap_mm) {
     .strip_wrapped_h(strip_labs, rt[["strip.text.x"]], wrap_mm)
   }
@@ -2834,7 +2843,7 @@ NULL
       hsc,
       rt,
       per_mm,
-      legend_avail_h,
+      content_h,
       natural_x,
       function() {
         x_widths <<- x_widths %||% .tick_widths_mm(hsc$labels, el_x)
@@ -2869,7 +2878,7 @@ NULL
       x_sec,
       rt,
       per_mm,
-      legend_avail_h,
+      content_h,
       natural_x2,
       function() {
         x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
@@ -3833,14 +3842,14 @@ NULL
   # known in mm, the strips clip (`strip.clip = "off"` lets a label overflow
   # instead), and some plain label is wider than its strip; else the strips
   # keep their single-line layout exactly. The wrapped strips may take at
-  # most `.STRIP_WRAP_MAX_SHARE` of the page height between them (one strip
+  # most `.STRIP_WRAP_MAX_SHARE` of the content height between them (one strip
   # row per panel row in a wrap facet, one in a grid): taller, and the
   # labels stay on one line, clipped, rather than squeeze the panels away.
   wr <- .layout_wrap_rules(
     fa,
     R,
     rt,
-    legend_avail_h,
+    rooms$content_h,
     strip,
     wrap_x,
     band_w,

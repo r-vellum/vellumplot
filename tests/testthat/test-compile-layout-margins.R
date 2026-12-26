@@ -436,3 +436,41 @@ test_that("an NA strip margin side fills from strip.text's margin", {
   )
   expect_identical(rt[["strip.text.x"]]@margin, c(3, 1, 3, 1))
 })
+
+test_that("a plot's legend margins leave its wrapped strips and x tick labels alone", {
+  # the wrap caps are shares of the page height less the plot margins, as
+  # a composition cell's are shares of its row; no legend is drawn, so a
+  # plot with wide legend margins wraps exactly as one with the default
+  d <- data.frame(
+    x = rep(
+      c(
+        "a fairly long category name",
+        "another long category label",
+        "third long category here",
+        "and a fourth long one"
+      ),
+      2
+    ),
+    y = 1:8,
+    f = rep(
+      c(
+        "a facet label that is long enough to need wrapping in its strip",
+        "short"
+      ),
+      each = 4
+    )
+  )
+  p <- vplot(d, width = 3) |>
+    mark_bar(x = x, y = y, stat = "identity") |>
+    facet_wrap(~f)
+  labels_of <- function(q) sort(drawn_text(layout_scene(q))$label)
+  for (h in seq(1.5, 3, by = 0.1)) {
+    q <- p
+    q@height <- h
+    expect_identical(
+      labels_of(q |> theme(legend.margin = c(15, 2, 15, 2))),
+      labels_of(q),
+      info = paste(h, "in")
+    )
+  }
+})
