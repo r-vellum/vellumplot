@@ -430,13 +430,13 @@ NULL
   # (packed once: its track's size and what the drawer draws,
   # `.legend_pack()`)
   fig_pack <- if (has_fig && figside %in% c("top", "bottom")) {
-    .frame_legend_pack(
+    .legend_pack(
       figguides,
       rt0,
       "horizontal",
       leg_w,
-      across[["row"]],
-      collected = TRUE
+      collected = TRUE,
+      across = across[["row"]]
     )
   }
 
@@ -456,7 +456,8 @@ NULL
     comp@labels,
     band_w,
     legend = row_legend("top"),
-    gap = gap
+    gap = gap,
+    tag = FALSE
   )
   figtitle_row <- top$title_row
   figsubtitle_row <- top$subtitle_row
@@ -532,13 +533,13 @@ NULL
     hp <- .unit_parts(.tk_units(H))
     lm <- .legend_metrics(rt0)$margin
     leg_h <- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
-    fig_pack <- .frame_legend_pack(
+    fig_pack <- .legend_pack(
       figguides,
       rt0,
       "vertical",
       leg_h,
-      across[["side"]],
-      collected = TRUE
+      collected = TRUE,
+      across = across[["side"]]
     )
     W$u[[figlegend_col]] <- vellum::vl_unit(fig_pack$width, "mm")
   }

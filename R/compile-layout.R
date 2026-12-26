@@ -688,7 +688,7 @@ NULL
 }
 
 # Add the frame rows above the inner grid to `H`, top down: the tag (`tag`:
-# a plot's own), the title and subtitle wrapped to `title_w` mm, and a legend
+# TRUE for a plot's own; a composition's tags sit in its inner grid), the title and subtitle wrapped to `title_w` mm, and a legend
 # row of height `legend` (a unit, NULL for none) followed by `gap` (NULL for
 # none). Returns their track indices, NA for those left out.
 .frame_rows_top <- function(
@@ -698,7 +698,7 @@ NULL
   title_w,
   legend = NULL,
   gap = NULL,
-  tag = FALSE
+  tag
 ) {
   # (the tag measured as drawn, rotated by its element's angle)
   tag_row <- if (tag) .frame_band_row(H, rt, "tag", labels$tag) else NA_integer_
@@ -756,29 +756,6 @@ NULL
     .tk_add(W, gap)
   }
   .tk_add(W, width)
-}
-
-# The packing (`.legend_pack()`) of the legend `guides` of a frame in theme
-# `rt`: in a column (`orient = "vertical"`) beside the inner grid, wrapping
-# into columns on `avail` mm of height, or in a row above or below it,
-# wrapping into rows on `avail` mm of width; `across` as for
-# `.legend_pack()`. `collected`: a composition's collected legend.
-.frame_legend_pack <- function(
-  guides,
-  rt,
-  orient,
-  avail = Inf,
-  across = Inf,
-  collected = FALSE
-) {
-  .legend_pack(
-    guides,
-    rt,
-    orient,
-    avail,
-    collected = collected,
-    across = across
-  )
 }
 
 # Where the panel columns `cols` (first, last) of the width tracks `wu` sit
@@ -3180,7 +3157,14 @@ NULL
   H <- .tracks()
   row_legend <- function(g) {
     if (length(g)) {
-      pack <- .frame_legend_pack(g, rt, "horizontal", leg_row_w, row_across)
+      pack <- .legend_pack(
+        g,
+        rt,
+        "horizontal",
+        leg_row_w,
+        collected = FALSE,
+        across = row_across
+      )
       vellum::vl_unit(pack$height, "mm")
     }
   }
@@ -3796,12 +3780,13 @@ NULL
   side_avail_h <- side_room$side_avail_h
   bands_off <- side_room$bands_off
   side_w <- function(side) {
-    pack <- .frame_legend_pack(
+    pack <- .legend_pack(
       groups[[side]],
       rt,
       "vertical",
       side_avail_h[[side]],
-      side_across
+      collected = FALSE,
+      across = side_across
     )
     vellum::vl_unit(pack$width, "mm")
   }
