@@ -1932,7 +1932,21 @@ NULL
         !is.na(pl$lay$xtitle_row %||% NA) &&
         !.track_dropped(pl$dropped_tracks, "axis-x-title")
     ) {
-      xf <- .xtitle_fit(xname, xel, cols_w)
+      # (centred under the panels, it may reach over the tracks of its
+      # composition column and into the room past them, the figure margin
+      # at the edge of the grid and half the gap between cells inside, as
+      # a lone plot's reaches into its margins)
+      half_gap <- (glo$gap_mm %||% 0) / 2
+      blk <- c(
+        if (gm$cell$c == 1L) m[4] else half_gap,
+        col_mm[gm$first_col:gm$last_col],
+        if (gm$cell$c == length(glo$merged$gcol)) m[2] else half_gap
+      )
+      blk[is.na(blk)] <- 0
+      s1 <- gm$panel_col - gm$first_col + 2L
+      s2 <- gm$panel_col_last - gm$first_col + 2L
+      centre <- (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
+      xf <- .xtitle_fit(xname, xel, 2 * max(min(centre, sum(blk) - centre), 0))
       if (xf$overrun || is.finite(xf$wrap)) {
         h <- if (xf$overrun) Inf else xf$h
         # (taller than a panel row, as a lone plot's)

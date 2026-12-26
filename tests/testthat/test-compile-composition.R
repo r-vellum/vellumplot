@@ -1618,3 +1618,25 @@ test_that("cells of a composition with blocks only keep the independent layout",
   expect_identical(.comp_cell_modes(comp), c("opaque", "empty", "opaque"))
   expect_false(.comp_alignable(comp))
 })
+
+test_that("a cell wraps its x-axis title to the room a lone plot's has", {
+  a <- cb_plot() |>
+    labs(x = "a rather long x-axis title that wraps under a narrow panel")
+  title_of <- function(x) {
+    s <- suppressWarnings(vellum::as_vellum_scene(x))
+    tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    tx$label[tx$kind == "text" & grepl("rather", tx$label)]
+  }
+  # centred under the panels, the title reaches into the margins around
+  # them in a cell as in a lone plot, so both wrap it alike
+  for (w in seq(2, 3.5, by = 0.1)) {
+    lone <- a
+    lone@width <- w
+    lone@height <- 3
+    expect_identical(
+      title_of(concat(a, width = w, height = 3)),
+      title_of(lone),
+      info = paste(w, "in")
+    )
+  }
+})
