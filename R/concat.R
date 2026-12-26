@@ -1858,7 +1858,13 @@ compose_annotation <- function(
 # composition fits its cells to the same box: its bands and legend take the
 # same room, and its cells' own tracks are measured by the fit itself. NULL
 # entries when `box_mm` is unknown.
-.comp_fit_pages <- function(comp, box_mm, rt0, guides = list(), place = NULL) {
+.comp_fit_pages <- function(
+  comp,
+  box_mm,
+  rt0,
+  guides = list(),
+  place = .comp_place()
+) {
   if (is.null(box_mm) || !all(is.finite(box_mm))) {
     return(vector("list", length(comp@plots)))
   }
@@ -1877,24 +1883,16 @@ compose_annotation <- function(
       )
     )
   if (length(guides) && side %in% c("left", "right")) {
-    b[1] <- b[1] -
-      vellum::vl_convert(
-        .legend_width(
-          guides,
-          rt0,
-          .comp_indep_leg_avail_h(
-            comp,
-            guides,
-            side,
-            rt0,
-            place$trim,
-            box_mm
-          ),
-          .comp_indep_across(rt0, place$trim, box_mm)[["side"]]
-        ),
-        "mm"
-      ) -
-      .comp_indep_leg_gap(comp, place, side, rt0)
+    # (packed as the collected legend is, in a direction of its own)
+    pack <- .legend_pack(
+      guides,
+      rt0,
+      "vertical",
+      .comp_indep_leg_avail_h(comp, guides, side, rt0, place$trim, box_mm),
+      collected = TRUE,
+      across = .comp_indep_across(rt0, place$trim, box_mm)[["side"]]
+    )
+    b[1] <- b[1] - pack$width - .comp_indep_leg_gap(comp, place, side, rt0)
   }
   .comp_cell_boxes(comp, pmax(b, 0), rt0)
 }
