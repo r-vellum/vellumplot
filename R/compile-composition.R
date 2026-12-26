@@ -17,25 +17,62 @@ NULL
 # Identical legends are collected into one (guides = "collect"), a track of
 # the composition decided from the plans the cells draw from.
 #
-# Cells that fall back to the independent layout (`.comp_alignable()`) are
-# drawn each in its own sub-grid, the plan solved on its cell's box.
+# A cell that cannot share its neighbours' tracks (polar, sf, fixed aspect)
+# is a block of the grid (`.comp_cell_modes()`): it takes its row's and
+# column's whole area and is laid out there as a plot on its own box, and a
+# spacer is an empty block. A composition the aligned grid cannot place
+# (`.comp_alignable()`) takes the independent layout, each cell drawn in its
+# own sub-grid, the plan solved on its cell's box.
 # ============================================================================
 
-# Can every sub-plot be placed on the shared aligned grid? Its cells' tracks
-# merge by id and number (`.comp_merge_tracks()`), which lines their panels up
-# directly when the cells of a composition row have as many panel rows, and
-# those of a composition column as many panel columns: a faceted cell aligns
-# then, its panel tracks merged with its neighbours' like any other;
-# with different counts a panel would span part of another's tracks, so the
-# composition falls back. A marginal cell aligns (its marginal tracks merge
-# like any other), unless its row (or column) puts a secondary axis
-# on its marginal's side (`.comp_marginal_sec_clash()`). An aspect-locked cell (polar, sf, fixed or a theme
-# `aspect.ratio`) still falls back: the shared null tracks would stretch its
-# panel (`.aspect_locked()`). So does a nested composition or a design.
-# Insets over a composition of several cells are drawn over the whole
-# figure after the grid (`.draw_composition()`), so they leave the cells
-# aligned; an inset over one plot is drawn inside that plot's own layout
-# (`.comp_insets_in_plot()`), which the independent layout gives it.
+# How each cell of a composition sits in the shared aligned grid: "aligned"
+# (its tracks merge with its neighbours', `.comp_merge_tracks()`), "opaque"
+# (a block the grid sizes but does not see into: it takes its composition
+# row's and column's whole area, tracks included, and is laid out and
+# drawn there as a plot on its own box, the way patchwork places a free
+# plot) or "empty" (a `plot_spacer()`, a block with nothing drawn). An
+# aspect-locked cell (polar, sf, fixed or a theme `aspect.ratio`) is
+# opaque, since the shared null tracks would stretch its panel
+# (`.aspect_locked()`); so is a plot with no layers. A nested composition is
+# NA: the composition then takes the independent layout.
+.comp_cell_modes <- function(comp) {
+  vapply(
+    comp@plots,
+    function(p) {
+      if (S7::S7_inherits(p, Spacer)) {
+        return("empty")
+      }
+      if (!S7::S7_inherits(p, PlotSpec)) {
+        return(NA_character_)
+      }
+      locked <- !length(p@layers) ||
+        .coord_of(p)@kind %in% c("polar", "sf") ||
+        .has_sf_layer(p) ||
+        .aspect_locked(p)
+      if (locked) "opaque" else "aligned"
+    },
+    character(1)
+  )
+}
+
+# Can the composition be placed on the shared aligned grid? Its aligned
+# cells' tracks merge by id and number (`.comp_merge_tracks()`), which lines
+# their panels up directly when the aligned cells of a composition row have
+# as many panel rows, and those of a composition column as many panel
+# columns: a faceted cell aligns then, its panel tracks merged with its
+# neighbours' like any other; with different counts a panel would span part
+# of another's tracks, so the composition falls back. A marginal cell aligns
+# (its marginal tracks merge like any other), unless its row (or column)
+# puts a secondary axis on its marginal's side
+# (`.comp_marginal_sec_clash()`). Opaque and empty cells
+# (`.comp_cell_modes()`) are blocks of the grid that align nothing, so they
+# take part in neither test; a composition of nothing but blocks has
+# nothing to align and keeps the independent layout. A nested composition
+# or a design falls back. Insets over a composition of several cells are
+# drawn over the whole figure after the grid (`.draw_composition()`), so
+# they leave the cells aligned; an inset over one plot is drawn inside that
+# plot's own layout (`.comp_insets_in_plot()`), which the independent
+# layout gives it.
 .comp_alignable <- function(comp) {
   if (!length(comp@plots)) {
     return(FALSE)
@@ -46,30 +83,22 @@ NULL
   ) {
     return(FALSE)
   }
-  ok <- function(p) {
-    S7::S7_inherits(p, PlotSpec) &&
-      length(p@layers) > 0L &&
-      !identical(.coord_of(p)@kind, "polar") &&
-      # An sf map is aspect-locked (respect = TRUE), like polar, so it takes
-      # the independent layout, where it keeps its aspect in its own cell.
-      !identical(.coord_of(p)@kind, "sf") &&
-      !.has_sf_layer(p) &&
-      !.aspect_locked(p)
-  }
-  if (!all(vapply(comp@plots, ok, logical(1)))) {
+  modes <- .comp_cell_modes(comp)
+  if (anyNA(modes) || !any(modes == "aligned")) {
     return(FALSE)
   }
-  # each cell's panel grid (1 x 1 unfaceted)
-  dims <- lapply(comp@plots, function(p) {
+  al <- which(modes == "aligned")
+  # each aligned cell's panel grid (1 x 1 unfaceted)
+  dims <- lapply(comp@plots[al], function(p) {
     if (is.null(p@facet)) c(1L, 1L) else unlist(.facet_assign(p)[c("R", "C")])
   })
-  cell <- lapply(seq_along(comp@plots), .comp_cell, comp = comp)
+  cell <- lapply(al, .comp_cell, comp = comp)
   same <- function(by, d) {
     g <- vapply(cell, `[[`, numeric(1), by)
     v <- vapply(dims, `[[`, numeric(1), d)
     all(tapply(v, g, function(x) length(unique(x)) == 1L))
   }
-  same("r", 1L) && same("c", 2L) && !.comp_marginal_sec_clash(comp)
+  same("r", 1L) && same("c", 2L) && !.comp_marginal_sec_clash(comp, al)
 }
 
 # Does a composition row mix a top marginal with a secondary x axis, or a
@@ -78,9 +107,10 @@ NULL
 # to its panel, the secondary axis outside it, so the neighbour's secondary
 # axis would float the marginal's size away from its panel (and the other
 # order detaches the marginal). Such a composition takes the independent
-# layout, where each cell keeps its own tracks.
-.comp_marginal_sec_clash <- function(comp) {
-  side <- lapply(comp@plots, function(p) {
+# layout, where each cell keeps its own tracks. `cells`: the aligned cells,
+# the only ones whose tracks merge.
+.comp_marginal_sec_clash <- function(comp, cells = seq_along(comp@plots)) {
+  side <- lapply(comp@plots[cells], function(p) {
     m <- p@marginal
     sec <- vapply(
       Filter(function(s) !is.null(.sec_axis_of(s)), p@scales),
@@ -94,7 +124,7 @@ NULL
       y2 = "y" %in% sec
     )
   })
-  cell <- lapply(seq_along(comp@plots), .comp_cell, comp = comp)
+  cell <- lapply(cells, .comp_cell, comp = comp)
   clash <- function(by, marg, sec) {
     g <- vapply(cell, `[[`, numeric(1), by)
     any(vapply(
@@ -142,17 +172,22 @@ NULL
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
   box_mm <- if (.known_page(page)) page * 25.4
   fit_pages <- .comp_fit_pages(comp, box_mm, rt0)
+  modes <- .comp_cell_modes(comp)
   builds <- lapply(seq_along(comp@plots), function(i) {
-    .plan_build(
-      comp@plots[[i]],
-      scope$plots[[i]] %||% .scope_root(),
-      ctx,
-      page = pages[[i]],
-      fit = list(page = fit_pages[[i]])
-    )
+    if (!identical(modes[[i]], "empty")) {
+      .plan_build(
+        comp@plots[[i]],
+        scope$plots[[i]] %||% .scope_root(),
+        ctx,
+        page = pages[[i]],
+        fit = list(page = fit_pages[[i]])
+      )
+    }
   })
   collect <- identical(comp@guides, "collect")
-  outside <- if (collect) lapply(builds, .build_outside_guides)
+  outside <- if (collect) {
+    lapply(builds, function(b) if (!is.null(b)) .build_outside_guides(b))
+  }
   guides <- if (collect) .pool_guides(outside) else list()
   if (length(guides)) {
     if (!up && !is.null(box_mm)) {
@@ -174,9 +209,216 @@ NULL
   }
   plans <- lapply(seq_along(builds), function(i) {
     keys <- if (collect) vapply(outside[[i]], .guide_key, "")
-    .plan_solve(builds[[i]], collected = keys, solve = FALSE)
+    if (identical(modes[[i]], "aligned")) {
+      .plan_solve(builds[[i]], collected = keys, solve = FALSE)
+    } else {
+      .comp_block_plan(builds[[i]], keys)
+    }
   })
   list(plans = plans, guides = guides)
+}
+
+# The plan an opaque or empty cell (`.comp_cell_modes()`) takes in the
+# aligned grid: a block, whose only tracks are one panel column and one
+# panel row (`null` 1, `.comp_merge_tracks()`), so it takes its share of
+# the grid and the area of its composition row and column. `build` is an
+# opaque cell's build (`.plan_build()`), NULL for an empty one; `keys` the
+# guides its composition collected from it, which its own plan, solved on
+# the block once the grid is solved, leaves out (`.comp_block_solve()`).
+.comp_block_plan <- function(build, keys = NULL) {
+  one <- vellum::vl_unit(1, "null")
+  lay <- list(
+    widths = one,
+    heights = one,
+    panel_col = 1L,
+    panel_row = 1L,
+    R = 1L,
+    C = 1L,
+    ylabels_col = NA_integer_,
+    xlabels_row = NA_integer_,
+    ytitle_col = NA_integer_,
+    xtitle_row = NA_integer_,
+    y2labels_col = NA_integer_,
+    y2title_col = NA_integer_,
+    x2labels_row = NA_integer_,
+    x2title_row = NA_integer_,
+    wrapstrip_row = NA_integer_,
+    colstrip_row = NA_integer_,
+    rowstrip_col = NA_integer_,
+    marg_top_row = NA_integer_,
+    marg_right_col = NA_integer_,
+    legend_cols = c(left = NA_integer_, right = NA_integer_),
+    legend_rows = c(top = NA_integer_, bottom = NA_integer_),
+    tag_row = NA_integer_,
+    title_row = NA_integer_,
+    subtitle_row = NA_integer_,
+    caption_row = NA_integer_,
+    respect = FALSE
+  )
+  list(
+    block = TRUE,
+    build = build,
+    collected = keys,
+    spec = build$spec,
+    lay = lay,
+    tracks = .plan_tracks(lay),
+    guides = list(),
+    rt = build$rt %||% .resolve_theme(.theme_auto())
+  )
+}
+
+# Is cell plan `pl` an opaque or empty block (`.comp_block_plan()`)?
+.comp_block <- function(pl) isTRUE(pl$block)
+
+# The area of block cell `i` in the solved grid `glo`: its composition
+# column's tracks (`cols`, first and last) by its composition row's
+# (`rows`; its tag band aside), its size (`mm`, w / h) when the mm of one
+# `null` unit of the grid (`null_mm`, w / h) is known, else NULL, and the
+# room past each of its sides (`room`, t, r, b, l mm) that its end tick
+# labels may overhang into: the figure's margin `m` on a side at the edge
+# of the grid, half the gap between cells on a side facing another cell.
+.comp_block_box <- function(glo, i, null_mm = NULL, m = c(0, 0, 0, 0)) {
+  gm <- glo$map[[i]]
+  cols <- c(gm$first_col, gm$last_col)
+  rows <- range(glo$merged$grow[[gm$cell$r]])
+  mm <- NULL
+  if (!is.null(null_mm) && all(is.finite(null_mm))) {
+    size <- function(units, one, at) {
+      p <- .unit_parts(units)
+      sum(ifelse(p$weight > 0, p$weight * one, p$mm)[at[1]:at[2]], na.rm = TRUE)
+    }
+    mm <- c(
+      size(glo$widths, null_mm[[1]], cols),
+      size(glo$heights, null_mm[[2]], rows)
+    )
+  }
+  half_gap <- (glo$gap_mm %||% 0) / 2
+  edge <- c(
+    gm$cell$r == 1L,
+    gm$cell$c == length(glo$merged$gcol),
+    gm$cell$r == length(glo$merged$grow),
+    gm$cell$c == 1L
+  )
+  room <- ifelse(edge, rep_len(m, 4L), half_gap)
+  list(cols = cols, rows = rows, mm = mm, room = room)
+}
+
+# The plan of opaque cell plan `pl` solved on its block's box `box`
+# (`.comp_block_box()`; its `mm` NULL when unknown) as a plot on its own
+# page, without the guides its composition collected and without a plot
+# margin of its own (the figure's frame keeps the margin around the grid,
+# as for the aligned cells); its end tick labels overhang into the room
+# past the block before a spacer takes any of it. `provisional`, as for
+# `.plan_solve()`.
+.comp_block_solve <- function(pl, box, provisional = FALSE) {
+  .plan_solve(
+    pl$build,
+    page = if (!is.null(box$mm)) pmax(box$mm, 0) / 25.4,
+    collected = pl$collected,
+    margin = .comp_block_margin(box),
+    provisional = provisional
+  )
+}
+
+# The plot margin a block is laid out with (`.comp_block_solve()`): none,
+# with the room past its sides as the margin's `overhang`
+# (`.tick_overhang_spacer()`).
+.comp_block_margin <- function(box) {
+  structure(c(0, 0, 0, 0), overhang = box$room)
+}
+
+# The opaque cells of the laid-out aligned grid `lay` (`glo`, `plans`, the
+# margin `m`) on the `page` (inches) still too short on their blocks in
+# direction `dir` ("row" or "col", the one drop `kind` frees) once they gave
+# up their own kinds before `kind` (`.plot_cell_short()`): their blocks'
+# sizes in `dir` (mm), named by cell. A polar cell whose panel is too small
+# for its angle labels (`.comp_block_polar_drop()`) is short too, at size
+# 0, so only a step that keeps its labels grows it. Empty when the grid has
+# no opaque cell or its size is unknown.
+.comp_blocks_short <- function(lay, page, dir, kind) {
+  blocks <- which(vapply(
+    lay$plans,
+    function(pl) .comp_block(pl) && !is.null(pl$build),
+    NA
+  ))
+  if (!length(blocks)) {
+    return(numeric())
+  }
+  one <- .comp_null_mm(lay$glo, lay$m, page)
+  if (!all(is.finite(one))) {
+    return(numeric())
+  }
+  out <- numeric()
+  for (i in blocks) {
+    pl <- lay$plans[[i]]
+    box <- .comp_block_box(lay$glo, i, one, lay$m)
+    if (
+      .plot_cell_short(
+        pl$build,
+        pmax(box$mm, 0) / 25.4,
+        kind,
+        collected = pl$collected,
+        margin = .comp_block_margin(box)
+      )
+    ) {
+      out[[as.character(i)]] <- box$mm[[if (dir == "row") 2L else 1L]]
+    } else if (.comp_block_polar_drop(pl, box)) {
+      out[[as.character(i)]] <- 0
+    }
+  }
+  out
+}
+
+# Does polar cell plan `pl`, laid out on its block's box `box`
+# (`.comp_block_box()`), leave out its angle labels, its panel too small
+# for them (`.polar_labels_drop()`)? The drop takes no track, so the track
+# model of `.plot_cell_short()` does not see it. FALSE for a cell that is
+# not polar.
+.comp_block_polar_drop <- function(pl, box) {
+  if (!isTRUE(pl$build$polar)) {
+    return(FALSE)
+  }
+  page <- pmax(box$mm, 0) / 25.4
+  pv <- .plan_solve(
+    pl$build,
+    page = page,
+    collected = pl$collected,
+    margin = .comp_block_margin(box),
+    provisional = TRUE
+  )
+  isTRUE(.polar_labels_drop(
+    pv$co,
+    pv$built,
+    pv$rt,
+    .lay_panel_mm(pv$lay, page, pv$rt),
+    .lay_panel_room(pv$lay, page, pv$rt),
+    .polar_bbox(pv$co, pv$lay$polar_rmax %||% 0.8)
+  ))
+}
+
+# Draw opaque cell plan `pl` (cell `i` of the grid `glo`, whose `null`
+# unit is `null_mm` mm, w / h, inside the figure margin `m`) into its
+# block, laid out there as a plot.
+.comp_block_draw <- function(
+  scene,
+  pl,
+  glo,
+  i,
+  null_mm = NULL,
+  m = c(0, 0, 0, 0)
+) {
+  box <- .comp_block_box(glo, i, null_mm, m)
+  scene <- vellum::vl_push(
+    scene,
+    vellum::vl_viewport(
+      row = box$rows[1],
+      col = box$cols[1],
+      rowspan = box$rows[2] - box$rows[1] + 1L,
+      colspan = box$cols[2] - box$cols[1] + 1L
+    )
+  )
+  scene <- .draw_planned(scene, .comp_block_solve(pl, box))
+  vellum::vl_pop(scene)
 }
 
 # The box (inches) each cell of `comp` is built for when the composition is
@@ -413,8 +655,18 @@ NULL
   })
   # The composition's own auto-tags (`tag_levels`) take a band above each row
   # of cells, as tall as the row's tallest tag measured as drawn (rotated by
-  # the plot.tag element's angle), like a plot's own tag track.
-  ctags <- .comp_tags(comp, length(plans), rt0)
+  # the plot.tag element's angle), like a plot's own tag track. Empty cells
+  # (`plot_spacer()`) take no tag, and the tags count the drawn cells only,
+  # as in the independent layout (`.comp_tag_bands()`).
+  drawn <- which(vapply(
+    plans,
+    function(pl) !.comp_block(pl) || !is.null(pl$build),
+    NA
+  ))
+  ctags <- .comp_tags(comp, length(drawn), rt0)
+  if (!is.null(ctags)) {
+    ctags <- replace(rep(NA_character_, length(plans)), drawn, ctags)
+  }
   gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
   # The collected legend goes where the composition theme's `legend.position`
   # puts it, as patchwork's does: a column left / right of the cells, or a row
@@ -496,7 +748,7 @@ NULL
     if (!is.null(ctags)) {
       ctag_row[r] <- .tk_add(
         H,
-        .umax(lapply(in_row(r), function(i) {
+        .umax(lapply(intersect(in_row(r), drawn), function(i) {
           .track_h_band(.band_el(rt0, "tag"), ctags[i], NA_real_)
         }))
       )
@@ -925,11 +1177,12 @@ NULL
     theme = if (!is.null(.theme_geom(comp@theme))) {
       comp@theme
     } else {
-      .theme_of(plans[[1]]$spec)
+      # (the first cell's that draws a plot)
+      .theme_of(Find(Negate(is.null), lapply(plans, `[[`, "spec")))
     },
     legend_interactive = any(vapply(
       plans,
-      function(pl) .spec_interactive(pl$spec),
+      function(pl) !is.null(pl$spec) && .spec_interactive(pl$spec),
       NA
     ))
   )
@@ -1141,6 +1394,12 @@ NULL
   }
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
+    if (.comp_block(pl)) {
+      if (!is.null(pl$build)) {
+        scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m)
+      }
+      next
+    }
     .ctx_set_panel_mm(pl$ctx, cell_panel_mm(i))
     placed <- .comp_placed_lay(
       pl$lay,
@@ -1152,7 +1411,7 @@ NULL
     placed$legend_side_shift <- side_shift(i, placed)
     scene <- .draw_planned(scene, pl, placed = placed)
   }
-  for (i in seq_along(glo$tags)) {
+  for (i in which(!is.na(glo$tags))) {
     scene <- .draw_tag_corner(scene, glo$map[[i]], glo$tags[i], rt0)
   }
   scene <- vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
@@ -1184,6 +1443,10 @@ NULL
   nc <- as.integer(comp@ncol)
   cells <- lapply(seq_along(plans), function(i) {
     pl <- plans[[i]]
+    # (a block gets its spacer from its own solve, inside its area)
+    if (.comp_block(pl)) {
+      return(NULL)
+    }
     gm <- glo$map[[i]]
     e <- .comp_cell(i, comp)
     rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
@@ -1208,6 +1471,7 @@ NULL
       )
     )
   })
+  cells <- Filter(Negate(is.null), cells)
   rt_page <- list(plot.margin = m)
   null_mm <- function(s) {
     .panel_mm(
@@ -1281,6 +1545,9 @@ NULL
   avail_h <- page[2] * 25.4 - m[1] - m[3]
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
+    if (.comp_block(pl)) {
+      next
+    }
     rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
     el <- rt[["axis.text.x"]]
     hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
@@ -1495,7 +1762,7 @@ NULL
   leg_gone <- integer()
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
-    if (isTRUE(pl$polar)) {
+    if (.comp_block(pl)) {
       next
     }
     gm <- glo$map[[i]]
@@ -1897,13 +2164,19 @@ NULL
     # a collected legend that cannot fit even wrapped goes before the drop
     # step, which would otherwise give up the cells' axis rows first
     first = function(lay) .comp_fig_legend_over(lay, page, rt0),
+    # an opaque cell, which the grid's track model does not see into, asks
+    # for the figure's and the aligned cells' rows while it is short on its
+    # block once it gave up its own
+    blocks = function(lay, dir, kind) {
+      .comp_blocks_short(lay, page, dir, kind)
+    },
     # a kind whose labels thin away in every cell that draws them
     # (the solve asks last of the layout it returns, so the cells thinned
     # here are the ones drawn)
     emptied = function(lay) {
       thinned <<- .comp_tick_keep(lay$plans, lay$glo, lay$m, page, comp)
       e <- vapply(
-        thinned,
+        Filter(Negate(.comp_block), thinned),
         function(p) .keeps_emptied(p$lay, p$tracks),
         character(4)
       )
@@ -1993,7 +2266,9 @@ NULL
     one <- .comp_null_mm(glo, lay$m, page, overflow = TRUE)
     if (is.finite(one[["w"]])) {
       cols <- unique(unlist(lapply(seq_along(lay$plans), function(i) {
-        glo$map[[i]]$cmap[lay$plans[[i]]$lay$panel_col]
+        if (!.comp_block(lay$plans[[i]])) {
+          glo$map[[i]]$cmap[lay$plans[[i]]$lay$panel_col]
+        }
       })))
       wp <- .unit_parts(glo$widths)
       col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
@@ -2033,7 +2308,7 @@ NULL
   cell_step <- function(kind) {
     has <- vapply(
       plans,
-      function(pl) !is.null(.drop_kind(pl, kind, pl$flip)),
+      function(pl) !.comp_block(pl) && !is.null(.drop_kind(pl, kind, pl$flip)),
       NA
     )
     if (!any(has)) {
@@ -2047,6 +2322,9 @@ NULL
       function(st) {
         for (i in seq_along(st$plans)) {
           pl <- st$plans[[i]]
+          if (.comp_block(pl)) {
+            next
+          }
           d <- .drop_kind(pl, kind, pl$flip)
           if (is.null(d)) {
             next
@@ -2175,7 +2453,7 @@ NULL
   ncomp <- c(length(glo$merged$gcol), length(glo$merged$grow))
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
-    if (isTRUE(pl$lay$respect)) {
+    if (.comp_block(pl) || isTRUE(pl$lay$respect)) {
       next
     }
     gm <- glo$map[[i]]
