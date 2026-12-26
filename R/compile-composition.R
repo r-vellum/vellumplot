@@ -79,9 +79,11 @@ NULL
 # of its aligned cells have stays aligned, a tie going to the smallest
 # count (a faceted plot keeps its own panel grid on a block, where a plain
 # one beside it would align with nothing), and the cells with another
-# count are opaque blocks. Leaving a cell out of a row can change its column's count, so
-# the rule runs until no cell moves. Returns a logical vector over the
-# cells.
+# count are opaque blocks. Leaving a cell out of a row can change its
+# column's count, so the rule runs until no cell moves. A cell left out
+# whose kept row-mates and column-mates all have its counts (or that has
+# none left) then aligns again, one at a time, until none does. Returns a
+# logical vector over the cells.
 .comp_grid_odd <- function(comp, modes) {
   odd <- logical(length(modes))
   al <- which(modes == "aligned")
@@ -119,6 +121,25 @@ NULL
       }
     }
     if (!moved) break
+  }
+  # (a cell left out that clashes with no kept neighbour any more)
+  repeat {
+    back <- FALSE
+    for (j in which(!keep)) {
+      fits <- vapply(
+        1:2,
+        function(d) {
+          mates <- which(keep & cell[d, ] == cell[d, j])
+          all(dims[d, mates] == dims[d, j])
+        },
+        NA
+      )
+      if (all(fits)) {
+        keep[j] <- TRUE
+        back <- TRUE
+      }
+    }
+    if (!back) break
   }
   odd[al[!keep]] <- TRUE
   odd
@@ -1245,7 +1266,12 @@ NULL
   collect <- identical(comp@guides, "collect")
   # (a nested composition whose legend its parent collected keeps the plans
   # made for that, `.comp_collect_up()`, and draws no legend of its own:
-  # its cells still leave the collected guides out)
+  # its cells still leave the collected guides out. Those plans were built
+  # for the nested composition's share of its parent's page, not for the
+  # block it is drawn on (`.comp_block_draw()`): a build reads its box only
+  # to estimate the panel length its date breaks fit (`.comp_build_pages()`),
+  # and the plans are solved here on `page`, so they draw as plans built
+  # for the block would, save that estimate)
   cp <- place$plans %||% .comp_plans(comp, scope, ctx, page = page)
   plans <- cp$plans
   figguides <- if (collect && !isTRUE(place$up)) cp$guides else list()

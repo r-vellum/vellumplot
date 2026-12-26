@@ -715,6 +715,7 @@ test_that("labels too tall to wrap stay on one line, not sliver panels", {
   # (the nested cells keep their thinned labels on one line, how many
   # depending on the fonts; the right-hand cell still wraps its eight)
   expect_gt(sum(!wrapped), 0L)
+  expect_lte(sum(!wrapped), 8L)
   expect_identical(sum(wrapped), 8L)
   h <- panel_heights(p)
   expect_true(all(h[c("cell-1-panel-1-1", "cell-2-panel-1-1")] > 50))

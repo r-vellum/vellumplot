@@ -1563,6 +1563,24 @@ test_that("a faceted cell whose panel rows differ takes a block and the others s
   expect_identical(.comp_cell_modes(hconcat(f3, a)), c("opaque", "aligned"))
 })
 
+test_that("a cell left out of the alignment aligns again once nothing it clashes with stays", {
+  fg <- cb_plot() |> facet_grid(am ~ vs)
+  p <- cb_plot()
+  # the first row's faceted cells leave out the plain cell beside them, then
+  # their columns leave them out; the plain cell then clashes with nothing
+  # and aligns with the plain cell below it
+  comp <- concat(fg, fg, p, p, p, p, ncol = 3, width = 9, height = 5)
+  expect_identical(
+    .comp_cell_modes(comp),
+    c("opaque", "opaque", "aligned", "aligned", "aligned", "aligned")
+  )
+  pan <- cb_panels(comp)
+  p3 <- cb_row(pan, "cell-3-panel-1-1")
+  p6 <- cb_row(pan, "cell-6-panel-1-1")
+  expect_equal(p3$x0, p6$x0, tolerance = 1e-6)
+  expect_equal(p3$x1, p6$x1, tolerance = 1e-6)
+})
+
 test_that("a nested composition is a block beside an aligned plot", {
   pc <- cb_plot(color = fcyl)
   inner <- vconcat(pc, cb_plot("hp", "disp", color = fcyl))
