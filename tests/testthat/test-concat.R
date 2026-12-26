@@ -555,9 +555,15 @@ test_that("aligned compositions leave fixed-aspect cells unstretched", {
   # coord_fixed() and a theme aspect.ratio lock the aspect too
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_true(vellumplot:::.comp_alignable(hconcat(a, a)))
-  expect_false(vellumplot:::.comp_alignable(hconcat(a, a |> coord_fixed())))
+  expect_identical(
+    vellumplot:::.comp_cell_modes(hconcat(a, a |> coord_fixed())),
+    c("aligned", "opaque")
+  )
   sq <- a |> theme(aspect.ratio = 1)
-  expect_false(vellumplot:::.comp_alignable(hconcat(a, sq)))
+  expect_identical(
+    vellumplot:::.comp_cell_modes(hconcat(a, sq)),
+    c("aligned", "opaque")
+  )
   pan <- panels_of(hconcat(a, sq, height = 3))
   expect_equal(
     pan$px1[2] - pan$px0[2],

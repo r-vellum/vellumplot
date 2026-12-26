@@ -417,7 +417,12 @@ NULL
 # warning reports, and the layout is placed again. `first(lay)` names kinds
 # given back the same way before the drop step: a legend that cannot fit
 # even wrapped, whose going can spare the rows the drop
-# step would give up.
+# step would give up. `blocks(lay, dir, kind)` says whether a block of the
+# layout that its track model does not see into (an opaque cell of an
+# aligned composition, `.comp_cell_modes()`) is still short in direction
+# `dir` once it gave up its own kinds before drop `kind`: while one is, the
+# next step of that direction is taken, one at a time, so the block gets
+# what each step frees before the next is asked for.
 .solve_overrun <- function(
   lay,
   state,
@@ -429,7 +434,8 @@ NULL
   panel = c(col = "panel-col", row = "panel-row"),
   jump = function(lay) TRUE,
   emptied = function(lay) character(),
-  first = function(lay) character()
+  first = function(lay) character(),
+  blocks = NULL
 ) {
   dropped <- character()
   kinds <- character()
@@ -446,12 +452,30 @@ NULL
     dirs <- union(dirs, gb$dirs)
     lay <- layout(state)
   }
+  # (the next drop step of direction `dir` the state can take, NULL for
+  # none; a kind the solve only gives back is never taken for room)
+  next_step <- function(dir) {
+    Find(
+      function(s) identical(s$dir, dir) && !isTRUE(s$give_back),
+      steps(state)
+    )
+  }
   repeat {
     tk <- tracks(lay)
     room <- room_of(lay)
     ext <- .panel_extent(tk, room, panel)
     short <- c(row = .panel_short(ext[["h"]]), col = .panel_short(ext[["w"]]))
-    if (!any(short)) {
+    # (a block short in a direction whose panels are not)
+    by_block <- list()
+    if (is.function(blocks)) {
+      for (dir in names(short)[!short]) {
+        s <- next_step(dir)
+        if (!is.null(s) && isTRUE(blocks(lay, dir, sub("^fig_", "", s$kind)))) {
+          by_block <- c(by_block, list(s))
+        }
+      }
+    }
+    if (!any(short) && !length(by_block)) {
       break
     }
     if (short[["row"]]) {
@@ -462,8 +486,13 @@ NULL
         next
       }
     }
-    take <- .solve_drops(tk, room, steps(state), panel, jump(lay))
+    take <- if (any(short)) {
+      .solve_drops(tk, room, steps(state), panel, jump(lay))
+    } else {
+      list()
+    }
     skipped <- union(skipped, attr(take, "skipped"))
+    take <- c(take, by_block)
     if (!length(take)) {
       break
     }
