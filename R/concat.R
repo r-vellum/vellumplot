@@ -798,7 +798,8 @@ compose_annotation <- function(
   side,
   rt0,
   trim = NULL,
-  box_w = NA_real_
+  box_w = NA_real_,
+  box_h = NA_real_
 ) {
   has <- function(x) !is.null(x) && !identical(x, "")
   lab <- comp@labels
@@ -813,7 +814,15 @@ compose_annotation <- function(
   # (a collected legend above or below the cells packed once: its row's
   # height and what the drawer draws, `.legend_pack()`)
   pack <- if (leg && side %in% c("top", "bottom")) {
-    .legend_pack(figguides, rt0, "horizontal", leg_w, collected = TRUE)
+    across <- .fig_legend_across(inner_w, box_h - m[1] - m[3])
+    .legend_pack(
+      figguides,
+      rt0,
+      "horizontal",
+      leg_w,
+      collected = TRUE,
+      across = across[["row"]]
+    )
   }
   leg_h <- if (!is.null(pack)) vellum::vl_unit(pack$height, "mm")
   top <- has(lab$title) || has(lab$subtitle) || (leg && side == "top")
@@ -847,14 +856,27 @@ compose_annotation <- function(
   side,
   rt0,
   trim = NULL,
-  box_w = NA_real_
+  box_w = NA_real_,
+  box_h = NA_real_
 ) {
-  b <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_w)
+  b <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_w, box_h)
   sum(vapply(
     c(b$top, b$bottom),
     function(u) vellum::vl_convert(u, "mm"),
     numeric(1)
   ))
+}
+
+# The most (mm) a guide laid out across an independent composition's
+# collected legend may take the other way (`.fig_legend_across()`): its
+# share of the figure box `box_mm` (w / h, mm; NULL when unknown) inside
+# the figure's plot margins of theme `rt0`, trimmed by `trim`.
+.comp_indep_across <- function(rt0, trim, box_mm) {
+  if (is.null(box_mm)) {
+    return(c(side = Inf, row = Inf))
+  }
+  m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
+  .fig_legend_across(box_mm[1] - m[2] - m[4], box_mm[2] - m[1] - m[3])
 }
 
 # The height (mm) a collected legend beside an independent composition's
@@ -866,7 +888,7 @@ compose_annotation <- function(
 .comp_indep_leg_avail_h <- function(comp, figguides, side, rt0, trim, box_mm) {
   lm <- .legend_metrics(rt0)$margin
   m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
-  b <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_mm[1])
+  b <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_mm[1], box_mm[2])
   bands <- c(b$top, b$bottom)
   bands <- bands[names(bands) != "margin"]
   box_mm[2] -
@@ -959,7 +981,8 @@ compose_annotation <- function(
               rt0,
               place$trim,
               box_mm
-            )
+            ),
+            .comp_indep_across(rt0, place$trim, box_mm)[["side"]]
           ),
           "mm"
         ) -
@@ -971,7 +994,15 @@ compose_annotation <- function(
         )
     }
     h <- box_mm[2] -
-      .comp_indep_band_mm(comp, figguides, side, rt0, place$trim, box_mm[1])
+      .comp_indep_band_mm(
+        comp,
+        figguides,
+        side,
+        rt0,
+        place$trim,
+        box_mm[1],
+        box_mm[2]
+      )
     boxes <- .comp_cell_boxes(comp, pmax(c(w, h), 0), rt0)
     # is the plot of build `b` too short on its box `page` (inches), once
     # it dropped its own kinds before `kind` (in the direction `kind`
@@ -1023,7 +1054,7 @@ compose_annotation <- function(
       }
       bh <- page[2] *
         25.4 -
-        .comp_indep_band_mm(cp, fg, sd, rtn, NULL, bw)
+        .comp_indep_band_mm(cp, fg, sd, rtn, NULL, bw, page[2] * 25.4)
       if (length(fg) && sd %in% c("left", "right")) {
         lh <- .comp_indep_leg_avail_h(
           cp,
@@ -1034,7 +1065,15 @@ compose_annotation <- function(
           c(bw, page[2] * 25.4)
         )
         bw <- bw -
-          vellum::vl_convert(.legend_width(fg, rtn, lh), "mm") -
+          vellum::vl_convert(
+            .legend_width(
+              fg,
+              rtn,
+              lh,
+              .comp_indep_across(rtn, NULL, c(bw, page[2] * 25.4))[["side"]]
+            ),
+            "mm"
+          ) -
           (rtn[["panel.spacing"]] %||% 5)
       }
       nb <- .comp_cell_boxes(cp, pmax(c(bw, bh), 0), rtn)
@@ -1097,7 +1136,15 @@ compose_annotation <- function(
       next
     }
     room <- box_mm[2] -
-      .comp_indep_band_mm(comp, figguides, side, rt0, place$trim, box_mm[1])
+      .comp_indep_band_mm(
+        comp,
+        figguides,
+        side,
+        rt0,
+        place$trim,
+        box_mm[1],
+        box_mm[2]
+      )
     if (room >= .PANEL_MIN_MM && !cells_short(kind)) {
       next
     }
@@ -1124,17 +1171,22 @@ compose_annotation <- function(
         place$trim,
         box_mm
       )
-      lw <- vellum::vl_convert(.legend_width(figguides, rt0, h), "mm")
-      w1 <- vellum::vl_convert(.legend_width(figguides, rt0), "mm")
+      a <- .comp_indep_across(rt0, place$trim, box_mm)[["side"]]
+      lw <- vellum::vl_convert(.legend_width(figguides, rt0, h, a), "mm")
+      w1 <- vellum::vl_convert(.legend_width(figguides, rt0, across = a), "mm")
       # (or wrapped into key columns that take more than
       # `.LEGEND_SPLIT_MAX_SHARE` of the width, as a lone plot's)
-      .legend_tallest_mm(figguides, m, h) > h + 0.01 ||
+      .legend_tallest_mm(figguides, m, h, across = a) > h + 0.01 ||
         box_mm[1] - lw < .PANEL_MIN_MM ||
         .legend_split_too_wide(lw, w1, box_mm[1])
     } else {
       aw <- box_mm[1] - m$margin[2] - m$margin[4]
       g <- .guides_directed(figguides, m, "horizontal")
       g <- .legend_fit(g, m, aw, horizontal = TRUE)
+      # (a vertical guide here split into the key columns that fit the
+      # height it may take, as the packing splits it)
+      a <- .comp_indep_across(rt0, place$trim, box_mm)[["row"]]
+      g <- .legend_fit(g, m, a - m$margin[1] - m$margin[3])
       max(vapply(g, .guide_w_mm, 0, m = m)) > aw + 0.01 ||
         box_mm[2] -
           .comp_indep_band_mm(
@@ -1143,7 +1195,8 @@ compose_annotation <- function(
             side,
             rt0,
             place$trim,
-            box_mm[1]
+            box_mm[1],
+            box_mm[2]
           ) <
           .PANEL_MIN_MM
     }
@@ -1337,7 +1390,8 @@ compose_annotation <- function(
     (length(figguides) && side == "top")
   bottom <- has(lab$caption) || (length(figguides) && side == "bottom")
   # (the rows `.comp_indep_bands()` measures, which the drop step read)
-  bands <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_w)
+  box_h <- if (!is.null(box_mm) && is.finite(box_mm[2])) box_mm[2] else NA_real_
+  bands <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_w, box_h)
   # past the cells' trimmed margins: the bands, and the parent's room
   sum_mm <- function(rows) {
     sum(vapply(rows, function(u) vellum::vl_convert(u, "mm"), 0))
@@ -1380,7 +1434,14 @@ compose_annotation <- function(
   # (the collected legend beside the cells packed once: its column's width
   # and what the drawer draws, `.legend_pack()`)
   leg_pack_v <- if (leg_left || leg_right) {
-    .legend_pack(figguides, rt0, "vertical", leg_avail_h, collected = TRUE)
+    .legend_pack(
+      figguides,
+      rt0,
+      "vertical",
+      leg_avail_h,
+      collected = TRUE,
+      across = .comp_indep_across(rt0, trim, box_mm)[["side"]]
+    )
   }
   if (leg_left) {
     leg_col <- .tk_add(W, vellum::vl_unit(leg_pack_v$width, "mm"))
@@ -1669,7 +1730,15 @@ compose_annotation <- function(
     b <- box_mm -
       c(
         0,
-        .comp_indep_band_mm(comp, guides, side, rt0, place$trim, box_mm[1])
+        .comp_indep_band_mm(
+          comp,
+          guides,
+          side,
+          rt0,
+          place$trim,
+          box_mm[1],
+          box_mm[2]
+        )
       )
     if (length(guides) && side %in% c("left", "right")) {
       b[1] <- b[1] -
@@ -1684,7 +1753,8 @@ compose_annotation <- function(
               rt0,
               place$trim,
               box_mm
-            )
+            ),
+            .comp_indep_across(rt0, place$trim, box_mm)[["side"]]
           ),
           "mm"
         ) -

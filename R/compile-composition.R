@@ -614,6 +614,9 @@ NULL
   # above / below them.
   figside <- .fig_legend_side(rt0)
   has_fig <- length(figguides) > 0L && !identical(figside, "none")
+  # (a guide laid out across the collected legend may take its share of
+  # the figure's content the other way, as a lone plot's of its page)
+  across <- .fig_legend_across(avail_w, avail_h)
 
   # --- columns -------------------------------------------------------------
   W <- .tracks()
@@ -648,7 +651,14 @@ NULL
   # (packed once: its track's size and what the drawer draws,
   # `.legend_pack()`)
   fig_pack <- if (has_fig && figside %in% c("top", "bottom")) {
-    .legend_pack(figguides, rt0, "horizontal", leg_w, collected = TRUE)
+    .legend_pack(
+      figguides,
+      rt0,
+      "horizontal",
+      leg_w,
+      collected = TRUE,
+      across = across[["row"]]
+    )
   }
 
   # --- rows ----------------------------------------------------------------
@@ -749,7 +759,8 @@ NULL
       rt0,
       "vertical",
       leg_h,
-      collected = TRUE
+      collected = TRUE,
+      across = across[["side"]]
     )
     W$u[[figlegend_col]] <- vellum::vl_unit(fig_pack$width, "mm")
   }
@@ -762,6 +773,7 @@ NULL
     figguides = if (has_fig) figguides else list(),
     figlegend_avail_h = leg_h,
     figlegend_avail_w = leg_w,
+    figlegend_across = across,
     # the collected legend's guides packed into that room (`.legend_pack()`),
     # beside the cells and above or below them, which the drawer draws
     figlegend_pack = fig_pack,
@@ -937,6 +949,19 @@ NULL
   # its panel and marginal)
   lay$legend_span <- range(lay$panel_row, lay$marg_top_row, na.rm = TRUE)
   lay
+}
+
+# The most (mm) a guide laid out across a composition's collected legend
+# may take the other way (`.legend_pack(across = )`), as a lone plot's
+# (`.legend_across_mm()`): `.LEGEND_SPLIT_MAX_SHARE` of the figure's
+# content width `avail_w` (mm) for a legend beside the cells (`side`), of
+# its content height `avail_h` for one above or below them (`row`); Inf
+# where unknown.
+.fig_legend_across <- function(avail_w, avail_h) {
+  share <- function(x) {
+    if (is.finite(x)) .LEGEND_SPLIT_MAX_SHARE * max(x, 0) else Inf
+  }
+  c(side = share(avail_w), row = share(avail_h))
 }
 
 # Where a composition's collected legend goes: the composition theme's
@@ -1658,7 +1683,10 @@ NULL
         }
         w1 <- vellum::vl_convert(.legend_width(g, pl$rt), "mm")
         wn <- vellum::vl_convert(.legend_width(g, pl$rt, avail), "mm")
-        # (the panels lose what packing adds to the legend's width)
+        # (the panels lose what packing adds to the legend's width: `cols_w`
+        # was measured beside the unpacked legend, so the panels and the
+        # packed legend together are `cols_w + w1`, the total a lone plot
+        # judges by)
         tall(g, avail) <= avail + 0.01 &&
           !.legend_split_too_wide(wn, w1, cols_w + w1)
       },
@@ -2194,7 +2222,8 @@ NULL
     rt0,
     c(left = h, right = h),
     glo$figlegend_avail_w,
-    panels_w = panels_w
+    panels_w = panels_w,
+    across = glo$figlegend_across
   )
   if (!isTRUE(over[[side]])) {
     return(character())
