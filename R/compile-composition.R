@@ -303,8 +303,10 @@ NULL
 # margin `m`) on the `page` (inches) still too short on their blocks in
 # direction `dir` ("row" or "col", the one drop `kind` frees) once they gave
 # up their own kinds before `kind` (`.plot_cell_short()`): their blocks'
-# sizes in `dir` (mm), named by cell. Empty when the grid has no opaque cell
-# or its size is unknown.
+# sizes in `dir` (mm), named by cell. A polar cell whose panel is too small
+# for its angle labels (`.comp_block_polar_drop()`) is short too, at size
+# 0, so only a step that keeps its labels grows it. Empty when the grid has
+# no opaque cell or its size is unknown.
 .comp_blocks_short <- function(lay, page, dir, kind) {
   blocks <- which(vapply(
     lay$plans,
@@ -332,9 +334,38 @@ NULL
       )
     ) {
       out[[as.character(i)]] <- box$mm[[if (dir == "row") 2L else 1L]]
+    } else if (.comp_block_polar_drop(pl, box)) {
+      out[[as.character(i)]] <- 0
     }
   }
   out
+}
+
+# Does polar cell plan `pl`, laid out on its block's box `box`
+# (`.comp_block_box()`), leave out its angle labels, its panel too small
+# for them (`.polar_labels_drop()`)? The drop takes no track, so the track
+# model of `.plot_cell_short()` does not see it. FALSE for a cell that is
+# not polar.
+.comp_block_polar_drop <- function(pl, box) {
+  if (!isTRUE(pl$build$polar)) {
+    return(FALSE)
+  }
+  page <- pmax(box$mm, 0) / 25.4
+  pv <- .plan_solve(
+    pl$build,
+    page = page,
+    collected = pl$collected,
+    margin = .comp_block_margin(box),
+    provisional = TRUE
+  )
+  isTRUE(.polar_labels_drop(
+    pv$co,
+    pv$built,
+    pv$rt,
+    .lay_panel_mm(pv$lay, page, pv$rt),
+    .lay_panel_room(pv$lay, page, pv$rt),
+    .polar_bbox(pv$co, pv$lay$polar_rmax %||% 0.8)
+  ))
 }
 
 # Draw opaque cell plan `pl` (cell `i` of the grid `glo`, whose `null`
