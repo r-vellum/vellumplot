@@ -822,9 +822,9 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=wrap legend=inside sec=none coord=flip marginal=none inset=plot xlab=short page=narrow titles=titles interact=none anim=none
-      warning: Not enough room for the panels: left out the cell horizontal axis title, cell vertical axis titles, cell vertical tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the cell vertical axis titles, cell vertical tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
+      i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -849,12 +849,14 @@
       cell-2-axis-y-12
       cell-2-axis-x-3
       cell-2-axis-title-y
+      cell-2-axis-title-x
       cell-2-legend-inside-anchor
         cell-2-legend
       cell-3-panel-1-1 {layer-1-point-g6}
       cell-3-axis-y-4
       cell-3-axis-x-3
       cell-3-axis-title-y
+      cell-3-axis-title-x
       cell-3-legend-inside-anchor
         cell-3-legend
       cell-4-panel-1-1 {layer-1-point-g7}
@@ -872,8 +874,10 @@
       text cell-1-axis-title-x: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: hp
+      text cell-2-axis-title-x: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
       text cell-3-axis-title-y: disp
+      text cell-3-axis-title-x: drat
       text cell-3-legend: cyl_f | 4 | 6 | 8
       text cell-4-axis-title-y: qsec
       text cell-4-axis-title-x: hp
@@ -1321,19 +1325,21 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=long page=narrow titles=tags interact=keys anim=none
-      warning: Not enough height for the panels: left out the cell horizontal axis titles.
-      i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-5
       cell-1-axis-x-3
       cell-1-axis-title-y
+      cell-1-axis-title-x
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-14
       cell-2-axis-x-3
       cell-2-axis-title-y
+      cell-2-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: wt
+      text cell-1-axis-title-x: mpg
       text cell-2-axis-title-y: hp
+      text cell-2-axis-title-x: qsec
       text <root>: A | B
       key cell-1 (32)
       key cell-2 (32)
@@ -3427,7 +3433,7 @@
       case 10 43ebee04b94d83a939cae7245064580e
       case 11 2ec24c83bd40df5324fe3f0af6ea67ab
       case 12 0600fb64bc2aa35d99297294bce16a39
-      case 13 e26641d7422c518b32eacb020928be5d
+      case 13 3dd3824146479a7f9026eacbaf5cdf45
       case 14 ce0b275d1c164c8836bdc7b3cc0d2522
       case 15 7c80c49be06e48611843f9b0df72ad71
       case 16 2aa4bede04cbd4a99509d34891081720
@@ -3438,7 +3444,7 @@
       case 21 b1d17b74f620dc1dd2e9267c9769c7a2
       case 22 38ee93a16672343763d0114f5f309fb8
       case 23 2517f90582c85c3b6ebab239079a1d29
-      case 24 bc415d6901c8f54c18a28f49314f00da
+      case 24 7b5223e08ead56f7166425ec69510d57
       case 25 94f9836a60eb65fd02d439131c80ca4a
       case 26 eaa0cec1b689f0926ac5f5961eef526c
       case 27 a2e6d164037c6121b2457956d5f855d6
