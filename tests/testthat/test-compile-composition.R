@@ -1473,6 +1473,23 @@ test_that("a short fixed-aspect cell gives up no row of its aligned neighbours t
   expect_identical(x_gone(fixed), x_gone(plain))
 })
 
+test_that("a short polar cell keeps its angle labels while the figure caption can go", {
+  pa <- cb_plot()
+  pol <- vplot(cb_mt) |>
+    mark_bar(x = fcyl, fill = factor(gear)) |>
+    coord_polar() |>
+    labs(title = "polar title")
+  w <- lapply(c(1.2, 1.3, 1.4), function(h) {
+    comp <- hconcat(pa, pol, width = 6, height = h) |>
+      compose_annotation(title = "Figure title", caption = "Figure caption")
+    scene_warnings(layout_scene(comp))
+  })
+  # the polar block's labels need room the figure caption gives: the
+  # caption goes first, and the labels stay
+  expect_false(any(grepl("angle", unlist(w))))
+  expect_true(any(grepl("figure caption", unlist(w))))
+})
+
 test_that("a plot_spacer() cell keeps its neighbours aligned and takes no tag", {
   a <- cb_plot()
   b <- cb_plot("hp", "disp") |> labs(x = "a longer x-axis title")
