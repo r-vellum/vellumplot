@@ -1940,6 +1940,7 @@ NULL
 #' p2 <- from_spec(spec)
 #' @export
 as_spec <- function(plot) {
+  plot <- .free_plot(plot)
   if (!S7::S7_inherits(plot, PlotSpec)) {
     cli::cli_abort("{.arg plot} must be a {.cls PlotSpec}.")
   }
