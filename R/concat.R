@@ -21,18 +21,30 @@ PlotComposition <- S7::new_class(
     tag = S7::new_property(S7::class_any, default = NULL), # auto-tag spec | NULL
     theme = S7::new_property(S7::class_any, default = NULL), # figure-level theme | NULL
     insets = S7::new_property(S7::class_list, default = list()), # list<inset spec>
+    # per cell, its `free()` settings (side -> type) or NULL; empty when no
+    # cell is freed
+    free = S7::new_property(S7::class_list, default = list()),
     width = S7::new_property(S7::class_double, default = 6),
     height = S7::new_property(S7::class_double, default = 4),
     dpi = S7::new_property(S7::class_double, default = 96)
   )
 )
 
+# The cells of a composition from `dots`: plots, compositions and spacers,
+# a freed cell (`free()`) replaced by its plot, its settings kept per cell
+# in the `free` attribute (absent when no cell is freed), which
+# `.concat_impl()` stores on the composition.
 .collect_plots <- function(dots, call = rlang::caller_env()) {
   if (!length(dots)) {
     cli::cli_abort("Provide at least one plot to arrange.", call = call)
   }
+  free <- vector("list", length(dots))
   for (i in seq_along(dots)) {
     p <- dots[[i]]
+    if (S7::S7_inherits(p, FreeCell)) {
+      free[i] <- list(.free_unwrap(p, i, call = call))
+      dots[[i]] <- p <- p@plot
+    }
     if (
       !S7::S7_inherits(p, PlotSpec) &&
         !S7::S7_inherits(p, PlotComposition) &&
@@ -46,6 +58,9 @@ PlotComposition <- S7::new_class(
         call = call
       )
     }
+  }
+  if (any(lengths(free) > 0L)) {
+    attr(dots, "free") <- free
   }
   dots
 }
@@ -189,6 +204,7 @@ concat <- function(
   h0 <- .comp_unit_size(ref, "height")
   comp <- PlotComposition(
     plots = plots,
+    free = attr(plots, "free") %||% list(),
     nrow = nrow,
     ncol = ncol,
     byrow = byrow,

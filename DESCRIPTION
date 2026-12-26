@@ -110,6 +110,7 @@ Collate:
     'decorations.R'
     'documents.R'
     'effects.R'
+    'free.R'
     'guide-bins.R'
     'guides.R'
     'hierarchy-pack.R'
