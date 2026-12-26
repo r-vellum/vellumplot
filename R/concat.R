@@ -708,9 +708,10 @@ compose_annotation <- function(
 # Compile a composition to a vellum scene. The aligned path (.compile_aligned,
 # in compile-composition.R) shares one track grid across sub-plots so panel edges
 # line up and legends collect; it handles plots on a regular grid whose panel
-# grids line up (`.comp_alignable()`). Anything else (faceted cells whose panel
-# counts differ, aspect-locked cells, designs, nesting, an inset over a single
-# plot) falls back to the independent per-cell layout.
+# grids line up (`.comp_alignable()`), aspect-locked cells and spacers taking
+# blocks of that grid. Anything else (faceted cells whose panel counts
+# differ, designs, nesting, an inset over a single plot, a composition of
+# blocks only) falls back to the independent per-cell layout.
 # --- composition cell ids ----------------------------------------------------
 # Every leaf plot of a composition is a *cell*, numbered depth-first ("cell-1",
 # "cell-2", ...; spacers and insets are not cells). The compiler prefixes each
@@ -1003,65 +1004,12 @@ compose_annotation <- function(
         box_mm[2]
       )
     boxes <- .comp_cell_boxes(comp, pmax(c(w, h), 0), rt0)
-    before <- names(.DROP_TABLE)[seq_len(match(kind, names(.DROP_TABLE)) - 1L)]
-    # (short in the direction `kind` frees: height for the bands and a
-    # legend above or below the cells, width for one beside them)
-    ext <- if (.DROP_TABLE[[kind]]$dir == "row") "h" else "w"
     # is the plot of build `b` too short on its box `page` (inches), once
-    # it dropped its own kinds before `kind`?
+    # it dropped its own kinds before `kind` (in the direction `kind`
+    # frees: height for the bands and a legend above or below the cells,
+    # width for one beside them)?
     plot_short <- function(b, page, collected = NULL, margin = NULL) {
-      plan <- .plan_solve(
-        b,
-        page = page,
-        collected = collected,
-        margin = margin,
-        provisional = TRUE
-      )
-      # (an aspect-locked cell keeps its shape whatever width the collected
-      # legend leaves it, so it does not ask for the legend to go; its own
-      # drops are judged by their gain)
-      if (
-        kind %in% c("legend_cols", "legend_rows") && isTRUE(plan$lay$respect)
-      ) {
-        return(FALSE)
-      }
-      pm <- rep_len(plan$rt[["plot.margin"]] %||% 0, 4L)
-      room <- page * 25.4 - c(pm[2] + pm[4], pm[1] + pm[3])
-      room <- c(w = room[1], h = room[2])
-      # (the cell's solve keeps long labels on one line before it drops)
-      if (.any_wrap(plan$lay$xwrap_mm) || .any_wrap(plan$lay$x2wrap_mm)) {
-        if (.panel_short(.panel_extent(plan$tracks, room)[["h"]])) {
-          plan <- .plan_solve(
-            b,
-            page = page,
-            collected = collected,
-            margin = margin,
-            provisional = TRUE,
-            wrap_x = FALSE
-          )
-        }
-      }
-      st <- list(
-        spec = plan$spec,
-        built = plan$built,
-        rt = plan$rt,
-        guides = plan$guides,
-        dropped_tracks = plan$dropped_tracks
-      )
-      steps <- Filter(
-        function(s) s$kind %in% before,
-        .plot_drop_steps(st, plan$flip, plan$polar)
-      )
-      tk <- plan$tracks
-      for (s in .solve_drops(
-        tk,
-        room,
-        steps,
-        c(col = "panel-col", row = "panel-row")
-      )) {
-        tk$mm[s$select(tk)] <- 0
-      }
-      .panel_short(.panel_extent(tk, room)[[ext]])
+      .plot_cell_short(b, page, kind, collected, margin)
     }
     # is a plot of the nested composition `cp`, on its box `page` (inches)
     # less its own bands, too short? Its cells are measured on their share
@@ -1262,6 +1210,71 @@ compose_annotation <- function(
   .overrun_report(dropped, dirs = unique(dirs))
   place$cells <- cells
   list(comp = comp, place = place, figguides = figguides)
+}
+
+# Is the plot of build `b`, laid out on a box `page` (inches) as a cell or
+# block of a composition (its plan before drops, `.plan_solve(provisional =
+# TRUE)`, with the guides `collected` left out and the plot margin
+# `margin`), still too short in the direction drop `kind` (a `.DROP_TABLE`
+# kind) frees once it gave up its own kinds before `kind`
+# (`.solve_drops()`'s arithmetic over its track model)? So a composition
+# gives up a row of its own (a figure band, its collected legend, its
+# aligned cells' axis rows) for such a cell only when the cell cannot spare
+# enough itself.
+.plot_cell_short <- function(b, page, kind, collected = NULL, margin = NULL) {
+  before <- names(.DROP_TABLE)[seq_len(match(kind, names(.DROP_TABLE)) - 1L)]
+  # (short in the direction `kind` frees)
+  ext <- if (.DROP_TABLE[[kind]]$dir == "row") "h" else "w"
+  plan <- .plan_solve(
+    b,
+    page = page,
+    collected = collected,
+    margin = margin,
+    provisional = TRUE
+  )
+  # (an aspect-locked cell keeps its shape whatever width the collected
+  # legend leaves it, so it does not ask for the legend to go; its own
+  # drops are judged by their gain)
+  if (kind %in% c("legend_cols", "legend_rows") && isTRUE(plan$lay$respect)) {
+    return(FALSE)
+  }
+  pm <- rep_len(plan$rt[["plot.margin"]] %||% 0, 4L)
+  room <- page * 25.4 - c(pm[2] + pm[4], pm[1] + pm[3])
+  room <- c(w = room[1], h = room[2])
+  # (the cell's solve keeps long labels on one line before it drops)
+  if (.any_wrap(plan$lay$xwrap_mm) || .any_wrap(plan$lay$x2wrap_mm)) {
+    if (.panel_short(.panel_extent(plan$tracks, room)[["h"]])) {
+      plan <- .plan_solve(
+        b,
+        page = page,
+        collected = collected,
+        margin = margin,
+        provisional = TRUE,
+        wrap_x = FALSE
+      )
+    }
+  }
+  st <- list(
+    spec = plan$spec,
+    built = plan$built,
+    rt = plan$rt,
+    guides = plan$guides,
+    dropped_tracks = plan$dropped_tracks
+  )
+  steps <- Filter(
+    function(s) s$kind %in% before,
+    .plot_drop_steps(st, plan$flip, plan$polar)
+  )
+  tk <- plan$tracks
+  for (s in .solve_drops(
+    tk,
+    room,
+    steps,
+    c(col = "panel-col", row = "panel-row")
+  )) {
+    tk$mm[s$select(tk)] <- 0
+  }
+  .panel_short(.panel_extent(tk, room)[[ext]])
 }
 
 # Independent layout: an outer grid of null cells, each holding one sub-plot
@@ -1888,7 +1901,7 @@ compose_annotation <- function(
       guides = if (shown) cp$guides else list(),
       interactive = any(vapply(
         cp$plans,
-        function(pl) .spec_interactive(pl$spec),
+        function(pl) !is.null(pl$spec) && .spec_interactive(pl$spec),
         NA
       ))
     ))

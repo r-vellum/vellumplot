@@ -737,9 +737,14 @@ test_that("faceted cells align when their panel grids line up", {
   # different counts fall back
   expect_false(.comp_alignable(vconcat(a, plain)))
   expect_false(.comp_alignable(hconcat(a, cb_plot() |> facet_grid(gear ~ .))))
-  # aspect-locked cells still fall back
-  expect_false(.comp_alignable(hconcat(plain, plain |> coord_fixed())))
-  expect_false(.comp_alignable(hconcat(plain, plain |> coord_polar())))
+  # aspect-locked cells are blocks of the grid, which the others align around
+  fixed <- hconcat(plain, plain |> coord_fixed())
+  expect_true(.comp_alignable(fixed))
+  expect_identical(.comp_cell_modes(fixed), c("aligned", "opaque"))
+  expect_identical(
+    .comp_cell_modes(hconcat(plain, plain |> coord_polar())),
+    c("aligned", "opaque")
+  )
   # the aligned faceted cells share their panel columns
   pan <- cb_panels(vconcat(a, b))
   for (p in c("1-1", "1-2")) {
@@ -1336,22 +1341,26 @@ test_that("a plain composition still uses the aligned path", {
   expect_true(vellumplot:::.comp_alignable(comp))
 })
 
-test_that("an explicit coord_sf sub-plot forces the independent (projected) path", {
+test_that("an explicit coord_sf sub-plot takes a block of the aligned grid", {
   skip_if_not_installed("sf")
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
   m <- vplot(nc) |> mark_sf() |> coord_sf(crs = 3857, graticule = TRUE)
   s <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   comp <- concat(m, s)
-  expect_false(vellumplot:::.comp_alignable(comp))
+  expect_true(vellumplot:::.comp_alignable(comp))
+  expect_identical(vellumplot:::.comp_cell_modes(comp), c("opaque", "aligned"))
   expect_renders(comp)
 })
 
-test_that("an sf layer alone (auto-adopted coord) also excludes alignment", {
+test_that("an sf layer alone (auto-adopted coord) also takes a block", {
   skip_if_not_installed("sf")
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
   m <- vplot(nc) |> mark_sf()
   s <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  expect_false(vellumplot:::.comp_alignable(concat(m, s)))
+  expect_identical(
+    vellumplot:::.comp_cell_modes(concat(m, s)),
+    c("opaque", "aligned")
+  )
 })
 
 test_that("cells side by side keep their own strip.placement", {
@@ -1416,4 +1425,93 @@ test_that("long facet strip labels wrap in an aligned composition as they do alo
   # the labels start inside the figure
   tx <- drawn_text(vellum::as_vellum_scene(comp))
   expect_true(all(tx$x0[grepl("facet|label", tx$label)] >= 0))
+})
+
+test_that("a polar cell is a block of the grid: the other cells stay aligned", {
+  a <- cb_plot()
+  b <- cb_plot("hp", "disp") |> labs(y = "a much longer y-axis title")
+  polar <- vplot(cb_mt) |> mark_bar(x = fcyl) |> coord_polar()
+  comp <- vconcat(a, b, polar, width = 6, height = 9)
+  expect_identical(.comp_cell_modes(comp), c("aligned", "aligned", "opaque"))
+  pan <- cb_panels(comp)
+  pa <- cb_row(pan, "cell-1-panel-1-1")
+  pb <- cb_row(pan, "cell-2-panel-1-1")
+  pp <- cb_row(pan, "cell-3-panel-1-1")
+  expect_equal(pa$x0, pb$x0, tolerance = 1e-6)
+  expect_equal(pa$x1, pb$x1, tolerance = 1e-6)
+  # the polar panel keeps its shape inside its block, the bottom row
+  expect_gte(pp$y0, pb$y1)
+  expect_lte(pp$y1, 9 * 96)
+  expect_gte(pp$x0, 0)
+  expect_lte(pp$x1, 6 * 96)
+})
+
+test_that("a short fixed-aspect cell gives up no row of its aligned neighbours that frees it nothing", {
+  pa <- cb_plot() |> labs(x = "weight (1000 lbs)", title = "cell title")
+  fx <- cb_plot() |> labs(title = "fixed")
+  # the fixed cell's block spans its composition row, the aligned cell's
+  # title and axis rows included: their going gives it nothing, so the
+  # aligned cell keeps them as it does beside a plain cell (the fixed cell
+  # may still give up its own)
+  kept <- function(s) {
+    c("cell title", "weight (1000 lbs)") %in% drawn_text(s)$label
+  }
+  for (h in c(1.1, 1.2, 1.3)) {
+    plain <- layout_scene(hconcat(pa, fx, width = 6, height = h))
+    fixed <- layout_scene(
+      hconcat(pa, fx |> coord_fixed(ratio = 0.5), width = 6, height = h)
+    )
+    expect_identical(kept(fixed), kept(plain))
+  }
+})
+
+test_that("a short polar cell keeps its angle labels while the figure caption can go", {
+  pa <- cb_plot()
+  pol <- vplot(cb_mt) |>
+    mark_bar(x = fcyl, fill = factor(gear)) |>
+    coord_polar() |>
+    labs(title = "polar title")
+  w <- lapply(c(1.2, 1.3, 1.4), function(h) {
+    comp <- hconcat(pa, pol, width = 6, height = h) |>
+      compose_annotation(title = "Figure title", caption = "Figure caption")
+    scene_warnings(layout_scene(comp))
+  })
+  # the polar block's labels need room the figure caption gives: the
+  # caption goes first, and the labels stay
+  expect_false(any(grepl("angle", unlist(w))))
+  expect_true(any(grepl("figure caption", unlist(w))))
+})
+
+test_that("a plot_spacer() cell keeps its neighbours aligned and takes no tag", {
+  a <- cb_plot()
+  b <- cb_plot("hp", "disp") |> labs(x = "a longer x-axis title")
+  comp <- hconcat(a, plot_spacer(), b, width = 9, height = 3) |>
+    compose_annotation(tag_levels = "A")
+  expect_true(.comp_alignable(comp))
+  s <- vellum::as_vellum_scene(comp)
+  pan <- vellum::vl_scene_model(s)$panels
+  pa <- cb_row(pan, "cell-1-panel-1-1")
+  pb <- cb_row(pan, "cell-2-panel-1-1")
+  expect_equal(pa$y0, pb$y0, tolerance = 1e-6)
+  expect_equal(pa$y1, pb$y1, tolerance = 1e-6)
+  tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  tags <- tx[tx$kind == "text" & tx$label %in% c("A", "B", "C"), ]
+  # the second plot is "B", over its own cell: the spacer took no letter
+  expect_setequal(tags$label, c("A", "B"))
+  expect_gte(tags$x0[tags$label == "B"], pa$x1)
+})
+
+test_that("a nested composition with a plot_spacer() collects its legends into an outer one", {
+  polar <- vplot(cb_mt) |> mark_bar(x = fcyl) |> coord_polar()
+  inner <- hconcat(cb_plot(), plot_spacer(), cb_plot())
+  comp <- hconcat(polar, inner, width = 9, height = 3)
+  expect_identical(comp@guides, "collect")
+  expect_no_error(vellum::as_vellum_scene(comp))
+})
+
+test_that("cells of a composition with blocks only keep the independent layout", {
+  polar <- vplot(cb_mt) |> mark_bar(x = fcyl) |> coord_polar()
+  comp <- hconcat(polar, plot_spacer(), polar)
+  expect_identical(.comp_cell_modes(comp), c("opaque", "empty", "opaque"))
+  expect_false(.comp_alignable(comp))
 })

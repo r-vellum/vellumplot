@@ -182,6 +182,49 @@ test_that("the overrun solve tries unwrapping, then the steps, in order", {
   expect_identical(calls, c("apply-a", "apply-b", "apply-c"))
 })
 
+test_that("a short block the track model cannot see into takes its direction's steps one at a time", {
+  steps <- function(st) {
+    lapply(setdiff(c("a", "b", "c"), st$gone), function(k) {
+      list(
+        kind = k,
+        dir = "row",
+        label = k,
+        select = function(tk) tk$id == k,
+        apply = function(st) {
+          st$gone <- c(st$gone, k)
+          st
+        }
+      )
+    })
+  }
+  tk <- data.frame(
+    id = c("a", "b", "c", "panel-row", "panel-col"),
+    dir = c("row", "row", "row", "row", "col"),
+    index = c(1:4, 1L),
+    mm = c(10, 10, 10, NA, NA),
+    null = c(0, 0, 0, 1, 1)
+  )
+  # the panels have room; a block stays short until two rows outside it
+  # have gone ("b" and "c": row "a" lies beside the block and frees
+  # nothing for it)
+  res <- .solve_overrun(
+    list(gone = character()),
+    list(gone = character()),
+    layout = function(st) list(gone = st$gone),
+    tracks = function(lay) tk,
+    room = c(w = 100, h = 100),
+    unwrap = function(st, lay) NULL,
+    steps = steps,
+    blocks = function(lay, dir, kind) {
+      grew <- sum(lay$gone %in% c("b", "c"))
+      if (dir == "row" && grew < 2L) c(`1` = 50 + 10 * grew) else numeric()
+    }
+  )
+  expect_identical(res$dropped, c("b", "c"))
+  expect_false("a" %in% res$kinds)
+  expect_false(res$still)
+})
+
 test_that("drops are decided over the measured tracks: one layout more", {
   n <- 0L
   real <- .build_layout

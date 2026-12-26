@@ -474,7 +474,10 @@ test_that("a composition tag no longer overlaps its panel", {
 })
 
 test_that("a non-aligned composition draws its tags too", {
-  faceted <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+  # (three panel rows beside one: the panel grids do not line up)
+  faceted <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~cyl, ncol = 1)
   bar <- vplot(mtcars) |> mark_bar(x = factor(gear))
   comp <- concat(faceted, bar, plot_spacer(), bar, ncol = 2) |>
     compose_annotation(tag_levels = "a", tag_suffix = ")")
