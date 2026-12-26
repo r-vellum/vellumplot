@@ -183,8 +183,6 @@ test_that("the overrun solve tries unwrapping, then the steps, in order", {
 })
 
 test_that("a short block the track model cannot see into takes its direction's steps one at a time", {
-  calls <- character()
-  asked <- character()
   steps <- function(st) {
     lapply(setdiff(c("a", "b", "c"), st$gone), function(k) {
       list(
@@ -193,7 +191,6 @@ test_that("a short block the track model cannot see into takes its direction's s
         label = k,
         select = function(tk) tk$id == k,
         apply = function(st) {
-          calls <<- c(calls, paste0("apply-", k))
           st$gone <- c(st$gone, k)
           st
         }
@@ -207,7 +204,9 @@ test_that("a short block the track model cannot see into takes its direction's s
     mm = c(10, 10, 10, NA, NA),
     null = c(0, 0, 0, 1, 1)
   )
-  # the panels have room; a block stays short until two rows have gone
+  # the panels have room; a block stays short until two rows outside it
+  # have gone ("b" and "c": row "a" lies beside the block and frees
+  # nothing for it)
   res <- .solve_overrun(
     list(gone = character()),
     list(gone = character()),
@@ -217,13 +216,12 @@ test_that("a short block the track model cannot see into takes its direction's s
     unwrap = function(st, lay) NULL,
     steps = steps,
     blocks = function(lay, dir, kind) {
-      asked <<- c(asked, paste(dir, kind))
-      dir == "row" && length(lay$gone) < 2L
+      grew <- sum(lay$gone %in% c("b", "c"))
+      if (dir == "row" && grew < 2L) c(`1` = 50 + 10 * grew) else numeric()
     }
   )
-  expect_identical(res$dropped, c("a", "b"))
-  expect_identical(calls, c("apply-a", "apply-b"))
-  expect_identical(asked, c("row a", "row b", "row c"))
+  expect_identical(res$dropped, c("b", "c"))
+  expect_false("a" %in% res$kinds)
   expect_false(res$still)
 })
 

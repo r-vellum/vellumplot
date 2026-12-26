@@ -244,9 +244,12 @@ NULL
 
 # The area of block cell `i` in the solved grid `glo`: its composition
 # column's tracks (`cols`, first and last) by its composition row's
-# (`rows`; its tag band aside), and its size (`mm`, w / h) when the mm of
-# one `null` unit of the grid (`null_mm`, w / h) is known, else NULL.
-.comp_block_box <- function(glo, i, null_mm = NULL) {
+# (`rows`; its tag band aside), its size (`mm`, w / h) when the mm of one
+# `null` unit of the grid (`null_mm`, w / h) is known, else NULL, and the
+# room past each of its sides (`room`, t, r, b, l mm) that its end tick
+# labels may overhang into: the figure's margin `m` on a side at the edge
+# of the grid, half the gap between cells on a side facing another cell.
+.comp_block_box <- function(glo, i, null_mm = NULL, m = c(0, 0, 0, 0)) {
   gm <- glo$map[[i]]
   cols <- c(gm$first_col, gm$last_col)
   rows <- range(glo$merged$grow[[gm$cell$r]])
@@ -261,64 +264,91 @@ NULL
       size(glo$heights, null_mm[[2]], rows)
     )
   }
-  list(cols = cols, rows = rows, mm = mm)
+  half_gap <- (glo$gap_mm %||% 0) / 2
+  edge <- c(
+    gm$cell$r == 1L,
+    gm$cell$c == length(glo$merged$gcol),
+    gm$cell$r == length(glo$merged$grow),
+    gm$cell$c == 1L
+  )
+  room <- ifelse(edge, rep_len(m, 4L), half_gap)
+  list(cols = cols, rows = rows, mm = mm, room = room)
 }
 
-# The plan of opaque cell plan `pl` solved on its block's box `box_mm`
-# (mm, NULL when unknown) as a plot on its own page, without the guides
-# its composition collected and without a plot margin of its own (the
-# figure's frame keeps the margin around the grid, as for the aligned
-# cells). `provisional`, as for `.plan_solve()`.
-.comp_block_solve <- function(pl, box_mm, provisional = FALSE) {
+# The plan of opaque cell plan `pl` solved on its block's box `box`
+# (`.comp_block_box()`; its `mm` NULL when unknown) as a plot on its own
+# page, without the guides its composition collected and without a plot
+# margin of its own (the figure's frame keeps the margin around the grid,
+# as for the aligned cells); its end tick labels overhang into the room
+# past the block before a spacer takes any of it. `provisional`, as for
+# `.plan_solve()`.
+.comp_block_solve <- function(pl, box, provisional = FALSE) {
   .plan_solve(
     pl$build,
-    page = if (!is.null(box_mm)) pmax(box_mm, 0) / 25.4,
+    page = if (!is.null(box$mm)) pmax(box$mm, 0) / 25.4,
     collected = pl$collected,
-    margin = c(0, 0, 0, 0),
+    margin = .comp_block_margin(box),
     provisional = provisional
   )
 }
 
-# Is an opaque cell of the laid-out aligned grid `lay` (`glo`, `plans`, the
-# margin `m`) on the `page` (inches) still too short on its block in the
-# direction drop `kind` frees, once it gave up its own kinds before `kind`
-# (`.plot_cell_short()`)? FALSE when the grid has no opaque cell or its size
-# is unknown.
-.comp_blocks_short <- function(lay, page, kind) {
+# The plot margin a block is laid out with (`.comp_block_solve()`): none,
+# with the room past its sides as the margin's `overhang`
+# (`.tick_overhang_spacer()`).
+.comp_block_margin <- function(box) {
+  structure(c(0, 0, 0, 0), overhang = box$room)
+}
+
+# The opaque cells of the laid-out aligned grid `lay` (`glo`, `plans`, the
+# margin `m`) on the `page` (inches) still too short on their blocks in
+# direction `dir` ("row" or "col", the one drop `kind` frees) once they gave
+# up their own kinds before `kind` (`.plot_cell_short()`): their blocks'
+# sizes in `dir` (mm), named by cell. Empty when the grid has no opaque cell
+# or its size is unknown.
+.comp_blocks_short <- function(lay, page, dir, kind) {
   blocks <- which(vapply(
     lay$plans,
     function(pl) .comp_block(pl) && !is.null(pl$build),
     NA
   ))
   if (!length(blocks)) {
-    return(FALSE)
+    return(numeric())
   }
   one <- .comp_null_mm(lay$glo, lay$m, page)
   if (!all(is.finite(one))) {
-    return(FALSE)
+    return(numeric())
   }
+  out <- numeric()
   for (i in blocks) {
     pl <- lay$plans[[i]]
-    box <- .comp_block_box(lay$glo, i, one)$mm
+    box <- .comp_block_box(lay$glo, i, one, lay$m)
     if (
       .plot_cell_short(
         pl$build,
-        pmax(box, 0) / 25.4,
+        pmax(box$mm, 0) / 25.4,
         kind,
         collected = pl$collected,
-        margin = c(0, 0, 0, 0)
+        margin = .comp_block_margin(box)
       )
     ) {
-      return(TRUE)
+      out[[as.character(i)]] <- box$mm[[if (dir == "row") 2L else 1L]]
     }
   }
-  FALSE
+  out
 }
 
 # Draw opaque cell plan `pl` (cell `i` of the grid `glo`, whose `null`
-# unit is `null_mm` mm, w / h) into its block, laid out there as a plot.
-.comp_block_draw <- function(scene, pl, glo, i, null_mm = NULL) {
-  box <- .comp_block_box(glo, i, null_mm)
+# unit is `null_mm` mm, w / h, inside the figure margin `m`) into its
+# block, laid out there as a plot.
+.comp_block_draw <- function(
+  scene,
+  pl,
+  glo,
+  i,
+  null_mm = NULL,
+  m = c(0, 0, 0, 0)
+) {
+  box <- .comp_block_box(glo, i, null_mm, m)
   scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
@@ -328,7 +358,7 @@ NULL
       colspan = box$cols[2] - box$cols[1] + 1L
     )
   )
-  scene <- .draw_planned(scene, .comp_block_solve(pl, box$mm))
+  scene <- .draw_planned(scene, .comp_block_solve(pl, box))
   vellum::vl_pop(scene)
 }
 
@@ -1282,7 +1312,7 @@ NULL
     pl <- plans[[i]]
     if (.comp_block(pl)) {
       if (!is.null(pl$build)) {
-        scene <- .comp_block_draw(scene, pl, glo, i, one$mm)
+        scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m)
       }
       next
     }
@@ -2051,7 +2081,7 @@ NULL
     # for the figure's and the aligned cells' rows while it is short on its
     # block once it gave up its own
     blocks = function(lay, dir, kind) {
-      .comp_blocks_short(lay, page, kind)
+      .comp_blocks_short(lay, page, dir, kind)
     },
     # a kind whose labels thin away in every cell that draws them
     # (the solve asks last of the layout it returns, so the cells thinned

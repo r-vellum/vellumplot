@@ -417,12 +417,16 @@ NULL
 # warning reports, and the layout is placed again. `first(lay)` names kinds
 # given back the same way before the drop step: a legend that cannot fit
 # even wrapped, whose going can spare the rows the drop
-# step would give up. `blocks(lay, dir, kind)` says whether a block of the
-# layout that its track model does not see into (an opaque cell of an
-# aligned composition, `.comp_cell_modes()`) is still short in direction
-# `dir` once it gave up its own kinds before drop `kind`: while one is, the
-# next step of that direction is taken, one at a time, so the block gets
-# what each step frees before the next is asked for.
+# step would give up. `blocks(lay, dir, kind)` gives the size (mm, in
+# direction `dir`) of each block of the layout that its track model does
+# not see into (an opaque cell of an aligned composition,
+# `.comp_cell_modes()`) and that is still short in `dir` once it gave up
+# its own kinds before drop `kind`, named by block; empty when none is.
+# While one is, the first step of that direction that grows a short block
+# (or ends its shortness) is taken, one at a time, so the block gets what
+# each step frees before the next is asked for. A step that frees room
+# only beside the block (a row of a cell in the block's own composition
+# row) does not grow it and is passed over.
 .solve_overrun <- function(
   lay,
   state,
@@ -452,13 +456,32 @@ NULL
     dirs <- union(dirs, gb$dirs)
     lay <- layout(state)
   }
-  # (the next drop step of direction `dir` the state can take, NULL for
-  # none; a kind the solve only gives back is never taken for room)
-  next_step <- function(dir) {
-    Find(
+  # (the first drop step of direction `dir` the state can take that grows a
+  # block short in `dir`, NULL for none; a kind the solve only gives back
+  # is never taken for room)
+  block_step <- function(lay, dir) {
+    cand <- Filter(
       function(s) identical(s$dir, dir) && !isTRUE(s$give_back),
       steps(state)
     )
+    for (s in cand) {
+      kind <- sub("^fig_", "", s$kind)
+      was <- blocks(lay, dir, kind)
+      if (!length(was)) {
+        # (the blocks spare enough themselves before this kind)
+        return(NULL)
+      }
+      now <- blocks(layout(s$apply(state)), dir, kind)
+      grown <- vapply(
+        names(was),
+        function(b) !b %in% names(now) || now[[b]] > was[[b]] + 1e-6,
+        NA
+      )
+      if (any(grown)) {
+        return(s)
+      }
+    }
+    NULL
   }
   repeat {
     tk <- tracks(lay)
@@ -469,8 +492,8 @@ NULL
     by_block <- list()
     if (is.function(blocks)) {
       for (dir in names(short)[!short]) {
-        s <- next_step(dir)
-        if (!is.null(s) && isTRUE(blocks(lay, dir, sub("^fig_", "", s$kind)))) {
+        s <- block_step(lay, dir)
+        if (!is.null(s)) {
           by_block <- c(by_block, list(s))
         }
       }

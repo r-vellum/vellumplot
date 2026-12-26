@@ -1446,6 +1446,23 @@ test_that("a polar cell is a block of the grid: the other cells stay aligned", {
   expect_lte(pp$x1, 6 * 96)
 })
 
+test_that("a short fixed-aspect cell gives up no row of its aligned neighbours that frees it nothing", {
+  pa <- cb_plot() |> labs(x = "weight (1000 lbs)", title = "cell title")
+  fx <- cb_plot() |> labs(title = "fixed")
+  # the fixed cell's block spans its composition row, the aligned cell's
+  # title and axis rows included: their going gives it nothing
+  plain <- layout_scene(hconcat(pa, fx, width = 6, height = 1.2))
+  fixed <- layout_scene(
+    hconcat(pa, fx |> coord_fixed(ratio = 0.5), width = 6, height = 1.2)
+  )
+  kept <- function(s) {
+    c("cell title", "weight (1000 lbs)") %in% drawn_text(s)$label
+  }
+  expect_identical(kept(fixed), kept(plain))
+  x_gone <- function(s) any(grepl("x-axis", scene_warnings(s)))
+  expect_identical(x_gone(fixed), x_gone(plain))
+})
+
 test_that("a plot_spacer() cell keeps its neighbours aligned and takes no tag", {
   a <- cb_plot()
   b <- cb_plot("hp", "disp") |> labs(x = "a longer x-axis title")
