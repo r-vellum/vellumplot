@@ -137,20 +137,58 @@ test_that("date breaks fit a panel whose legend the layout leaves out", {
 
 test_that("date breaks in a composition's cells fit the panel its bands and collected legend leave them", {
   p <- vplot(two_months) |> mark_line(x = d, y = v, color = h)
-  labels_for <- function(len) {
+  pn <- vplot(two_months) |> mark_line(x = d, y = v)
+  labels_for <- function(q, len) {
     local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
-    suppressWarnings(vellumplot:::.build_panels(p))$scales$x$labels
+    as.character(
+      suppressWarnings(vellumplot:::.build_panels(q))$scales$x$labels
+    )
   }
+  # each case: the composition at width `w`, the cell whose breaks are
+  # checked, the plot drawn there, and whether its width is matched exactly
+  cases <- list(
+    aligned = list(
+      function(w) hconcat(p, p, width = w, height = 3),
+      1L,
+      p,
+      TRUE
+    ),
+    independent = list(
+      function(w) concat(p, p, design = "AB", width = w, height = 3),
+      1L,
+      p,
+      FALSE
+    ),
+    freed = list(
+      function(w) hconcat(pn, free(p), width = w, height = 3),
+      2L,
+      p,
+      FALSE
+    ),
+    facet_block = list(
+      function(w) {
+        hconcat(pn, p |> facet_wrap(~h, ncol = 1), width = w, height = 3)
+      },
+      2L,
+      p |> facet_wrap(~h, ncol = 1),
+      FALSE
+    ),
+    nested_collect = list(
+      function(w) {
+        hconcat(pn, vconcat(p, p, guides = "collect"), width = w, height = 4)
+      },
+      2L,
+      p,
+      FALSE
+    )
+  )
   fit <- .axis_fit_panel_mm
   changed <- 0L
-  for (indep in c(FALSE, TRUE)) {
+  for (case in names(cases)) {
+    cs <- cases[[case]]
+    checked <- 0L
     for (w in seq(3.5, 7, by = 0.5)) {
-      comp <- if (indep) {
-        concat(p, p, design = "AB", width = w, height = 3)
-      } else {
-        hconcat(p, p, width = w, height = 3)
-      }
-      comp <- comp |> compose_annotation(title = "A figure title")
+      comp <- cs[[1]](w) |> compose_annotation(title = "A figure title")
       lens <- numeric()
       local_mocked_bindings(
         .axis_fit_panel_mm = function(spec, rt, horiz, ctx = NULL) {
@@ -162,9 +200,10 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
         }
       )
       s <- suppressWarnings(vellum::as_vellum_scene(comp))
-      pn <- vellum::vl_scene_model(s)$panels
-      pp <- pn[pn$name == "cell-1-panel-1-1", ]
-      ax <- pn[grepl("^cell-1-axis-x", pn$name), ][1, ]
+      pn_ <- vellum::vl_scene_model(s)$panels
+      k <- cs[[2]]
+      pp <- pn_[pn_$name == sprintf("cell-%d-panel-1-1", k), ]
+      ax <- pn_[grepl(sprintf("^cell-%d-axis-x", k), pn_$name), ][1, ]
       tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
       tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
       mid <- (tx$x0 + tx$x1) / 2
@@ -175,16 +214,30 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
           mid <= pp$x1 + 20 &
           tx$label != "d"
       ]
-      info <- paste(if (indep) "independent" else "aligned", w, "in")
-      # the drawn breaks are those the panel's drawn width gives
       wmm <- (pp$x1 - pp$x0) / 96 * 25.4
-      expect_identical(drawn, as.character(labels_for(wmm)), info = info)
+      want <- labels_for(cs[[3]], wmm)
+      # (a cell placed apart from the aligned grid has its panel estimated
+      # to within about 2 mm: a width whose breaks change within that is
+      # left out, so a font's metrics cannot tip it)
+      if (
+        !cs[[4]] &&
+          !identical(labels_for(cs[[3]], wmm - 2), labels_for(cs[[3]], wmm + 2))
+      ) {
+        next
+      }
+      checked <- checked + 1L
+      # the drawn breaks are those the panel's drawn width gives
+      expect_identical(drawn, want, info = paste(case, w, "in"))
       # the first build fits the cell with its own legend beside it; where
       # that picks other breaks, the second build is the one drawn
-      if (!identical(as.character(labels_for(lens[[1]])), drawn)) {
+      if (
+        identical(case, "aligned") &&
+          !identical(labels_for(p, lens[[1]]), drawn)
+      ) {
         changed <- changed + 1L
       }
     }
+    expect_gt(checked, 0L, label = paste(case, "widths checked"))
   }
   expect_gt(changed, 0L)
 })
