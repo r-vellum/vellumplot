@@ -1870,7 +1870,9 @@ compose_annotation <- function(
 # take theirs, as an independent composition places them
 # (`.comp_indep_bands()`, the trim of placement `place`). An aligned
 # composition fits its cells to the same box: its bands and legend take the
-# same room, and its cells' own tracks are measured by the fit itself. NULL
+# same room, and its cells' own tracks are measured by the fit itself. A
+# neighbour's wider axis tracks, which the merge gives an aligned cell too,
+# are not known before the grid exists, so the fit leaves them out. NULL
 # entries when `box_mm` is unknown.
 .comp_fit_pages <- function(
   comp,
