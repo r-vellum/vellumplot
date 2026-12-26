@@ -131,24 +131,52 @@ NULL
 # places them without laying the cell out twice), and lays each cell out
 # without the ones it gave up. `page` is the box (inches) the composition is
 # drawn into, its own size when NULL; each cell is built for its share of it
-# (`.comp_build_pages()`).
-.comp_plans <- function(comp, scope = NULL, ctx, page = NULL) {
-  pages <- .comp_build_pages(comp, page %||% c(comp@width, comp@height))
+# (`.comp_build_pages()`), its date breaks fitted to that share less the
+# figure's bands (`.comp_fit_pages()`). A cell whose breaks were fitted is
+# built again once the collected legend is known, for the box the legend
+# leaves it, unless the composition gives its legend up (`up`) to a parent
+# that places it.
+.comp_plans <- function(comp, scope = NULL, ctx, page = NULL, up = FALSE) {
+  page <- page %||% c(comp@width, comp@height)
+  pages <- .comp_build_pages(comp, page)
+  rt0 <- .resolve_theme(.comp_figure_theme(comp))
+  box_mm <- if (.known_page(page)) page * 25.4
+  fit_pages <- .comp_fit_pages(comp, box_mm, rt0)
   builds <- lapply(seq_along(comp@plots), function(i) {
     .plan_build(
       comp@plots[[i]],
       scope$plots[[i]] %||% .scope_root(),
       ctx,
-      page = pages[[i]]
+      page = pages[[i]],
+      fit = list(page = fit_pages[[i]])
     )
   })
   collect <- identical(comp@guides, "collect")
   outside <- if (collect) lapply(builds, .build_outside_guides)
+  guides <- if (collect) .pool_guides(outside) else list()
+  if (length(guides)) {
+    if (!up && !is.null(box_mm)) {
+      fit_pages <- .comp_fit_pages(comp, box_mm, rt0, unname(guides))
+    }
+    builds <- lapply(seq_along(builds), function(i) {
+      .comp_refit(
+        builds[[i]],
+        comp@plots[[i]],
+        scope$plots[[i]],
+        ctx,
+        pages[[i]],
+        list(
+          page = fit_pages[[i]],
+          collected = vapply(outside[[i]], .guide_key, "")
+        )
+      )
+    })
+  }
   plans <- lapply(seq_along(builds), function(i) {
     keys <- if (collect) vapply(outside[[i]], .guide_key, "")
     .plan_solve(builds[[i]], collected = keys, solve = FALSE)
   })
-  list(plans = plans, guides = if (collect) .pool_guides(outside) else list())
+  list(plans = plans, guides = guides)
 }
 
 # The box (inches) each cell of `comp` is built for when the composition is

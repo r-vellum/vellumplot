@@ -134,3 +134,57 @@ test_that("date breaks fit a panel whose legend the layout leaves out", {
     theme(legend.position = "bottom")
   expect_fit_drawn(below, FALSE)
 })
+
+test_that("date breaks in a composition's cells fit the panel its bands and collected legend leave them", {
+  p <- vplot(two_months) |> mark_line(x = d, y = v, color = h)
+  labels_for <- function(len) {
+    local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
+    suppressWarnings(vellumplot:::.build_panels(p))$scales$x$labels
+  }
+  fit <- .axis_fit_panel_mm
+  changed <- 0L
+  for (indep in c(FALSE, TRUE)) {
+    for (w in seq(3.5, 7, by = 0.5)) {
+      comp <- if (indep) {
+        concat(p, p, design = "AB", width = w, height = 3)
+      } else {
+        hconcat(p, p, width = w, height = 3)
+      }
+      comp <- comp |> compose_annotation(title = "A figure title")
+      lens <- numeric()
+      local_mocked_bindings(
+        .axis_fit_panel_mm = function(spec, rt, horiz, ctx = NULL) {
+          len <- fit(spec, rt, horiz, ctx)
+          if (horiz) {
+            lens <<- c(lens, len)
+          }
+          len
+        }
+      )
+      s <- suppressWarnings(vellum::as_vellum_scene(comp))
+      pn <- vellum::vl_scene_model(s)$panels
+      pp <- pn[pn$name == "cell-1-panel-1-1", ]
+      ax <- pn[grepl("^cell-1-axis-x", pn$name), ][1, ]
+      tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+      tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+      mid <- (tx$x0 + tx$x1) / 2
+      drawn <- tx$label[
+        tx$y0 >= ax$y1 - 1 &
+          tx$y0 <= ax$y1 + 20 &
+          mid >= pp$x0 - 20 &
+          mid <= pp$x1 + 20 &
+          tx$label != "d"
+      ]
+      info <- paste(if (indep) "independent" else "aligned", w, "in")
+      # the drawn breaks are those the panel's drawn width gives
+      wmm <- (pp$x1 - pp$x0) / 96 * 25.4
+      expect_identical(drawn, as.character(labels_for(wmm)), info = info)
+      # the first build fits the cell with its own legend beside it; where
+      # that picks other breaks, the second build is the one drawn
+      if (!identical(as.character(labels_for(lens[[1]])), drawn)) {
+        changed <- changed + 1L
+      }
+    }
+  }
+  expect_gt(changed, 0L)
+})

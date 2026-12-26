@@ -933,7 +933,8 @@ compose_annotation <- function(
         comp@plots[[i]],
         scope$plots[[i]] %||% .scope_root(),
         ctx,
-        page = build_pages[[i]]
+        page = build_pages[[i]],
+        fit = list(page = place$fit_pages[[i]])
       )
       cells[i] <<- list(cell)
     }
@@ -1087,7 +1088,8 @@ compose_annotation <- function(
               q,
               cscope$plots[[j]] %||% .scope_root(),
               ctx,
-              page = pages[[j]]
+              page = pages[[j]],
+              fit = list(page = cplace$fit_pages[[j]])
             )
         }
       })
@@ -1288,6 +1290,12 @@ compose_annotation <- function(
   ctx
 ) {
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
+  # (each cell's date-break fit box, less the figure's bands; collecting
+  # the legend takes its share off too)
+  place <- place %||% .comp_place()
+  if (is.null(place$fit_pages)) {
+    place$fit_pages <- .comp_fit_pages(comp, box_mm, rt0, place = place)
+  }
   col <- .comp_collect_independent(
     comp,
     rt0,
@@ -1637,6 +1645,9 @@ compose_annotation <- function(
 #   parent figure band, where it drops its own outer margin.
 # * `cells`: one placement per `comp@plots` (a plot cell's, a nested
 #   composition's, or NULL).
+# * `fit_pages`: an independent one's date-break fit box per cell
+#   (`.comp_fit_pages()`), set when it is drawn, so every pass builds a
+#   cell on the same box.
 .comp_place <- function(
   up = FALSE,
   plans = NULL,
@@ -1711,46 +1722,14 @@ compose_annotation <- function(
   known <- !is.null(box_mm) && all(is.finite(box_mm))
   side <- .fig_legend_side(rt0)
   cell_boxes <- function(guides) {
-    if (!known) {
-      return(NULL)
-    }
-    b <- box_mm -
-      c(
-        0,
-        .comp_indep_band_mm(
-          comp,
-          guides,
-          side,
-          rt0,
-          place$trim,
-          box_mm[1],
-          box_mm[2]
-        )
-      )
-    if (length(guides) && side %in% c("left", "right")) {
-      b[1] <- b[1] -
-        vellum::vl_convert(
-          .legend_width(
-            guides,
-            rt0,
-            .comp_indep_leg_avail_h(
-              comp,
-              guides,
-              side,
-              rt0,
-              place$trim,
-              box_mm
-            ),
-            .comp_indep_across(rt0, place$trim, box_mm)[["side"]]
-          ),
-          "mm"
-        ) -
-        .comp_indep_leg_gap(comp, place, side, rt0)
-    }
-    .comp_cell_boxes(comp, pmax(b, 0), rt0)
+    if (known) .comp_fit_pages(comp, box_mm, rt0, guides, place)
   }
   boxes <- cell_boxes(list())
   build_pages <- .comp_build_pages(comp, box_mm / 25.4)
+  # (the date-break fit lays a cell out on its box less the figure's bands,
+  # and less the collected legend once it is known, below)
+  fit_pages <- place$fit_pages %||%
+    .comp_fit_pages(comp, box_mm, rt0, place = place)
   plots <- comp@plots
   cells <- place$cells
   length(cells) <- length(plots)
@@ -1783,7 +1762,8 @@ compose_annotation <- function(
       p,
       scope$plots[[i]] %||% .scope_root(),
       ctx,
-      page = build_pages[[i]]
+      page = build_pages[[i]],
+      fit = list(page = fit_pages[[i]])
     )
     plans[[i]] <- .plan_solve(build, page = boxes[[i]], provisional = TRUE)
     cell <- cells[[i]] %||% list()
@@ -1839,7 +1819,26 @@ compose_annotation <- function(
       out$interactive <- out$interactive || .spec_interactive(plots[[i]])
     }
   }
+  # a cell whose date breaks were fitted to its box is built again without
+  # the guides it gave up, on the box the collected legend leaves it, so
+  # its breaks fit the panel drawn
+  if (length(pooled)) {
+    if (!up && known) {
+      fit_pages <- .comp_fit_pages(comp, box_mm, rt0, pooled, place)
+    }
+    for (i in which(!vapply(plans, is.null, NA))) {
+      cells[[i]]$build <- .comp_refit(
+        cells[[i]]$build,
+        plots[[i]],
+        scope$plots[[i]],
+        ctx,
+        build_pages[[i]],
+        list(page = fit_pages[[i]], collected = cells[[i]]$collected)
+      )
+    }
+  }
   out$place$cells <- cells
+  out$place$fit_pages <- fit_pages
   out$pooled <- pooled
   if (!length(pooled)) {
     return(out)
@@ -1848,6 +1847,77 @@ compose_annotation <- function(
     out$figguides <- pooled
   }
   out
+}
+
+# The box (inches) each cell of composition `comp` lays itself out on for
+# its date-break fit (`.fit_page()`) when the composition is drawn into
+# `box_mm` (mm): its share of the box (`.comp_cell_boxes()`) once the
+# figure's title bands and the collected legend `guides` (none by default)
+# take theirs, as an independent composition places them
+# (`.comp_indep_bands()`, the trim of placement `place`). An aligned
+# composition fits its cells to the same box: its bands and legend take the
+# same room, and its cells' own tracks are measured by the fit itself. NULL
+# entries when `box_mm` is unknown.
+.comp_fit_pages <- function(comp, box_mm, rt0, guides = list(), place = NULL) {
+  if (is.null(box_mm) || !all(is.finite(box_mm))) {
+    return(vector("list", length(comp@plots)))
+  }
+  side <- .fig_legend_side(rt0)
+  b <- box_mm -
+    c(
+      0,
+      .comp_indep_band_mm(
+        comp,
+        guides,
+        side,
+        rt0,
+        place$trim,
+        box_mm[1],
+        box_mm[2]
+      )
+    )
+  if (length(guides) && side %in% c("left", "right")) {
+    b[1] <- b[1] -
+      vellum::vl_convert(
+        .legend_width(
+          guides,
+          rt0,
+          .comp_indep_leg_avail_h(
+            comp,
+            guides,
+            side,
+            rt0,
+            place$trim,
+            box_mm
+          ),
+          .comp_indep_across(rt0, place$trim, box_mm)[["side"]]
+        ),
+        "mm"
+      ) -
+      .comp_indep_leg_gap(comp, place, side, rt0)
+  }
+  .comp_cell_boxes(comp, pmax(b, 0), rt0)
+}
+
+# Build `build` of plot `p` (in scope `scope`, compile context `ctx`, for
+# box `page`) again on the date-break fit terms `fit` (`.plot_ctx()`: the
+# box less the figure's bands and collected legend, and the guides
+# collected from it), when its fit read its terms (`.axis_fit_panel_mm()`)
+# and they changed; else `build` as it is. So only a cell with fitted date
+# breaks pays the second build.
+.comp_refit <- function(build, p, scope, ctx, page, fit) {
+  if (is.null(build) || !isTRUE(build$ctx$fit_read$yes)) {
+    return(build)
+  }
+  if (!length(fit$collected)) {
+    fit$collected <- NULL
+  }
+  old <- build$ctx$layout$fit
+  same_page <- isTRUE(all.equal(unname(old$page), unname(fit$page)))
+  if (same_page && identical(old$collected, fit$collected)) {
+    return(build)
+  }
+  .plan_build(p, scope %||% .scope_root(), ctx, page = page, fit = fit)
 }
 
 # A nested composition's collected legend, given up to its collecting parent:
@@ -1881,7 +1951,8 @@ compose_annotation <- function(
       comp,
       scope,
       ctx,
-      page = if (!is.null(box_mm)) box_mm / 25.4
+      page = if (!is.null(box_mm)) box_mm / 25.4,
+      up = TRUE
     )
     return(list(
       place = .comp_place(up = TRUE, plans = cp),
@@ -2184,7 +2255,8 @@ compose_annotation <- function(
           p,
           scope$plots[[i]] %||% .scope_root(),
           ctx,
-          page = build_pages[[i]]
+          page = build_pages[[i]],
+          fit = list(page = place$fit_pages[[i]])
         )
       plan <- .plan_solve(
         build,
