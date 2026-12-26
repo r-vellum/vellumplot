@@ -1460,17 +1460,19 @@ test_that("a short fixed-aspect cell gives up no row of its aligned neighbours t
   pa <- cb_plot() |> labs(x = "weight (1000 lbs)", title = "cell title")
   fx <- cb_plot() |> labs(title = "fixed")
   # the fixed cell's block spans its composition row, the aligned cell's
-  # title and axis rows included: their going gives it nothing
-  plain <- layout_scene(hconcat(pa, fx, width = 6, height = 1.2))
-  fixed <- layout_scene(
-    hconcat(pa, fx |> coord_fixed(ratio = 0.5), width = 6, height = 1.2)
-  )
+  # title and axis rows included: their going gives it nothing, so the
+  # aligned cell keeps them as it does beside a plain cell (the fixed cell
+  # may still give up its own)
   kept <- function(s) {
     c("cell title", "weight (1000 lbs)") %in% drawn_text(s)$label
   }
-  expect_identical(kept(fixed), kept(plain))
-  x_gone <- function(s) any(grepl("x-axis", scene_warnings(s)))
-  expect_identical(x_gone(fixed), x_gone(plain))
+  for (h in c(1.1, 1.2, 1.3)) {
+    plain <- layout_scene(hconcat(pa, fx, width = 6, height = h))
+    fixed <- layout_scene(
+      hconcat(pa, fx |> coord_fixed(ratio = 0.5), width = 6, height = h)
+    )
+    expect_identical(kept(fixed), kept(plain))
+  }
 })
 
 test_that("a short polar cell keeps its angle labels while the figure caption can go", {
