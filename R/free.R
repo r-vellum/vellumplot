@@ -24,7 +24,8 @@ FreeCell <- S7::new_class(
 #' `free()`.
 #'
 #' @param x A plot ([vplot()]) or a composition ([concat()] and friends). A
-#'   freed composition is laid out on its cell as one block.
+#'   freed composition is laid out on its cell as one block. A spacer
+#'   ([plot_spacer()]) is returned as it is.
 #' @param type What to free. Only `"panel"` (the default) is supported:
 #'   the cell's panel no longer aligns with its neighbours'. patchwork's
 #'   `"label"` (axis titles beside the cell's own tick labels) and `"space"`
@@ -47,7 +48,11 @@ FreeCell <- S7::new_class(
 #' vconcat(a, free(b))
 #' @export
 free <- function(x, type = c("panel", "label", "space"), side = "trbl") {
-  base <- if (S7::S7_inherits(x, FreeCell)) x@plot else x
+  # (a spacer has nothing to free, as in patchwork)
+  if (S7::S7_inherits(x, Spacer)) {
+    return(x)
+  }
+  base <- .free_plot(x)
   if (
     !S7::S7_inherits(base, PlotSpec) &&
       !S7::S7_inherits(base, PlotComposition)
@@ -82,10 +87,17 @@ free <- function(x, type = c("panel", "label", "space"), side = "trbl") {
   old <- if (S7::S7_inherits(x, FreeCell)) x@settings else character()
   overlap <- names(old) %in% sides
   if (any(overlap)) {
-    cli::cli_warn("Overwriting the free settings for {names(old)[overlap]}.")
+    cli::cli_warn("Overwriting free settings for {names(old)[overlap]}")
     old <- old[!overlap]
   }
   FreeCell(plot = base, settings = c(settings, old))
+}
+
+# The plot of `x`, unwrapped when it is a freed cell (`free()`): where a
+# cell is not aligned (an inset, a serialized spec), freeing it changes
+# nothing.
+.free_plot <- function(x) {
+  if (S7::S7_inherits(x, FreeCell)) x@plot else x
 }
 
 # The plot a composition draws for freed cell `cell` (`FreeCell`), and its

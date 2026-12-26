@@ -976,7 +976,9 @@ no longer lined up.
 does: the cell is laid out on its whole cell area, axis tracks included,
 and its neighbours stay aligned with each other. A freed composition is
 one block. The type and side settings combine over several `free()` calls,
-and freeing a side twice overwrites it with a warning, as in patchwork.
+and freeing a side twice overwrites it with a warning, as in patchwork. A
+composition with a `design =` lays every cell out on its own box, so
+freeing one of its cells has no effect there.
 Three differences:
 
 - `type = "label"` (axis titles beside the cell's own tick labels) and

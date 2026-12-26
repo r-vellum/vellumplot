@@ -61,5 +61,27 @@ test_that("free() checks its plot, type and sides", {
   expect_setequal(names(lr@settings), c("t", "r", "b", "l"))
   expect_identical(.comp_cell_modes(hconcat(a, lr)), c("aligned", "opaque"))
   # a side freed twice is overwritten, with a warning
-  expect_warning(free(free(a), side = "t"), "Overwriting the free settings")
+  expect_warning(free(free(a), side = "t"), "Overwriting free settings for t")
+})
+
+test_that("free() leaves a spacer as it is", {
+  expect_true(S7::S7_inherits(free(plot_spacer()), Spacer))
+})
+
+test_that("a freed plot is its plot where cells are not aligned", {
+  a <- fr_plot()
+  q <- fr_plot("hp", "disp")
+  # an inset
+  expect_identical(
+    vellum::vl_scene_svg(vellum::as_vellum_scene(inset(a, free(q)))),
+    vellum::vl_scene_svg(vellum::as_vellum_scene(inset(a, q)))
+  )
+  # its spec and provenance
+  expect_identical(as_spec(free(a)), as_spec(a))
+  skip_if_not_installed("jsonlite")
+  expect_identical(spec_to_json(free(a)), spec_to_json(a))
+  expect_identical(
+    length(plot_provenance(free(a))),
+    length(plot_provenance(a))
+  )
 })

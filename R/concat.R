@@ -491,6 +491,9 @@ inset <- function(
   shadow = NULL
 ) {
   align_to <- match.arg(align_to)
+  # (an inset is placed on its own, so freeing it changes nothing)
+  base <- .free_plot(base)
+  plot <- .free_plot(plot)
   if (!S7::S7_inherits(plot, PlotSpec)) {
     cli::cli_abort("{.arg plot} (the inset) must be a {.cls PlotSpec}.")
   }

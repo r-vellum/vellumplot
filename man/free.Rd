@@ -8,7 +8,8 @@ free(x, type = c("panel", "label", "space"), side = "trbl")
 }
 \arguments{
 \item{x}{A plot (\code{\link[=vplot]{vplot()}}) or a composition (\code{\link[=concat]{concat()}} and friends). A
-freed composition is laid out on its cell as one block.}
+freed composition is laid out on its cell as one block. A spacer
+(\code{\link[=plot_spacer]{plot_spacer()}}) is returned as it is.}
 
 \item{type}{What to free. Only \code{"panel"} (the default) is supported:
 the cell's panel no longer aligns with its neighbours'. patchwork's
