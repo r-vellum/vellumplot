@@ -2403,9 +2403,16 @@ NULL
     # title wraps to its panels' width
     # and its y-axis titles to their height: each
     # stage on the grid the one before left, its rows wrapped again.
+    # A y title wrapped to its rows' height widens its column, which can
+    # rewrap the x labels and change that height: it is checked again on
+    # the grid its wrap left, three times at most, as a lone plot's is
+    # (`.solve_ytitle_wraps()`).
     for (what in c("legend", "strip", "x", "y")) {
-      yw <- .comp_wrap_titles(plans, glo, m0, page, what)
-      if (yw$changed) {
+      for (pass in seq_len(if (what == "y") 3L else 1L)) {
+        yw <- .comp_wrap_titles(plans, glo, m0, page, what)
+        if (!yw$changed) {
+          break
+        }
         plans <- yw$plans
         glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
         rewrap(m0)
