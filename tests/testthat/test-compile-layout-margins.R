@@ -154,7 +154,6 @@ test_that("an x title wraps to its room less its own left and right margins", {
   el@margin <- c(1, 10, 1, 5)
   expect_equal(.xtitle_fit(name, el, 60)$wrap, 45)
   # and laid out, a plot's title wraps 12 mm short of the room at each end
-  px <- 96 / 25.4
   wrap_of <- function(m) {
     p <- vplot(mtcars, width = 4, height = 4) |>
       mark_point(x = wt, y = mpg) |>
@@ -163,18 +162,24 @@ test_that("an x title wraps to its room less its own left and right margins", {
     .plan_plot(p, ctx = NULL)$lay$xtitle_wrap_mm
   }
   expect_equal(wrap_of(0) - wrap_of(12), 24)
-  # in an aligned composition cell too, whose room is its panel columns'
-  # width
+  # in an aligned composition cell too, which wraps it as the lone plot
+  # does in the cell's share of the page
   q <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(x = name) |>
     theme(axis.title.x = element_text(margin = c(1, 12, 1, 12)))
-  s2 <- vellum::as_vellum_scene(vconcat(q, cars_pts(), width = 4, height = 6))
-  tx2 <- drawn_text(s2)
-  t2 <- tx2[startsWith(tx2$label, "A rather"), ]
-  pn2 <- scene_panels(s2)
-  pn2 <- pn2[grepl("panel", pn2$name), ][1, ]
-  expect_lte(t2$x1 - t2$x0, (pn2$x1 - pn2$x0) - 24 * px + 0.5)
+  title_of <- function(x) {
+    tx <- drawn_text(vellum::as_vellum_scene(x))
+    tx$label[startsWith(tx$label, "A rather")]
+  }
+  lone <- q
+  lone@width <- 4
+  lone@height <- 3
+  expect_identical(
+    title_of(vconcat(q, q, width = 4, height = 6)),
+    rep(title_of(lone), 2)
+  )
+  expect_match(title_of(lone), "\n")
 })
 
 test_that("a y title wraps to the panel height less its own top and bottom margins", {

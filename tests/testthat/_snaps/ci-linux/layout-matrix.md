@@ -1316,15 +1316,19 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=long page=narrow titles=tags interact=keys anim=none
-      warning: Not enough room for the panels: left out the cell vertical axis titles and cell horizontal axis titles.
-      i Make the plot (or its composition cell) larger to keep them.
+      warning: Not enough width for the panels: left out the cell vertical axis titles.
+      i Make the plot (or its composition cell) wider to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-5
       cell-1-axis-x-3
+      cell-1-axis-title-x
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-14
       cell-2-axis-x-3
+      cell-2-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-x: mpg
+      text cell-2-axis-title-x: qsec
       text <root>: A | B
       key cell-1 (32)
       key cell-2 (32)
