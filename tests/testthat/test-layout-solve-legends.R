@@ -540,7 +540,10 @@ test_that("a composition's collected legend splits its keys into columns below t
     height = 4
   )
   for (p in list(aligned, indep)) {
-    s <- layout_scene(p |> theme(legend.position = "bottom"))
+    # (the collected legend follows the composition's theme)
+    s <- layout_scene(
+      p |> theme(legend.position = "bottom", legend.direction = "vertical")
+    )
     expect_length(scene_warnings(s), 0L)
     tx <- drawn_text(s)
     keys <- tx[grepl("^level", tx$label), ]
