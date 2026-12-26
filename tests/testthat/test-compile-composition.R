@@ -1465,6 +1465,14 @@ test_that("a plot_spacer() cell keeps its neighbours aligned and takes no tag", 
   expect_gte(tags$x0[tags$label == "B"], pa$x1)
 })
 
+test_that("a nested composition with a plot_spacer() collects its legends into an outer one", {
+  polar <- vplot(cb_mt) |> mark_bar(x = fcyl) |> coord_polar()
+  inner <- hconcat(cb_plot(), plot_spacer(), cb_plot())
+  comp <- hconcat(polar, inner, width = 9, height = 3)
+  expect_identical(comp@guides, "collect")
+  expect_no_error(vellum::as_vellum_scene(comp))
+})
+
 test_that("cells of a composition with blocks only keep the independent layout", {
   polar <- vplot(cb_mt) |> mark_bar(x = fcyl) |> coord_polar()
   comp <- hconcat(polar, plot_spacer(), polar)

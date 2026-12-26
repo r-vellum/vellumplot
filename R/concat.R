@@ -1831,7 +1831,7 @@ compose_annotation <- function(
       guides = if (shown) cp$guides else list(),
       interactive = any(vapply(
         cp$plans,
-        function(pl) .spec_interactive(pl$spec),
+        function(pl) !is.null(pl$spec) && .spec_interactive(pl$spec),
         NA
       ))
     ))
