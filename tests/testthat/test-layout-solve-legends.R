@@ -525,6 +525,38 @@ test_that("an aligned composition's collected legend that would squeeze its cell
   expect_identical(sum(grepl("^level", drawn_text(s)$label)), 30L)
 })
 
+test_that("a composition's collected legend splits its keys into columns below the cells as a lone plot's does", {
+  a <- vplot(lf_keys(26)) |>
+    mark_point(x = x, y = y, color = f) |>
+    theme(legend.position = "bottom", legend.direction = "vertical")
+  aligned <- hconcat(a, a, guides = "collect", width = 8, height = 4)
+  # (a design takes the independent layout)
+  indep <- concat(
+    a,
+    a,
+    design = list(area(1, 1, 1, 1), area(1, 2, 1, 2)),
+    guides = "collect",
+    width = 8,
+    height = 4
+  )
+  for (p in list(aligned, indep)) {
+    # (the collected legend follows the composition's theme)
+    s <- layout_scene(
+      p |> theme(legend.position = "bottom", legend.direction = "vertical")
+    )
+    expect_length(scene_warnings(s), 0L)
+    tx <- drawn_text(s)
+    keys <- tx[grepl("^level", tx$label), ]
+    expect_identical(nrow(keys), 26L)
+    # in several columns, all below the panels and on the page
+    expect_gt(length(unique(round(keys$x0))), 1L)
+    pan <- scene_panels(s)
+    pan <- pan[grepl("-panel-", pan$name), ]
+    expect_gte(min(keys$y0), max(pan$y1) - 0.5)
+    expect_length(off_page(s, 8, 4), 0L)
+  }
+})
+
 test_that("an independent composition's figure legend goes when it overruns", {
   d <- data.frame(x = 1:150, y = 1:150, f = factor(sprintf("lev%03d", 1:150)))
   a <- vplot(d) |> mark_point(x = x, y = y, color = f)
