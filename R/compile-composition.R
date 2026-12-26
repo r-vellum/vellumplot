@@ -257,7 +257,7 @@ NULL
   collect <- identical(comp@guides, "collect")
   # (a nested composition that collects gives its collected legend up to
   # this one, `.comp_collect_up()`, built for its share of the page)
-  up <- lapply(seq_along(comp@plots), function(i) {
+  given <- lapply(seq_along(comp@plots), function(i) {
     if (collect && nested[[i]]) {
       .comp_collect_up(
         comp@plots[[i]],
@@ -270,7 +270,7 @@ NULL
   outside <- if (collect) {
     lapply(seq_along(builds), function(i) {
       if (nested[[i]]) {
-        up[[i]]$guides
+        given[[i]]$guides
       } else if (!is.null(builds[[i]])) {
         .build_outside_guides(builds[[i]])
       }
@@ -300,7 +300,7 @@ NULL
     if (identical(modes[[i]], "aligned")) {
       .plan_solve(builds[[i]], collected = keys, solve = FALSE)
     } else if (nested[[i]]) {
-      .comp_nested_plan(comp@plots[[i]], up[[i]], scope$plots[[i]], ctx)
+      .comp_nested_plan(comp@plots[[i]], given[[i]], scope$plots[[i]], ctx)
     } else {
       .comp_block_plan(builds[[i]], keys)
     }
