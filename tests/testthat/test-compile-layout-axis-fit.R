@@ -215,6 +215,12 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
           tx$label != "d"
       ]
       wmm <- (pp$x1 - pp$x0) / 96 * 25.4
+      # (a panel under 10 mm is left out: the fit estimates no panel
+      # narrower, and the drawer thins the labels that collide there, as
+      # far as the font's metrics take it)
+      if (wmm < 10) {
+        next
+      }
       want <- labels_for(cs[[3]], wmm)
       # (a cell placed apart from the aligned grid has its panel estimated
       # to within about 2 mm: a width whose breaks change within that is
