@@ -61,7 +61,10 @@ NULL
 #' * `paint` (`.ctx_paint()`): the theme's default mark colours (`geom`),
 #'   the colour the marks are drawn over (`ground`) and its base text font
 #'   (`font`).
-#' * `layout` (`.ctx_layout()`): the page (inches), the laid-out panel size
+#' * `layout` (`.ctx_layout()`): the page (inches), the box the date-break
+#'   fit lays the plot out on when it is not the page and the guides that
+#'   fit leaves out (`fit`),
+#'   the laid-out panel size
 #'   (mm, once known), whether the plot has several panels (`faceted`) and
 #'   its panel grid (`panel_grid`, while its panels are built).
 #' * `layer` (`.ctx_layer()`): the panel and layer being drawn: what
@@ -202,17 +205,19 @@ NULL
   )
 }
 
-# The build (`.plan_build()`) of plot `spec` in `scope` for box `page` made
+# The build (`.plan_build()`) of plot `spec` in `scope` for box `page` (and
+# date-break fit terms `fit`) made
 # earlier in the compile whose build cache is `cache`, or NULL. Builds are
 # filed under the scope's path; one path can hold builds of different plots,
 # or of one plot for different boxes (its date breaks are fitted to the box),
 # told apart by the plot and the box. `identical()` returns at once for the
 # same object, which every pass passes.
-.ctx_build <- function(cache, spec, scope, page) {
+.ctx_build <- function(cache, spec, scope, page, fit = NULL) {
   key <- paste0("/", paste(scope$path, collapse = "/"))
   for (e in cache[[key]]) {
     if (
       identical(e$page, page) &&
+        identical(e$fit, fit) &&
         identical(e$scope, scope) &&
         identical(e$spec, spec)
     ) {
@@ -222,13 +227,19 @@ NULL
   NULL
 }
 
-# File `build`, of plot `spec` in `scope` for box `page`, in build cache
-# `cache`.
-.ctx_set_build <- function(cache, spec, scope, page, build) {
+# File `build`, of plot `spec` in `scope` for box `page` and fit box
+# fit terms `fit`, in build cache `cache`.
+.ctx_set_build <- function(cache, spec, scope, page, build, fit = NULL) {
   key <- paste0("/", paste(scope$path, collapse = "/"))
   cache[[key]] <- c(
     cache[[key]],
-    list(list(spec = spec, scope = scope, page = page, build = build))
+    list(list(
+      spec = spec,
+      scope = scope,
+      page = page,
+      fit = fit,
+      build = build
+    ))
   )
   invisible()
 }
@@ -446,15 +457,21 @@ NULL
 # take (the plot's own by default) and `scope` its scope. `page` is the box
 # (inches, w / h) the plot is drawn into when it is not its own page (a
 # composition cell, an inset, a sparkline); its page is the plot's own size
-# otherwise. Its panel size is set once the plan knows it
-# (`.ctx_set_panel_mm()`).
+# otherwise. `fit` holds the terms its date-break fit lays it out on when
+# they are not its own (`.fit_page()`): the box (`page`, inches) and the
+# keys of the guides its composition collects from it (`collected`), which
+# take no room beside its panels. Its panel size is set once the plan knows
+# it (`.ctx_set_panel_mm()`). `fit_read` records whether the build's
+# date-break fit read the box (`.axis_fit_panel_mm()`), so a composition
+# builds again only the cells whose breaks were fitted.
 .plot_ctx <- function(
   ctx,
   spec = NULL,
   scope = .scope_root(),
   theme = if (!is.null(spec)) .theme_of(spec),
   page = NULL,
-  legend_interactive = NULL
+  legend_interactive = NULL,
+  fit = NULL
 ) {
   is_plot <- S7::S7_inherits(spec, PlotSpec)
   if (is_plot && !.known_page(page)) {
@@ -467,8 +484,17 @@ NULL
   e$legend <- .ctx_legend(spec, legend_interactive)
   e$paint <- .ctx_paint(theme)
   e$layout <- .ctx_layout(
-    page = if (is_plot) c(w = page[[1]], h = page[[2]])
+    page = if (is_plot) c(w = page[[1]], h = page[[2]]),
+    fit = if (is_plot) {
+      list(
+        page = if (.known_page(fit$page)) {
+          c(w = fit$page[[1]], h = fit$page[[2]])
+        },
+        collected = fit$collected
+      )
+    }
   )
+  e$fit_read <- new.env(parent = emptyenv())
   e$layer <- .ctx_layer()
   e$mark_plots <- 0L
   e$layer_order <- NULL
@@ -558,7 +584,12 @@ NULL
 }
 
 # The layout group: the page (inches, w / h) for emitters that compare text
-# extent to a native span (sunburst labels, a chord's guessed extent);
+# extent to a native span (sunburst labels, a chord's guessed extent); the
+# terms the date-break fit lays the plot out on (`fit`, `.fit_page()`):
+# the box (`page`, inches, w / h) when it is not the page (a composition
+# cell's box less the figure's title bands and collected legend; the page
+# keeps the cell's whole share) and the keys of the guides a composition
+# collects from it (`collected`);
 # the laid-out panel size (mm, w / h), set by the drawer once the layout is
 # known (`.lay_panel_mm()`); whether the plot draws several panels
 # (`faceted`, `.default_keys()`); the panel grid and the facet layout while
@@ -568,6 +599,7 @@ NULL
 # `.lay_panel_room()`), into which polar angle labels may reach.
 .ctx_layout <- function(
   page = NULL,
+  fit = NULL,
   panel_mm = NULL,
   faceted = NULL,
   panel_grid = NULL,
@@ -576,6 +608,7 @@ NULL
 ) {
   list(
     page = page,
+    fit = fit,
     panel_mm = panel_mm,
     faceted = faceted,
     panel_grid = panel_grid,

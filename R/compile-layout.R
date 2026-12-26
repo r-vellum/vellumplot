@@ -4968,6 +4968,10 @@ NULL
   fa <- pctx$layout$facet %||% .facet_assign(spec)
   n <- if (horiz) fa$C else fa$R
   box <- .fit_page(spec)
+  # (the build's composition builds it again when its fit box changes)
+  if (!is.null(pctx$fit_read)) {
+    pctx$fit_read$yes <- TRUE
+  }
   key <- list(horiz, ctx, box)
   hit <- if (!is.null(pctx)) .ctx_fit_panel(pctx, key)
   if (!is.null(hit)) {
