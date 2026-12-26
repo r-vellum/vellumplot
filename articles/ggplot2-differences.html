@@ -523,6 +523,13 @@
 </ul>
 <p>A composition whose cells are all such blocks (or spacers) has nothing to align, and lays each cell out on its own box.</p>
 <p>Why: a single cell that cannot share its neighbours’ tracks used to put the whole composition on separate boxes, so the panels of the other cells no longer lined up.</p>
+</section><section class="level3"><h3 id="a-faceted-cell-whose-panel-grid-does-not-line-up-or-a-nested-composition-takes-its-whole-cell-area-too">A faceted cell whose panel grid does not line up, or a nested composition, takes its whole cell area too<a class="anchor" aria-label="anchor" href="#a-faceted-cell-whose-panel-grid-does-not-line-up-or-a-nested-composition-takes-its-whole-cell-area-too"></a>
+</h3>
+<p>Faceted cells align panel by panel when the cells of a composition row have as many panel rows, and those of a column as many panel columns. A cell whose count differs from the rest of its row (or column) becomes a block, laid out as a plot on its whole cell area, and the other cells stay aligned. The count most of the row’s cells have wins; in a tie the smaller count wins, so in <code>hconcat(p, p |&gt; facet_wrap(~cyl, ncol = 1))</code> the plain plot stays aligned and the faceted one is the block. patchwork instead lines the faceted plot’s whole panel area up with its neighbours’ panels.</p>
+<p>A block gets its composition column’s (or row’s) share of the panel tracks only, not the room its neighbours’ axis tracks take, and fits its own axes inside it, as patchwork’s <code>free()</code> does. Beside a plot with a long y-axis title the faceted block’s panels therefore come out narrower than on separate boxes: <code>hconcat(p, q)</code> at 3 in, with a long y title on <code>p</code> and <code>q</code> faceted, draws the panels 73 and 29 px wide (49 and 46 px on separate boxes), and the block keeps one of its three x tick labels.</p>
+<p>A nested composition is a block as well: it is laid out on its cell area as it would be on a page, its legends collected into the outer composition’s when both collect. patchwork lines up the panels of a nested patchwork with the outer ones.</p>
+<p>A plot with a marginal plot (<code><a href="../reference/add_marginal.html">add_marginal()</a></code>) in the same row as a plot with a secondary x axis, or the same column as one with a secondary y axis, on the marginal’s side is a block too.</p>
+<p>Why: any of these used to put the whole composition on separate boxes.</p>
 </section></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
