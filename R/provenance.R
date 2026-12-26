@@ -333,6 +333,7 @@ NULL
 #' prov[[1]]$id
 #' @export
 plot_provenance <- function(x) {
+  x <- .free_plot(x)
   attr(vellum::as_vellum_scene(x), "vellumplot_provenance") %||% list()
 }
 

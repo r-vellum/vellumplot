@@ -39,17 +39,19 @@ NULL
 #   stretch, or it has no layers;
 # - it is itself a composition, laid out on its block as it would be on a
 #   page;
+# - it is freed (`free()`, `.free_panel()`), as patchwork's free plots are;
 # - its panel grid does not line up with its neighbours' (`.comp_grid_odd()`);
 # - it is a marginal cell whose row or column puts a secondary axis on its
 #   marginal's side (`.comp_marginal_sec_clash()`).
 .comp_cell_modes <- function(comp) {
   modes <- vapply(
-    comp@plots,
-    function(p) {
+    seq_along(comp@plots),
+    function(i) {
+      p <- comp@plots[[i]]
       if (S7::S7_inherits(p, Spacer)) {
         return("empty")
       }
-      if (!S7::S7_inherits(p, PlotSpec)) {
+      if (!S7::S7_inherits(p, PlotSpec) || .free_panel(comp, i)) {
         return("opaque")
       }
       locked <- !length(p@layers) ||
