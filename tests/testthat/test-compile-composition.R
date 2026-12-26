@@ -1618,3 +1618,39 @@ test_that("cells of a composition with blocks only keep the independent layout",
   expect_identical(.comp_cell_modes(comp), c("opaque", "empty", "opaque"))
   expect_false(.comp_alignable(comp))
 })
+
+test_that("a cell's wrapped y-axis title stays within its panels' height once its wrap moves the grid", {
+  d <- data.frame(
+    x = factor(c(
+      "a long category label",
+      "another long category",
+      "a third quite long one",
+      "and a fourth long label"
+    )),
+    y = 1:4
+  )
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y) |>
+    labs(y = "a long y-axis title that needs to wrap to the panel height here")
+  q <- cb_plot()
+  # the wrapped title widens its column, the panel narrows, its x labels
+  # wrap to more lines and the panel gets shorter: the title is checked
+  # again on that grid
+  for (w in c(4, 5, 6)) {
+    for (h in seq(1.6, 3, by = 0.2)) {
+      s <- suppressWarnings(vellum::as_vellum_scene(
+        hconcat(p, q, width = w, height = h)
+      ))
+      pan <- cb_row(vellum::vl_scene_model(s)$panels, "cell-1-panel-1-1")
+      tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+      title <- tx[tx$kind == "text" & grepl("y-axis title", tx$label), ]
+      if (nrow(title)) {
+        expect_lte(
+          title$y1 - title$y0,
+          pan$y1 - pan$y0 + 0.5,
+          label = paste(w, "x", h, "in")
+        )
+      }
+    }
+  }
+})
