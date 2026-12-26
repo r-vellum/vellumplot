@@ -9,12 +9,20 @@ test_that("a simple grid of single-panel plots is alignable", {
   a <- p_xy(wt, mpg)
   b <- p_xy(hp, mpg)
   expect_true(vellumplot:::.comp_alignable(hconcat(a, b)))
-  # faceted / polar / nested fall back to the independent path
+  # a faceted cell whose panel rows differ and a nested composition take
+  # blocks of the grid; a design falls back to the independent path
   fac <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, ncol = 2)
-  expect_false(vellumplot:::.comp_alignable(hconcat(a, fac)))
-  expect_false(vellumplot:::.comp_alignable(hconcat(a, vconcat(a, b))))
+  expect_identical(
+    vellumplot:::.comp_cell_modes(hconcat(a, fac)),
+    c("aligned", "opaque")
+  )
+  expect_identical(
+    vellumplot:::.comp_cell_modes(hconcat(a, vconcat(a, b))),
+    c("aligned", "opaque")
+  )
+  expect_false(vellumplot:::.comp_alignable(concat(a, b, design = "AB")))
 })
 
 test_that("panels sit on shared null tracks (so they align)", {
@@ -339,7 +347,7 @@ test_that("a non-aligned composition draws its title, subtitle and caption", {
   faceted <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~am, ncol = 1)
-  plain <- concat(faceted, p3, ncol = 2)
+  plain <- concat(faceted, p3, design = "AB")
   comp <- plain |>
     compose_annotation(
       title = "FIGTITLE",
@@ -361,7 +369,9 @@ test_that("a non-aligned composition draws its title, subtitle and caption", {
   # no annotation, no change
   expect_identical(
     vellum::vl_scene_svg(vellum::as_vellum_scene(plain)),
-    vellum::vl_scene_svg(vellum::as_vellum_scene(concat(faceted, p3, ncol = 2)))
+    vellum::vl_scene_svg(vellum::as_vellum_scene(
+      concat(faceted, p3, design = "AB")
+    ))
   )
 })
 
@@ -370,13 +380,15 @@ test_that("a composition holding a nested one draws both titles", {
   p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
   inner <- concat(p1, p1, ncol = 2) |> compose_annotation(title = "INNER")
   outer <- concat(inner, p3, ncol = 1) |> compose_annotation(title = "OUTER")
-  expect_false(vellumplot:::.comp_alignable(outer))
+  expect_identical(vellumplot:::.comp_cell_modes(outer), c("opaque", "aligned"))
   svg <- scene_svg_of(outer)
   expect_identical(n_text(svg, "OUTER"), 1L)
   expect_identical(n_text(svg, "INNER"), 1L)
   # a non-alignable nested composition draws its own title too
   fac <- p1 |> facet_wrap(~am)
-  inner2 <- concat(fac, p3, ncol = 2) |> compose_annotation(caption = "INCAP")
+  inner2 <- concat(fac, p3, design = "AB") |>
+    compose_annotation(caption = "INCAP")
+  expect_false(vellumplot:::.comp_alignable(inner2))
   svg2 <- scene_svg_of(concat(inner2, p3, ncol = 1))
   expect_identical(n_text(svg2, "INCAP"), 1L)
 })
@@ -384,10 +396,10 @@ test_that("a composition holding a nested one draws both titles", {
 test_that("a non-aligned composition collects identical legends", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   fac <- pc |> facet_wrap(~am, ncol = 1)
-  comp <- concat(fac, pc, ncol = 2)
+  comp <- concat(fac, pc, design = "AB")
   expect_false(vellumplot:::.comp_alignable(comp))
   expect_identical(n_text(scene_svg_of(comp), "factor(cyl)"), 1L)
-  keep <- concat(fac, pc, ncol = 2, guides = "keep")
+  keep <- concat(fac, pc, design = "AB", guides = "keep")
   expect_identical(n_text(scene_svg_of(keep), "factor(cyl)"), 2L)
   # the collected legend follows the composition's legend.position ...
   bottom <- comp |> theme(legend.position = "bottom")
@@ -501,7 +513,7 @@ test_that("a nested composition next to a figure band drops its margin there", {
   ref <- edges(p1, p1)
   # an aligned nested composition, and one laid out cell by cell
   aligned <- concat(p1, p1, ncol = 2)
-  indep <- concat(p1, p1 |> facet_wrap(~am, ncol = 1), ncol = 2)
+  indep <- concat(p1, p1 |> facet_wrap(~am, ncol = 1), design = "AB")
   expect_true(vellumplot:::.comp_alignable(aligned))
   expect_false(vellumplot:::.comp_alignable(indep))
   expect_equal(edges(aligned, aligned), ref, tolerance = 1.5 / 600)
@@ -620,9 +632,9 @@ test_that("the collected legend sits as far from the cells in both layouts", {
       concat(p1, pc, ncol = 1)
     }
     indep <- if (side == "bottom") {
-      concat(pc2, p1, ncol = 1)
+      concat(pc2, p1, design = "A\nB")
     } else {
-      concat(p1, pc2, ncol = 1)
+      concat(p1, pc2, design = "A\nB")
     }
     expect_false(vellumplot:::.comp_alignable(indep))
     # text metrics, and so the two gaps, can differ by a few 1e-5 mm between
@@ -774,7 +786,7 @@ test_that("a collected nested composition is planned once", {
   expect_true(up$place$up)
   expect_length(up$place$plans, 2L)
   # independent: its cells are placed once; drawing it collects nothing more
-  comp <- hconcat(pc, pc |> facet_wrap(~am, ncol = 1))
+  comp <- concat(pc, pc |> facet_wrap(~am, ncol = 1), design = "AB")
   up <- vellumplot:::.comp_collect_up(comp, ctx = NULL)
   expect_true(all(vapply(
     seq_along(comp@plots),
@@ -1142,7 +1154,7 @@ test_that("a composition nesting a faceted sub-plot renders all panels", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   fac <- a |> facet_wrap(~cyl)
   comp <- hconcat(a, vconcat(a, fac))
-  expect_false(vellumplot:::.comp_alignable(comp))
+  expect_identical(vellumplot:::.comp_cell_modes(comp), c("aligned", "opaque"))
   expect_renders(comp)
 })
 

@@ -707,11 +707,12 @@ compose_annotation <- function(
 
 # Compile a composition to a vellum scene. The aligned path (.compile_aligned,
 # in compile-composition.R) shares one track grid across sub-plots so panel edges
-# line up and legends collect; it handles plots on a regular grid whose panel
-# grids line up (`.comp_alignable()`), aspect-locked cells and spacers taking
-# blocks of that grid. Anything else (faceted cells whose panel counts
-# differ, designs, nesting, an inset over a single plot, a composition of
-# blocks only) falls back to the independent per-cell layout.
+# line up and legends collect; it handles plots on a regular grid
+# (`.comp_alignable()`), cells that cannot share their neighbours' tracks
+# (aspect-locked, a panel grid that does not line up, a nested composition)
+# and spacers taking blocks of that grid. Designs, an inset over a single
+# plot and a composition of blocks only fall back to the independent
+# per-cell layout.
 # --- composition cell ids ----------------------------------------------------
 # Every leaf plot of a composition is a *cell*, numbered depth-first ("cell-1",
 # "cell-2", ...; spacers and insets are not cells). The compiler prefixes each
@@ -1899,11 +1900,7 @@ compose_annotation <- function(
     return(list(
       place = .comp_place(up = TRUE, plans = cp),
       guides = if (shown) cp$guides else list(),
-      interactive = any(vapply(
-        cp$plans,
-        function(pl) !is.null(pl$spec) && .spec_interactive(pl$spec),
-        NA
-      ))
+      interactive = any(vapply(cp$plans, .comp_plan_interactive, NA))
     ))
   }
   # (`up`: a composition giving its guides up draws none, whatever its side)
@@ -2154,9 +2151,9 @@ compose_annotation <- function(
       vellum::vl_viewport(row = top, col = a$c, rowspan = span, colspan = a$cs)
     )
     if (S7::S7_inherits(p, PlotComposition)) {
-      # A nested composition is only drawn by the aligned path when it is itself
-      # alignable (`.comp_alignable()`: panel grids that line up, no
-      # aspect-locked cell); otherwise it takes the independent layout too.
+      # A nested composition is drawn by the aligned path when it is itself
+      # alignable (`.comp_alignable()`); otherwise it takes the independent
+      # layout too.
       # It is laid out on its cell's box, as a plot cell is, so its x labels
       # wrap, its end labels get their spacer and a squeezed panel's labels
       # thin.

@@ -969,3 +969,33 @@ align, and lays each cell out on its own box.
 Why: a single cell that cannot share its neighbours' tracks used to put
 the whole composition on separate boxes, so the panels of the other cells
 no longer lined up.
+
+### A faceted cell whose panel grid does not line up, or a nested composition, takes its whole cell area too
+
+Faceted cells align panel by panel when the cells of a composition row
+have as many panel rows, and those of a column as many panel columns. A
+cell whose count differs from the rest of its row (or column) becomes a
+block, laid out as a plot on its whole cell area, and the other cells stay
+aligned. The count most of the row's cells have wins; in a tie the smaller
+count wins, so in `hconcat(p, p |> facet_wrap(~cyl, ncol = 1))` the plain
+plot stays aligned and the faceted one is the block. patchwork instead
+lines the faceted plot's whole panel area up with its neighbours' panels.
+
+A block gets its composition column's (or row's) share of the panel
+tracks only, not the room its neighbours' axis tracks take, and fits its
+own axes inside it, as patchwork's `free()` does. Beside a plot with a long
+y-axis title the faceted block's panels therefore come out narrower than
+on separate boxes: `hconcat(p, q)` at 3 in, with a long y title on `p` and
+`q` faceted, draws the panels 73 and 29 px wide (49 and 46 px on separate
+boxes), and the block keeps one of its three x tick labels.
+
+A nested composition is a block as well: it is laid out on its cell area
+as it would be on a page, its legends collected into the outer
+composition's when both collect. patchwork lines up the panels of a nested
+patchwork with the outer ones.
+
+A plot with a marginal plot (`add_marginal()`) in the same row as a plot
+with a secondary x axis, or the same column as one with a secondary y
+axis, on the marginal's side is a block too.
+
+Why: any of these used to put the whole composition on separate boxes.
