@@ -664,6 +664,100 @@ NULL
   !is.null(key) && identical(rt[[key]] %||% "panel", "panel")
 }
 
+# --- the figure frame ---------------------------------------------------------
+# The chrome around an inner grid (a plot's panel grid, an aligned
+# composition's cells): the tag, title and subtitle bands and a legend above
+# it, a legend and the caption band below it, and legend columns either side.
+# A lone plot and an aligned composition emit these tracks through the same
+# functions; they differ in what they pass: a composition puts a gap
+# (`panel.spacing`) between its collected legend and the cells, sizes a side
+# legend after its rows are known (its height is the cells' rows less the
+# frame's), packs its legend as collected, and keeps its tags per row of
+# cells inside the inner grid, while a plot's tag is a frame row and its
+# band widths follow the bands' position settings.
+
+# Add band `kind` (`.BANDS`) with label `label` as a row of `H`, wrapped to
+# `width` mm when the band wraps (`.track_h_band()`); its track index, NA
+# for no label.
+.frame_band_row <- function(H, rt, kind, label, width = NA_real_) {
+  if (is.null(label)) {
+    return(NA_integer_)
+  }
+  w <- if (.BANDS[[kind]]$wraps) width else NA_real_
+  .tk_add(H, .track_h_band(.band_el(rt, kind), label, w))
+}
+
+# Add the frame rows above the inner grid to `H`, top down: the tag (`tag`:
+# TRUE for a plot's own; a composition's tags sit in its inner grid), the title and subtitle wrapped to `title_w` mm, and a legend
+# row of height `legend` (a unit, NULL for none) followed by `gap` (NULL for
+# none). Returns their track indices, NA for those left out.
+.frame_rows_top <- function(
+  H,
+  rt,
+  labels,
+  title_w,
+  legend = NULL,
+  gap = NULL,
+  tag
+) {
+  # (the tag measured as drawn, rotated by its element's angle)
+  tag_row <- if (tag) .frame_band_row(H, rt, "tag", labels$tag) else NA_integer_
+  title_row <- .frame_band_row(H, rt, "title", labels$title, title_w)
+  subtitle_row <- .frame_band_row(H, rt, "subtitle", labels$subtitle, title_w)
+  legend_row <- NA_integer_
+  if (!is.null(legend)) {
+    legend_row <- .tk_add(H, legend)
+    if (!is.null(gap)) .tk_add(H, gap)
+  }
+  list(
+    tag_row = tag_row,
+    title_row = title_row,
+    subtitle_row = subtitle_row,
+    legend_row = legend_row
+  )
+}
+
+# Add the frame rows below the inner grid to `H`, top down: `gap` (NULL for
+# none) and a legend row of height `legend` (NULL for none), then the
+# caption wrapped to `caption_w` mm. Returns their track indices.
+.frame_rows_bottom <- function(
+  H,
+  rt,
+  labels,
+  caption_w,
+  legend = NULL,
+  gap = NULL
+) {
+  legend_row <- NA_integer_
+  if (!is.null(legend)) {
+    if (!is.null(gap)) {
+      .tk_add(H, gap)
+    }
+    legend_row <- .tk_add(H, legend)
+  }
+  list(
+    legend_row = legend_row,
+    caption_row = .frame_band_row(H, rt, "caption", labels$caption, caption_w)
+  )
+}
+
+# Add a legend column of width `width` (a unit) on `side` ("left", before
+# the inner columns, or "right", after them) to `W`, with `gap` (NULL for
+# none) between it and the inner columns. Returns its track index.
+.frame_legend_col <- function(W, width, side, gap = NULL) {
+  if (identical(side, "left")) {
+    at <- .tk_add(W, width)
+    if (!is.null(gap)) {
+      .tk_add(W, gap)
+    }
+    return(at)
+  }
+  if (!is.null(gap)) {
+    .tk_add(W, gap)
+  }
+  .tk_add(W, width)
+}
+
 # Where the panel columns `cols` (first, last) of the width tracks `wu` sit
 # under a locked aspect on a `page_width` x `page_height` inch page: the
 # layout engine shrinks the `null` tracks of the looser direction until one
@@ -2830,7 +2924,7 @@ NULL
   W <- .tracks()
   legend_cols <- c(left = NA_integer_, right = NA_integer_)
   if (length(groups$left)) {
-    legend_cols[["left"]] <- .tk_add(W, side_w("left"))
+    legend_cols[["left"]] <- .frame_legend_col(W, side_w("left"), "left")
   }
   # A per-panel legend column sits right beside its panel; the outermost one
   # (left of the first column / right of the last) outside the axis title /
@@ -2885,7 +2979,7 @@ NULL
     add_pleg_col(C)
   }
   if (length(groups$right)) {
-    legend_cols[["right"]] <- .tk_add(W, side_w("right"))
+    legend_cols[["right"]] <- .frame_legend_col(W, side_w("right"), "right")
   }
   list(
     W = W,
@@ -3061,35 +3155,31 @@ NULL
 ) {
   marg_top_row <- NA_integer_
   H <- .tracks()
-  tag_row <- if (!is.null(labels$tag)) {
-    # measured as drawn, rotated by the element's angle
-    .tk_add(H, .track_h_band(.band_el(rt, "tag"), labels$tag, NA_real_))
-  } else {
-    NA_integer_
+  row_legend <- function(g) {
+    if (length(g)) {
+      pack <- .legend_pack(
+        g,
+        rt,
+        "horizontal",
+        leg_row_w,
+        collected = FALSE,
+        across = row_across
+      )
+      vellum::vl_unit(pack$height, "mm")
+    }
   }
-  title_row <- if (!is.null(labels$title)) {
-    .tk_add(
-      H,
-      .track_h_band(.band_el(rt, "title"), labels$title, title_w)
-    )
-  } else {
-    NA_integer_
-  }
-  subtitle_row <- if (!is.null(labels$subtitle)) {
-    .tk_add(
-      H,
-      .track_h_band(.band_el(rt, "subtitle"), labels$subtitle, title_w)
-    )
-  } else {
-    NA_integer_
-  }
-  legend_rows <- c(top = NA_integer_, bottom = NA_integer_)
-  if (length(groups$top)) {
-    legend_rows[["top"]] <- .tk_add(
-      H,
-      .legend_height(groups$top, rt, leg_row_w, row_across)
-    )
-  }
+  top <- .frame_rows_top(
+    H,
+    rt,
+    labels,
+    title_w,
+    legend = row_legend(groups$top),
+    tag = TRUE
+  )
+  tag_row <- top$tag_row
+  title_row <- top$title_row
+  subtitle_row <- top$subtitle_row
+  legend_rows <- c(top = top$legend_row, bottom = NA_integer_)
   # Per-panel legend rows, placed as the columns are: beside their panel row,
   # the outermost outside the column strips / x-axis title.
   panel_legend_row <- rep(NA_integer_, R)
@@ -3157,20 +3247,15 @@ NULL
   if (pside == "bottom") {
     add_pleg_row(R)
   }
-  if (length(groups$bottom)) {
-    legend_rows[["bottom"]] <- .tk_add(
-      H,
-      .legend_height(groups$bottom, rt, leg_row_w, row_across)
-    )
-  }
-  caption_row <- if (!is.null(labels$caption)) {
-    .tk_add(
-      H,
-      .track_h_band(.band_el(rt, "caption"), labels$caption, caption_w)
-    )
-  } else {
-    NA_integer_
-  }
+  bottom <- .frame_rows_bottom(
+    H,
+    rt,
+    labels,
+    caption_w,
+    legend = row_legend(groups$bottom)
+  )
+  legend_rows[["bottom"]] <- bottom$legend_row
+  caption_row <- bottom$caption_row
   list(
     H = H,
     tag_row = tag_row,
@@ -3695,7 +3780,15 @@ NULL
   side_avail_h <- side_room$side_avail_h
   bands_off <- side_room$bands_off
   side_w <- function(side) {
-    .legend_width(groups[[side]], rt, side_avail_h[[side]], side_across)
+    pack <- .legend_pack(
+      groups[[side]],
+      rt,
+      "vertical",
+      side_avail_h[[side]],
+      collected = FALSE,
+      across = side_across
+    )
+    vellum::vl_unit(pack$width, "mm")
   }
 
   # Per-x-tick wrap budget (mm): the panel's mm width shared among its x ticks, so

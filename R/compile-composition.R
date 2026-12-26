@@ -399,8 +399,7 @@ NULL
   figlegend_col <- NA_integer_
   # (its width, which depends on the rows it spans, is set below)
   if (has_fig && identical(figside, "left")) {
-    figlegend_col <- .tk_add(W, gap)
-    .tk_add(W, gap)
+    figlegend_col <- .frame_legend_col(W, gap, "left", gap)
   }
   gcol <- vector("list", nc)
   for (c in seq_len(nc)) {
@@ -408,8 +407,7 @@ NULL
     if (c < nc) .tk_add(W, gap)
   }
   if (has_fig && identical(figside, "right")) {
-    .tk_add(W, gap)
-    figlegend_col <- .tk_add(W, gap)
+    figlegend_col <- .frame_legend_col(W, gap, "right", gap)
   }
 
   # A collected legend above or below the cells spans their panel columns,
@@ -434,19 +432,26 @@ NULL
 
   # --- rows ----------------------------------------------------------------
   H <- .tracks()
-  band <- function(label, kind) {
-    if (is.null(label)) {
-      return(NA_integer_)
+  # (a collected legend above or below the cells: a frame row)
+  row_legend <- function(side) {
+    if (has_fig && identical(figside, side)) {
+      vellum::vl_unit(fig_pack$height, "mm")
     }
-    .tk_add(H, .track_h_band(.band_el(rt0, kind), label, band_w))
   }
-  figtitle_row <- band(comp@labels$title, "title")
-  figsubtitle_row <- band(comp@labels$subtitle, "subtitle")
-  figlegend_row <- NA_integer_
-  if (has_fig && identical(figside, "top")) {
-    figlegend_row <- .tk_add(H, vellum::vl_unit(fig_pack$height, "mm"))
-    .tk_add(H, gap)
-  }
+  # (the figure's bands span every column and wrap to its content width,
+  # whatever their position setting; its tags sit above each row of cells)
+  top <- .frame_rows_top(
+    H,
+    rt0,
+    comp@labels,
+    band_w,
+    legend = row_legend("top"),
+    gap = gap,
+    tag = FALSE
+  )
+  figtitle_row <- top$title_row
+  figsubtitle_row <- top$subtitle_row
+  figlegend_row <- top$legend_row
   grow <- vector("list", nr)
   ctag_row <- rep(NA_integer_, nr)
   for (r in seq_len(nr)) {
@@ -461,11 +466,18 @@ NULL
     grow[[r]] <- vapply(rows[[r]]$units, function(u) .tk_add(H, u), 1L)
     if (r < nr) .tk_add(H, gap)
   }
-  if (has_fig && identical(figside, "bottom")) {
-    .tk_add(H, gap)
-    figlegend_row <- .tk_add(H, vellum::vl_unit(fig_pack$height, "mm"))
+  bottom <- .frame_rows_bottom(
+    H,
+    rt0,
+    comp@labels,
+    band_w,
+    legend = row_legend("bottom"),
+    gap = gap
+  )
+  if (!is.na(bottom$legend_row)) {
+    figlegend_row <- bottom$legend_row
   }
-  figcaption_row <- band(comp@labels$caption, "caption")
+  figcaption_row <- bottom$caption_row
 
   map <- lapply(seq_along(plans), function(i) {
     e <- cell[[i]]
@@ -1950,32 +1962,17 @@ NULL
 
 # The drop steps an aligned composition's state `st` (`comp`, `plans`) can
 # still take (see `.solve_overrun()`), in the order of the drop table
-# (`.DROP_TABLE`) with its own bands first: its caption, then its cells'
-# captions, and so on through the subtitles and titles, then the
-# cells' other kinds: the secondary x axes, x-axis titles, x tick
-# labels and legends above or below them; across, the secondary y axes, y-axis
-# titles, y tick labels and legends beside them. The collected
-# legend goes just before the cells' legends on its side: above or
-# below the cells with the legend rows, beside them with the legend
-# columns, after every axis kind of its direction. Each cell step
+# (`.DROP_TABLE`) with its own frame first (`.frame_drop_steps()`): its
+# caption, then its cells' captions, and so on through the subtitles and
+# titles, then the cells' other kinds: the secondary x axes, x-axis titles,
+# x tick labels and legends above or below them; across, the secondary y
+# axes, y-axis titles, y tick labels and legends beside them, the collected
+# legend just before the cells' legends on its side. Each cell step
 # leaves the kind out of every cell at once (`.drop_kind()`), so cells in a
 # row keep matching, and lays each changed cell out again on no box
 # (`.plan_relayout()`). `rt0` is the figure theme.
 .comp_drop_steps <- function(st, rt0) {
-  comp <- st$comp
   plans <- st$plans
-  out <- list()
-  add <- function(kind, label, ids, apply) {
-    force(ids)
-    out[[length(out) + 1L]] <<- list(
-      kind = kind,
-      dir = .DROP_TABLE[[sub("^fig_", "", kind)]]$dir,
-      give_back = isTRUE(.DROP_TABLE[[sub("^fig_", "", kind)]]$give_back),
-      label = label,
-      select = function(tk) tk$id %in% ids,
-      apply = apply
-    )
-  }
   cell_step <- function(kind) {
     has <- vapply(
       plans,
@@ -1983,10 +1980,10 @@ NULL
       NA
     )
     if (!any(has)) {
-      return()
+      return(list())
     }
     flip <- all(vapply(plans[has], function(pl) isTRUE(pl$flip), NA))
-    add(
+    list(.drop_step(
       kind,
       .overrun_label(kind, flip = flip, box = "cell"),
       .DROP_TABLE[[kind]]$tracks,
@@ -2008,57 +2005,87 @@ NULL
         }
         st
       }
-    )
+    ))
+  }
+  .frame_drop_steps(st, rt0, cell = cell_step)
+}
+
+# A drop step of `.solve_overrun()` for drop `kind` (a `.DROP_TABLE` kind,
+# or one of the figure's, prefixed "fig_"): it is named `label` in the
+# warning, frees the tracks whose ids are among `ids`, and `apply(st)`
+# returns the state without it.
+.drop_step <- function(kind, label, ids, apply) {
+  force(ids)
+  row <- .DROP_TABLE[[sub("^fig_", "", kind)]]
+  list(
+    kind = kind,
+    dir = row$dir,
+    give_back = isTRUE(row$give_back),
+    label = label,
+    select = function(tk) tk$id %in% ids,
+    apply = apply
+  )
+}
+
+# The drop steps of a figure's frame (`.frame_rows_top()` and friends) in
+# the state `st` (`comp`, its collected legend `figguides`) with the theme
+# `rt0`, in the order of the drop table (`.DROP_TABLE`), with the steps
+# `cell(kind)` gives for each kind added after the figure's own: the
+# figure's caption, subtitle and title bands each go before the cells'
+# of the same kind, and its collected legend before the cells' legends on
+# its side (with the legend rows above or below the cells, the legend
+# columns beside them, after every axis kind of its direction).
+.frame_drop_steps <- function(st, rt0, cell = function(kind) list()) {
+  comp <- st$comp
+  out <- list()
+  fig_side <- if (length(st$figguides)) .fig_legend_side(rt0)
+  drop_legend <- function(st) {
+    st$figguides <- list()
+    st
   }
   for (kind in names(.DROP_TABLE)) {
-    if (kind %in% c("caption", "subtitle", "title")) {
-      if (.has_band(comp@labels, rt0, kind)) {
-        fk <- paste0("fig_", kind)
-        add(
-          fk,
-          .overrun_label(fk),
-          paste0("fig-", kind),
-          local({
-            kind <- kind
-            function(st) {
-              labels <- st$comp@labels
-              labels[kind] <- list(NULL)
-              st$comp@labels <- labels
-              st
-            }
-          })
-        )
-      }
+    if (
+      kind %in%
+        c("caption", "subtitle", "title") &&
+        .has_band(comp@labels, rt0, kind)
+    ) {
+      fk <- paste0("fig_", kind)
+      out[[length(out) + 1L]] <- .drop_step(
+        fk,
+        .overrun_label(fk),
+        paste0("fig-", kind),
+        local({
+          kind <- kind
+          function(st) {
+            labels <- st$comp@labels
+            labels[kind] <- list(NULL)
+            st$comp@labels <- labels
+            st
+          }
+        })
+      )
     }
-    # (the collected legend before the cells' legends of its direction)
-    fig_side <- if (length(st$figguides)) .fig_legend_side(rt0)
     if (
       identical(kind, "legend_rows") && isTRUE(fig_side %in% c("top", "bottom"))
     ) {
-      add(
+      out[[length(out) + 1L]] <- .drop_step(
         "fig_legend_rows",
         .overrun_label("fig_legend_rows"),
         "fig-legend",
-        function(st) {
-          st$figguides <- list()
-          st
-        }
+        drop_legend
       )
     }
     if (
       identical(kind, "legend_cols") && isTRUE(fig_side %in% c("left", "right"))
     ) {
-      add(
+      out[[length(out) + 1L]] <- .drop_step(
         "fig_legend_cols",
         .overrun_label("fig_legend_cols"),
         "fig-legend",
-        function(st) {
-          st$figguides <- list()
-          st
-        }
+        drop_legend
       )
     }
-    local(cell_step(kind))
+    out <- c(out, cell(kind))
   }
   out
 }
