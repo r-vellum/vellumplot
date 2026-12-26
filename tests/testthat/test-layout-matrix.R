@@ -812,8 +812,10 @@ lm_variant <- function() {
 # over a cell with marginals, whose panel-area text wraps on some systems;
 # case 47: a cell with marginals and an inset, whose y axis takes a spacer
 # track on some systems; case 07: a map beside a faceted cell with an inset,
-# whose cell y tick labels go with other fonts; case 84: an inset sharing a
-# condition tag, whose y tick labels go with other fonts), kept per system
+# whose cell y tick labels go with other fonts; case 82: an inset over a
+# plot laid out on a block beside an aligned cell, whose y tick labels go
+# with other fonts; case 84: an inset sharing a condition tag, whose y tick
+# labels go with other fonts), kept per system
 # like the squeezed pages. The test "shared cases do not depend on the
 # fonts" below finds the cases that belong here.
 lm_per_system <- c(
@@ -823,6 +825,7 @@ lm_per_system <- c(
   "case 40",
   "case 46",
   "case 47",
+  "case 82",
   "case 84"
 )
 

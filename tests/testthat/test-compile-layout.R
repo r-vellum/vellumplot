@@ -474,12 +474,12 @@ test_that("a composition tag no longer overlaps its panel", {
 })
 
 test_that("a non-aligned composition draws its tags too", {
-  # (three panel rows beside one: the panel grids do not line up)
+  # (a design takes the independent layout)
   faceted <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, ncol = 1)
   bar <- vplot(mtcars) |> mark_bar(x = factor(gear))
-  comp <- concat(faceted, bar, plot_spacer(), bar, ncol = 2) |>
+  comp <- concat(faceted, bar, plot_spacer(), bar, design = "AB\nCD") |>
     compose_annotation(tag_levels = "a", tag_suffix = ")")
   expect_false(vellumplot:::.comp_alignable(comp))
   sc <- vellum::as_vellum_scene(comp)
@@ -493,7 +493,7 @@ test_that("a non-aligned composition draws its tags too", {
   sm <- vellum::vl_scene_model(sc)
   pan <- sm$panels[grepl("panel-", sm$panels$name), , drop = FALSE]
   plain <- vellum::vl_scene_model(vellum::as_vellum_scene(
-    concat(faceted, bar, plot_spacer(), bar, ncol = 2)
+    concat(faceted, bar, plot_spacer(), bar, design = "AB\nCD")
   ))$panels
   plain <- plain[grepl("panel-", plain$name), , drop = FALSE]
   expect_identical(nrow(pan), nrow(plain))

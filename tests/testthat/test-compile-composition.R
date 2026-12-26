@@ -330,19 +330,22 @@ test_that("an aligned cell draws as a lone plot does (one drawer)", {
   }
 })
 
-test_that("a marginal and a secondary axis on one side do not align", {
+test_that("a marginal cell beside a secondary axis on its side takes a block", {
   m <- cp_plot() |> add_marginal(type = "density")
   q <- cp_plot("hp", "disp") |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2)) |>
     scale_y_continuous(sec.axis = dup_axis())
   # a top marginal and a secondary x axis in one row, a right marginal and a
   # secondary y axis in one column: the merged grid would float one away
-  # from its panel, so the composition takes the independent layout
-  expect_false(.comp_alignable(hconcat(m, q)))
-  expect_false(.comp_alignable(vconcat(
-    cp_plot() |> add_marginal(type = "histogram"),
-    cp_plot("hp", "disp") |> scale_y_continuous(sec.axis = dup_axis())
-  )))
+  # from its panel, so the marginal cell takes a block of the grid
+  expect_identical(.comp_cell_modes(hconcat(m, q)), c("opaque", "aligned"))
+  expect_identical(
+    .comp_cell_modes(vconcat(
+      cp_plot() |> add_marginal(type = "histogram"),
+      cp_plot("hp", "disp") |> scale_y_continuous(sec.axis = dup_axis())
+    )),
+    c("opaque", "aligned")
+  )
   # on other sides they align
   expect_true(.comp_alignable(vconcat(
     m,
@@ -352,9 +355,12 @@ test_that("a marginal and a secondary axis on one side do not align", {
     cp_plot() |> add_marginal(sides = "r"),
     cp_plot("hp", "disp") |> scale_x_continuous(sec.axis = sec_axis(~ . * 2))
   )))
-  # drawn in cells of their own (each with its own frame)
+  # the marginal cell is laid out on its block as a plot of its own, its
+  # marginals with it
   nm <- vellum::vl_node_names(vellum::as_vellum_scene(hconcat(m, q)))
-  expect_true(all(c("cell-1-plot", "cell-2-plot") %in% nm))
+  expect_true(all(
+    c("cell-1-plot-background", "cell-1-marginal-top") %in% nm
+  ))
 })
 
 test_that("an aligned marginal cell's legend spans its panel and marginal", {
@@ -734,9 +740,12 @@ test_that("faceted cells align when their panel grids line up", {
   # a column of cells with as many panel columns, a row with as many rows
   expect_true(.comp_alignable(vconcat(a, b)))
   expect_true(.comp_alignable(hconcat(a, plain)))
-  # different counts fall back
-  expect_false(.comp_alignable(vconcat(a, plain)))
-  expect_false(.comp_alignable(hconcat(a, cb_plot() |> facet_grid(gear ~ .))))
+  # with different counts the cell with more panels takes a block
+  expect_identical(.comp_cell_modes(vconcat(a, plain)), c("opaque", "aligned"))
+  expect_identical(
+    .comp_cell_modes(hconcat(a, cb_plot() |> facet_grid(gear ~ .))),
+    c("aligned", "opaque")
+  )
   # aspect-locked cells are blocks of the grid, which the others align around
   fixed <- hconcat(plain, plain |> coord_fixed())
   expect_true(.comp_alignable(fixed))
@@ -914,10 +923,11 @@ test_that("a manual palette next to the default palette gives two legends", {
   expect_true(vellumplot:::.comp_alignable(comp))
   expect_identical(gk_n(comp, "factor(cyl)"), 2L)
   # laid out cell by cell too
-  indep <- hconcat(
+  indep <- concat(
     gk_manual |> facet_wrap(~am, ncol = 1),
     gk_default,
-    guides = "collect"
+    guides = "collect",
+    design = "AB"
   )
   expect_false(vellumplot:::.comp_alignable(indep))
   expect_identical(gk_n(indep, "factor(cyl)"), 2L)
@@ -1507,6 +1517,99 @@ test_that("a nested composition with a plot_spacer() collects its legends into a
   comp <- hconcat(polar, inner, width = 9, height = 3)
   expect_identical(comp@guides, "collect")
   expect_no_error(vellum::as_vellum_scene(comp))
+})
+
+test_that("a ragged wrap_plots() grid aligns its rows and columns", {
+  pl <- lapply(c("mpg", "disp", "hp", "qsec", "drat"), function(y) {
+    cb_plot("wt", y)
+  })
+  pl[[2]] <- pl[[2]] |> labs(y = "a much longer y-axis title")
+  comp <- wrap_plots(pl, nrow = 2, width = 9, height = 5)
+  expect_equal(c(comp@nrow, comp@ncol), c(2, 3))
+  expect_true(.comp_alignable(comp))
+  pan <- cb_panels(comp)
+  p <- lapply(1:5, function(i) cb_row(pan, sprintf("cell-%d-panel-1-1", i)))
+  # the cells of each row share their panel tops and bottoms
+  for (i in 2:3) {
+    expect_equal(p[[i]]$y0, p[[1]]$y0, tolerance = 1e-6)
+    expect_equal(p[[i]]$y1, p[[1]]$y1, tolerance = 1e-6)
+  }
+  expect_equal(p[[5]]$y0, p[[4]]$y0, tolerance = 1e-6)
+  # the cells of each column share their panel edges, the longer y title
+  # in the second column included
+  expect_equal(p[[4]]$x0, p[[1]]$x0, tolerance = 1e-6)
+  expect_equal(p[[5]]$x0, p[[2]]$x0, tolerance = 1e-6)
+  expect_equal(p[[5]]$x1, p[[2]]$x1, tolerance = 1e-6)
+})
+
+test_that("a faceted cell whose panel rows differ takes a block and the others stay aligned", {
+  a <- cb_plot()
+  b <- cb_plot("hp", "disp") |> labs(x = "a longer x-axis title")
+  f3 <- cb_plot() |> facet_wrap(~cyl, ncol = 1)
+  comp <- hconcat(a, b, f3, width = 9, height = 4)
+  expect_identical(.comp_cell_modes(comp), c("aligned", "aligned", "opaque"))
+  pan <- cb_panels(comp)
+  pa <- cb_row(pan, "cell-1-panel-1-1")
+  pb <- cb_row(pan, "cell-2-panel-1-1")
+  expect_equal(pa$y0, pb$y0, tolerance = 1e-6)
+  expect_equal(pa$y1, pb$y1, tolerance = 1e-6)
+  # the faceted cell draws its three panels on its block, right of the
+  # others and stacked
+  f <- pan[grepl("^cell-3-panel-", pan$name), ]
+  expect_identical(nrow(f), 3L)
+  expect_true(all(f$x0 >= pb$x1))
+  expect_true(all(diff(f$y0[order(f$name)]) > 0))
+  # in a tie the cell with fewer panel rows stays aligned
+  expect_identical(.comp_cell_modes(hconcat(f3, a)), c("opaque", "aligned"))
+})
+
+test_that("a cell left out of the alignment aligns again once nothing it clashes with stays", {
+  fg <- cb_plot() |> facet_grid(am ~ vs)
+  p <- cb_plot()
+  # the first row's faceted cells leave out the plain cell beside them, then
+  # their columns leave them out; the plain cell then clashes with nothing
+  # and aligns with the plain cell below it
+  comp <- concat(fg, fg, p, p, p, p, ncol = 3, width = 9, height = 5)
+  expect_identical(
+    .comp_cell_modes(comp),
+    c("opaque", "opaque", "aligned", "aligned", "aligned", "aligned")
+  )
+  pan <- cb_panels(comp)
+  p3 <- cb_row(pan, "cell-3-panel-1-1")
+  p6 <- cb_row(pan, "cell-6-panel-1-1")
+  expect_equal(p3$x0, p6$x0, tolerance = 1e-6)
+  expect_equal(p3$x1, p6$x1, tolerance = 1e-6)
+})
+
+test_that("a nested composition is a block beside an aligned plot", {
+  pc <- cb_plot(color = fcyl)
+  inner <- vconcat(pc, cb_plot("hp", "disp", color = fcyl))
+  comp <- hconcat(pc, inner, width = 9, height = 4) |>
+    compose_annotation(tag_levels = "A")
+  expect_identical(.comp_cell_modes(comp), c("aligned", "opaque"))
+  expect_true(.comp_alignable(comp))
+  s <- vellum::as_vellum_scene(comp)
+  pan <- vellum::vl_scene_model(s)$panels
+  pan <- pan[grepl("-panel-", pan$name), ]
+  expect_setequal(
+    pan$name,
+    c("cell-1-panel-1-1", "cell-2-panel-1-1", "cell-3-panel-1-1")
+  )
+  p1 <- cb_row(pan, "cell-1-panel-1-1")
+  inner_pan <- pan[pan$name != "cell-1-panel-1-1", ]
+  expect_true(all(inner_pan$x0 >= p1$x1))
+  # the nested legend joins the outer collected one: drawn once
+  tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+  expect_identical(sum(tx$label == "fcyl"), 1L)
+  # tagged as the independent layout tags it
+  indep <- concat(pc, inner, design = "AB", width = 9, height = 4) |>
+    compose_annotation(tag_levels = "A")
+  ti <- utils::getFromNamespace(".resolved_nodes", "vellum")(
+    vellum::as_vellum_scene(indep)
+  )
+  tags <- function(t) sort(t$label[t$kind == "text" & t$label %in% LETTERS])
+  expect_identical(tags(tx), tags(ti))
 })
 
 test_that("cells of a composition with blocks only keep the independent layout", {
