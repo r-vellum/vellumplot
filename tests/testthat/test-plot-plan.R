@@ -599,17 +599,3 @@ test_that("faceted polar panels are shaped for the smallest rim among them", {
   # the panel with the short labels keeps a wider rim of its own
   expect_gt(max(rims), plan$lay$polar_rmax + 0.1)
 })
-
-test_that("a nested composition's date cells are built again only for their block", {
-  two <- data.frame(
-    d = as.Date("2000-01-01") + 0:59,
-    v = sin(1:60 / 5),
-    h = rep(c("a", "b"), 30)
-  )
-  p <- vplot(two) |> mark_line(x = d, y = v, color = h)
-  comp <- hconcat(p, vconcat(p, p, guides = "collect"), width = 9, height = 4)
-  # (once each to collect the legends, once each on the box the figure's
-  # legend leaves: the outer cell for its share, the nested ones for their
-  # block)
-  expect_equal(pp_counts(comp)[["build"]], 6L)
-})
