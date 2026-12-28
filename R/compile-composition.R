@@ -1754,12 +1754,18 @@ NULL
     }
     out
   }
+  # Opaque cells draw first: a block's box reaches to the middle of the gap
+  # beside it, and its plot background would otherwise cover the end tick
+  # labels an aligned neighbour lets overhang into that gap.
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    if (.comp_block(pl) && isTRUE(pl$drawn)) {
+      scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m)
+    }
+  }
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (.comp_block(pl)) {
-      if (isTRUE(pl$drawn)) {
-        scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m)
-      }
       next
     }
     .ctx_set_panel_mm(pl$ctx, cell_panel_mm(i))
