@@ -332,10 +332,11 @@ NULL
 # * `mark_bar()` (identity and count): a bar with a `y` and no `x` counts
 #   along y, and one whose `y` alone is discrete (`x` numeric or a date) is
 #   horizontal;
-# * the bin, count and density stats (`mark_histogram()`, `mark_freqpoly()`,
-#   `mark_text(stat = "count")`, `mark_density()`, ...): a `y` with no `x`
-#   bins, counts or estimates along y, as ggplot2's `stat_bin()`,
-#   `stat_count()` and `stat_density()`;
+# * the bin, count, density and ECDF stats (`mark_histogram()`,
+#   `mark_freqpoly()`, `mark_text(stat = "count")`, `mark_density()`,
+#   `mark_ecdf()`, ...): a `y` with no `x` bins, counts, estimates or
+#   accumulates along y, as ggplot2's `stat_bin()`, `stat_count()`,
+#   `stat_density()` and `stat_ecdf()`;
 # * a point, text or label stacked or dodged: a discrete `y` with a
 #   numeric or date `x` stacks along x and dodges along y, as ggplot2's
 #   `position_stack()`, `position_dodge()` and `position_jitterdodge()`;
@@ -382,7 +383,7 @@ NULL
   }
   if (
     .is_string(stat) &&
-      stat %in% c("bin", "count", "density") &&
+      stat %in% c("bin", "count", "density", "ecdf") &&
       .is_string(mark) &&
       mark %in% .STAT_ORIENT_MARKS
   ) {
@@ -580,7 +581,10 @@ NULL
 # line, an ellipse, a hull and a contour are computed from the transformed
 # values and their vertices mapped back, so a straight lm fit on a log axis is
 # straight on that axis and its band stays positive. A 2-D density's `level`
-# is per transformed unit squared, as in ggplot2.
+# is per transformed unit squared, as in ggplot2. An ECDF counts the
+# transformed values, so a value the transform cannot map (a 0 on a log axis)
+# is left out of the count, and a decreasing transform reverses the order it
+# accumulates in, as ggplot2's `stat_ecdf()` does.
 # The 2-D bins map their cell centres and (bin2d) edges back; a
 # cell's `width` / `height` stay in transformed units, the hexagon size its
 # emitter draws in the axis's native (transformed) units.
@@ -589,6 +593,7 @@ NULL
   hexbin = list(x = "x", y = "y"),
   bin = list(x = c("x", "xmin", "xmax")),
   density = list(x = "x"),
+  ecdf = list(x = "x"),
   dotplot = list(x = c("x", "xmin", "xmax")),
   summary = list(y = c("y", "ymin", "ymax")),
   aggregate = list(y = "y"),
@@ -878,6 +883,8 @@ NULL
 # A value outside the transform's range (a smooth band or an ellipse dipping
 # below 0 on a square-root axis) has no data value: it is held at a finite
 # edge of the transform's domain or left out (`.stat_trans_inverse()`).
+# An ECDF's padding rows at `-Inf` and `Inf` stand for the ends of the axis,
+# not for values, so they stay infinite (`.stat_trans_inverse_ends()`).
 .stat_trans_out <- function(sdf, applied, stat) {
   if (!length(applied) || !nrow(sdf)) {
     return(sdf)
@@ -889,7 +896,11 @@ NULL
     tr <- applied[[axis]]
     for (nm in intersect(.STAT_TRANS[[stat]][[axis]], names(sdf))) {
       if (is.numeric(sdf[[nm]])) {
-        sdf[[nm]] <- .stat_trans_inverse(sdf[[nm]], tr)
+        sdf[[nm]] <- if (identical(stat, "ecdf")) {
+          .stat_trans_inverse_ends(sdf[[nm]], tr)
+        } else {
+          .stat_trans_inverse(sdf[[nm]], tr)
+        }
       }
     }
     lo <- paste0(axis, "min")
@@ -947,6 +958,25 @@ NULL
 .stat_trans_inverse <- function(v, tr) {
   out <- tr$inverse(.stat_trans_clamp(v, tr))
   out[!is.finite(out)] <- NA
+  out
+}
+
+# `.stat_trans_inverse()` for values whose infinite entries mark the ends of
+# the axis: an infinite value stays infinite, at the end it names in data
+# units, which a decreasing transform (the reversal) swaps.
+.stat_trans_inverse_ends <- function(v, tr) {
+  ends <- is.infinite(v)
+  out <- .stat_trans_inverse(v, tr)
+  if (any(ends)) {
+    fin <- unique(v[is.finite(v)])
+    decreasing <- if (length(fin) >= 2L) {
+      fin <- range(fin)
+      isTRUE(tr$inverse(fin[2]) < tr$inverse(fin[1]))
+    } else {
+      identical(tr, .STAT_REVERSE)
+    }
+    out[ends] <- if (decreasing) -v[ends] else v[ends]
+  }
   out
 }
 

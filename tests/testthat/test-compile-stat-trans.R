@@ -1475,3 +1475,25 @@ test_that("a stat over times of day or dates keeps them, so the axis labels as g
     c("Jan", "Feb")
   )
 })
+
+test_that("mark_ecdf() leaves out the values a log axis cannot show, as ggplot2's stat_ecdf()", {
+  d <- data.frame(x = c(0, -1, 1, 10, 100))
+  p <- vplot(d) |> mark_ecdf(x = x) |> scale_x_log10()
+  w <- collect_warnings(v <- drawn_values(p))
+  expect_identical(removed_count(w), 2L)
+  # the 0 and the -1 are not counted: the step starts at 1, at 1/3
+  expect_equal(v$x, c(-Inf, 1, 10, 100, Inf))
+  expect_equal(v$y, c(0, 1, 2, 3, 3) / 3)
+  # a reversed axis accumulates from its largest value, as ggplot2 does on
+  # the negated values
+  v <- drawn_values(vplot(d) |> mark_ecdf(x = x) |> scale_x_reverse())
+  expect_equal(v$x, c(Inf, 100, 10, 1, 0, -1, -Inf))
+  expect_equal(v$y, c(0, 1:5, 5) / 5)
+  skip_if_not_installed("ggplot2")
+  g <- suppressWarnings(ggplot2::layer_data(
+    ggplot2::ggplot(d, ggplot2::aes(x)) +
+      ggplot2::stat_ecdf() +
+      ggplot2::scale_x_log10()
+  ))
+  expect_equal(c(0, 1, 2, 3, 3) / 3, g$y)
+})

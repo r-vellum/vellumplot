@@ -1123,6 +1123,27 @@ test_that("infinite positions sit on the panel edge", {
   expect_false(is.finite(lg$map(0)))
 })
 
+test_that("infinite times of day and durations sit on the panel edge", {
+  skip_if_not_installed("hms")
+  # an ECDF's padding rows are at -Inf and Inf on a time-of-day axis too
+  d <- data.frame(
+    t = hms::hms(c(3600, 7200, 7200, 9000)),
+    dd = as.difftime(c(1, 3, 3, 5), units = "days")
+  )
+  for (p in list(
+    vplot(d) |> mark_ecdf(x = t),
+    vplot(d) |> mark_ecdf(x = dd)
+  )) {
+    s <- vellum::as_vellum_scene(p)
+    n <- vellum:::.resolved_nodes(s)
+    n <- n[n$kind == "lines", , drop = FALSE]
+    pan <- vellum::vl_scene_model(s)$panels
+    pan <- pan[grepl("^panel-", pan$name), , drop = FALSE]
+    expect_equal(min(n$x0), min(pan$px0), tolerance = 1e-6)
+    expect_equal(max(n$x1), max(pan$px1), tolerance = 1e-6)
+  }
+})
+
 test_that("an all-missing continuous aesthetic draws no legend", {
   d <- data.frame(x = 1:3, y = 1:3, z = NA_real_)
   # (no row has a size, so none draws, with a warning)
