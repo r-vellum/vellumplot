@@ -891,3 +891,53 @@ test_that("limits that hold NA export one null level, its legend key where the l
   skip_if_not_installed("jsonlite")
   expect_no_error(spec_from_vegalite(spec_to_vegalite(p, json = TRUE)))
 })
+
+test_that("expand_limits() exports as scale domains that extend the data's", {
+  p <- cars_pts() |> expand_limits(x = 0, y = c(0, 50))
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  # no layer of its own: the point layer is the whole view
+  expect_identical(vl$mark$type, "point")
+  expect_identical(vl$encoding$x$scale$domain, list(unionWith = list(0)))
+  expect_identical(vl$encoding$y$scale$domain, list(unionWith = list(0, 50)))
+  # the domain reaches zero, so the scale need not be kept off it
+  expect_null(vl$encoding$y$scale$zero)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+
+  # a date extends as a date-time; an aesthetic other than x and y is reported
+  d <- data.frame(t = as.Date("2020-01-01") + 0:4, y = 1:5)
+  p_date <- vplot(d) |>
+    mark_line(x = t, y = y) |>
+    expand_limits(x = as.Date("2019-06-01"), colour = "a")
+  expect_warning(
+    vl <- spec_to_vegalite(p_date),
+    "expand_limits\\(\\) on 'color'"
+  )
+  ext <- vl$encoding$x$scale$domain$unionWith[[1]]
+  expect_identical(c(ext$year, ext$month, ext$date), c(2019L, 6L, 1L))
+  expect_false(vl$encoding$y$scale$zero)
+})
+
+test_that("expand_limits() exports only the finite values its scale can take", {
+  validate <- vegalite_validator()
+  # a missing value extends nothing, and an aesthetic left with none is not
+  # extended at all
+  p <- cars_pts() |> expand_limits(x = c(0, NA), y = NA_real_)
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(vl$encoding$x$scale$domain, list(unionWith = list(0)))
+  expect_null(vl$encoding$y$scale$domain)
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  # a log scale takes no value <= 0, a sqrt scale none < 0
+  p_log <- cars_pts() |>
+    expand_limits(x = c(0, 1), y = c(-1, 0, 5)) |>
+    scale_x_log10() |>
+    scale_y_sqrt()
+  vl <- spec_to_vegalite(p_log)
+  expect_identical(vl$encoding$x$scale$domain, list(unionWith = list(1)))
+  expect_identical(vl$encoding$y$scale$domain, list(unionWith = list(0, 5)))
+  expect_true(validate(spec_to_vegalite(p_log, json = TRUE)))
+  p_none <- cars_pts() |> expand_limits(x = 0) |> scale_x_log10()
+  vl <- expect_no_warning(spec_to_vegalite(p_none))
+  expect_null(vl$encoding$x$scale$domain)
+  expect_identical(vl$mark$type, "point")
+})

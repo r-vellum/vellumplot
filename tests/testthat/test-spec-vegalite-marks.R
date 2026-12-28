@@ -1392,3 +1392,20 @@ test_that("a grouped or faceted density exports per group and facet, unstacked",
     json = TRUE
   )))
 })
+
+test_that("an annotate() rect exports as a Vega-Lite rect layer with its own data", {
+  p <- cars_pts() |>
+    annotate("rect", xmin = 2, xmax = 3, ymin = 10, ymax = 20, alpha = 0.2)
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  rect <- vl$layer[[2]]
+  expect_identical(rect$mark$type, "rect")
+  expect_identical(rect$data$values[[1]]$xmin, 2)
+  expect_identical(rect$encoding$x$field, "xmin")
+  expect_identical(rect$encoding$x2$field, "xmax")
+  expect_identical(rect$encoding$y2$field, "ymax")
+  # it trains the shared x and y as the points do: off zero
+  expect_false(rect$encoding$x$scale$zero)
+  expect_false(rect$encoding$y$scale$zero)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
