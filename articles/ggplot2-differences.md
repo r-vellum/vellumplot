@@ -41,6 +41,22 @@ stretch it.
 
 For the ggplot2 result, set `limits = range(x)` on the scale.
 
+### `-Inf` sits on the panel edge on a log or sqrt axis
+
+`annotate("rect", xmin = -Inf, xmax = 5, ymin = 1, ymax = 2)` under
+[`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+(or
+[`scale_x_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md))
+draws the rectangle from the left edge of the panel, as `-Inf` does on a
+linear axis. ggplot2 transforms `-Inf` to `NaN` there, warns “NaNs
+produced” and drops the rectangle’s left edge.
+
+Why: `-Inf` names the low end of the axis whatever its transform, and an
+ECDF’s padding row, which ggplot2 adds after the transform, needs the
+same reading to start its step at the edge.
+
+For the ggplot2 result, leave such rows out on a log or sqrt axis.
+
 ### `oob = scales::oob_squish` moves values, not bar edges
 
 A bar at `x = 1` with x limits `c(0.8, 3.5)` keeps its full width in

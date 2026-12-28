@@ -15,6 +15,7 @@ mark_ecdf(
   ...,
   position = "identity",
   pad = TRUE,
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -60,9 +61,9 @@ mark_qq_line(
 
 - ...:
 
-  Encodings. `mark_ecdf()` needs `x`; `mark_qq()`/`mark_qq_line()` need
-  `sample`; `mark_rug()` takes `x` and/or `y` (+ `color`, `alpha`,
-  `linewidth`, `linetype`).
+  Encodings. `mark_ecdf()` needs `x` (or `y`);
+  `mark_qq()`/`mark_qq_line()` need `sample`; `mark_rug()` takes `x`
+  and/or `y` (+ `color`, `alpha`, `linewidth`, `linetype`).
 
 - position:
 
@@ -77,6 +78,11 @@ mark_qq_line(
   panel's edges, at 0 on the left and 1 on the right, as ggplot2's
   `stat_ecdf(pad = )`; `FALSE` starts it at the smallest value and ends
   it at the largest.
+
+- orientation:
+
+  For `mark_ecdf()`, `NA` (default) to infer it (along y when only `y`
+  is mapped), `"x"` to accumulate along x, or `"y"` along y.
 
 - blend, sketch, data:
 
@@ -104,6 +110,12 @@ The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
 ## Details
+
+With only `y` mapped, `mark_ecdf()` accumulates along y and puts the
+cumulative proportion on x, as ggplot2's `stat_ecdf()` does. On a
+transformed axis it counts the transformed values: a value the transform
+cannot show (a 0 on a log axis) is left out, with the "Removed n rows"
+warning, and a reversed axis accumulates from its largest value.
 
 Map `weight` on `mark_ecdf()` to weight the observations, as in ggplot2:
 each step rises by the row's share of its group's total weight. A group

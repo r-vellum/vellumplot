@@ -90,6 +90,7 @@ grouping.</p>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
 <span>  pad <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sketch <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -135,7 +136,7 @@ grouping.</p>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Encodings. <code>mark_ecdf()</code> needs <code>x</code>; <code>mark_qq()</code>/<code>mark_qq_line()</code>
+<dd><p>Encodings. <code>mark_ecdf()</code> needs <code>x</code> (or <code>y</code>); <code>mark_qq()</code>/<code>mark_qq_line()</code>
 need <code>sample</code>; <code>mark_rug()</code> takes <code>x</code> and/or <code>y</code> (+ <code>color</code>, <code>alpha</code>,
 <code>linewidth</code>, <code>linetype</code>).</p></dd>
 
@@ -150,6 +151,11 @@ on a position it does not support, naming the ones it does.</p></dd>
 the panel's edges, at 0 on the left and 1 on the right, as ggplot2's
 <code>stat_ecdf(pad = )</code>; <code>FALSE</code> starts it at the smallest value and ends
 it at the largest.</p></dd>
+
+
+<dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
+<dd><p>For <code>mark_ecdf()</code>, <code>NA</code> (default) to infer it (along y
+when only <code>y</code> is mapped), <code>"x"</code> to accumulate along x, or <code>"y"</code> along y.</p></dd>
 
 
 <dt id="arg-blend-sketch-data">blend, sketch, data<a class="anchor" aria-label="anchor" href="#arg-blend-sketch-data"></a></dt>
@@ -176,7 +182,12 @@ it at the largest.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Map <code>weight</code> on <code>mark_ecdf()</code> to weight the observations, as in ggplot2:
+    <p>With only <code>y</code> mapped, <code>mark_ecdf()</code> accumulates along y and puts the
+cumulative proportion on x, as ggplot2's <code>stat_ecdf()</code> does. On a
+transformed axis it counts the transformed values: a value the transform
+cannot show (a 0 on a log axis) is left out, with the "Removed n rows"
+warning, and a reversed axis accumulates from its largest value.</p>
+<p>Map <code>weight</code> on <code>mark_ecdf()</code> to weight the observations, as in ggplot2:
 each step rises by the row's share of its group's total weight. A group
 whose weights sum to 0 is skipped with a warning. The Q-Q marks, like
 ggplot2's, ignore a <code>weight</code> (with a warning).</p>
