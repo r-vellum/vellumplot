@@ -1324,7 +1324,8 @@ NULL
         spec,
         rt,
         horiz,
-        if (is.function(ctx)) ctx() else ctx
+        if (is.function(ctx)) ctx() else ctx,
+        domain
       )
     }
     .labels_fit(breaks, labels, domain, len_mm, el, rot, horiz, n_dodge)
@@ -1413,7 +1414,8 @@ NULL
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel
 # from: the legends (`guides`), built from the trained legend scales as the
 # layout places them, and the vertical axis's labels, name and guide (its
-# label gutter narrows the panels). `scales` holds the trained legend
+# label gutter narrows the panels) and range (a `coord_fixed()` panel's
+# shape). `scales` holds the trained legend
 # scales, and the vertical position scale when it is trained; `titles` the
 # axis titles.
 .axis_fit_ctx <- function(spec, scales, titles, flip = FALSE) {
@@ -1432,6 +1434,7 @@ NULL
   if (!is.null(vsc)) {
     vertical <- list(
       name = vsc$name,
+      domain = vsc$domain,
       labels = as.character(vsc$labels),
       rot = .axis_rot(vsc, rt[["axis.text.y"]]),
       n_dodge = .axis_guide_of(vsc)$n.dodge %||% 1L,
