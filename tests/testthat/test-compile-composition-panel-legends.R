@@ -52,3 +52,37 @@ test_that("per-panel legends an aligned cell collects join the figure's legend w
   tx <- drawn_text(layout_scene(comp))
   expect_true(all(paste0("k (", c("a", "b", "c", "d"), ")") %in% tx$label))
 })
+
+test_that("per-panel legends an aligned cell collects are left out when the cell is still too small for them", {
+  fp <- pl_cell_facets()
+  q <- vplot(mtcars) |> mark_point(x = hp, y = qsec)
+  for (pos in c("bottom", "right")) {
+    for (guides in c("keep", "collect")) {
+      info <- paste(pos, guides)
+      s <- suppressMessages(layout_scene(hconcat(
+        theme(fp, legend.position = pos),
+        q,
+        guides = guides,
+        width = 3,
+        height = 1.6
+      )))
+      tx <- drawn_text(s)
+      expect_identical(
+        tx$label[
+          tx$ink_x0 < -0.5 |
+            tx$ink_x1 > 3 * 96 + 0.5 |
+            tx$ink_y0 < -0.5 |
+            tx$ink_y1 > 1.6 * 96 + 0.5
+        ],
+        character(),
+        label = info
+      )
+      # the collected legend goes, and the compile says so
+      expect_false(any(grepl("^k \\(", tx$label)), label = info)
+      expect_true(
+        any(grepl("legend", scene_warnings(s), fixed = TRUE)),
+        label = info
+      )
+    }
+  }
+})
