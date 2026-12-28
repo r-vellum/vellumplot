@@ -4066,12 +4066,16 @@ NULL
   )
 }
 
-# The empirical cumulative distribution of x (per group): sorted x against the
-# cumulative proportion, drawn as a right-continuous step.
+# The empirical cumulative distribution of x (per group): one row per
+# distinct x, sorted, against the cumulative proportion there, drawn as a
+# right-continuous step, as ggplot2's `stat_ecdf()`. With `pad` (the default)
+# a row at `-Inf` (0) and one at `Inf` (1) carry the step out to the panel's
+# edges, as ggplot2 pads it.
 .stat_ecdf <- function(L) {
   Who <- .stat_who(L, "ecdf", start = TRUE)
   who <- .stat_who(L, "ecdf")
   x <- as.numeric(L$values$x)
+  pad <- .stat_param(L, "pad", "ecdf")
   w <- .stat_weights(L)
   grp <- .group_key(L)
   n_groups <- if (is.null(grp)) 1L else length(.cat_levels(grp))
@@ -4104,6 +4108,14 @@ NULL
           return(NULL)
         }
         y <- cumsum(wi) / sum(wi)
+      }
+      # a run of tied values is one step, to the proportion after the run
+      last <- !duplicated(xi, fromLast = TRUE)
+      xi <- xi[last]
+      y <- y[last]
+      if (pad) {
+        xi <- c(-Inf, xi, Inf)
+        y <- c(0, y, 1)
       }
       data.frame(x = xi, y = y, ecdf = y)
     },

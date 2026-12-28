@@ -148,18 +148,16 @@ test_that("mark_smooth() and mark_quantile() weight their fits as ggplot2", {
 test_that("mark_ecdf() is weighted as ggplot2", {
   d <- data.frame(x = c(3, 1, 2, 2), w = c(1, 2, 3, 4))
   v <- resolved(vplot(d) |> mark_ecdf(x = x, weight = w))
-  expect_equal(v$values$x, c(1, 2, 2, 3))
-  expect_equal(v$values$y, c(2, 5, 9, 10) / 10)
+  expect_equal(v$values$x, c(-Inf, 1, 2, 3, Inf))
+  expect_equal(v$values$y, c(0, 2, 9, 10, 10) / 10)
   skip_if_not_installed("ggplot2")
   v <- resolved(vplot(wd) |> mark_ecdf(x = x, weight = w))
   g <- ggplot2::layer_data(
     ggplot2::ggplot(wd, ggplot2::aes(x, weight = w)) + ggplot2::stat_ecdf()
   )
-  fin <- is.finite(g$x)
-  f <- stats::approxfun(g$x[fin], g$y[fin], method = "constant", f = 0)
-  # the step's height after each run of tied values
-  last <- !duplicated(v$values$x, fromLast = TRUE)
-  expect_equal(v$values$y[last], f(v$values$x[last]))
+  g <- g[order(g$x), ]
+  expect_equal(v$values$x, g$x)
+  expect_equal(v$values$y, g$y)
 })
 
 test_that("a weighted ECDF whose weights sum to 0 warns once per cause", {
@@ -172,7 +170,7 @@ test_that("a weighted ECDF whose weights sum to 0 warns once per cause", {
     v <- resolved(vplot(d) |> mark_ecdf(x = x, weight = w, color = g))
   )
   expect_equal(w, "Skipping a: its weights sum to 0 (`mark_ecdf()`).")
-  expect_equal(v$values$y, c(0.5, 1))
+  expect_equal(v$values$y, c(0, 0.5, 1, 1))
   d$w <- 0
   w <- collect_warnings(resolved(vplot(d) |> mark_ecdf(x = x, weight = w)))
   expect_length(w, 1L)

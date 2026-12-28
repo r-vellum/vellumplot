@@ -4588,7 +4588,10 @@ NULL
   hi <- max(domain)
   function(x) {
     out <- map(x)
-    inf <- is.numeric(x) & !is.na(x) & is.infinite(x)
+    # a date or date-time is not `is.numeric()`, but its infinities are
+    # positions all the same
+    xv <- if (is.numeric(x) || inherits(x, c("Date", "POSIXt"))) unclass(x)
+    inf <- is.numeric(xv) & !is.na(xv) & is.infinite(xv)
     if (any(inf) && is.numeric(out)) {
       out[inf & out > 0] <- hi
       out[inf & out < 0] <- lo
