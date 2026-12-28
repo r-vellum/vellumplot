@@ -163,11 +163,15 @@ test_that("an x title wraps to its room less its own left and right margins", {
   }
   expect_equal(wrap_of(0) - wrap_of(12), 24)
   # in an aligned composition cell too, which wraps it as the lone plot
-  # does in the cell's share of the page
+  # does in the cell's share of the page (without a plot margin, which the
+  # lone plot's title may reach into and a cell's not)
   q <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(x = name) |>
-    theme(axis.title.x = element_text(margin = c(1, 12, 1, 12)))
+    theme(
+      axis.title.x = element_text(margin = c(1, 12, 1, 12)),
+      plot.margin = 0
+    )
   title_of <- function(x) {
     tx <- drawn_text(vellum::as_vellum_scene(x))
     tx$label[startsWith(tx$label, "A rather")]
@@ -176,7 +180,7 @@ test_that("an x title wraps to its room less its own left and right margins", {
   lone@width <- 4
   lone@height <- 3
   expect_identical(
-    title_of(vconcat(q, q, width = 4, height = 6)),
+    title_of(theme(vconcat(q, q, width = 4, height = 6), plot.margin = 0)),
     rep(title_of(lone), 2)
   )
   expect_match(title_of(lone), "\n")
