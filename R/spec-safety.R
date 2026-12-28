@@ -1199,9 +1199,9 @@ NULL
     columns <- plot_columns
     rows <- plot_rows
     ld <- L[["data"]]
-    if (is.list(ld) && is.list(ld[["values"]])) {
+    if (!is.null(ld)) {
+      rows <- .layer_data_rows(ld, i)
       columns <- names(ld[["values"]])
-      rows <- ld[["nrow"]]
     }
     # a field is a column of the data the stat (if any) reads; one a stat
     # computes is marked `after_stat`, and checked against the stat's

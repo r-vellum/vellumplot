@@ -455,8 +455,6 @@ NULL
     .mark_entry(
       "rect",
       emit = .emit_rect,
-      # a tile reads back from Vega-Lite's rect, which this writes too
-      vl = .vl_record("rect", paint = c("grey35", "fill")),
       phrase = "shaded rectangle",
       na = "remove",
       flags = c("paint", "element", "fill_outline", "trans"),

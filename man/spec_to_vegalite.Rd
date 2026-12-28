@@ -409,13 +409,6 @@ On import, a layer's own inline \code{data} \code{values} are its data, as a lay
 nothing, as in Vega-Lite. A view \code{transform} the export did not write (a \code{filter}, a
 \code{calculate}, ...) is reported and not applied, as is a layer's data given
 by name or URL.
-
-\code{\link[=expand_limits]{expand_limits()}} writes no layer: its x and y values extend the x and y
-scale domains of the other layers (\verb{scale: \{domain: \{unionWith: [...]\}\}}),
-as it widens the scales without drawing. Its values for another aesthetic
-are reported as dropped. An \code{\link[=annotate]{annotate()}} layer exports as a layer with its
-own data, as a layer's \verb{data =} does; a \code{"rect"} is Vega-Lite's \code{rect},
-its \code{xmin}/\code{xmax} and \code{ymin}/\code{ymax} on \code{x}/\code{x2} and \code{y}/\code{y2}.
 }
 \examples{
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = cyl)

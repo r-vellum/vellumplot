@@ -74,8 +74,11 @@ theme \emph{preset} name and its scalar settings round-trip, but custom
 A layer's own data (a layer's \verb{data =}, and the layers \code{\link[=annotate]{annotate()}} and
 \code{\link[=expand_limits]{expand_limits()}} add) is written inline on its layer record, as the
 plot's data is, up to the same size; \code{from_spec(data = )} replaces only
-the plot's data. An annotation layer keeps its flag (\code{annotation: true}),
-so it still names no axis or legend after the round trip.
+the plot's data, never a layer's. A layer's \verb{data =} given as a function
+of the plot's data is written as the rows it gave, so it does not follow a
+replacement plot data. An annotation layer keeps its flag
+(\code{annotation: true}), so it still names no axis or legend after the round
+trip.
 
 A layer's per-row interactive arguments (\verb{tooltip =}, \verb{data_id =},
 \verb{hover_group =}, \verb{hover_color =}, \verb{selected_color =}, \verb{href =}) are

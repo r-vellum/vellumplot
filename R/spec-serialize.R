@@ -430,6 +430,76 @@ NULL
   rec
 }
 
+# The number of rows of a layer record's own data `ld` (layer `i`), counted
+# from its columns, after checking it is one `.layer_data_to_ir()` writes: a
+# record whose `values` holds named columns of equal length, each of plain
+# values. Anything else is refused naming the field, before a field of the
+# layer is checked against its columns or a column is read.
+.layer_data_rows <- function(ld, i) {
+  where <- paste0("layers[[", i, "]]$data")
+  bad <- function(field, what) {
+    cli::cli_abort(
+      c("Cannot read {.field {field}}.", "x" = what),
+      class = "vellumplot_bad_spec",
+      field = field,
+      call = NULL
+    )
+  }
+  if (!is.list(ld) || (length(ld) && is.null(names(ld)))) {
+    bad(
+      where,
+      "a layer's data must be a record with its columns under `values`."
+    )
+  }
+  vals <- ld[["values"]]
+  if (is.null(vals)) {
+    bad(
+      where,
+      paste(
+        "the layer's data is missing: a layer's own data is written inline,",
+        "under `values`, and `from_spec(data = )` supplies only the plot's data."
+      )
+    )
+  }
+  where <- paste0(where, "$values")
+  plain <- function(v) {
+    is.atomic(v) ||
+      (is.list(v) &&
+        all(vapply(
+          v,
+          function(e) is.null(e) || (is.atomic(e) && length(e) <= 1L),
+          logical(1)
+        )))
+  }
+  nms <- names(vals)
+  if (
+    !is.list(vals) ||
+      !length(vals) ||
+      is.null(nms) ||
+      anyNA(nms) ||
+      !all(nzchar(nms)) ||
+      anyDuplicated(nms) ||
+      !all(vapply(vals, plain, logical(1)))
+  ) {
+    bad(
+      where,
+      "it must be a record of named columns, each an array of plain values."
+    )
+  }
+  n <- lengths(vals)
+  if (length(unique(n)) != 1L) {
+    bad(
+      where,
+      paste0(
+        "its columns must all have the same length, not ",
+        paste0(names(n), " (", n, ")", collapse = ", "),
+        "."
+      )
+    )
+  }
+  n[[1]]
+}
+
 # --- per-row interactivity ----------------------------------------------------
 
 # A layer's per-row interactive arguments (`tooltip =`, `data_id =`, ...) ->
@@ -625,6 +695,7 @@ NULL
     annotation = isTRUE(rec[["annotation"]])
   )
   if (!is.null(rec[["data"]])) {
+    .layer_data_rows(rec[["data"]], i)
     layer@data <- .data_from_ir(rec[["data"]], NULL, trusted)
   }
   # a record without one (it was implied, or the spec predates it) takes the
@@ -1826,8 +1897,11 @@ NULL
 #' A layer's own data (a layer's `data =`, and the layers [annotate()] and
 #' [expand_limits()] add) is written inline on its layer record, as the
 #' plot's data is, up to the same size; `from_spec(data = )` replaces only
-#' the plot's data. An annotation layer keeps its flag (`annotation: true`),
-#' so it still names no axis or legend after the round trip.
+#' the plot's data, never a layer's. A layer's `data =` given as a function
+#' of the plot's data is written as the rows it gave, so it does not follow a
+#' replacement plot data. An annotation layer keeps its flag
+#' (`annotation: true`), so it still names no axis or legend after the round
+#' trip.
 #'
 #' A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
 #' `hover_group =`, `hover_color =`, `selected_color =`, `href =`) are
