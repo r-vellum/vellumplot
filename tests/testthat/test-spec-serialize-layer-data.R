@@ -79,3 +79,24 @@ test_that("a spec read from JSON counts a layer's rows from its columns", {
   spec$layers[[2]]$params$nudge_x <- c(0.1, 0.2)
   expect_no_error(from_spec(spec))
 })
+
+test_that("a layer's data with no columns round-trips through JSON with its rows", {
+  skip_if_not_installed("jsonlite")
+  no_cols <- data.frame(a = 1:3)[, 0, drop = FALSE]
+  p <- cars_pts() |> mark_rule(y = 20, data = no_cols)
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(back@layers[[2]]@data, no_cols)
+  expect_identical(rt_svg(back), rt_svg(p))
+  # a layer of no rows and no columns too
+  p0 <- cars_pts() |> mark_rule(y = 20, data = data.frame())
+  back <- spec_from_json(spec_to_json(p0))
+  expect_identical(dim(back@layers[[2]]@data), c(0L, 0L))
+  # the row count must be a whole number up to the inline limit
+  spec <- as_spec(p)
+  for (n in list(NULL, -1, 2.5, "3", 1e9)) {
+    s <- spec
+    s$layers[[2]]$data["nrow"] <- list(n)
+    err <- expect_error(from_spec(s), class = "vellumplot_bad_spec")
+    expect_identical(err$field, "layers[[2]]$data$nrow")
+  }
+})

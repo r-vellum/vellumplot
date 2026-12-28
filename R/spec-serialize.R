@@ -497,7 +497,7 @@ NULL
 # The number of rows of a layer record's own data `ld` (layer `i`), counted
 # from its columns, after checking it is one `.layer_data_to_ir()` writes: a
 # record whose `values` holds named columns of equal length, each of plain
-# values. Anything else is refused naming the field, before a field of the
+# values, or no columns and its row count in `nrow`. Anything else is refused naming the field, before a field of the
 # layer is checked against its columns or a column is read.
 .layer_data_rows <- function(ld, i) {
   where <- paste0("layers[[", i, "]]$data")
@@ -524,6 +524,9 @@ NULL
         "under `values`, and `from_spec(data = )` supplies only the plot's data."
       )
     )
+  }
+  if (is.list(vals) && !length(vals)) {
+    return(.zero_col_rows(ld[["nrow"]], paste0(where, "$nrow")))
   }
   where <- paste0(where, "$values")
   plain <- function(v) {
@@ -562,6 +565,36 @@ NULL
     )
   }
   n[[1]]
+}
+
+# The row count `n` of a data record with no columns (read from its `nrow`
+# at `where`), checked: a whole number from 0 up to the inline limit
+# `.data_to_ir()` writes such a frame inline at.
+.zero_col_rows <- function(n, where) {
+  if (
+    !is.numeric(n) ||
+      length(n) != 1L ||
+      !is.finite(n) ||
+      n < 0 ||
+      n != round(n) ||
+      n > .INLINE_CELL_LIMIT
+  ) {
+    cli::cli_abort(
+      c(
+        "Cannot read {.field {where}}.",
+        "x" = paste0(
+          "data with no columns needs its row count, a whole number from 0 ",
+          "to ",
+          .INLINE_CELL_LIMIT,
+          "."
+        )
+      ),
+      class = "vellumplot_bad_spec",
+      field = where,
+      call = NULL
+    )
+  }
+  as.integer(n)
 }
 
 # --- per-row interactivity ----------------------------------------------------
@@ -1798,7 +1831,9 @@ NULL
   if (is.null(df)) {
     return(NULL)
   }
-  ncell <- as.numeric(nrow(df)) * as.numeric(ncol(df))
+  # a frame of no columns counts as one column, so its rows are inlined up to
+  # the same limit and read back from `nrow`
+  ncell <- as.numeric(nrow(df)) * max(1, as.numeric(ncol(df)))
   atomic_cols <- all(vapply(
     df,
     function(col) is.atomic(col) && !inherits(col, "sfc"),
@@ -1913,6 +1948,17 @@ NULL
     )
   })
   names(cols) <- names(rec$values)
+  if (!length(cols)) {
+    # no columns: the rows are only counted (`nrow`), as `.data_to_ir()`
+    # writes them
+    n <- .zero_col_rows(rec$nrow, "data$nrow")
+    return(structure(
+      list(),
+      names = character(),
+      row.names = .set_row_names(n),
+      class = "data.frame"
+    ))
+  }
   as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
 }
 
