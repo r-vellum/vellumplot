@@ -1659,6 +1659,26 @@ test_that("cells of a composition with blocks only keep the independent layout",
   expect_false(.comp_alignable(comp))
 })
 
+test_that("a cell wraps its x-axis title to the room a lone plot's has", {
+  a <- cb_plot() |>
+    labs(x = "a rather long x-axis title that wraps under a narrow panel")
+  title_of <- function(x) {
+    s <- suppressWarnings(vellum::as_vellum_scene(x))
+    tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    tx$label[tx$kind == "text" & grepl("rather", tx$label)]
+  }
+  # centred under the panels, the title reaches over the tracks beside them
+  # in a cell as in a lone plot: with no plot margin, which a lone plot's
+  # title reaches into too, the two have the same room and wrap it alike
+  for (w in seq(2, 3.5, by = 0.1)) {
+    lone <- theme(a, plot.margin = 0)
+    lone@width <- w
+    lone@height <- 3
+    cell <- theme(concat(a, width = w, height = 3), plot.margin = 0)
+    expect_identical(title_of(cell), title_of(lone), info = paste(w, "in"))
+  }
+})
+
 test_that("a cell's wrapped y-axis title stays within its panels' height once its wrap moves the grid", {
   d <- data.frame(
     x = factor(c(
@@ -1778,36 +1798,50 @@ test_that("a figure title aligned with the panels keeps clear of the collected l
     d <- data.frame(x = seq_len(n), y = seq_len(n), f = factor(lv, levels = lv))
     vplot(d) |> mark_point(x = x, y = y, color = f)
   }
+  laid <- function(p, w, h, pos) {
+    comp <- theme(
+      hconcat(p, p, guides = "collect", width = w, height = h) |>
+        compose_annotation(
+          title = long,
+          subtitle = long,
+          caption = "a caption"
+        ),
+      plot.title.position = pos,
+      plot.caption.position = pos
+    )
+    layout_scene(comp)
+  }
+  keys_of <- function(tx) tx[grepl("^level", tx$label), ]
   for (n in c(3, 8, 14)) {
-    for (h in c(2.5, 3, 4)) {
+    for (h in c(2.5, 3.4)) {
       for (w in c(4, 6, 8)) {
         p <- keyed(n)
-        comp <- theme(
-          hconcat(p, p, guides = "collect", width = w, height = h) |>
-            compose_annotation(title = long, caption = "a caption"),
-          plot.title.position = "panel",
-          plot.caption.position = "panel"
-        )
-        s <- layout_scene(comp)
-        tx <- drawn_text(s)
-        title <- tx[grepl("fairly", tx$label), ]
-        if (!nrow(title)) {
-          # (left out on a page too short for it)
-          next
-        }
         info <- paste(n, "keys at", w, "x", h, "in")
+        s <- laid(p, w, h, "panel")
+        tx <- drawn_text(s)
+        k <- keys_of(tx)
+        # the legend is kept wherever it is with the bands across the
+        # whole figure, which leave it the most room
+        kept_plot <- nrow(keys_of(drawn_text(laid(p, w, h, "plot"))))
+        expect_identical(nrow(k), kept_plot, label = info)
+        expect_true(
+          all(k$ink_y0 > -0.5 & k$ink_y1 < h * 96 + 0.5),
+          label = info
+        )
+        bands <- tx[grepl("fairly|a caption", tx$label), ]
         pan <- scene_panels(s)
         pan <- pan[grepl("panel-", pan$name), ]
-        # inside the panel span ...
-        expect_gte(title$x0, min(pan$x0) - 0.5, label = info)
-        expect_lte(title$x1, max(pan$x1) + 0.5, label = info)
-        # ... and clear of the legend's keys
-        k <- tx[grepl("^level", tx$label), ]
-        hit <- k$ink_x0 < title$ink_x1 &
-          k$ink_x1 > title$ink_x0 &
-          k$ink_y0 < title$ink_y1 &
-          k$ink_y1 > title$ink_y0
-        expect_false(any(hit), label = info)
+        for (b in seq_len(nrow(bands))) {
+          # inside the panel span ...
+          expect_gte(bands$x0[b], min(pan$x0) - 0.5, label = info)
+          expect_lte(bands$x1[b], max(pan$x1) + 0.5, label = info)
+          # ... and clear of the legend's keys
+          hit <- k$ink_x0 < bands$ink_x1[b] &
+            k$ink_x1 > bands$ink_x0[b] &
+            k$ink_y0 < bands$ink_y1[b] &
+            k$ink_y1 > bands$ink_y0[b]
+          expect_false(any(hit), label = info)
+        }
       }
     }
   }
@@ -1852,4 +1886,46 @@ test_that("a figure title aligned with the panels reaches a block's outer edge",
     6 * 96 - margin_px,
     tolerance = 0.01
   )
+})
+
+test_that("a cell's wrapped x-axis title overlaps no other text and stays on the page", {
+  lt <- "a rather long x-axis title that has to wrap under its panel"
+  a <- cb_plot(color = fcyl) |> labs(x = lt)
+  b <- cb_plot("hp", "disp", color = fcyl) |>
+    labs(x = lt, y = "a long y title\nin two lines")
+  c <- cb_plot("qsec", "drat") |>
+    labs(x = lt) |>
+    scale_y_continuous(sec.axis = dup_axis(name = "secondary y"))
+  cases <- list(
+    function(w) hconcat(a, b, c, width = w, height = 3),
+    function(w) {
+      theme(
+        concat(a, b, c, a, ncol = 2, width = w, height = 5),
+        legend.position = "bottom"
+      )
+    }
+  )
+  for (k in seq_along(cases)) {
+    for (w in c(3.5, 4.5, 5.5)) {
+      s <- layout_scene(cases[[k]](w))
+      tx <- drawn_text(s)
+      inks <- function(i) {
+        c(tx$ink_x0[i], tx$ink_x1[i], tx$ink_y0[i], tx$ink_y1[i])
+      }
+      over <- function(p, q) {
+        p[1] < q[2] - 0.5 &&
+          q[1] < p[2] - 0.5 &&
+          p[3] < q[4] - 0.5 &&
+          q[3] < p[4] - 0.5
+      }
+      titles <- which(grepl("rather", tx$label))
+      clash <- as.character(unlist(lapply(titles, function(i) {
+        others <- setdiff(seq_len(nrow(tx)), i)
+        tx$label[others][vapply(others, function(j) over(inks(i), inks(j)), NA)]
+      })))
+      info <- paste("case", k, "at", w, "in")
+      expect_identical(clash, character(), info = info)
+      expect_true(all(tx$ink_x0 > -0.5 & tx$ink_x1 < w * 96 + 0.5), info = info)
+    }
+  }
 })

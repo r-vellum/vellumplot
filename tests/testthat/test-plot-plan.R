@@ -588,6 +588,51 @@ test_that("a partial polar arc is shaped for the rim its small panel pulls in", 
   expect_identical(roomy$lay$polar_rmax, .POLAR_RMAX)
 })
 
+test_that("the polar rim solve lays a plot out again at most .POLAR_RIM_PASSES times", {
+  d <- data.frame(x = pp_greek, y = c(3, 5, 2, 4, 6))
+  plan <- pp_plan(pp_gauge(d, 1.2, 1.2))
+  page <- c(1.2, 1.2)
+  # a layout that never takes the rim it is asked for keeps the box moving,
+  # so the solve stops at its cap and returns the last layout
+  first <- plan$lay
+  first$polar_rmax <- .POLAR_RMAX
+  asked <- numeric()
+  lay <- .polar_rim_solve(
+    first,
+    function(rim) {
+      asked <<- c(asked, rim)
+      out <- first
+      out$pass <- length(asked)
+      out
+    },
+    plan$co,
+    plan$built,
+    plan$rt,
+    page
+  )
+  expect_length(asked, .POLAR_RIM_PASSES)
+  expect_identical(lay$pass, .POLAR_RIM_PASSES)
+  # each pass asks for the rim the small panel pulls in to
+  expect_true(all(asked < .POLAR_RMAX - 0.1))
+
+  # a layout that takes its rim converges well before the cap
+  n <- 0L
+  .polar_rim_solve(
+    first,
+    function(rim) {
+      n <<- n + 1L
+      out <- first
+      out$polar_rmax <- rim
+      out
+    },
+    plan$co,
+    plan$built,
+    plan$rt,
+    page
+  )
+  expect_lt(n, .POLAR_RIM_PASSES)
+})
+
 test_that("faceted polar panels are shaped for the smallest rim among them", {
   d <- data.frame(x = c(letters[1:5], pp_greek), y = c(3, 5, 2, 4, 6))
   d$g <- rep(c("short", "long"), each = 5)

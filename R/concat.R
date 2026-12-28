@@ -1200,7 +1200,7 @@ compose_annotation <- function(
       # `.LEGEND_SPLIT_MAX_SHARE` of the width, as a lone plot's)
       .legend_tallest_mm(figguides, m, h, across = a) > h + 0.01 ||
         box_mm[1] - lw < .PANEL_MIN_MM ||
-        .legend_split_too_wide(lw, w1, box_mm[1])
+        .legend_side_too_wide(figguides, rt0, lw, w1, box_mm[1])
     } else {
       aw <- box_mm[1] - m$margin[2] - m$margin[4]
       g <- .guides_directed(figguides, m, "horizontal")

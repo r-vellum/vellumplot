@@ -331,7 +331,10 @@ NULL
       ))
     }
     pl <- if (identical(modes[[i]], "aligned")) {
-      .plan_solve(builds[[i]], collected = keys, solve = FALSE)
+      .comp_cell_across(
+        .plan_solve(builds[[i]], collected = keys, solve = FALSE),
+        pages[[i]]
+      )
     } else {
       .comp_block_plan(builds[[i]], keys)
     }
@@ -347,6 +350,29 @@ NULL
     pl
   })
   list(plans = plans, guides = guides)
+}
+
+# Aligned cell plan `pl`, laid out on no page, with the most a guide laid
+# out across its legend beside the panels may take of the width
+# (`pl$legend_across`, `.build_layout()`): `.LEGEND_SPLIT_MAX_SHARE` of its
+# share of the composition's page, `page` (inches, `.comp_build_pages()`),
+# as a lone plot's takes of its page (`.legend_across_mm()`). Laid out again
+# only when such a guide sits beside its panels; unchanged on no page.
+.comp_cell_across <- function(pl, page) {
+  if (is.null(page) || !is.finite(page[1])) {
+    return(pl)
+  }
+  pl$legend_across <- .legend_across_mm(page[1], pl$rt, "w")
+  g <- .legend_groups(pl$guides, pl$rt)
+  side <- c(g$left, g$right)
+  m <- .legend_metrics(pl$rt)
+  if (
+    !length(side) ||
+      !any(vapply(.guides_directed(side, m, "vertical"), .guide_horizontal, NA))
+  ) {
+    return(pl)
+  }
+  .plan_relayout(pl)
 }
 
 # The block plan of a nested composition `comp` (`.comp_block_plan()`):
@@ -1129,22 +1155,29 @@ NULL
     W$u[[figlegend_col]] <- vellum::vl_unit(fig_pack$width, "mm")
   }
   # Bands aligned with the panels wrap to the panel columns, which the
-  # legend column beside them narrows; the legend packs into the height the
-  # bands leave, so a band that takes more lines can widen it in turn. The
-  # two are measured by turns until neither changes, `.COMP_BAND_PASSES`
-  # times at most; the bands are wrapped once more to the last legend
-  # width, so they never reach past the panels.
-  rewrap_bands <- function() {
+  # legend column beside them narrows, and the legend packs into the height
+  # the bands leave. Solved in one bounded pass: the legend packs into the
+  # height the bands leave wrapped across the whole figure (their fewest
+  # lines), the bands then wrap to the panel columns that legend leaves,
+  # and where that makes them taller the legend packs again into the
+  # smaller height, kept only if it comes out no wider (a wider one would
+  # narrow the panels under the wrapped bands). A legend that keeps its
+  # first packing is a little taller than the cells' rows; it is centred
+  # on them and reaches into the band rows in its own column, which the
+  # bands, spanning the panel columns, leave empty.
+  bands <- list(
+    list(kind = "title", row = figtitle_row),
+    list(kind = "subtitle", row = figsubtitle_row),
+    list(kind = "caption", row = figcaption_row)
+  )
+  on_panels <- Filter(
+    function(b) !is.na(b$row) && .comp_band_on_panels(comp, b$kind),
+    bands
+  )
+  wrap_bands <- function(w_of) {
     changed <- FALSE
-    for (b in list(
-      list(kind = "title", row = figtitle_row),
-      list(kind = "subtitle", row = figsubtitle_row),
-      list(kind = "caption", row = figcaption_row)
-    )) {
-      if (is.na(b$row) || !.comp_band_on_panels(comp, b$kind)) {
-        next
-      }
-      w <- kind_w(b$kind)
+    for (b in on_panels) {
+      w <- w_of(b$kind)
       h <- .track_h_band(.band_el(rt0, b$kind), comp@labels[[b$kind]], w)
       if (b$kind == "caption") {
         caption_w <<- w
@@ -1158,19 +1191,30 @@ NULL
     }
     changed
   }
+  # (the rows the legend's column has free: the cells' rows and the rows
+  # of the bands aligned with the panels next to them)
+  free_span <- cell_rows
+  # (nearest first: the subtitle before the title above them)
+  for (b in rev(on_panels)) {
+    if (b$row == free_span[1] - 1L) {
+      free_span[1] <- b$row
+    }
+    if (b$row == free_span[2] + 1L) {
+      free_span[2] <- b$row
+    }
+  }
   if (!is.na(figlegend_col)) {
+    wrap_bands(function(kind) band_w)
     side_pack()
-    for (pass in seq_len(.COMP_BAND_PASSES)) {
-      if (!rewrap_bands()) {
-        break
-      }
-      was <- fig_pack$width
+    if (wrap_bands(kind_w)) {
+      first <- list(pack = fig_pack, h = leg_h, w = W$u[[figlegend_col]])
       side_pack()
-      if (isTRUE(all.equal(was, fig_pack$width))) {
-        break
+      if (fig_pack$width > first$pack$width + 0.01) {
+        fig_pack <- first$pack
+        leg_h <- first$h
+        W$u[[figlegend_col]] <- first$w
       }
     }
-    rewrap_bands()
   }
   list(
     widths = .tk_units(W),
@@ -1191,6 +1235,9 @@ NULL
     title_w = title_w,
     caption_w = caption_w,
     band_cols = band_pc,
+    # the rows the collected legend beside the cells may centre on when
+    # it is taller than the cells' rows (`.draw_composition()`)
+    figlegend_free_span = free_span,
     figlegend_side = figside,
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
@@ -1439,11 +1486,6 @@ NULL
   out
 }
 
-# How many times an aligned composition's grid measures its figure bands
-# aligned with the panels and its collected legend beside them by turns
-# (`.composition_grid()`).
-.COMP_BAND_PASSES <- 4L
-
 # Whether figure band `kind` (`.BANDS`) of composition `comp` spans its
 # cells' panel columns: only where the composition's own theme
 # (`compose_annotation()`'s or `theme()` on the composition) sets the
@@ -1634,6 +1676,13 @@ NULL
       panel_h <- sum(row_mm[span[1]:span[2]], na.rm = TRUE)
       if (isTRUE(glo$figlegend_pack$height > panel_h + 0.01)) {
         span <- glo$cell_row_span
+        # (taller than those too, as it can be beside bands aligned with
+        # the panels, it centres on the rows its column has free: the
+        # cells' and those bands', which leave its column empty)
+        cell_h <- sum(row_mm[span[1]:span[2]], na.rm = TRUE)
+        if (isTRUE(glo$figlegend_pack$height > cell_h + 0.01)) {
+          span <- glo$figlegend_free_span %||% span
+        }
       }
     }
     scene <- .draw_legends(
@@ -2041,10 +2090,13 @@ NULL
 #   strips taking at most `.STRIP_WRAP_MAX_SHARE` of the height of the
 #   cell's row in the grid between them. Before the titles, whose room the
 #   strip rows take.
-# * "x": an x-axis title wider than its panel columns wraps to their width;
-#   one whose columns are narrower than three characters, or which
-#   wrapped would be taller than a panel row, is left out
-#   (`xtitle_dropped`). Before the y titles, whose room its rows take.
+# * "x": an x-axis title wider than its room wraps to it: the room
+#   centred under its panel columns that its composition column's tracks
+#   give, as a lone plot's title takes the room centred under its panels;
+#   one whose room is narrower than three characters, or which wrapped
+#   would be taller than a panel row, is left out (`xtitle_dropped`), unless
+#   `drop_x` is FALSE, when it keeps the wrap it has. Before the y titles,
+#   whose room its rows take.
 # * "y": a y-axis title (and a secondary one) longer than the panels
 #   it spans are tall (its panel rows, with the rows between them) wraps to
 #   their height; one still too long, or taking more than
@@ -2060,7 +2112,8 @@ NULL
   glo,
   m,
   page,
-  what = c("legend", "strip", "x", "y")
+  what = c("legend", "strip", "x", "y"),
+  drop_x = TRUE
 ) {
   what <- match.arg(what)
   one <- .comp_null_mm(glo, m, page)
@@ -2094,6 +2147,24 @@ NULL
     avail <- bounds[[2]] - bounds[[1]] - lmet$margin[1] - lmet$margin[3]
     tall <- function(g, h) .legend_tallest_mm(g, lmet, h, fit = is.finite(h))
     sides <- list(groups$left, groups$right)
+    # (a horizontal guide too wide for the width the legend shares with the
+    # panel columns goes as a lone plot's does: the columns were measured
+    # beside the legend as laid out)
+    laid <- vapply(
+      c("left", "right"),
+      function(sd) pl$lay$legend_packs[[sd]]$width %||% 0,
+      0
+    )
+    wide <- vapply(
+      1:2,
+      function(k) {
+        .legend_too_wide_across(sides[[k]], pl$rt, cols_w + laid[[k]])
+      },
+      NA
+    )
+    if (any(wide)) {
+      return(list(drop = TRUE))
+    }
     over <- vapply(
       sides,
       function(g) length(g) > 0L && tall(g, Inf) > avail + 0.01,
@@ -2115,7 +2186,7 @@ NULL
         # packed legend together are `cols_w + w1`, the total a lone plot
         # judges by)
         tall(g, avail) <= avail + 0.01 &&
-          !.legend_split_too_wide(wn, w1, cols_w + w1)
+          !.legend_side_too_wide(g, pl$rt, wn, w1, cols_w + w1)
       },
       NA
     )
@@ -2181,12 +2252,32 @@ NULL
         !is.na(pl$lay$xtitle_row %||% NA) &&
         !.track_dropped(pl$dropped_tracks, "axis-x-title")
     ) {
-      xf <- .xtitle_fit(xname, xel, cols_w)
+      # (centred under the panels, it may reach over the tracks of its
+      # composition column, as a lone plot's reaches over its own tracks,
+      # but not past them: the room beyond is the figure margin, a collected
+      # legend or the neighbour's half of the gap)
+      blk <- col_mm[gm$first_col:gm$last_col]
+      blk[is.na(blk)] <- 0
+      s1 <- gm$panel_col - gm$first_col + 1L
+      s2 <- gm$panel_col_last - gm$first_col + 1L
+      centre <- (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
+      xf <- .xtitle_fit(xname, xel, 2 * max(min(centre, sum(blk) - centre), 0))
       if (xf$overrun || is.finite(xf$wrap)) {
         h <- if (xf$overrun) Inf else xf$h
-        # (taller than a panel row, as a lone plot's)
-        row1 <- row_mm[gm$panel_row]
-        fit$x <- if (isTRUE(h > row1)) "drop" else xf$wrap
+        # (taller than a panel row, as a lone plot's; a stage that may not
+        # leave it out keeps the wrap it has). The row is judged as it is
+        # with the title on one line, as the first x stage finds it: the
+        # lines an earlier wrap added took their height from the panel
+        # row, and a title judged against what its own wrap left would go
+        # where the first stage kept it.
+        xt_row <- gm$rmap[pl$lay$xtitle_row]
+        xt_one <- .xtitle_height(xname, xel, NA_real_) + .margin_v(xel)
+        row1 <- row_mm[gm$panel_row] + max(row_mm[xt_row] - xt_one, 0)
+        fit$x <- if (!isTRUE(h > row1)) {
+          xf$wrap
+        } else if (drop_x) {
+          "drop"
+        }
       }
     }
     # a y title (`sec`: the secondary one) along the panel rows
@@ -2497,10 +2588,26 @@ NULL
     # A y title wrapped to its rows' height widens its column, which can
     # rewrap the x labels and change that height: it is checked again on
     # the grid its wrap left, three times at most, as a lone plot's is
-    # (`.solve_ytitle_wraps()`).
-    for (what in c("legend", "strip", "x", "y")) {
+    # (`.solve_ytitle_wraps()`). Its wider column narrows the panels, so
+    # the x titles are wrapped again on the grid it leaves, to stay within
+    # the room they reach into, and the y titles checked once more.
+    # The x stage that follows the y titles' rewraps only (`drop_x`
+    # FALSE): a title it finds too tall is judged again on the grid the
+    # last y stage leaves, by a last x stage that may leave it out.
+    stages <- list(
+      list("legend", TRUE),
+      list("strip", TRUE),
+      list("x", TRUE),
+      list("y", TRUE),
+      list("x", FALSE),
+      list("y", TRUE),
+      list("x", TRUE),
+      list("y", TRUE)
+    )
+    for (stage in stages) {
+      what <- stage[[1]]
       for (pass in seq_len(if (what == "y") 3L else 1L)) {
-        yw <- .comp_wrap_titles(plans, glo, m0, page, what)
+        yw <- .comp_wrap_titles(plans, glo, m0, page, what, drop_x = stage[[2]])
         if (!yw$changed) {
           break
         }

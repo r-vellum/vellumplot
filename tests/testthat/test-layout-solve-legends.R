@@ -666,3 +666,66 @@ test_that("an aligned cell's legend is justified only when it fits", {
     expect_length(tall$off, 0L)
   }
 })
+
+test_that("a horizontal guide beside the panels is kept from one page width on", {
+  b <- vplot(lf_keys(26)) |>
+    mark_point(x = x, y = y, color = f) |>
+    theme(legend.direction = "horizontal")
+  horiz <- function(p) theme(p, legend.direction = "horizontal")
+  cases <- list(
+    lone = function(w) {
+      p <- b
+      p@width <- w
+      p@height <- 3
+      p
+    },
+    aligned = function(w) {
+      horiz(hconcat(b, b, guides = "collect", width = w, height = 3))
+    },
+    independent = function(w) {
+      horiz(concat(
+        b,
+        b,
+        design = list(area(1, 1, 1, 1), area(1, 2, 1, 2)),
+        guides = "collect",
+        width = w,
+        height = 3
+      ))
+    }
+  )
+  widths <- seq(4, 9, by = 0.25)
+  for (nm in names(cases)) {
+    kept <- vapply(
+      widths,
+      function(w) {
+        tx <- drawn_text(layout_scene(cases[[nm]](w)))
+        any(grepl("^level", tx$label))
+      },
+      NA
+    )
+    # dropped below some width, kept from it on: at most one change, and
+    # never from kept to dropped
+    expect_lte(sum(diff(kept) != 0), 1L, label = nm)
+    expect_false(any(diff(kept) < 0), label = nm)
+    # (and 9 in leaves a 26-key guide in rows of five its share)
+    expect_true(kept[[length(kept)]], label = nm)
+  }
+})
+
+test_that("an aligned cell wraps a horizontal guide beside its panels into rows that fit its share of the page", {
+  b <- vplot(lf_keys(26)) |>
+    mark_point(x = x, y = y, color = f) |>
+    theme(legend.direction = "horizontal")
+  s <- layout_scene(hconcat(b, b, guides = "keep", width = 16, height = 3))
+  tx <- drawn_text(s)
+  keys <- tx[grepl("^level", tx$label), ]
+  # both cells keep their legends, the keys in several rows
+  expect_identical(nrow(keys), 52L)
+  expect_gt(length(unique(round(keys$y0))), 1L)
+  expect_length(off_page(s, 16, 3), 0L)
+  # each legend stays left of the next cell's panel
+  pan <- scene_panels(s)
+  p2 <- pan[pan$name == "cell-2-panel-1-1", ]
+  first <- keys[keys$x1 < p2$x0, ]
+  expect_identical(nrow(first), 26L)
+})
