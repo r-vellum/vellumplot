@@ -233,6 +233,43 @@ test_that("an aligned cell's legend stays on the page", {
   expect_length(off_page(s, 4, 0.9), 0L)
 })
 
+test_that("a cell's kept legend stays out of the figure's title, subtitle and caption", {
+  title <- "A long figure title that spans the figure"
+  subtitle <- "A subtitle that is long as well, long"
+  caption <- "A caption"
+  for (n in c(6, 8, 10)) {
+    for (h in c(2.2, 2.5, 2.8, 3.2, 3.6)) {
+      for (with_caption in c(FALSE, TRUE)) {
+        comp <- compose_annotation(
+          hconcat(
+            lb_keys(1, n),
+            lb_keys(2, n),
+            guides = "keep",
+            width = 4,
+            height = h
+          ),
+          title = title,
+          subtitle = subtitle,
+          caption = if (with_caption) caption
+        )
+        s <- layout_scene(comp)
+        info <- sprintf("%d keys at 4 x %g in", n, h)
+        t <- drawn_text(s)
+        above <- t[t$label %in% c(title, subtitle), ]
+        below <- t[t$label == caption, ]
+        keys <- t[grepl("^[ab][0-9]", t$label) | t$label == "f", ]
+        expect_identical(nrow(above), 2L, info = info)
+        # every legend text sits below the subtitle and above the caption
+        expect_true(all(keys$ink_y0 >= max(above$ink_y1) - 0.5), info = info)
+        if (nrow(below)) {
+          expect_true(all(keys$ink_y1 <= min(below$ink_y0) + 0.5), info = info)
+        }
+        expect_length(off_page(s, 4, h), 0L)
+      }
+    }
+  }
+})
+
 test_that("aligned and design compositions pack a collected legend alike", {
   key_x <- function(s) {
     t <- drawn_text(s)

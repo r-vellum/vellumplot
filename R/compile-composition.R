@@ -2051,13 +2051,20 @@ NULL
 
 # The room (mm from the top of the grid `glo`, `c(lo, hi)`) a legend beside
 # cell `i`'s panels has in its column: from the nearest cell above it that
-# draws a side legend too, else the figure's top edge, to the nearest such
-# cell below it, else the bottom edge, the figure margin `m` included.
-# `top_of` is where each grid row starts (mm from the grid's top).
+# draws a side legend too, else the top of the cells' rows, to the nearest
+# such cell below it, else the bottom of the cells' rows. The cells' rows
+# stop at the figure's title, subtitle and caption (and a collected legend
+# above or below the cells), which a cell's legend never reaches into; with
+# none of those on a side, the figure margin `m` there is room too. `top_of`
+# is where each grid row starts (mm from the grid's top).
 .comp_legend_bounds <- function(plans, glo, i, top_of, m) {
   gm <- glo$map[[i]]
-  lo <- -m[1]
-  hi <- top_of[length(top_of)] + m[3]
+  span <- glo$cell_row_span %||% c(1L, length(top_of) - 1L)
+  end <- top_of[length(top_of)]
+  cells_top <- top_of[span[1]]
+  cells_bottom <- top_of[span[2] + 1L]
+  lo <- if (cells_top > 0.01) cells_top else -m[1]
+  hi <- if (cells_bottom < end - 0.01) cells_bottom else end + m[3]
   grow <- glo$merged$grow
   for (j in seq_along(plans)[-i]) {
     gj <- glo$map[[j]]
