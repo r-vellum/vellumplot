@@ -319,14 +319,15 @@ NULL
 
 # The name a stat's function parameter `nm` (`fun`, `fun.min`, `distribution`,
 # ...) is written as: a spec holds a function by its name, which the stat
-# looks up again when it computes (`match.fun()`), so only a function of base
-# R or stats that this package finds by that same name is written. Any other
-# function (a closure, another package's) is refused, naming the argument.
+# looks up again when it computes (`.stat_fun()`, in base R and stats
+# first), so only a function of base R or stats found there by that same
+# name is written. Any other function (a closure, another package's, one of
+# the user's that masks a base R or stats name) is refused, naming the
+# argument.
 .fun_param_name <- function(f, nm, slot) {
-  ns <- asNamespace("vellumplot")
   found <- function(cand) {
     for (n in cand) {
-      g <- get0(n, envir = ns, mode = "function", inherits = TRUE)
+      g <- .base_stats_fun(n)
       if (!is.null(g) && identical(g, f)) {
         return(n)
       }
