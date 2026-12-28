@@ -1986,7 +1986,7 @@ NULL
   legend_across = NA_real_
 ) {
   rt <- .rt_dropping(rt, dropped_tracks)
-  place <- function(wrap) {
+  place <- function(wrap, strip_wrap_mm) {
     .build_layout_once(
       built,
       guides,
@@ -2011,22 +2011,79 @@ NULL
   # (an aligned composition cell, laid out on no box, is given its wraps,
   # `.comp_wrap_titles()`; the secondary y title
   # wraps and is left out as the primary is)
-  .solve_ytitle_wraps(
-    place,
-    c(ytitle_wrap_mm, y2title_wrap_mm),
-    function(lay, sec) {
-      .ytitle_need(
-        lay,
-        built,
-        rt,
-        flip,
-        coord,
-        page_width,
-        page_height,
-        sec = sec
-      )
+  solve <- function(strip_wrap_mm) {
+    .solve_ytitle_wraps(
+      function(wrap) place(wrap, strip_wrap_mm),
+      c(ytitle_wrap_mm, y2title_wrap_mm),
+      function(lay, sec) {
+        .ytitle_need(
+          lay,
+          built,
+          rt,
+          flip,
+          coord,
+          page_width,
+          page_height,
+          sec = sec
+        )
+      }
+    )
+  }
+  lay <- solve(strip_wrap_mm)
+  if (is.finite(strip_wrap_mm)) {
+    return(lay)
+  }
+  # An aspect-locked or polar panel's width is known only once the grid is
+  # placed (its null tracks shrink to the locked shape), so its strips wrap
+  # to the width the placed column gives them, and the layout is placed
+  # again. Taller strips can shorten, and so narrow, a panel whose height
+  # binds: each pass wraps to the column the last one left, until the wrap
+  # holds, at most `.LOCKED_STRIP_PASSES` times. Wraps only narrow, so the
+  # passes settle.
+  for (pass in seq_len(.LOCKED_STRIP_PASSES)) {
+    w <- .locked_strip_wrap(lay, built, rt, page_width, page_height)
+    if (!is.finite(w)) {
+      break
     }
+    held <- lay$strip_wrap_mm %||% NA_real_
+    if (is.finite(held) && w >= held - 0.01) {
+      break
+    }
+    lay <- solve(w)
+  }
+  lay
+}
+
+# How many times an aspect-locked or polar layout is placed again for the
+# width its facet strips wrap to (`.locked_strip_wrap()`).
+.LOCKED_STRIP_PASSES <- 3L
+
+# The width (mm) the wrap / column strips of an aspect-locked or polar
+# layout `lay` wrap to on a `page_width` x `page_height` inch page: the
+# narrowest placed panel column, by the rule of a plot whose panel width is
+# known before placing (`.strip_wrap_fit()`, with the same cap on the
+# strips' height). NA when the labels fit on one line, the layout is not
+# locked, the page is unknown, or the wrapped strips would be too tall.
+.locked_strip_wrap <- function(lay, built, rt, page_width, page_height) {
+  fa <- built$fa
+  labs <- c(fa$wrap_labels, fa$col_labels)
+  if (!isTRUE(lay$respect) || !length(labs)) {
+    return(NA_real_)
+  }
+  pm <- .lay_panel_mm(lay, c(page_width %||% NA, page_height %||% NA), rt)
+  if (is.null(pm)) {
+    return(NA_real_)
+  }
+  per_null <- attr(pm, "per_null")[["w"]]
+  wt <- vapply(
+    lay$panel_col,
+    function(k) .null_weight(lay$widths[k]),
+    numeric(1)
   )
+  col_mm <- min(wt) * per_null
+  rows <- if (identical(fa$type, "wrap")) lay$R else 1L
+  content_h <- .layout_rooms(page_width, page_height, rt)$content_h
+  .strip_wrap_fit(labs, rt, col_mm, .STRIP_WRAP_MAX_SHARE * content_h / rows)
 }
 
 # The most lines a y-axis title wraps onto before it is left out.

@@ -860,6 +860,20 @@ ggplot2's direction, or `angle = 0` for level labels.
 Why: vellumplot has always drawn its row strips that way; switching would
 turn every faceted plot's row labels.
 
+### Long strip labels wrap to their strip
+
+ggplot2 draws a facet strip label on one line, clipped to its strip.
+vellumplot wraps a plain label wider than its strip onto more lines and
+makes the strip taller. That holds for panels of a locked shape too
+(`coord_fixed()`, `coord_sf()`, `coord_polar()`, `coord_radial()` or a theme
+`aspect.ratio`): their labels wrap to the width the panel column is left
+with once the layout has fixed the panel's shape. Strips that would take
+more than a quarter of the plot's height between them stay on one line,
+clipped, as in ggplot2, and `theme(strip.clip = "off")` keeps one line that
+runs past the strip.
+
+Why: a label clipped at both ends of a narrow strip cannot be read.
+
 ### Text margins are millimetres, with vellumplot's own defaults
 
 `element_text(margin =)` takes a numeric vector of millimetres (top,
