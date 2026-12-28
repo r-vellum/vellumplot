@@ -985,3 +985,16 @@ test_that("a step along y rises before it runs, as ggplot2's flipped geom_step()
   expect_true(all(diff(y) <= 0))
   expect_true(all(diff(x) >= 0))
 })
+
+test_that("mark_ecdf(orientation = ) names the axis to accumulate along", {
+  v <- drawn_values(vplot(mtcars) |> mark_ecdf(y = mpg, orientation = "y"))
+  expect_equal(v$y, c(-Inf, sort(unique(mtcars$mpg)), Inf))
+  expect_error(
+    drawn_values(vplot(mtcars) |> mark_ecdf(x = mpg, orientation = "y")),
+    "needs y, but only x is mapped"
+  )
+  expect_error(vplot(mtcars) |> mark_ecdf(x = mpg, orientation = "z"))
+  # an inferred orientation is not written into the spec
+  p <- vplot(mtcars) |> mark_ecdf(y = mpg)
+  expect_null(p@layers[[1]]@stat_params$orientation)
+})

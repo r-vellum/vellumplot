@@ -3703,6 +3703,8 @@ mark_density_2d_filled <- function(
 #'   the panel's edges, at 0 on the left and 1 on the right, as ggplot2's
 #'   `stat_ecdf(pad = )`; `FALSE` starts it at the smallest value and ends
 #'   it at the largest.
+#' @param orientation For `mark_ecdf()`, `NA` (default) to infer it (along y
+#'   when only `y` is mapped), `"x"` to accumulate along x, or `"y"` along y.
 #' @param distribution Quantile function of the reference distribution for
 #'   `mark_qq()` / `mark_qq_line()` (default [stats::qnorm]).
 #' @param blend,sketch,data Standard layer arguments (see [mark_point()]).
@@ -3719,17 +3721,24 @@ mark_ecdf <- function(
   ...,
   position = "identity",
   pad = TRUE,
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
 ) {
   .check_plot(plot)
+  sp <- list(pad = .param_flag(pad, "pad", rlang::current_env()))
+  # stored only when given, so an inferred layer's spec is unchanged
+  sp$orientation <- .check_orientation(orientation)
+  if (is.na(sp$orientation)) {
+    sp$orientation <- NULL
+  }
   .add_layer(
     plot,
     "step",
     rlang::enquos(...),
     stat = "ecdf",
-    stat_params = list(pad = .param_flag(pad, "pad", rlang::current_env())),
+    stat_params = sp,
     blend = blend,
     sketch = sketch,
     data = data,

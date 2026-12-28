@@ -4595,9 +4595,38 @@ NULL
     }
     inf <- is.numeric(xv) & !is.na(xv) & is.infinite(xv)
     if (any(inf) && is.numeric(out)) {
-      out[inf & out > 0] <- hi
-      out[inf & out < 0] <- lo
+      # A transform with no value at one end (log or sqrt of -Inf) maps that
+      # infinity to NaN: it goes to the edge the transform runs towards,
+      # which `map(c(-Inf, Inf))` shows at the other end.
+      lost <- inf & is.na(out)
+      if (any(lost)) {
+        dir <- .inf_map_direction(map)
+        if (!is.na(dir)) {
+          out[lost] <- sign(xv[lost]) * dir * Inf
+        }
+      }
+      out[inf & !is.na(out) & out > 0] <- hi
+      out[inf & !is.na(out) & out < 0] <- lo
     }
     out
+  }
+}
+
+# Whether the position map `map` runs up (1) or down (-1) as its data value
+# grows, read from where it sends -Inf and Inf; NA when it sends neither to
+# an infinity.
+.inf_map_direction <- function(map) {
+  ends <- tryCatch(suppressWarnings(map(c(-Inf, Inf))), error = function(e) {
+    NULL
+  })
+  if (!is.numeric(ends) || length(ends) != 2L) {
+    return(NA_real_)
+  }
+  if (is.infinite(ends[2])) {
+    sign(ends[2])
+  } else if (is.infinite(ends[1])) {
+    -sign(ends[1])
+  } else {
+    NA_real_
   }
 }

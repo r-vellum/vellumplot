@@ -12,6 +12,7 @@ mark_ecdf(
   ...,
   position = "identity",
   pad = TRUE,
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -61,6 +62,9 @@ on a position it does not support, naming the ones it does.}
 the panel's edges, at 0 on the left and 1 on the right, as ggplot2's
 \code{stat_ecdf(pad = )}; \code{FALSE} starts it at the smallest value and ends
 it at the largest.}
+
+\item{orientation}{For \code{mark_ecdf()}, \code{NA} (default) to infer it (along y
+when only \code{y} is mapped), \code{"x"} to accumulate along x, or \code{"y"} along y.}
 
 \item{blend, sketch, data}{Standard layer arguments (see \code{\link[=mark_point]{mark_point()}}).}
 
