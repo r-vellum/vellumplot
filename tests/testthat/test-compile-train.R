@@ -1957,3 +1957,54 @@ test_that("a date or date-time intercept keeps a numeric axis numeric, as ggplot
   )$x
   expect_identical(sc$labels, c("19000", "19004", "19008"))
 })
+
+test_that("a page is rounded to whole pixels as the renderer draws it", {
+  expect_equal(vellumplot:::.px_page(c(4.1, 1.6), 96), c(394, 154) / 96)
+  # (half a pixel rounds away from zero, and a side keeps at least one)
+  expect_equal(vellumplot:::.px_page(c(0.5, 0.001), 3), c(2, 1) / 3)
+  expect_equal(vellumplot:::.px_page(c(2, 3), 300), c(2, 3))
+})
+
+test_that("date breaks are fitted to the page as rounded to whole pixels", {
+  days <- data.frame(d = as.Date("2000-01-01") + 0:59, v = sin(1:60 / 5))
+  fitted_len <- function(obj) {
+    lens <- numeric()
+    fit <- .axis_fit_panel_mm
+    local_mocked_bindings(
+      .axis_fit_panel_mm = function(spec, rt, horiz, ...) {
+        len <- fit(spec, rt, horiz, ...)
+        lens <<- c(lens, len)
+        len
+      }
+    )
+    suppressWarnings(vellum::as_vellum_scene(obj))
+    lens
+  }
+  # 4.1 in is 393.6 px, drawn on 394; 4.003 in is 384.3 px, drawn on 384
+  for (w in c(4.1, 4.003)) {
+    whole <- round(w * 96) / 96
+    lone <- function(w) {
+      vplot(days, width = w, height = 2.5) |> mark_line(x = d, y = v)
+    }
+    expect_identical(
+      fitted_len(lone(w)),
+      fitted_len(lone(whole)),
+      info = paste(w, "in")
+    )
+    comp <- function(w) {
+      p <- vplot(days) |> mark_line(x = d, y = v)
+      hconcat(p, p, width = w, height = 2.5)
+    }
+    expect_identical(
+      fitted_len(comp(w)),
+      fitted_len(comp(whole)),
+      info = paste(w, "in")
+    )
+  }
+  # a plot at another resolution is rounded to its own pixels
+  p <- vplot(days, width = 4.1013, height = 2.5, dpi = 300) |>
+    mark_line(x = d, y = v)
+  q <- p
+  q@width <- round(4.1013 * 300) / 300
+  expect_identical(fitted_len(p), fitted_len(q))
+})

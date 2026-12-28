@@ -1434,12 +1434,25 @@ NULL
 # The box (inches, w / h) the date-break fit lays the plot being built out
 # on: its plot context's fit box (a composition cell's box less the
 # figure's bands and collected legend), else its page, else its own size.
+# A plot drawn on a page of its own size is drawn on whole pixels
+# (`.px_page()`), so its fit takes the page as rounded.
 .fit_page <- function(spec) {
   lay <- .ctx_plot()$layout
   if (.known_page(lay$fit$page)) {
     return(lay$fit$page)
   }
-  if (.known_page(lay$page)) lay$page else c(spec@width, spec@height)
+  own <- c(spec@width, spec@height)
+  page <- if (.known_page(lay$page)) lay$page else own
+  if (isTRUE(all.equal(unname(page), own))) {
+    page[] <- .px_page(own, spec@dpi)
+  }
+  page
+}
+
+# A page `page` (inches, w / h) as the renderer draws it at `dpi`: each side
+# a whole number of pixels, rounded half away from zero, at least one.
+.px_page <- function(page, dpi) {
+  pmax(floor(page * dpi + 0.5), 1) / dpi
 }
 
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel

@@ -1917,6 +1917,12 @@ compose_annotation <- function(
   if (is.null(box_mm) || !all(is.finite(box_mm))) {
     return(vector("list", length(comp@plots)))
   }
+  # (a composition drawn on a page of its own size is drawn on whole
+  # pixels, `.px_page()`, and so is the box its cells share)
+  own <- c(comp@width, comp@height)
+  if (isTRUE(all.equal(unname(box_mm), own * 25.4))) {
+    box_mm <- .px_page(own, comp@dpi) * 25.4
+  }
   side <- .fig_legend_side(rt0)
   b <- box_mm -
     c(
