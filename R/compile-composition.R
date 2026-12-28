@@ -2218,7 +2218,8 @@ NULL
   # tracks of its composition column, as a lone plot's reaches over its own
   # tracks, but not past them (a justified one keeps to the panel columns,
   # as a lone plot's does). `drop` when a single key is wider than that
-  # (`.legend_overruns()`), NULL for a cell with no such legend.
+  # (`.legend_overruns()`), NULL for a cell with no such legend or one
+  # that fits on the row it is laid out on.
   row_fit <- function(i) {
     pl <- plans[[i]]
     groups <- .legend_groups(pl$guides, pl$rt)
@@ -2228,16 +2229,30 @@ NULL
     gm <- glo$map[[i]]
     blk <- col_mm[gm$first_col:gm$last_col]
     blk[is.na(blk)] <- 0
-    s1 <- gm$panel_col - gm$first_col + 1L
-    s2 <- gm$panel_col_last - gm$first_col + 1L
-    room <- if (isTRUE(all.equal(.legend_row_just(pl$rt), 0.5))) {
-      centre <- (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
-      2 * max(min(centre, sum(blk) - centre), 0)
-    } else {
-      sum(blk[s1:s2])
-    }
+    room <- .centred_room_mm(
+      vellum::vl_unit(blk, "mm"),
+      c(gm$panel_col, gm$panel_col_last) - gm$first_col + 1L,
+      sum(blk),
+      .legend_row_just(pl$rt)
+    )
     over <- .legend_overruns(groups, pl$rt, c(left = Inf, right = Inf), room)
-    if (isTRUE(attr(over, "rows"))) list(drop = TRUE) else list(w = room)
+    if (isTRUE(attr(over, "rows"))) {
+      return(list(drop = TRUE))
+    }
+    # (a legend laid out on one row no wider than its room keeps its
+    # layout: the cell is not laid out again for it)
+    laid <- vapply(
+      c("top", "bottom"),
+      function(sd) pl$lay$legend_packs[[sd]]$width %||% 0,
+      0
+    )
+    if (
+      !is.finite(pl$wraps[["legend_row"]] %||% NA_real_) &&
+        max(laid) <= room + 0.01
+    ) {
+      return(NULL)
+    }
+    list(w = room)
   }
   # (the plans as they enter the stage, side legends and all)
   entered <- plans
