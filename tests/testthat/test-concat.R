@@ -577,11 +577,8 @@ test_that("aligned compositions leave fixed-aspect cells unstretched", {
     c("aligned", "opaque")
   )
   pan <- panels_of(hconcat(a, sq, height = 3))
-  expect_equal(
-    pan$px1[2] - pan$px0[2],
-    pan$py1[2] - pan$py0[2],
-    tolerance = 0.01
-  )
+  pan <- pan[pan$name == "cell-2-panel-1-1", ]
+  expect_equal(pan$px1 - pan$px0, pan$py1 - pan$py0, tolerance = 0.01)
 })
 
 test_that("a single-plot composition keeps its legend in its cell", {
