@@ -546,11 +546,12 @@ NULL
   # composition cell), else on the plot's own page.
   panel_page <- page %||% c(spec@width, spec@height)
   if (polar) {
-    # (a partial arc around an inner radius is shaped for the rim its
-    # panels pull in, laid out again with the rows the solve kept)
+    # (a partial arc is shaped for the rim its panels pull in and the
+    # radius labels along its start spoke, laid out again with the rows the
+    # solve kept)
     lay <- .polar_rim_solve(
       lay,
-      function(rim) {
+      function(rim, reach) {
         .build_layout(
           built,
           guides,
@@ -563,7 +564,8 @@ NULL
           page_width = page_w,
           wrap_x = wrap_x,
           dropped_tracks = solved$state$dropped_tracks,
-          polar_rmax = rim
+          polar_rmax = rim,
+          polar_reach = reach
         )
       },
       co,
@@ -602,7 +604,7 @@ NULL
           rt,
           panel_mm,
           panel_room,
-          .polar_bbox(co, lay$polar_rmax)
+          .polar_bbox(co, lay$polar_rmax, lay$polar_reach)
         ))
   ) {
     r_el <- paste0("axis.text.", if (co@theta == "x") "y" else "x")
@@ -642,20 +644,21 @@ NULL
   ))
 }
 
-# A partial polar arc around an inner radius takes the shape of the box
-# around it (`.polar_bbox()`), whose inner edge sits at the inner radius
-# times the rim; and a small panel pulls its rim in to fit its angle labels
-# (`.polar_rim()`), by how much depending on the panel's shape. The layout
-# `lay` is shaped for the rim 0.8 the labels need no room from; each pass
-# measures the rim its panels draw (the smallest across them, which
-# `layout(rim)` lays every panel out for) and lays the plot out again for
-# it, until the box stops changing, at most `.POLAR_RIM_PASSES` times. Full
-# turns and arcs with no inner radius keep their box whatever the rim, so
-# their rims are not measured here and they are never laid out again; nor
-# are panels too small for their labels, which leave them out and draw
-# their rim on the first layout's box.
+# A partial polar arc takes the shape of the box around it
+# (`.polar_bbox()`), whose inner edge sits at the inner radius times the
+# rim and which takes in the radius labels along its start spoke
+# (`.polar_r_reach()`); and a small panel pulls its rim in to fit its angle
+# labels (`.polar_rim()`), by how much depending on the panel's shape. The
+# layout `lay` is shaped for the rim 0.8 the labels need no room from; each
+# pass measures the rim its panels draw (the smallest across them) and how
+# far their radius labels reach (the furthest across them), which
+# `layout(rim, reach)` lays every panel out for, and lays the plot out
+# again, until the box stops changing, at most `.POLAR_RIM_PASSES` times.
+# Full turns keep their box whatever the rim, so they are never laid out
+# again; nor are panels too small for their labels, which leave them out
+# and draw their rim on the first layout's box.
 .polar_rim_solve <- function(lay, layout, co, built, rt, page) {
-  if (identical(.polar_bbox(co, 0), .polar_bbox(co, 1))) {
+  if (!.polar_partial(co)) {
     return(lay)
   }
   for (pass in seq_len(.POLAR_RIM_PASSES)) {
@@ -664,21 +667,34 @@ NULL
       break
     }
     room <- .lay_panel_room(lay, page, rt)
-    bb <- .polar_bbox(co, lay$polar_rmax)
-    rims <- lapply(built$panels, function(p) {
+    bb <- .polar_bbox(co, lay$polar_rmax, lay$polar_reach)
+    ctxs <- lapply(built$panels, function(p) {
       .polar_ctx(co, p$x_sc, p$y_sc, rt, panel_mm, room, bb)
     })
-    if (any(vapply(rims, function(r) isTRUE(r$rim_drop), NA))) {
+    if (any(vapply(ctxs, function(r) isTRUE(r$rim_drop), NA))) {
       break
     }
-    rim <- min(vapply(rims, function(r) r$rmax, 0))
-    moved <- abs(unlist(.polar_bbox(co, rim)) - unlist(bb))
+    rim <- min(vapply(ctxs, function(r) r$rmax, 0))
+    reach <- .polar_reach_union(lapply(ctxs, .polar_r_reach, rt = rt))
+    moved <- abs(unlist(.polar_bbox(co, rim, reach)) - unlist(bb))
     if (max(moved) < .POLAR_RIM_TOL) {
       break
     }
-    lay <- layout(rim)
+    lay <- layout(rim, reach)
   }
   lay
+}
+
+# The furthest of the radius label reaches `reaches` (`.polar_r_reach()`,
+# NULL for a panel that draws none) on each side; NULL when none has one.
+.polar_reach_union <- function(reaches) {
+  reaches <- Filter(Negate(is.null), reaches)
+  if (!length(reaches)) {
+    return(NULL)
+  }
+  lo <- function(k, i) min(vapply(reaches, function(r) r[[k]][i], 0))
+  hi <- function(k, i) max(vapply(reaches, function(r) r[[k]][i], 0))
+  list(x = c(lo("x", 1), hi("x", 2)), y = c(lo("y", 1), hi("y", 2)))
 }
 
 # How many times a polar layout is placed again for its rim, and how close

@@ -547,7 +547,7 @@ pp_polar_rims <- function(plan) {
   page <- c(plan$spec@width, plan$spec@height)
   mm <- .lay_panel_mm(plan$lay, page, plan$rt)
   room <- .lay_panel_room(plan$lay, page, plan$rt)
-  bb <- .polar_bbox(plan$co, plan$lay$polar_rmax)
+  bb <- .polar_bbox(plan$co, plan$lay$polar_rmax, plan$lay$polar_reach)
   vapply(
     plan$built$panels,
     function(p) {
@@ -569,9 +569,10 @@ test_that("a partial polar arc is shaped for the rim its small panel pulls in", 
   rim <- plan$lay$polar_rmax
   # (pulled in from 0.8; how far depends on the platform's font metrics)
   expect_lt(rim, .POLAR_RMAX - 0.1)
-  # the panel takes the shape of the box around the arc with that rim
+  # the panel takes the shape of the box around the arc with that rim and
+  # its radius labels
   mm <- .lay_panel_mm(plan$lay, c(1.2, 1.2), plan$rt)
-  bb <- .polar_bbox(plan$co, rim)
+  bb <- .polar_bbox(plan$co, rim, plan$lay$polar_reach)
   expect_equal(
     mm[["h"]] / mm[["w"]],
     diff(bb$y) / diff(bb$x),
@@ -596,10 +597,11 @@ test_that("the polar rim solve lays a plot out again at most .POLAR_RIM_PASSES t
   # so the solve stops at its cap and returns the last layout
   first <- plan$lay
   first$polar_rmax <- .POLAR_RMAX
+  first["polar_reach"] <- list(NULL)
   asked <- numeric()
   lay <- .polar_rim_solve(
     first,
-    function(rim) {
+    function(rim, reach) {
       asked <<- c(asked, rim)
       out <- first
       out$pass <- length(asked)
@@ -619,10 +621,11 @@ test_that("the polar rim solve lays a plot out again at most .POLAR_RIM_PASSES t
   n <- 0L
   .polar_rim_solve(
     first,
-    function(rim) {
+    function(rim, reach) {
       n <<- n + 1L
       out <- first
       out$polar_rmax <- rim
+      out["polar_reach"] <- list(reach)
       out
     },
     plan$co,

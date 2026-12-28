@@ -573,7 +573,7 @@ NULL
     pv$rt,
     .lay_panel_mm(pv$lay, page, pv$rt),
     .lay_panel_room(pv$lay, page, pv$rt),
-    .polar_bbox(pv$co, pv$lay$polar_rmax %||% 0.8)
+    .polar_bbox(pv$co, pv$lay$polar_rmax %||% 0.8, pv$lay$polar_reach)
   ))
 }
 
