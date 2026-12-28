@@ -72,9 +72,9 @@ paints, a pattern built with
 directly, hand-drawn
 [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
 geometry, a secondary axis whose transform is an R function, `sf` CRS
-objects, per-layer data) is **refused** with a classed
-`vellumplot_unserializable` error naming the exact slot — it is never
-silently dropped. A pattern fill from one of the
+objects, a layer's own data too large to write inline) is **refused**
+with a classed `vellumplot_unserializable` error naming the exact slot —
+it is never silently dropped. A pattern fill from one of the
 [patterns](https://r-vellum.github.io/vellumplot/reference/patterns.md)
 constructors or
 [`pattern_hatch()`](https://r-vellum.github.io/vellumplot/reference/pattern_hatch.md)
@@ -104,6 +104,17 @@ milliseconds; anything else is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme *preset* name and its scalar settings round-trip, but custom
 `element_*()` overrides are dropped with a warning.
+
+A layer's own data (a layer's `data =`, and the layers
+[`annotate()`](https://r-vellum.github.io/vellumplot/reference/annotate.md)
+and
+[`expand_limits()`](https://r-vellum.github.io/vellumplot/reference/expand_limits.md)
+add) is written inline on its layer record, as the plot's data is, up to
+the same size; `from_spec(data = )` replaces only the plot's data, never
+a layer's. A layer's `data =` given as a function of the plot's data is
+written as the rows it gave, so it does not follow a replacement plot
+data. An annotation layer keeps its flag (`annotation: true`), so it
+still names no axis or legend after the round trip.
 
 A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
 `hover_group =`, `hover_color =`, `selected_color =`, `href =`) are

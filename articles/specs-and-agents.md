@@ -41,9 +41,9 @@ portable document cannot carry — custom transform *functions*, gradient
 paints, hand-drawn
 [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
 geometry, a secondary axis whose transform is an R function rather than
-a formula, `sf` CRS objects, per-layer data — is **refused** with a
-classed `vellumplot_unserializable` error naming the slot, never
-silently dropped. A pattern fill from
+a formula, `sf` CRS objects, a layer’s own data too large to write
+inline — is **refused** with a classed `vellumplot_unserializable` error
+naming the slot, never silently dropped. A pattern fill from
 [`pattern_stripe()`](https://r-vellum.github.io/vellumplot/reference/patterns.md)
 and its siblings is carried as its constructor and arguments and rebuilt
 from them; one built with
