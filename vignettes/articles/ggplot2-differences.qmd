@@ -834,6 +834,22 @@ Set `theme(legend.key.width = , legend.key.height = )`, or the guide's
 Why: vellumplot's bars have always sized themselves to their labels, and
 tying them to `legend.key.size` would change every plot that sets it.
 
+### A horizontal legend beside the panels goes when it would squeeze them
+
+A legend beside the panels whose guide is laid out horizontally
+(`theme(legend.direction = "horizontal")` or `guide_legend(direction =
+"horizontal")`) is left out, with a warning, when its keys in ggplot2's
+default rows of five take more than two thirds of the width the legend
+shares with the panels, or leave the panels less than 5 mm. Once kept, its
+keys wrap into as few rows as fit two thirds of the page width. ggplot2
+keeps every legend and squeezes the panels instead. The same rule judges a
+lone plot's legend, a composition cell's and a collected legend.
+
+Why: the legend is judged at a size that does not depend on the page, so
+it is kept from one page width on. Judged after it wraps into rows to fit
+the page, it took about two thirds of every width and was kept and left
+out by turns as the page widened.
+
 ### Row strip labels read up
 
 The row strips of `facet_grid()` turn their labels to read up

@@ -135,22 +135,26 @@ test_that("a colour bar's label.position is checked against its own direction", 
 })
 
 test_that("a horizontal guide beside the panels wraps its keys into rows and keeps the panel on the page", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg, size = hp) |>
+  # (ten keys: one row is wider than the legend may take, rows of five, as
+  # it is judged, are not)
+  lv <- paste("level", 1:10)
+  d <- data.frame(x = 1:10, y = 1:10, f = factor(lv, levels = lv))
+  p <- vplot(d, width = 8, height = 4) |>
+    mark_point(x = x, y = y, colour = f) |>
     theme(legend.position = "left", legend.direction = "horizontal")
   s <- layout_scene(p)
   expect_length(scene_warnings(s), 0L)
   pan <- panels_of(p)[1, ]
-  expect_lte(pan$px1, 6 * 96 + 0.01)
-  pk <- solved_plan(p, page = c(6, 4))$lay$legend_packs$left
+  expect_lte(pan$px1, 8 * 96 + 0.01)
+  pk <- solved_plan(p, page = c(8, 4))$lay$legend_packs$left
   expect_gt(pk$guides[[1]]$key_rows, 1L)
   # no wider than two thirds of the page inside its margins
   pm <- vellumplot:::.resolve_theme(p@theme)[["plot.margin"]]
-  expect_lte(pk$width, 2 / 3 * (6 * 25.4 - pm[2] - pm[4]) + 0.01)
+  expect_lte(pk$width, 2 / 3 * (8 * 25.4 - pm[2] - pm[4]) + 0.01)
   # on the right, the legend keeps clear of the panel
   q <- p |> theme(legend.position = "right")
   tx <- drawn_text(vellum::as_vellum_scene(q))
-  expect_gte(min(tx$x0[tx$label == "hp"]), panels_of(q)[1, ]$px1)
+  expect_gte(min(tx$x0[tx$label == "f"]), panels_of(q)[1, ]$px1)
 })
 
 test_that("a long horizontal legend beside the panels wraps rather than drops", {
@@ -183,9 +187,11 @@ test_that("a wide horizontal legend beside the panels squeezes them, and goes wh
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size(range = c(1, 8)) |>
     theme(legend.position = "left", legend.direction = "horizontal")
-  r <- laid_out(big, 6, 4)
+  # (kept from the width where its keys in one row take at most two thirds
+  # of the width it shares with the panel)
+  r <- laid_out(big, 10, 4)
   expect_true(r$legend)
-  expect_lte(r$panel$px1, 6 * 96 + 0.01)
+  expect_lte(r$panel$px1, 10 * 96 + 0.01)
   for (side in c("left", "right")) {
     small <- vplot(mtcars) |>
       mark_point(x = wt, y = mpg, size = hp) |>
