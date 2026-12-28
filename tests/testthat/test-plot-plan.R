@@ -593,6 +593,14 @@ test_that("the polar rim solve lays a plot out again at most .POLAR_RIM_PASSES t
   d <- data.frame(x = pp_greek, y = c(3, 5, 2, 4, 6))
   plan <- pp_plan(pp_gauge(d, 1.2, 1.2))
   page <- c(1.2, 1.2)
+  # the case the cap is for: a partial arc around an inner radius, whose box
+  # follows its rim, on a panel small enough to pull its rim in from the
+  # default by more than the solve's tolerance
+  expect_false(identical(.polar_bbox(plan$co, 0), .polar_bbox(plan$co, 1)))
+  expect_lt(plan$lay$polar_rmax, .POLAR_RMAX - 0.1)
+  moved <- unlist(.polar_bbox(plan$co, plan$lay$polar_rmax)) -
+    unlist(.polar_bbox(plan$co, .POLAR_RMAX))
+  expect_gt(max(abs(moved)), .POLAR_RIM_TOL)
   # a layout that never takes the rim it is asked for keeps the box moving,
   # so the solve stops at its cap and returns the last layout
   first <- plan$lay
