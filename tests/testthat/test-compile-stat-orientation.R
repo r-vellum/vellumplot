@@ -954,3 +954,47 @@ test_that("a horizontal summary exports to Vega-Lite as an aggregate of x", {
   v <- spec_to_vegalite(vplot(d) |> mark_summary(x = cyl, y = mpg))
   expect_identical(v$encoding$y$aggregate, "mean")
 })
+
+test_that("mark_ecdf() with only y mapped accumulates along y, as ggplot2's stat_ecdf()", {
+  v <- drawn_values(vplot(mtcars) |> mark_ecdf(y = mpg))
+  expect_equal(v$y, c(-Inf, sort(unique(mtcars$mpg)), Inf))
+  expect_equal(v$x, c(0, stats::ecdf(mtcars$mpg)(sort(unique(mtcars$mpg))), 1))
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(y = mpg)) + ggplot2::stat_ecdf()
+  )
+  g <- g[order(g$y), ]
+  expect_equal(v$y, g$y)
+  expect_equal(v$x, g$x)
+})
+
+test_that("a step along y rises before it runs, as ggplot2's flipped geom_step()", {
+  p <- vplot(data.frame(v = c(1, 2, 4))) |> mark_ecdf(y = v, pad = FALSE)
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
+  d <- regmatches(
+    svg,
+    regexpr('layer-1-step-g1"[^>]*><path d="[^"]*"', svg, perl = TRUE)
+  )
+  xy <- as.numeric(strsplit(trimws(gsub('.*d="|[ML]|"', " ", d)), " +")[[1]])
+  x <- xy[c(TRUE, FALSE)]
+  y <- xy[c(FALSE, TRUE)]
+  # five vertices: up, across, up, across, ordered from the lowest value
+  expect_length(x, 5L)
+  expect_equal(diff(x) == 0, c(TRUE, FALSE, TRUE, FALSE))
+  expect_equal(diff(y) == 0, c(FALSE, TRUE, FALSE, TRUE))
+  expect_true(all(diff(y) <= 0))
+  expect_true(all(diff(x) >= 0))
+})
+
+test_that("mark_ecdf(orientation = ) names the axis to accumulate along", {
+  v <- drawn_values(vplot(mtcars) |> mark_ecdf(y = mpg, orientation = "y"))
+  expect_equal(v$y, c(-Inf, sort(unique(mtcars$mpg)), Inf))
+  expect_error(
+    drawn_values(vplot(mtcars) |> mark_ecdf(x = mpg, orientation = "y")),
+    "needs y, but only x is mapped"
+  )
+  expect_error(vplot(mtcars) |> mark_ecdf(x = mpg, orientation = "z"))
+  # an inferred orientation is not written into the spec
+  p <- vplot(mtcars) |> mark_ecdf(y = mpg)
+  expect_null(p@layers[[1]]@stat_params$orientation)
+})

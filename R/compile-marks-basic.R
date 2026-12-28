@@ -1929,7 +1929,9 @@ NULL
 }
 
 # A staircase line: the points of each series are expanded into the stairs of
-# `.stair_path()` before drawing.
+# `.stair_path()` before drawing. A layer whose stat ran along y
+# (`orientation = "y"`, a `mark_ecdf(y = )`) is ordered by y and stepped with
+# x and y swapped, as ggplot2's `geom_step()` steps a flipped layer.
 .emit_step <- function(scene, L, scales) {
   n <- L$n
   if (
@@ -1947,6 +1949,7 @@ NULL
   cv <- .continuous_colour(L, scales, n)
   cm <- .colour_missing(L, scales$color, n)
   dir <- L$stat_params$direction %||% "hv"
+  flip <- identical(L$stat_params$orientation, "y")
   sk <- .mark_sketch(L, scales)
 
   gi <- 0L
@@ -1955,7 +1958,7 @@ NULL
     n,
     list(col = if (is.null(cv)) col, alpha = alpha, lty = lty)
   )) {
-    o <- idx[order(xn[idx])]
+    o <- idx[order(if (flip) yn[idx] else xn[idx])]
     # Rows at either end of the series whose width or colour is missing are
     # removed before the stairs are built, as ggplot2 removes them before
     # `stairstep()`; trimming the stair vertices afterwards would keep the
@@ -1981,9 +1984,15 @@ NULL
     }
     ec <- if (!is.null(gcv)) gcv[o]
     if (m >= 2) {
-      st <- .stair_path(sx, sy, dir)
-      ex <- st$x
-      ey <- st$y
+      if (flip) {
+        st <- .stair_path(sy, sx, dir)
+        ex <- st$y
+        ey <- st$x
+      } else {
+        st <- .stair_path(sx, sy, dir)
+        ex <- st$x
+        ey <- st$y
+      }
       # The width follows the coordinate that holds across a tread, so a tread
       # is drawn at its own datum's width and only the riser blends.
       if (!is.null(ew)) {
@@ -2020,7 +2029,8 @@ NULL
         sketch = .sketch_bump(sk, gi),
         gp = .gp_stroke(col, alpha, o[1], lwd, lty)
       ),
-      # PROVENANCE: `o` are the layer rows this staircase draws (x-ordered).
+      # PROVENANCE: `o` are the layer rows this staircase draws (x-ordered,
+      # or y-ordered when flipped).
       rows = o
     )
     gi <- gi + 1L

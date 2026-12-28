@@ -12,6 +12,7 @@ mark_ecdf(
   ...,
   position = "identity",
   pad = TRUE,
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -50,7 +51,7 @@ mark_qq_line(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{...}{Encodings. \code{mark_ecdf()} needs \code{x}; \code{mark_qq()}/\code{mark_qq_line()}
+\item{...}{Encodings. \code{mark_ecdf()} needs \code{x} (or \code{y}); \code{mark_qq()}/\code{mark_qq_line()}
 need \code{sample}; \code{mark_rug()} takes \code{x} and/or \code{y} (+ \code{color}, \code{alpha},
 \code{linewidth}, \code{linetype}).}
 
@@ -61,6 +62,9 @@ on a position it does not support, naming the ones it does.}
 the panel's edges, at 0 on the left and 1 on the right, as ggplot2's
 \code{stat_ecdf(pad = )}; \code{FALSE} starts it at the smallest value and ends
 it at the largest.}
+
+\item{orientation}{For \code{mark_ecdf()}, \code{NA} (default) to infer it (along y
+when only \code{y} is mapped), \code{"x"} to accumulate along x, or \code{"y"} along y.}
 
 \item{blend, sketch, data}{Standard layer arguments (see \code{\link[=mark_point]{mark_point()}}).}
 
@@ -84,6 +88,12 @@ quantile-quantile plot of a \code{sample} against a theoretical distribution, wi
 grouping.
 }
 \details{
+With only \code{y} mapped, \code{mark_ecdf()} accumulates along y and puts the
+cumulative proportion on x, as ggplot2's \code{stat_ecdf()} does. On a
+transformed axis it counts the transformed values: a value the transform
+cannot show (a 0 on a log axis) is left out, with the "Removed n rows"
+warning, and a reversed axis accumulates from its largest value.
+
 Map \code{weight} on \code{mark_ecdf()} to weight the observations, as in ggplot2:
 each step rises by the row's share of its group's total weight. A group
 whose weights sum to 0 is skipped with a warning. The Q-Q marks, like

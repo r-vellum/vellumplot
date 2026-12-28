@@ -3681,13 +3681,19 @@ mark_density_2d_filled <- function(
 #' `mark_qq_line()` adding the reference line. All respect a mapped `color`/`fill`
 #' grouping.
 #'
+#' With only `y` mapped, `mark_ecdf()` accumulates along y and puts the
+#' cumulative proportion on x, as ggplot2's `stat_ecdf()` does. On a
+#' transformed axis it counts the transformed values: a value the transform
+#' cannot show (a 0 on a log axis) is left out, with the "Removed n rows"
+#' warning, and a reversed axis accumulates from its largest value.
+#'
 #' Map `weight` on `mark_ecdf()` to weight the observations, as in ggplot2:
 #' each step rises by the row's share of its group's total weight. A group
 #' whose weights sum to 0 is skipped with a warning. The Q-Q marks, like
 #' ggplot2's, ignore a `weight` (with a warning).
 #'
 #' @param plot A [PlotSpec].
-#' @param ... Encodings. `mark_ecdf()` needs `x`; `mark_qq()`/`mark_qq_line()`
+#' @param ... Encodings. `mark_ecdf()` needs `x` (or `y`); `mark_qq()`/`mark_qq_line()`
 #'   need `sample`; `mark_rug()` takes `x` and/or `y` (+ `color`, `alpha`,
 #'   `linewidth`, `linetype`).
 #' @param sides Which edges `mark_rug()` draws ticks on: any of `"b"` (bottom),
@@ -3697,6 +3703,8 @@ mark_density_2d_filled <- function(
 #'   the panel's edges, at 0 on the left and 1 on the right, as ggplot2's
 #'   `stat_ecdf(pad = )`; `FALSE` starts it at the smallest value and ends
 #'   it at the largest.
+#' @param orientation For `mark_ecdf()`, `NA` (default) to infer it (along y
+#'   when only `y` is mapped), `"x"` to accumulate along x, or `"y"` along y.
 #' @param distribution Quantile function of the reference distribution for
 #'   `mark_qq()` / `mark_qq_line()` (default [stats::qnorm]).
 #' @param blend,sketch,data Standard layer arguments (see [mark_point()]).
@@ -3713,17 +3721,24 @@ mark_ecdf <- function(
   ...,
   position = "identity",
   pad = TRUE,
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
 ) {
   .check_plot(plot)
+  sp <- list(pad = .param_flag(pad, "pad", rlang::current_env()))
+  # stored only when given, so an inferred layer's spec is unchanged
+  sp$orientation <- .check_orientation(orientation)
+  if (is.na(sp$orientation)) {
+    sp$orientation <- NULL
+  }
   .add_layer(
     plot,
     "step",
     rlang::enquos(...),
     stat = "ecdf",
-    stat_params = list(pad = .param_flag(pad, "pad", rlang::current_env())),
+    stat_params = sp,
     blend = blend,
     sketch = sketch,
     data = data,

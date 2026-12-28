@@ -1123,6 +1123,57 @@ test_that("infinite positions sit on the panel edge", {
   expect_false(is.finite(lg$map(0)))
 })
 
+test_that("infinite times of day and durations sit on the panel edge", {
+  skip_if_not_installed("hms")
+  # an ECDF's padding rows are at -Inf and Inf on a time-of-day axis too
+  d <- data.frame(
+    t = hms::hms(c(3600, 7200, 7200, 9000)),
+    dd = as.difftime(c(1, 3, 3, 5), units = "days")
+  )
+  for (p in list(
+    vplot(d) |> mark_ecdf(x = t),
+    vplot(d) |> mark_ecdf(x = dd)
+  )) {
+    s <- vellum::as_vellum_scene(p)
+    n <- vellum:::.resolved_nodes(s)
+    n <- n[n$kind == "lines", , drop = FALSE]
+    pan <- vellum::vl_scene_model(s)$panels
+    pan <- pan[grepl("^panel-", pan$name), , drop = FALSE]
+    expect_equal(min(n$x0), min(pan$px0), tolerance = 1e-6)
+    expect_equal(max(n$x1), max(pan$px1), tolerance = 1e-6)
+  }
+})
+
+test_that("an infinite position a log or sqrt axis cannot map sits on the panel edge", {
+  # an ECDF's -Inf padding row has no log or square root: it still starts
+  # the step at the panel's edge
+  d <- data.frame(v = c(1, 10, 100))
+  edges <- function(p) {
+    s <- vellum::as_vellum_scene(p)
+    n <- vellum:::.resolved_nodes(s)
+    n <- n[n$kind == "lines", , drop = FALSE]
+    pan <- vellum::vl_scene_model(s)$panels
+    pan <- pan[grepl("^panel-", pan$name), , drop = FALSE]
+    list(n = n, pan = pan)
+  }
+  for (p in list(
+    vplot(d) |> mark_ecdf(x = v) |> scale_x_log10(),
+    vplot(d) |> mark_ecdf(x = v) |> scale_x_sqrt()
+  )) {
+    e <- edges(p)
+    expect_equal(min(e$n$x0), min(e$pan$px0), tolerance = 1e-6)
+    expect_equal(max(e$n$x1), max(e$pan$px1), tolerance = 1e-6)
+  }
+  e <- edges(vplot(d) |> mark_ecdf(y = v) |> scale_y_log10())
+  expect_equal(max(e$n$y1), max(e$pan$py1), tolerance = 1e-6)
+  expect_equal(min(e$n$y0), min(e$pan$py0), tolerance = 1e-6)
+  # the map itself: -Inf goes to the low end, Inf to the high end
+  sc <- build_panels(
+    vplot(d) |> mark_point(x = v, y = v) |> scale_x_log10()
+  )$scales
+  expect_equal(sc$x$map(c(-Inf, Inf)), range(sc$x$domain))
+})
+
 test_that("an all-missing continuous aesthetic draws no legend", {
   d <- data.frame(x = 1:3, y = 1:3, z = NA_real_)
   # (no row has a size, so none draws, with a warning)
