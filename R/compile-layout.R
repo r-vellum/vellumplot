@@ -1984,7 +1984,8 @@ NULL
   dropped_tracks = character(),
   polar_rmax = .POLAR_RMAX,
   legend_across = NA_real_,
-  polar_reach = NULL
+  polar_reach = NULL,
+  legend_row_w = NA_real_
 ) {
   rt <- .rt_dropping(rt, dropped_tracks)
   place <- function(wrap, strip_wrap_mm) {
@@ -2007,7 +2008,8 @@ NULL
       dropped_tracks = dropped_tracks,
       polar_rmax = polar_rmax,
       legend_across = legend_across,
-      polar_reach = polar_reach
+      polar_reach = polar_reach,
+      legend_row_w = legend_row_w
     )
   }
   # (an aligned composition cell, laid out on no box, is given its wraps,
@@ -3800,8 +3802,9 @@ NULL
 # `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
 # to `xtitle_wrap_mm` (NA: as its room on a known width says; an
 # aligned composition cell is given it), a legend beside the
-# panels packed into `legend_side_h` mm (NA: the page's height) and the
-# facet strip labels wrapped to `strip_wrap_mm` (NA: as the panel width on a
+# panels packed into `legend_side_h` mm (NA: the page's height), a legend
+# above or below them wrapped to `legend_row_w` mm (NA: as the page's width
+# says; an aligned composition cell is given it) and the facet strip labels wrapped to `strip_wrap_mm` (NA: as the panel width on a
 # known page says; an aligned composition cell is given it). The tracks
 # the layout solve left out (`dropped_tracks`, ids of `.plan_tracks()`: the
 # axis titles) take no room.
@@ -3836,7 +3839,8 @@ NULL
   dropped_tracks = character(),
   polar_rmax = .POLAR_RMAX,
   legend_across = NA_real_,
-  polar_reach = NULL
+  polar_reach = NULL,
+  legend_row_w = NA_real_
 ) {
   # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
   # instead): the first thing a plot too short for its rows gives up.
@@ -4095,6 +4099,11 @@ NULL
   band_ncol <- bspan$band_ncol
   leg_row_just <- bspan$leg_row_just
   leg_row_w <- bspan$leg_row_w
+  # (an aligned composition cell, laid out on no box, is given the width its
+  # legend above or below the panels has in the grid, `.comp_wrap_titles()`)
+  if (is.finite(legend_row_w)) {
+    leg_row_w <- legend_row_w
+  }
   band_w <- bspan$band_w
   panel_span_w <- bspan$panel_span_w
   title_w <- bspan$title_w

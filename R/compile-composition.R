@@ -2096,8 +2096,12 @@ NULL
 #   even packed, or whose columns would take more than
 #   `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the cell's panels,
 #   is left out of that cell (`legend_dropped`), rather than run
-#   into a neighbour's. First, so the titles wrap to the panels it
-#   leaves.
+#   into a neighbour's. A legend above or below a cell's panels wraps its
+#   keys into rows as wide as the room centred on its panel columns that
+#   its composition column's tracks give (`row_fit`), as a lone plot's
+#   wraps to its page; one with a key wider than that is left out of that
+#   cell (`legend_rows_dropped`). First, so the titles wrap to the panels
+#   it leaves.
 # * "strip": long facet strip labels wrap to the width of the cell's
 #   panels, as a lone plot's do to its panels (`.strip_wrap_fit()`), the
 #   strips taking at most `.STRIP_WRAP_MAX_SHARE` of the height of the
@@ -2209,6 +2213,32 @@ NULL
       list(drop = TRUE)
     }
   }
+  # The width cell `i`'s legend above or below its panels wraps its guides
+  # into rows to: centred on its panel columns, it may reach over the
+  # tracks of its composition column, as a lone plot's reaches over its own
+  # tracks, but not past them (a justified one keeps to the panel columns,
+  # as a lone plot's does). `drop` when a single key is wider than that
+  # (`.legend_overruns()`), NULL for a cell with no such legend.
+  row_fit <- function(i) {
+    pl <- plans[[i]]
+    groups <- .legend_groups(pl$guides, pl$rt)
+    if (!length(c(groups$top, groups$bottom))) {
+      return(NULL)
+    }
+    gm <- glo$map[[i]]
+    blk <- col_mm[gm$first_col:gm$last_col]
+    blk[is.na(blk)] <- 0
+    s1 <- gm$panel_col - gm$first_col + 1L
+    s2 <- gm$panel_col_last - gm$first_col + 1L
+    room <- if (isTRUE(all.equal(.legend_row_just(pl$rt), 0.5))) {
+      centre <- (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
+      2 * max(min(centre, sum(blk) - centre), 0)
+    } else {
+      sum(blk[s1:s2])
+    }
+    over <- .legend_overruns(groups, pl$rt, c(left = Inf, right = Inf), room)
+    if (isTRUE(attr(over, "rows"))) list(drop = TRUE) else list(w = room)
+  }
   # (the plans as they enter the stage, side legends and all)
   entered <- plans
   leg_gone <- integer()
@@ -2220,23 +2250,25 @@ NULL
     gm <- glo$map[[i]]
     rows_h <- sum(row_mm[gm$panel_row:gm$panel_row_last], na.rm = TRUE)
     cols_w <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
-    before <- pl$wraps %||%
-      c(
-        y = NA_real_,
-        y2 = NA_real_,
-        x = NA_real_,
-        legend = NA_real_,
-        strip = NA_real_
-      )
+    before <- pl$wraps %||% .comp_no_wraps()
     wraps <- before
     fit <- list()
     leg_drop <- FALSE
+    row_drop <- FALSE
     if (what == "legend" && .comp_side_legend(pl) && is.finite(one[["h"]])) {
       sf <- side_fit(i, plans)
       if (isTRUE(sf$drop)) {
         leg_drop <- TRUE
       } else if (!is.null(sf$avail)) {
         fit$legend <- sf$avail
+      }
+    }
+    if (what == "legend" && is.finite(one[["w"]])) {
+      rf <- row_fit(i)
+      if (isTRUE(rf$drop)) {
+        row_drop <- TRUE
+      } else if (!is.null(rf$w)) {
+        fit$legend_row <- rf$w
       }
     }
     # the facet strips above the panel columns
@@ -2342,12 +2374,15 @@ NULL
         wraps[[k]] <- fit[[k]]
       }
     }
-    if (!length(drop) && !leg_drop && identical(wraps, before)) {
+    if (!length(drop) && !leg_drop && !row_drop && identical(wraps, before)) {
       next
     }
     if (leg_drop) {
       pl <- .comp_drop_side_legend(pl)
       leg_gone <- c(leg_gone, i)
+    }
+    if (row_drop) {
+      pl <- .comp_drop_side_legend(pl, "legend_rows")
     }
     if ("y" %in% drop) {
       pl$dropped_tracks <- union(pl$dropped_tracks, "axis-y-title")
@@ -2368,14 +2403,7 @@ NULL
         pl$y2title_dropped <- TRUE
       }
     }
-    pl <- .plan_relayout(
-      pl,
-      ytitle_wrap_mm = wraps[["y"]],
-      y2title_wrap_mm = wraps[["y2"]],
-      xtitle_wrap_mm = wraps[["x"]],
-      legend_side_h = wraps[["legend"]],
-      strip_wrap_mm = wraps[["strip"]]
-    )
+    pl <- .comp_relayout_wraps(pl, wraps)
     pl$wraps <- wraps
     plans[[i]] <- pl
     changed <- TRUE
@@ -2406,19 +2434,7 @@ NULL
       next
     }
     pl <- .comp_drop_side_legend(pl)
-    w <- pl$wraps
-    plans[[i]] <- if (is.null(w)) {
-      .plan_relayout(pl)
-    } else {
-      .plan_relayout(
-        pl,
-        ytitle_wrap_mm = w[["y"]],
-        y2title_wrap_mm = w[["y2"]],
-        xtitle_wrap_mm = w[["x"]],
-        legend_side_h = w[["legend"]],
-        strip_wrap_mm = w[["strip"]]
-      )
-    }
+    plans[[i]] <- .comp_relayout_wraps(pl, pl$wraps %||% .comp_no_wraps())
     changed <- TRUE
   }
   list(plans = plans, changed = changed)
@@ -2432,19 +2448,52 @@ NULL
   if (!length(side)) "" else rlang::hash(lapply(side, .guide_key_data))
 }
 
-# Cell plan `pl` with its legends beside the panels left out
-# (`legend_dropped`), before it is laid out again.
-.comp_drop_side_legend <- function(pl) {
+# Cell plan `pl` with its legends beside the panels (`kind` "legend_cols",
+# flagged `legend_dropped`) or above and below them ("legend_rows",
+# `legend_rows_dropped`) left out, before it is laid out again.
+.comp_drop_side_legend <- function(pl, kind = "legend_cols") {
   st <- .drop_kind(
     list(spec = pl$spec, built = pl$built, rt = pl$rt, guides = pl$guides),
-    "legend_cols",
+    kind,
     pl$flip
   )
   if (!is.null(st)) {
     pl$guides <- st$guides
-    pl$legend_dropped <- TRUE
+    flag <- if (kind == "legend_rows") {
+      "legend_rows_dropped"
+    } else {
+      "legend_dropped"
+    }
+    pl[[flag]] <- TRUE
   }
   pl
+}
+
+# The wraps `.comp_wrap_titles()` records for a cell that none of its
+# stages changed (`pl$wraps`): every one NA, as the cell was laid out.
+.comp_no_wraps <- function() {
+  c(
+    y = NA_real_,
+    y2 = NA_real_,
+    x = NA_real_,
+    legend = NA_real_,
+    legend_row = NA_real_,
+    strip = NA_real_
+  )
+}
+
+# Cell plan `pl` laid out again (`.plan_relayout()`) with the wraps `w`
+# its title stages decided (`.comp_no_wraps()` names them).
+.comp_relayout_wraps <- function(pl, w) {
+  .plan_relayout(
+    pl,
+    ytitle_wrap_mm = w[["y"]],
+    y2title_wrap_mm = w[["y2"]],
+    xtitle_wrap_mm = w[["x"]],
+    legend_side_h = w[["legend"]],
+    strip_wrap_mm = w[["strip"]],
+    legend_row_w = w[["legend_row"]]
+  )
 }
 
 # An aligned composition's cells with their title, subtitle and caption
@@ -2693,7 +2742,10 @@ NULL
     list(flag = "ytitle_dropped", kind = "y_title"),
     list(flag = "y2title_dropped", kind = "y_sec_title"),
     list(flag = "xtitle_dropped", kind = "x_title"),
-    list(flag = "legend_dropped", kind = "legend_cols")
+    list(flag = "legend_dropped", kind = "legend_cols"),
+    # (a legend above or below the panels goes when a key is wider than
+    # its room, short of width)
+    list(flag = "legend_rows_dropped", kind = "legend_rows", dir = "col")
   )
   for (g in gone) {
     cells <- Filter(function(p) isTRUE(p[[g$flag]]), lay$plans)
@@ -2703,13 +2755,13 @@ NULL
     flip <- all(vapply(cells, function(p) isTRUE(p$flip), NA))
     # (one cell's title in the singular: "cell y-axis title"; legends
     # always in the plural, as the cells laid out on their own name theirs)
-    lab <- if (length(cells) == 1L && g$kind != "legend_cols") {
+    lab <- if (length(cells) == 1L && !startsWith(g$kind, "legend_")) {
       paste("cell", .overrun_label(g$kind, flip = flip))
     } else {
       .overrun_label(g$kind, flip = flip, box = "cell")
     }
-    dropped <- c(dropped, lab)
-    dirs <- union(dirs, "row")
+    dropped <- union(dropped, lab)
+    dirs <- union(dirs, g$dir %||% "row")
   }
   .overrun_report(dropped, solved$still, dirs = dirs, skipped = solved$skipped)
   list(

@@ -808,15 +808,16 @@ NULL
 # no box, with its tracks in step; `ytitle_wrap_mm` / `y2title_wrap_mm` wrap
 # its y-axis titles (`.comp_wrap_titles()`) and `xtitle_wrap_mm` its x-axis
 # title (`.comp_wrap_titles()`), `legend_side_h` packs its legends beside
-# the panels into that height and `strip_wrap_mm` wraps its facet strip
-# labels.
+# the panels into that height, `legend_row_w` wraps its legends above or
+# below them to that width and `strip_wrap_mm` wraps its facet strip labels.
 .plan_relayout <- function(
   plan,
   ytitle_wrap_mm = NA_real_,
   y2title_wrap_mm = NA_real_,
   xtitle_wrap_mm = NA_real_,
   legend_side_h = NA_real_,
-  strip_wrap_mm = NA_real_
+  strip_wrap_mm = NA_real_,
+  legend_row_w = NA_real_
 ) {
   plan$lay <- .plan_legend_boxes(
     .build_layout(
@@ -833,7 +834,8 @@ NULL
       legend_side_h = legend_side_h,
       strip_wrap_mm = strip_wrap_mm,
       dropped_tracks = plan$dropped_tracks %||% character(),
-      legend_across = plan$legend_across %||% NA_real_
+      legend_across = plan$legend_across %||% NA_real_,
+      legend_row_w = legend_row_w
     ),
     plan$rt
   )
