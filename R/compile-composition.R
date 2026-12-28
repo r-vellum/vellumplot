@@ -1005,14 +1005,36 @@ NULL
   # centred on them: its guides wrap into rows no wider than the room either
   # side of that centre leaves inside the figure's content width.
   band_w <- if (is.finite(avail_w)) avail_w else NA_real_
-  leg_w <- Inf
-  if (has_fig && figside %in% c("top", "bottom")) {
-    pc <- range(unlist(lapply(seq_along(plans), function(i) {
+  # (the columns from the first cell panel's to the last's, `block_edge`:
+  # with a block's whole column, its panel being placed only once it is
+  # laid out on its box)
+  panel_span <- function(block_edge = FALSE) {
+    range(unlist(lapply(seq_along(plans), function(i) {
       e <- cell[[i]]
+      if (block_edge && .comp_block(plans[[i]])) {
+        return(range(gcol[[e$c]]))
+      }
       cm <- gcol[[e$c]][cols[[e$c]]$map[[match(i, in_col(e$c))]]]
       lay <- plans[[i]]$lay
       cm[lay$panel_col[c(1L, lay$C)]]
     })))
+  }
+  pc <- panel_span()
+  # (a band aligned with the panels reaches a block's outer edge, axes
+  # included, at either end of the grid)
+  band_pc <- panel_span(block_edge = TRUE)
+  # The width (mm) band `kind` wraps to: the figure's content width, or,
+  # where the composition's own theme aligns it with the panels
+  # (`.comp_band_on_panels()`), the width of the panel columns `pc`.
+  kind_w <- function(kind) {
+    if (.comp_band_on_panels(comp, kind) && is.finite(avail_w)) {
+      .centred_room_mm(.tk_units(W), band_pc, avail_w, just = 0)
+    } else {
+      band_w
+    }
+  }
+  leg_w <- Inf
+  if (has_fig && figside %in% c("top", "bottom")) {
     leg_w <- .centred_room_mm(.tk_units(W), pc, avail_w, .legend_row_just(rt0))
   }
   # (packed once: its track's size and what the drawer draws,
@@ -1036,13 +1058,14 @@ NULL
       vellum::vl_unit(fig_pack$height, "mm")
     }
   }
-  # (the figure's bands span every column and wrap to its content width,
-  # whatever their position setting; its tags sit above each row of cells)
+  # (its tags sit above each row of cells)
+  title_w <- kind_w("title")
+  caption_w <- kind_w("caption")
   top <- .frame_rows_top(
     H,
     rt0,
     comp@labels,
-    band_w,
+    title_w,
     legend = row_legend("top"),
     gap = gap,
     tag = FALSE
@@ -1068,7 +1091,7 @@ NULL
     H,
     rt0,
     comp@labels,
-    band_w,
+    caption_w,
     legend = row_legend("bottom"),
     gap = gap
   )
@@ -1116,12 +1139,12 @@ NULL
   # rows when it fits there, else on the cells' rows
   # (`.draw_composition()`).
   leg_h <- avail_h
-  if (!is.na(figlegend_col)) {
+  side_pack <- function() {
     out <- setdiff(seq_along(H$u), cell_rows[1]:cell_rows[2])
     hp <- .unit_parts(.tk_units(H))
     lm <- .legend_metrics(rt0)$margin
-    leg_h <- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
-    fig_pack <- .legend_pack(
+    leg_h <<- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
+    fig_pack <<- .legend_pack(
       figguides,
       rt0,
       "vertical",
@@ -1130,6 +1153,74 @@ NULL
       across = across[["side"]]
     )
     W$u[[figlegend_col]] <- vellum::vl_unit(fig_pack$width, "mm")
+  }
+  # Bands aligned with the panels wrap to the panel columns, which the
+  # legend column beside them narrows, and the legend packs into the height
+  # the bands leave. Solved in one bounded pass: the legend packs into the
+  # height the bands leave wrapped across the whole figure (their fewest
+  # lines), the bands then wrap to the panel columns that legend leaves,
+  # and where that makes them taller the legend packs again into the
+  # smaller height, kept only if it comes out no wider (a wider one would
+  # narrow the panels under the wrapped bands) and fits that height. A legend that keeps its
+  # first packing is a little taller than the cells' rows; it is centred
+  # on them and reaches into the band rows in its own column, which the
+  # bands, spanning the panel columns, leave empty.
+  bands <- list(
+    list(kind = "title", row = figtitle_row),
+    list(kind = "subtitle", row = figsubtitle_row),
+    list(kind = "caption", row = figcaption_row)
+  )
+  on_panels <- Filter(
+    function(b) !is.na(b$row) && .comp_band_on_panels(comp, b$kind),
+    bands
+  )
+  wrap_bands <- function(w_of) {
+    changed <- FALSE
+    for (b in on_panels) {
+      w <- w_of(b$kind)
+      h <- .track_h_band(.band_el(rt0, b$kind), comp@labels[[b$kind]], w)
+      if (b$kind == "caption") {
+        caption_w <<- w
+      } else {
+        title_w <<- w
+      }
+      if (!isTRUE(all.equal(.unit_parts(h)$mm, .unit_parts(H$u[[b$row]])$mm))) {
+        H$u[[b$row]] <<- h
+        changed <- TRUE
+      }
+    }
+    changed
+  }
+  # (the rows the legend's column has free: the cells' rows and the rows
+  # of the bands aligned with the panels next to them)
+  free_span <- cell_rows
+  # (nearest first: the subtitle before the title above them)
+  for (b in rev(on_panels)) {
+    if (b$row == free_span[1] - 1L) {
+      free_span[1] <- b$row
+    }
+    if (b$row == free_span[2] + 1L) {
+      free_span[2] <- b$row
+    }
+  }
+  if (!is.na(figlegend_col)) {
+    wrap_bands(function(kind) band_w)
+    side_pack()
+    if (wrap_bands(kind_w)) {
+      first <- list(pack = fig_pack, h = leg_h, w = W$u[[figlegend_col]])
+      side_pack()
+      # (nor one whose tallest key column overruns the smaller height: a
+      # guide that cannot split comes back as wide but taller, and would
+      # be given back for a height the bands gained nothing from)
+      if (
+        fig_pack$width > first$pack$width + 0.01 ||
+          isTRUE(fig_pack$tallest > leg_h + 0.01)
+      ) {
+        fig_pack <- first$pack
+        leg_h <- first$h
+        W$u[[figlegend_col]] <- first$w
+      }
+    }
   }
   list(
     widths = .tk_units(W),
@@ -1145,6 +1236,14 @@ NULL
     # beside the cells and above or below them, which the drawer draws
     figlegend_pack = fig_pack,
     band_w = band_w,
+    # the width (mm) the title and subtitle, and the caption, wrap to, and
+    # the columns a band aligned with the panels spans
+    title_w = title_w,
+    caption_w = caption_w,
+    band_cols = band_pc,
+    # the rows the collected legend beside the cells may centre on when
+    # it is taller than the cells' rows (`.draw_composition()`)
+    figlegend_free_span = free_span,
     figlegend_side = figside,
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
@@ -1393,45 +1492,46 @@ NULL
   out
 }
 
-# Figure-level title / subtitle / caption bands spanning the whole grid.
+# Whether figure band `kind` (`.BANDS`) of composition `comp` spans its
+# cells' panel columns: only where the composition's own theme
+# (`compose_annotation()`'s or `theme()` on the composition) sets the
+# band's position setting to "panel". patchwork spans its annotation
+# across the whole figure whatever that setting, and so does a
+# composition by default; a theme a cell brings, or the theme defaults,
+# leave it so.
+.comp_band_on_panels <- function(comp, kind) {
+  key <- .BANDS[[kind]]$position
+  !is.null(key) &&
+    !is.null(comp@theme) &&
+    identical(comp@theme[[key]], "panel")
+}
+
+# Figure-level title / subtitle / caption bands: across the whole grid, or
+# across the cells' panel columns where the composition's own theme aligns
+# them with the panels (`.comp_band_on_panels()`).
 .draw_figure_bands <- function(scene, comp, glo, rt0) {
-  # (the bands wrap to the figure's width inside its margins, `band_w` mm,
-  # as a lone plot's do; NA: unknown, one line)
-  band_w <- glo$band_w %||% NA_real_
-  if (!is.na(glo$figtitle_row)) {
-    scene <- .draw_band_kind(
+  # (each wraps to the width its rows were measured at, `title_w` /
+  # `caption_w` mm; NA: unknown, one line)
+  band <- function(scene, kind, row, w) {
+    if (is.na(row)) {
+      return(scene)
+    }
+    pc <- glo$band_cols
+    on_panels <- .comp_band_on_panels(comp, kind) && !is.null(pc)
+    .draw_band_kind(
       scene,
-      "title",
-      glo$figtitle_row,
-      glo$ncol_total,
-      comp@labels$title,
+      kind,
+      row,
+      if (on_panels) pc[2] - pc[1] + 1L else glo$ncol_total,
+      comp@labels[[kind]],
       rt0,
-      band_w
+      w %||% glo$band_w %||% NA_real_,
+      col = if (on_panels) pc[1] else 1L
     )
   }
-  if (!is.na(glo$figsubtitle_row)) {
-    scene <- .draw_band_kind(
-      scene,
-      "subtitle",
-      glo$figsubtitle_row,
-      glo$ncol_total,
-      comp@labels$subtitle,
-      rt0,
-      band_w
-    )
-  }
-  if (!is.na(glo$figcaption_row)) {
-    scene <- .draw_band_kind(
-      scene,
-      "caption",
-      glo$figcaption_row,
-      glo$ncol_total,
-      comp@labels$caption,
-      rt0,
-      band_w
-    )
-  }
-  scene
+  scene <- band(scene, "title", glo$figtitle_row, glo$title_w)
+  scene <- band(scene, "subtitle", glo$figsubtitle_row, glo$title_w)
+  band(scene, "caption", glo$figcaption_row, glo$caption_w)
 }
 
 # Draw a composition into the current viewport (so nesting works): push the
@@ -1582,6 +1682,13 @@ NULL
       panel_h <- sum(row_mm[span[1]:span[2]], na.rm = TRUE)
       if (isTRUE(glo$figlegend_pack$height > panel_h + 0.01)) {
         span <- glo$cell_row_span
+        # (taller than those too, as it can be beside bands aligned with
+        # the panels, it centres on the rows its column has free: the
+        # cells' and those bands', which leave its column empty)
+        cell_h <- sum(row_mm[span[1]:span[2]], na.rm = TRUE)
+        if (isTRUE(glo$figlegend_pack$height > cell_h + 0.01)) {
+          span <- glo$figlegend_free_span %||% span
+        }
       }
     }
     scene <- .draw_legends(

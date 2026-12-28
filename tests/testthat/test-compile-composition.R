@@ -1736,6 +1736,167 @@ test_that("a nested composition's date cells are built again only for their bloc
   expect_equal(builds, 6L)
 })
 
+test_that("figure bands span the whole figure unless the composition's theme aligns them with the panels", {
+  long <- paste(rep("a fairly long figure title", 4), collapse = " ")
+  comp <- hconcat(
+    cb_plot(color = fcyl) |> labs(y = "a long y-axis title"),
+    cb_plot("hp", "disp"),
+    guides = "collect",
+    width = 6,
+    height = 3
+  ) |>
+    compose_annotation(
+      title = long,
+      subtitle = "A subtitle",
+      caption = "A caption"
+    )
+  at <- function(s, pattern, side) {
+    tx <- drawn_text(s)
+    tx[[side]][grepl(pattern, tx$label)]
+  }
+  margin_px <- 5.5 / 72.27 * 96
+  edges <- function(s) {
+    pan <- scene_panels(s)
+    c(
+      left = min(pan$x0[grepl("^cell-1-panel", pan$name)]),
+      right = max(pan$x1[grepl("^cell-2-panel", pan$name)])
+    )
+  }
+  # by default, as patchwork's annotation, across the whole figure inside
+  # its margin: left of the y axis and past the collected legend; a cell's
+  # theme setting "panel" (every plot's default) does not change that
+  for (x in list(comp, theme(comp, plot.title.position = "plot"))) {
+    s <- layout_scene(x)
+    e <- edges(s)
+    expect_equal(at(s, "fairly", "x0"), margin_px, tolerance = 0.01)
+    expect_lt(at(s, "fairly", "x0"), e[["left"]] - 1)
+    expect_equal(at(s, "caption", "x1"), 6 * 96 - margin_px, tolerance = 0.01)
+    expect_gt(at(s, "caption", "x1"), e[["right"]] + 1)
+  }
+
+  # set to "panel" on the composition, the title and subtitle start at the
+  # first panel's left edge, the caption ends at the last panel's right
+  # edge, and the title wraps between them
+  s <- layout_scene(theme(
+    comp,
+    plot.title.position = "panel",
+    plot.caption.position = "panel"
+  ))
+  e <- edges(s)
+  expect_equal(at(s, "fairly", "x0"), e[["left"]], tolerance = 0.01)
+  expect_equal(at(s, "subtitle", "x0"), e[["left"]], tolerance = 0.01)
+  expect_equal(at(s, "caption", "x1"), e[["right"]], tolerance = 0.01)
+  expect_match(at(s, "fairly", "label"), "\n")
+  expect_lte(at(s, "fairly", "x1"), e[["right"]] + 0.01)
+  expect_length(off_page(s, 6, 3), 0L)
+})
+
+test_that("a figure title aligned with the panels keeps clear of the collected legend beside them", {
+  long <- paste(rep("a fairly long figure title", 5), collapse = " ")
+  keyed <- function(n) {
+    lv <- paste("level", seq_len(n))
+    d <- data.frame(x = seq_len(n), y = seq_len(n), f = factor(lv, levels = lv))
+    vplot(d) |> mark_point(x = x, y = y, color = f)
+  }
+  laid <- function(p, w, h, pos) {
+    comp <- theme(
+      hconcat(p, p, guides = "collect", width = w, height = h) |>
+        compose_annotation(
+          title = long,
+          subtitle = long,
+          caption = "a caption"
+        ),
+      plot.title.position = pos,
+      plot.caption.position = pos
+    )
+    layout_scene(comp)
+  }
+  keys_of <- function(tx) tx[grepl("^level", tx$label), ]
+  for (n in c(3, 8, 14)) {
+    for (h in c(2.5, 3.4)) {
+      for (w in c(4, 6, 8)) {
+        p <- keyed(n)
+        info <- paste(n, "keys at", w, "x", h, "in")
+        s <- laid(p, w, h, "panel")
+        tx <- drawn_text(s)
+        k <- keys_of(tx)
+        # the legend is kept wherever it is with the bands across the
+        # whole figure, which leave it the most room
+        kept_plot <- nrow(keys_of(drawn_text(laid(p, w, h, "plot"))))
+        expect_identical(nrow(k), kept_plot, label = info)
+        expect_true(
+          all(k$ink_y0 > -0.5 & k$ink_y1 < h * 96 + 0.5),
+          label = info
+        )
+        bands <- tx[grepl("fairly|a caption", tx$label), ]
+        pan <- scene_panels(s)
+        pan <- pan[grepl("panel-", pan$name), ]
+        for (b in seq_len(nrow(bands))) {
+          # inside the panel span ...
+          expect_gte(bands$x0[b], min(pan$x0) - 0.5, label = info)
+          expect_lte(bands$x1[b], max(pan$x1) + 0.5, label = info)
+          # ... and clear of the legend's keys
+          hit <- k$ink_x0 < bands$ink_x1[b] &
+            k$ink_x1 > bands$ink_x0[b] &
+            k$ink_y0 < bands$ink_y1[b] &
+            k$ink_y1 > bands$ink_y0[b]
+          expect_false(any(hit), label = info)
+        }
+      }
+    }
+  }
+  # on a page so short that the bands aligned with the panels leave the
+  # legend less height than a guide that cannot split needs, the legend
+  # keeps the packing the bands across the figure left it
+  p <- keyed(3)
+  kept_plot <- nrow(keys_of(drawn_text(laid(p, 6, 2, "plot"))))
+  if (kept_plot == 0L) {
+    skip("the legend goes at 6 x 2 in with these fonts even with \"plot\"")
+  }
+  expect_identical(nrow(keys_of(drawn_text(laid(p, 6, 2, "panel")))), kept_plot)
+})
+
+test_that("a figure title aligned with the panels reaches a block's outer edge", {
+  long <- paste(rep("a fairly long figure title", 4), collapse = " ")
+  pol <- cb_plot() |> coord_polar()
+  margin_px <- 5.5 / 72.27 * 96
+  # a block's panel is placed only when it is laid out on its box, so at
+  # either end of the grid the bands reach the block's edge, its axes
+  # included: here the figure's margin
+  for (comp in list(
+    hconcat(pol, cb_plot(), width = 6, height = 3),
+    vconcat(pol, cb_plot(), width = 4, height = 5)
+  )) {
+    comp <- theme(
+      compose_annotation(comp, title = long, caption = "A caption"),
+      plot.title.position = "panel",
+      plot.caption.position = "panel"
+    )
+    expect_identical(.comp_cell_modes(comp), c("opaque", "aligned"))
+    s <- layout_scene(comp)
+    tx <- drawn_text(s)
+    pan <- scene_panels(s)
+    polar <- pan[pan$name == "cell-1-panel-1-1", ]
+    title <- tx[grepl("fairly", tx$label), ]
+    expect_equal(title$x0, margin_px, tolerance = 0.01)
+    expect_lte(title$x0, polar$x0 + 0.01)
+  }
+  # at the right end, the caption ends at the block's edge
+  comp <- theme(
+    compose_annotation(
+      hconcat(cb_plot(), pol, width = 6, height = 3),
+      caption = "A caption"
+    ),
+    plot.caption.position = "panel"
+  )
+  tx <- drawn_text(layout_scene(comp))
+  expect_equal(
+    tx$x1[tx$label == "A caption"],
+    6 * 96 - margin_px,
+    tolerance = 0.01
+  )
+})
+
 test_that("a cell's wrapped x-axis title overlaps no other text and stays on the page", {
   lt <- "a rather long x-axis title that has to wrap under its panel"
   a <- cb_plot(color = fcyl) |> labs(x = lt)

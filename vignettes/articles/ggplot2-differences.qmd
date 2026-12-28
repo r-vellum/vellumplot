@@ -1003,6 +1003,26 @@ Three differences:
   vellumplot composition, so it sits flush with its cell area; patchwork
   keeps the plot's margin.
 
+### A figure title can align with the panels only on an aligned composition
+
+A composition's figure title, subtitle and caption (`compose_annotation()`)
+span the whole figure inside its margin, as patchwork's annotation does,
+whatever `plot.title.position` and `plot.caption.position` say in the cells'
+themes or the theme defaults. Setting either to `"panel"` on the
+composition itself, `theme(comp, plot.title.position = "panel")`, aligns
+those bands with the panels of an aligned composition: the title starts at
+the first cell's panel, the caption ends at the last cell's, and they wrap
+to the width between. A block at either end of the grid (a polar, map,
+fixed-aspect, mismatched-facet or nested cell) counts with its whole cell
+area, its axes included. A composition whose cells are laid out on
+separate boxes (one with a `design =`, or one whose cells are all blocks)
+spans its bands across the whole figure even then. patchwork spans them
+across the whole figure in every case.
+
+Why: a plot's title aligns with its panels by default, so the setting
+gives a composition the same choice; a block's panel and the cells of
+separate boxes are placed only after the bands are measured.
+
 ### A faceted cell whose panel grid does not line up, or a nested composition, takes its whole cell area too
 
 Faceted cells align panel by panel when the cells of a composition row
