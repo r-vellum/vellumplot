@@ -718,6 +718,19 @@ test_that("mark_ecdf() has one row per distinct value and pads as ggplot2's stat
   expect_equal(v$y, g$y)
 })
 
+test_that("mark_ecdf() carries its step to the panel edges on a date axis too", {
+  d <- data.frame(t = as.Date("2020-01-01") + c(0, 3, 3, 10, 20))
+  s <- as_vellum_scene(vplot(d) |> mark_ecdf(x = t))
+  # the line's extent across the page, from its resolved box, against the
+  # panel's
+  n <- vellum:::.resolved_nodes(s)
+  n <- n[n$kind == "lines", , drop = FALSE]
+  pan <- vellum::vl_scene_model(s)$panels
+  pan <- pan[grepl("^panel-", pan$name), , drop = FALSE]
+  expect_equal(min(n$x0), min(pan$px0), tolerance = 1e-6)
+  expect_equal(max(n$x1), max(pan$px1), tolerance = 1e-6)
+})
+
 test_that("mark_ecdf() records its mark/stat and renders (incl. grouped)", {
   df <- data.frame(v = rnorm(60), g = rep(c("a", "b"), 30))
   expect_identical(
