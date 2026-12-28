@@ -278,13 +278,21 @@ NULL
 
 # Constant aesthetics and stat params are eagerly-evaluated values. Plain values
 # pass through; a formula is captured as text (round-trips via as.formula); a
-# pattern fill as its constructor recipe (`.pattern_to_ir()`); any other
-# opaque object (paint/function) is refused.
+# pattern fill as its constructor recipe (`.pattern_to_ir()`); a stat's
+# function parameter (`fun = median`) as the name of the base R or stats
+# function it is (`.fun_param_name()`); any other opaque object
+# (paint/function) is refused.
 .values_to_ir <- function(vals, slot) {
   out <- list()
   for (nm in names(vals)) {
     v <- vals[[nm]]
-    if (inherits(v, "formula")) {
+    if (
+      is.function(v) &&
+        identical(slot, "stat_params") &&
+        nm %in% .FUN_NAME_PARAMS
+    ) {
+      out[[nm]] <- .fun_param_name(v, nm, slot)
+    } else if (inherits(v, "formula")) {
       out[[nm]] <- list(`.formula` = paste(deparse(v), collapse = " "))
     } else if (.is_pattern(v)) {
       out[[nm]] <- .pattern_to_ir(v, paste0(slot, "$", nm))
@@ -308,6 +316,61 @@ NULL
   }
   out
 }
+
+# The name a stat's function parameter `nm` (`fun`, `fun.min`, `distribution`,
+# ...) is written as: a spec holds a function by its name, which the stat
+# looks up again when it computes (`match.fun()`), so only a function of base
+# R or stats that this package finds by that same name is written. Any other
+# function (a closure, another package's) is refused, naming the argument.
+.fun_param_name <- function(f, nm, slot) {
+  ns <- asNamespace("vellumplot")
+  found <- function(cand) {
+    for (n in cand) {
+      g <- get0(n, envir = ns, mode = "function", inherits = TRUE)
+      if (!is.null(g) && identical(g, f)) {
+        return(n)
+      }
+    }
+    NULL
+  }
+  # the usual summaries first, so a function known by several names is
+  # written by the one people use
+  hit <- found(.SERIAL_FUN_NAMES) %||%
+    found(sort(c(ls(baseenv()), getNamespaceExports("stats"))))
+  if (is.null(hit)) {
+    .unserializable(
+      paste0(slot, "$", nm),
+      paste0(
+        "`",
+        nm,
+        "` is a function that is not one of base R or stats; a spec ",
+        "holds a function by its name. Give it as a name (",
+        nm,
+        " = \"median\") or as a base R or stats function."
+      )
+    )
+  }
+  hit
+}
+
+# Functions a stat parameter commonly names, tried before the rest of base R
+# and stats.
+.SERIAL_FUN_NAMES <- c(
+  "mean",
+  "median",
+  "min",
+  "max",
+  "sum",
+  "length",
+  "sd",
+  "var",
+  "IQR",
+  "mad",
+  "qnorm",
+  "qexp",
+  "qunif",
+  "qt"
+)
 
 # A trusted spec rebuilds a formula in the global environment. An untrusted
 # one (already checked by `.check_spec_safety()`) rebuilds it in the formula
@@ -1788,7 +1851,10 @@ NULL
 #' transform is a formula that uses only `.` (`~ . * 1.8 + 32`), stored as
 #' its text, or a scales transform its name rebuilds
 #' ([scales::transform_log10()]); a transform given as an R function, or a
-#' formula that names another variable, is refused. Dates, date-times and times of day (`hms`), as data
+#' formula that names another variable, is refused. A stat's function
+#' (`mark_summary(fun = median)`, `fun.min`, `fun.max`, `fun.data`,
+#' `mark_qq(distribution = )`) is written by its name when it is a function
+#' of base R or stats; any other function is refused. Dates, date-times and times of day (`hms`), as data
 #' or as a scale's limits and breaks, are written with their class (a time
 #' of day as its seconds) and read back as such; a date-time keeps its time
 #' zone, the session's too (`tz: ""`). A spec's dates must be whole

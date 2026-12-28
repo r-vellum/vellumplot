@@ -1369,6 +1369,26 @@ test_that("density, summary and count stats export as Vega-Lite transforms and a
   )))
 })
 
+test_that("a summary function exports to Vega-Lite by name, its arguments reported as dropped", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_summary(x = cyl, y = mpg, fun = median)
+  ))
+  expect_identical(vl$encoding$y$aggregate, "median")
+  # Vega-Lite has no trimmed mean: the aggregate is a plain mean, and says so
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_summary(x = cyl, y = mpg, fun.args = list(trim = 0.2))
+    ),
+    "fun.args 'trim' of stat 'aggregate'"
+  )
+  expect_identical(vl$encoding$y$aggregate, "mean")
+  # its aggregates skip missing values, as `na.rm = TRUE` does
+  expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_summary(x = cyl, y = mpg, fun.args = list(na.rm = TRUE))
+  ))
+})
+
 test_that("a grouped or faceted density exports per group and facet, unstacked", {
   d <- transform(mtcars, cyl = factor(cyl), am = factor(am))
   vl <- spec_to_vegalite(vplot(d) |> mark_density(x = mpg, fill = cyl))

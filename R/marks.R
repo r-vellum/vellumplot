@@ -4260,8 +4260,11 @@ mark_hex <- function(
 #'   of the band (default 0.75, as ggplot2's), which dodged boxes share.
 #' @param fun For `mark_summary()`, the aggregation function or its name
 #'   (default `"mean"`). With `fun.min` / `fun.max` it gives the point of the
-#'   range. A function given by name (`"median"`) keeps the plot's spec
-#'   serialisable ([spec_to_json()]) and exportable to Vega-Lite.
+#'   range. A function of base R or stats, given by name (`"median"`) or
+#'   as itself (`median`), keeps the plot's spec serialisable
+#'   ([spec_to_json()], which writes it by name) and exportable to
+#'   Vega-Lite; another function (a closure, another package's) cannot be
+#'   serialised.
 #' @param geom For `mark_summary()`, the mark that draws the summaries:
 #'   `"pointrange"`, `"point"`, `"line"`, `"errorbar"`, `"crossbar"`,
 #'   `"linerange"`, `"bar"`, `"area"` or `"ribbon"`, as ggplot2's
