@@ -5002,12 +5002,13 @@ NULL
   h <- if (horiz) fitted else ctx[["horizontal"]]
   v <- if (horiz) ctx$vertical else fitted
   # (the lock of a coord_fixed() panel is known once both ranges are)
-  if (identical(co@kind, "fixed") && !(length(h$domain) && length(v$domain))) {
-    co <- NULL
-  }
+  fixed <- identical(co@kind, "fixed")
+  lock <- fixed && length(h$domain) > 0L && length(v$domain) > 0L
+  # (the coord the panel is laid out with: none for a lock not known yet)
+  lay_co <- if (fixed && !lock) NULL else co
   # (a stand-in without breaks lays out the same over any range, unless
   # the range shapes the panel)
-  if (is.null(breaks) && !(!is.null(co) && identical(co@kind, "fixed"))) {
+  if (is.null(breaks) && !lock) {
     fitted$domain <- NULL
   }
   # (nor does the fitted axis's own trained scale, a free scale's shared
@@ -5019,7 +5020,7 @@ NULL
     kctx$vertical <- kctx$vertical["name"]
   }
   cc <- .ctx_compile(pctx)
-  key <- list(spec, rt, fa, horiz, kctx, box, fitted, is.null(co))
+  key <- list(spec, rt, fa, horiz, kctx, box, fitted, lock)
   hit <- if (!is.null(cc)) .ctx_fit_panel(cc, key)
   if (!is.null(hit)) {
     return(hit)
@@ -5107,7 +5108,7 @@ NULL
       st$spec@labels,
       rt,
       flip,
-      co,
+      lay_co,
       spec@marginal,
       page_height = box[[2]],
       page_width = box[[1]],
@@ -5138,12 +5139,15 @@ NULL
       w = box[[1]] * 25.4 - pm[2] - pm[4],
       h = box[[2]] * 25.4 - pm[1] - pm[3]
     ),
-    flip = flip
+    # (a polar plot fits no date breaks to its panel, `.axis_label_fit()`)
+    flip = flip,
+    polar = FALSE
   )
   len <- .lay_panel_mm(solved$lay, box, rt, each = TRUE)[[
     if (horiz) "w" else "h"
   ]]
-  out <- if (is.na(len)) sliver else len
+  # (no room: NA, or a size of zero or less)
+  out <- if (is.na(len) || len <= 0) sliver else len
   if (!is.null(cc)) {
     .ctx_set_fit_panel(cc, key, out)
   }
