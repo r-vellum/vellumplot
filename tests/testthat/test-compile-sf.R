@@ -649,3 +649,20 @@ test_that("map aspect stays finite and bounded at the poles", {
   # unclamped this would be ~1e16 (1 / cos(90 deg)); clamped it is modest.
   expect_true(is.finite(val) && val < 1e6)
 })
+
+test_that("a missing optional package names the feature that needs it, formatted", {
+  err <- expect_error(
+    .need_pkg("vellumplotNoSuchPkg", "a weighted {.fn mark_boxplot}"),
+    class = "rlang_error"
+  )
+  msg <- cli::ansi_strip(conditionMessage(err))
+  expect_match(msg, "mark_boxplot()", fixed = TRUE)
+  expect_match(msg, "requires the vellumplotNoSuchPkg package", fixed = TRUE)
+  expect_no_match(msg, "{.fn", fixed = TRUE)
+  # a feature named from user input keeps its braces as text
+  err <- expect_error(.need_pkg(
+    "vellumplotNoSuchPkg",
+    sprintf("{.code layout = \"%s\"}", .cli_verbatim("{a}"))
+  ))
+  expect_match(conditionMessage(err), "layout = \"{a}\"", fixed = TRUE)
+})
