@@ -3344,11 +3344,30 @@ NULL
 # neither does one outside its scale's transform (a value <= 0 on a log
 # scale, < 0 on a sqrt one), as the scale drops it when it trains; an
 # aesthetic left with no value is not extended. `trans` names each
-# aesthetic's scale transform.
-.vl_blank_extents <- function(layers, notes, trans = list()) {
+# aesthetic's scale transform. A record that also names a facet variable
+# (one of `facets`) widens only its own panels in the scene, but a
+# Vega-Lite domain is shared by every panel of the facet, so its values
+# widen every panel, which is reported as drawn differently.
+.vl_blank_extents <- function(
+  layers,
+  notes,
+  trans = list(),
+  facets = character()
+) {
   out <- list()
   for (L in layers) {
     rec <- L$data
+    by <- intersect(facets, names(rec$values))
+    if (length(by)) {
+      .vl_note_differ(
+        notes,
+        paste0(
+          "expand_limits() by facet variable ",
+          paste0("'", by, "'", collapse = ", "),
+          " (Vega-Lite widens every panel)"
+        )
+      )
+    }
     for (aes in names(L$encoding)) {
       field <- L$encoding[[aes]]$field
       vals <- if (.is_string(field)) rec$values[[field]]
@@ -4581,9 +4600,13 @@ NULL
 #' as it widens the scales without drawing. A missing value, or one the
 #' scale cannot show (a value <= 0 on a log scale, < 0 on a sqrt scale), is
 #' left out, as the scale leaves it out. Its values for another aesthetic
-#' are reported as dropped. An [annotate()] layer exports as a layer with its
-#' own data, as a layer's `data =` does; a `"rect"` is Vega-Lite's `rect`,
-#' its `xmin`/`xmax` and `ymin`/`ymax` on `x`/`x2` and `y`/`y2`.
+#' are reported as dropped. Values given with a facet variable
+#' (`expand_limits(y = 100, cyl = 4)`) widen only that variable's panels in
+#' the plot, but a Vega-Lite domain is shared by the panels, so the export
+#' widens every panel and warns that it draws them differently. An
+#' [annotate()] layer exports as a layer with its own data, as a layer's
+#' `data =` does; a `"rect"` is Vega-Lite's `rect`, its `xmin`/`xmax` and
+#' `ymin`/`ymax` on `x`/`x2` and `y`/`y2`.
 #'
 #' @param plot A [PlotSpec].
 #' @param vl A Vega-Lite spec as a parsed list or a JSON string.
@@ -4765,7 +4788,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       trans = list(
         x = scales_by_aes[["x"]]$trans,
         y = scales_by_aes[["y"]]$trans
-      )
+      ),
+      facets = as.character(unlist(c(spec$facet$rows, spec$facet$cols)))
     )
   } else {
     list()
