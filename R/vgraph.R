@@ -324,11 +324,7 @@ NULL
       call = call
     )
   }
-  .need_pkg(
-    reg$pkg,
-    sprintf("{.code layout = \"%s\"}", .cli_verbatim(layout)),
-    call = call
-  )
+  .need_pkg(reg$pkg, sprintf("layout = \"%s\"", layout), call = call)
   # graphlayouts' 2-vertex stress branch builds its fixed 2 x 2 layout from a
   # length-3 vector and warns about recycling. Return the same layout directly.
   if (identical(reg$fn, "layout_with_stress") && n == 2L) {

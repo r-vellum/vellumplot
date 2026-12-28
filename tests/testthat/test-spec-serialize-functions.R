@@ -59,4 +59,11 @@ test_that("only base R and the stats exports name a stat's function", {
   p <- vplot(mtcars) |>
     mark_summary(x = cyl, y = mpg, fun = get("Pillai", asNamespace("stats")))
   expect_error(spec_to_json(p), "`fun`", class = "vellumplot_unserializable")
+  # and its name does not find it when the stat computes
+  expect_error(
+    drawn_values(
+      vplot(mtcars) |> mark_summary(x = cyl, y = mpg, fun = "Pillai")
+    ),
+    "Pillai"
+  )
 })

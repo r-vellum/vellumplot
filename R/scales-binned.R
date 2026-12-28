@@ -84,10 +84,7 @@ NULL
     }
     return(brks)
   }
-  .need_pkg(
-    "classInt",
-    sprintf("{.code scale_*_binned(style = \"%s\")}", .cli_verbatim(style))
-  )
+  .need_pkg("classInt", sprintf("scale_*_binned(style = \"%s\")", style))
   ci <- classInt::classIntervals(v, n = n, style = style)
   sort(unique(as.numeric(ci$brks)))
 }
