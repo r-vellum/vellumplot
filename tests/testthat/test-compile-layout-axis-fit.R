@@ -440,11 +440,12 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
   expect_gt(changed, 0L)
 })
 
-test_that("date breaks the fit picks for facet columns keep their end labels apart", {
-  # The labels the fit picks for plot `p` and whether it found them to fit
-  # (rather than keeping its fallback), each panel column's drawn labels,
-  # and the drawn width of the first panel (mm).
-  picked <- function(p, len = NULL) {
+test_that("date breaks for facet columns draw no fewer labels than the densest set that fits a panel", {
+  # The breaks and labels the fit picks for plot `p`, and whether it found
+  # them to fit whole; `pair = FALSE` picks them without the end pair of
+  # neighbouring panels, as each panel alone takes them; `len` fits them
+  # to that panel length (mm).
+  picked <- function(p, pair = TRUE, len = NULL) {
     out <- NULL
     pick <- .pretty_time_breaks
     local_mocked_bindings(
@@ -458,17 +459,25 @@ test_that("date breaks the fit picks for facet columns keep their end labels apa
         r <- pick(rng, raw, domain, dlabels, fit)
         if (!is.null(fit)) {
           ok <- fit(as.numeric(r$breaks), r$labels, domain)
-          out <<- list(labels = as.character(r$labels), fits = isTRUE(ok))
+          out <<- list(
+            breaks = r$breaks,
+            labels = as.character(r$labels),
+            fits = isTRUE(ok)
+          )
         }
         r
       }
     )
+    if (!pair) {
+      local_mocked_bindings(.axis_fit_pair_spacing = function(...) NA_real_)
+    }
     if (!is.null(len)) {
       local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
     }
     suppressWarnings(vellumplot:::.build_panels(p))
     out
   }
+  # each panel column's drawn x labels, and the first panel's width (mm)
   drawn <- function(p) {
     s <- suppressWarnings(vellum::as_vellum_scene(p))
     pn <- vellum::vl_scene_model(s)$panels
@@ -483,31 +492,70 @@ test_that("date breaks the fit picks for facet columns keep their end labels apa
     })
     list(labels = labels, w = (cols$x1[1] - cols$x0[1]) / 96 * 25.4)
   }
-  fitted <- 0L
-  for (w in seq(3, 11, by = 1)) {
-    p <- vplot(two_months, width = w, height = 3) |>
-      mark_line(x = d, y = v) |>
-      facet_grid(cols = vars(h))
-    got <- picked(p)
-    d <- drawn(p)
-    # (a width whose verdict changes within half a millimetre of the drawn
-    # panel is left out, so a font's metrics cannot tip it)
-    near <- !identical(picked(p, d$w - 0.5), picked(p, d$w + 0.5))
-    if (near) {
-      next
+  three <- data.frame(
+    d = rep(as.Date("2000-01-01") + 0:59, 3),
+    v = sin(1:180 / 5),
+    h = rep(c("a", "b", "c"), each = 60)
+  )
+  weeks <- seq(as.Date("2000-01-01"), by = "week", length.out = 156)
+  years <- data.frame(
+    d = rep(weeks, 2),
+    v = sin(1:312 / 10),
+    g = rep(c("a", "b"), each = 156),
+    k = rep(c("x", "y"), 156)
+  )
+  scenes <- list(
+    two = function(w) {
+      vplot(two_months, width = w, height = 3) |>
+        mark_line(x = d, y = v) |>
+        facet_grid(cols = vars(h))
+    },
+    three = function(w) {
+      vplot(three, width = w, height = 3) |>
+        mark_line(x = d, y = v) |>
+        facet_grid(cols = vars(h))
+    },
+    years = function(w) {
+      vplot(years, width = w, height = 3) |>
+        mark_line(x = d, y = v, color = k) |>
+        facet_grid(cols = vars(g))
     }
-    if (got$fits) {
-      fitted <- fitted + 1L
-      # labels the fit found to fit are all drawn, in every panel column
-      for (k in seq_along(d$labels)) {
-        expect_identical(d$labels[[k]], got$labels, info = paste(w, "in"))
+  )
+  whole <- 0L
+  for (nm in names(scenes)) {
+    for (w in seq(3, 10, by = 1)) {
+      p <- scenes[[nm]](w)
+      got <- picked(p)
+      d <- drawn(p)
+      info <- paste(nm, w, "in")
+      # (a width whose pick changes within half a millimetre of the drawn
+      # panel is left out, so a font's metrics cannot tip it)
+      if (
+        !identical(picked(p, len = d$w - 0.5), picked(p, len = d$w + 0.5)) ||
+          !identical(
+            picked(p, FALSE, d$w - 0.5)$labels,
+            picked(p, FALSE, d$w + 0.5)$labels
+          )
+      ) {
+        next
       }
-    } else {
-      # where none fits, every column still draws all but its last label
+      # labels the fit found to fit whole are all drawn, in every column
+      if (got$fits) {
+        whole <- whole + 1L
+        for (k in seq_along(d$labels)) {
+          expect_identical(d$labels[[k]], got$labels, info = info)
+        }
+      }
+      # and no column draws fewer labels than the densest set that fits a
+      # panel alone, drawn with its last label left out where it must be
+      alone <- picked(p, FALSE)
+      q <- p |>
+        scale_x_date(breaks = alone$breaks, labels = alone$labels)
+      d0 <- drawn(q)
       for (k in seq_along(d$labels)) {
-        expect_gte(length(d$labels[[k]]), length(got$labels) - 1L)
+        expect_gte(length(d$labels[[k]]), length(d0$labels[[k]]), label = info)
       }
     }
   }
-  expect_gt(fitted, 0L)
+  expect_gt(whole, 0L)
 })

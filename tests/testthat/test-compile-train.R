@@ -365,33 +365,47 @@ test_that("a sparser date candidate keeps its denser neighbour's short labels", 
   expect_false(anyDuplicated(out3$labels) > 0)
 })
 
-test_that("date breaks that fit but for the end pair of neighbouring panels are kept when no set fits whole", {
-  rng <- as.numeric(as.Date(c("2000-01-01", "2000-02-29")))
+test_that("date breaks that fit but for the end pair of neighbouring panels compete by the labels drawn", {
+  rng <- as.numeric(as.Date(c("2000-01-01", "2000-03-02")))
   proto <- as.Date("2000-01-01")
+  # Each candidate of more than three breaks fits its panel but loses its
+  # last label to the next panel's first (`drawn` of them are drawn); one
+  # of at most three fits whole.
+  pick <- function(drawn) {
+    vellumplot:::.pretty_time_breaks(
+      rng,
+      proto,
+      rng,
+      fit = function(b, l, d) {
+        if (length(b) <= 3L) {
+          TRUE
+        } else {
+          structure(FALSE, within = TRUE, drawn = drawn(b))
+        }
+      }
+    )
+  }
+  # a denser set drawing more labels, less its last, is kept
+  dense <- pick(function(b) length(b) - 1L)
+  expect_gt(length(dense$breaks) - 1L, 3L)
+  # one drawing as many as the set that fits whole gives way to it
+  tie <- pick(function(b) 3L)
+  expect_lte(length(tie$breaks), 3L)
+  expect_null(attr(tie, "drawn"))
+  expect_null(attr(dense, "drawn"))
+  # with no set fitting whole, the densest that fits but for its end pair
+  # is kept
   first <- NULL
-  # every candidate fits its panel, but its last label meets the next
-  # panel's first: the densest is kept, as the axis draws it less that label
   out <- vellumplot:::.pretty_time_breaks(
     rng,
     proto,
     rng,
     fit = function(b, l, d) {
       first <<- first %||% l
-      structure(FALSE, within = TRUE)
+      structure(FALSE, within = TRUE, drawn = length(b) - 1L)
     }
   )
   expect_identical(out$labels, first)
-  # a candidate that fits whole is taken over a denser one that fits but
-  # for its end pair
-  whole <- vellumplot:::.pretty_time_breaks(
-    rng,
-    proto,
-    rng,
-    fit = function(b, l, d) {
-      if (length(b) <= 3L) TRUE else structure(FALSE, within = TRUE)
-    }
-  )
-  expect_lte(length(whole$breaks), 3L)
   # with no set fitting even its panel, the first and last breaks are kept
   none <- vellumplot:::.pretty_time_breaks(
     rng,

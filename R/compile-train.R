@@ -1206,12 +1206,15 @@ NULL
 # the labels fit the axis (`fit`, from `.axis_label_fit()`), else the sparsest
 # tried. Labels are pretty()'s own ("2000", "Jan", "Jan 08", "06:00"),
 # as ggplot2 shows them, or the scale's `date_labels` format. Breaks outside
-# `rng` (the expanded range) are dropped before the fit is judged. When
-# nothing fits, the axis keeps the densest set whose labels fit in their
-# panel but whose last label the axis leaves out for the next panel's first
-# (a `fit` answer of FALSE with attribute `within`), else the first and last
-# break of the sparsest set that still has two in range, rather than
-# thinning to a single label that gives no sense of the scale. A sparser candidate whose breaks in range are
+# `rng` (the expanded range) are dropped before the fit is judged. A set
+# whose labels fit in their panel but whose last label the axis leaves out
+# for the next panel's first (a `fit` answer of FALSE with attribute
+# `within`, and `drawn`, the labels the axis draws of it) competes by the
+# labels drawn: the densest such set is kept over a sparser one that fits
+# whole and draws fewer, and the one that fits whole wins a tie. When
+# nothing fits, the axis keeps the first and last break of the sparsest set
+# that still has two in range, rather than thinning to a single label that
+# gives no sense of the scale. A sparser candidate whose breaks in range are
 # all breaks of denser ones is also tried, first, with their labels ("Jan Jul",
 # not pretty()'s "2023-01 2023-07") when those are shorter and stay distinct:
 # they are no wider than the denser labels that did not fit, where pretty()'s
@@ -1226,6 +1229,11 @@ NULL
   ends <- function(cand) {
     k <- unique(c(1L, length(cand$breaks)))
     list(breaks = cand$breaks[k], labels = cand$labels[k])
+  }
+  # (the kept set without the count it was weighed by)
+  kept <- function(cand) {
+    attr(cand, "drawn") <- NULL
+    cand
   }
   for (n in c(5L, 4L, 3L, 2L, 1L)) {
     # times of day break at round seconds, minutes or hours (ggplot2's
@@ -1265,7 +1273,10 @@ NULL
     new <- !nb %in% names(seen)
     seen <- c(seen, stats::setNames(lab[new], nb[new]))
     if (sum(keep) < 2L) {
-      return(within %||% if (is.null(multi)) best else ends(multi))
+      if (!is.null(within)) {
+        return(kept(within))
+      }
+      return(if (is.null(multi)) best else ends(multi))
     }
     for (cand in list(short, best)) {
       if (is.null(cand)) {
@@ -1273,15 +1284,23 @@ NULL
       }
       ok <- fit(as.numeric(cand$breaks), cand$labels, domain)
       if (isTRUE(ok)) {
-        return(cand)
+        # (a denser set less its last label may still draw more)
+        drawn <- attr(within, "drawn") %||% 0L
+        return(if (drawn > length(cand$breaks)) kept(within) else cand)
       }
       if (is.null(within) && isTRUE(attr(ok, "within"))) {
-        within <- cand
+        within <- structure(
+          cand,
+          drawn = attr(ok, "drawn") %||% (length(cand$breaks) - 1L)
+        )
       }
     }
     multi <- short %||% best
   }
-  within %||% ends(multi)
+  if (!is.null(within)) {
+    return(kept(within))
+  }
+  ends(multi)
 }
 
 # Clear space (mm) wanted between neighbouring tick labels. 1 mm, about a third
@@ -1302,8 +1321,9 @@ NULL
 # share its labels, the last label of one panel sits across the panel
 # spacing from the first of the next, and the drawer leaves the last out
 # where the two collide (`.axis_end_pair()`): a candidate whose end pair
-# collides does not fit, and one that fits but for it answers FALSE with
-# attribute `within` (`.pretty_time_breaks()` keeps it when nothing fits).
+# collides does not fit whole, and one that fits but for it answers FALSE
+# with attribute `within` and the number of labels drawn of it (`drawn`),
+# by which `.pretty_time_breaks()` weighs it against a sparser set.
 # NULL (no thinning) for polar and other non-cartesian coordinates, blank
 # axis text, or an axis without labels (`guides(x = "none")`).
 .axis_label_fit <- function(spec, aes, ctx = NULL) {
@@ -1350,17 +1370,23 @@ NULL
     len_of <- function(...) {
       .axis_fit_panel_mm(spec, rt, horiz, fit_ctx[[1]], domain, ...)
     }
-    # (the drawer's own test of the end pair, on a panel `len_mm` long)
-    pair_clear <- function(len_mm) {
+    # (the drawer's own test of the end pair, on a panel `len_mm` long: the
+    # labels it keeps, or NULL for all)
+    pair_keep <- function(len_mm) {
       if (is.na(spacing)) {
-        return(TRUE)
+        return(NULL)
       }
       sc <- list(breaks = breaks, labels = labels, domain = domain)
       axis <- if (horiz) "x" else "y"
       half <- c(spacing, spacing) / 2
-      is.null(.axis_end_pair(NULL, sc, el, rot, len_mm, axis, len_mm, half))
+      .axis_end_pair(NULL, sc, el, rot, len_mm, axis, len_mm, half)
     }
-    within <- structure(FALSE, within = TRUE)
+    pair_clear <- function(len_mm) is.null(pair_keep(len_mm))
+    # (fits but for the end pair: the labels drawn of it on a panel
+    # `len_mm` long)
+    within <- function(len_mm) {
+      structure(FALSE, within = TRUE, drawn = sum(pair_keep(len_mm)))
+    }
     # Each candidate's own end labels take the room they will beside the
     # panel. A candidate that does not fit the panel laid out with a short
     # stand-in label does not fit its own, which its end labels' spacer and
@@ -1387,7 +1413,7 @@ NULL
           return(TRUE)
         }
         if (!pair_clear(stand_in)) {
-          return(within)
+          return(within(stand_in))
         }
       }
     }
@@ -1395,7 +1421,7 @@ NULL
     if (!fits_at(len)) {
       return(FALSE)
     }
-    if (pair_clear(len)) TRUE else within
+    if (pair_clear(len)) TRUE else within(len)
   }
 }
 
