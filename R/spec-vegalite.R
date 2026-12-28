@@ -3776,7 +3776,7 @@ NULL
     return(res)
   }
   enc <- res$encoding
-  flipped <- identical(L$stat_params$orientation, "y")
+  flipped <- .vl_stat_flipped(L, stat, enc)
   ca <- if (flipped) "y" else "x"
   va <- if (flipped) "x" else "y"
   dropped <- function(what = stat) {
@@ -3859,6 +3859,24 @@ NULL
   }
   res$encoding[[va]]$aggregate <- op
   res
+}
+
+# Does a layer's stat run along y? An explicit `orientation = "y"`, or for a
+# summary stat (whose orientation a mark taking it through `stat =` holds as a
+# layer parameter) a discrete `y` with a continuous `x`, as the compile
+# infers it (`.bar_orient()`).
+.vl_stat_flipped <- function(L, stat, enc) {
+  o <- L$stat_params$orientation
+  summary <- stat %in% c("summary", "aggregate")
+  if (is.null(o) && summary) {
+    o <- L$params$orientation
+  }
+  if (length(o) == 1L && !is.na(o)) {
+    return(identical(o, "y"))
+  }
+  summary &&
+    isTRUE(enc$y$type %in% c("nominal", "ordinal")) &&
+    isTRUE(enc$x$type %in% c("quantitative", "temporal"))
 }
 
 # A frequency polygon (`mark_freqpoly()`, an exported line with a binned

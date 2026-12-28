@@ -110,10 +110,36 @@ test_that("render_plot() writes a TIFF and a JPEG", {
   small <- local_tempfile(fileext = ".jpeg")
   render_plot(p, small, dpi = 50, quality = 20)
   expect_lt(file.size(small), file.size(jpg))
-  expect_error(render_plot(p, small, quality = 0), "quality")
   expect_error(
     render_plot(p, local_tempfile(fileext = ".gif")),
     "for an animation"
+  )
+})
+
+test_that("render_plot() checks a JPEG quality before it compiles the plot", {
+  p <- cars_pts(width = 2, height = 1)
+  f <- local_tempfile(fileext = ".jpg")
+  compiled <- FALSE
+  local_mocked_bindings(
+    .compile_plot = function(...) {
+      compiled <<- TRUE
+      stop("compiled")
+    }
+  )
+  for (q in list(0, 101, 50.5, NA, "high")) {
+    cnd <- expect_error(
+      render_plot(p, f, quality = q),
+      "must be a whole number from 1 to 100"
+    )
+    expect_identical(cnd$call[[1]], quote(render_plot))
+  }
+  expect_false(compiled)
+})
+
+test_that("render_plot() ignores the quality for formats other than JPEG", {
+  p <- cars_pts(width = 2, height = 1)
+  expect_no_error(
+    render_plot(p, local_tempfile(fileext = ".png"), dpi = 50, quality = 0)
   )
 })
 
