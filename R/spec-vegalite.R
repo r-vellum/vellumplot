@@ -3337,6 +3337,61 @@ NULL
   list(resolve = resolve, dropped = dropped)
 }
 
+# The x and y values of blank (`expand_limits()`) layer records, by
+# aesthetic, as Vega-Lite domain values: numbers, text, or date-time objects.
+# An aesthetic other than x and y, or values read from no inline column, are
+# reported as dropped. A missing or non-finite value extends nothing, and
+# neither does one outside its scale's transform (a value <= 0 on a log
+# scale, < 0 on a sqrt one), as the scale drops it when it trains; an
+# aesthetic left with no value is not extended. `trans` names each
+# aesthetic's scale transform.
+.vl_blank_extents <- function(layers, notes, trans = list()) {
+  out <- list()
+  for (L in layers) {
+    rec <- L$data
+    for (aes in names(L$encoding)) {
+      field <- L$encoding[[aes]]$field
+      vals <- if (.is_string(field)) rec$values[[field]]
+      if (!aes %in% c("x", "y") || is.null(vals)) {
+        .vl_note(notes, paste0("expand_limits() on '", aes, "'"))
+        next
+      }
+      vals <- unique(unlist(vals, use.names = FALSE))
+      vals <- vals[!is.na(vals)]
+      type <- rec$value_types[[field]] %||% ""
+      if (is.numeric(vals)) {
+        vals <- vals[is.finite(vals)]
+        if (!type %in% c("Date", "POSIXct", "hms")) {
+          tt <- .vl_get(.VL_SCALE_TYPE, trans[[aes]] %||% "identity")
+          vals <- switch(
+            tt %||% "linear",
+            log = vals[vals > 0],
+            sqrt = vals[vals >= 0],
+            vals
+          )
+        }
+      }
+      if (!length(vals)) {
+        next
+      }
+      vals <- switch(
+        type,
+        Date = lapply(as.Date(vals), .vl_datetime),
+        POSIXct = lapply(as.POSIXct(vals, tz = "UTC"), .vl_datetime),
+        hms = lapply(
+          as.POSIXct(vals, tz = "UTC", origin = "1970-01-01"),
+          .vl_datetime
+        ),
+        factor = ,
+        ordered = as.list(as.character(vals)),
+        as.list(vals)
+      )
+      out[[aes]] <- c(out[[aes]], vals)
+    }
+  }
+  out
+}
+
 # Does an exported x / y encoding need `scale: {zero: false}`? Yes for
 # a continuous (linear / sqrt) position scale whose trained domain leaves zero
 # out, when the export sets no explicit domain (which Vega-Lite would honour
@@ -3346,7 +3401,10 @@ NULL
     return(FALSE)
   }
   # `[[` matches exactly, where `$domain` would also take `domainMax`
-  if (!is.null(def$scale[["domain"]]) || identical(def$scale$type, "log")) {
+  # a domain that only extends the data's (`unionWith`) still trains on it
+  dom <- def$scale[["domain"]]
+  fixed <- !is.null(dom) && !(is.list(dom) && !is.null(dom$unionWith))
+  if (fixed || identical(def$scale$type, "log")) {
     return(FALSE)
   }
   if (.vl_bins(def) || identical(def$aggregate, "count")) {
@@ -4507,6 +4565,15 @@ NULL
 #' `calculate`, ...) is reported and not applied, as is a layer's data given
 #' by name or URL.
 #'
+#' [expand_limits()] writes no layer: its x and y values extend the x and y
+#' scale domains of the other layers (`scale: {domain: {unionWith: [...]}}`),
+#' as it widens the scales without drawing. A missing value, or one the
+#' scale cannot show (a value <= 0 on a log scale, < 0 on a sqrt scale), is
+#' left out, as the scale leaves it out. Its values for another aesthetic
+#' are reported as dropped. An [annotate()] layer exports as a layer with its
+#' own data, as a layer's `data =` does; a `"rect"` is Vega-Lite's `rect`,
+#' its `xmin`/`xmax` and `ymin`/`ymax` on `x`/`x2` and `y`/`y2`.
+#'
 #' @param plot A [PlotSpec].
 #' @param vl A Vega-Lite spec as a parsed list or a JSON string.
 #' @param json For `spec_to_vegalite()`, return a JSON string instead of a list.
@@ -4668,6 +4735,29 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   colour_channels <- new.env(parent = emptyenv())
   for (sc in spec$scales %||% list()) {
     scales_by_aes[[sc$aesthetic]] <- sc
+  }
+
+  # A blank layer (`expand_limits()`) draws nothing and only widens its
+  # scales: its x and y values extend the domain of every layer's x and y
+  # (`unionWith`), and it writes no layer of its own. A plot of blank layers
+  # alone keeps them, as there is no other layer to carry the domain.
+  blank <- vapply(
+    spec$layers %||% list(),
+    function(L) identical(L$mark, "blank"),
+    logical(1)
+  )
+  skip_blank <- any(blank) && !all(blank)
+  extend <- if (skip_blank) {
+    .vl_blank_extents(
+      spec$layers[blank],
+      notes,
+      trans = list(
+        x = scales_by_aes[["x"]]$trans,
+        y = scales_by_aes[["y"]]$trans
+      )
+    )
+  } else {
+    list()
   }
 
   layer_to_vl <- function(L, i) {
@@ -5091,14 +5181,25 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           )
         )
       }
-      # Vega-Lite takes no `zero` on a utc scale (a time of day)
+      # Vega-Lite takes no `zero` on a utc scale (a time of day); a rect's
+      # xmin / ymin is its x / y
+      at <- .vl_get(c(xmin = "x", ymin = "y"), aes) %||% aes
       if (
-        aes %in%
+        at %in%
           c("x", "y") &&
+          !vlc %in% c("x2", "y2") &&
           !identical(d$scale$type, "utc") &&
-          .vl_zero_false(trained[[aes]], d)
+          .vl_zero_false(trained[[at]], d)
       ) {
         d$scale$zero <- FALSE
+      }
+      if (
+        at %in%
+          names(extend) &&
+          !vlc %in% c("x2", "y2") &&
+          !any(c("domain", "domainMin", "domainMax") %in% names(d$scale))
+      ) {
+        d$scale$domain <- list(unionWith = extend[[at]])
       }
       # the type follows the field, where an imported channel has it
       enc[[vlc]] <- d[union(intersect(c("field", "type"), names(d)), names(d))]
@@ -5462,8 +5563,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   }
 
   layers_vl <- lapply(seq_along(spec$layers), function(i) {
+    if (skip_blank && blank[[i]]) {
+      return(NULL)
+    }
     layer_to_vl(spec$layers[[i]], i)
   })
+  layers_vl <- Filter(Negate(is.null), layers_vl)
   out <- list(`$schema` = "https://vega.github.io/schema/vega-lite/v5.json")
   vals <- .values_to_vl(spec$data, hms_fields$temporal)
   if (!is.null(vals)) {
