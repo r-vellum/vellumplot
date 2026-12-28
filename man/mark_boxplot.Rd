@@ -140,8 +140,11 @@ of the band (default 0.75, as ggplot2's), which dodged boxes share.}
 
 \item{fun}{For \code{mark_summary()}, the aggregation function or its name
 (default \code{"mean"}). With \code{fun.min} / \code{fun.max} it gives the point of the
-range. A function given by name (\code{"median"}) keeps the plot's spec
-serialisable (\code{\link[=spec_to_json]{spec_to_json()}}) and exportable to Vega-Lite.}
+range. A function of base R or stats, given by name (\code{"median"}) or
+as itself (\code{median}), keeps the plot's spec serialisable
+(\code{\link[=spec_to_json]{spec_to_json()}}, which writes it by name) and exportable to
+Vega-Lite; another function (a closure, another package's) cannot be
+serialised.}
 
 \item{fun.data}{For \code{mark_summary()}, a summary giving a point and a range
 per category: \code{"mean_se"} (mean +/- one standard error), \code{"mean_cl_normal"}

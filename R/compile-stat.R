@@ -3365,7 +3365,7 @@ NULL
 .stat_aggregate <- function(L) {
   x <- L$values$x
   y <- as.numeric(L$values$y)
-  f <- match.fun(.stat_param(L, "fun", "aggregate"))
+  f <- .stat_fun(.stat_param(L, "fun", "aggregate"))
   args <- L$stat_params[["fun.args"]] %||% list()
   fun <- if (length(args)) function(v) do.call(f, c(list(v), args)) else f
   xlevs <- .cat_levels(x)
@@ -3470,6 +3470,31 @@ NULL
   }
 }
 
+# The function of base R or stats named `name`, or NULL.
+.base_stats_fun <- function(name) {
+  get0(name, envir = baseenv(), mode = "function", inherits = FALSE) %||%
+    get0(
+      name,
+      envir = getNamespace("stats"),
+      mode = "function",
+      inherits = FALSE
+    )
+}
+
+# A stat's function parameter as a function: a function as it is, a name
+# looked up in base R and stats first, so a spec that wrote `"median"` for
+# `stats::median` (`.fun_param_name()`) computes with it whatever the
+# session defines by that name, and any other name as `match.fun()` finds it.
+.stat_fun <- function(f) {
+  if (is.character(f) && length(f) == 1L && !is.na(f)) {
+    hit <- .base_stats_fun(f)
+    if (!is.null(hit)) {
+      return(hit)
+    }
+  }
+  match.fun(f)
+}
+
 # Summarise y per x category (per group) into a point and a range, for
 # `mark_summary(fun.data = )` (or `fun.min` / `fun.max`), drawn as a point
 # range: ggplot2's `stat_summary()`. Missing values are left out; a category
@@ -3483,9 +3508,9 @@ NULL
   summ <- if (!is.null(sp[["fun.data"]])) {
     .summary_fun_data(sp[["fun.data"]], args)
   } else {
-    centre <- match.fun(sp[["fun"]] %||% "mean")
-    lo <- if (!is.null(sp[["fun.min"]])) match.fun(sp[["fun.min"]])
-    hi <- if (!is.null(sp[["fun.max"]])) match.fun(sp[["fun.max"]])
+    centre <- .stat_fun(sp[["fun"]] %||% "mean")
+    lo <- if (!is.null(sp[["fun.min"]])) .stat_fun(sp[["fun.min"]])
+    hi <- if (!is.null(sp[["fun.max"]])) .stat_fun(sp[["fun.max"]])
     function(v) {
       yc <- do.call(centre, c(list(v), args))
       c(
@@ -4104,7 +4129,7 @@ NULL
   Who <- .stat_who(L, "qq", start = TRUE)
   s0 <- L$values$sample %||% L$values$y %||% L$values$x
   s0 <- as.numeric(s0)
-  dist <- match.fun(.stat_param(L, "distribution", "qq"))
+  dist <- .stat_fun(.stat_param(L, "distribution", "qq"))
   .per_group(
     L,
     length(s0),
@@ -4129,7 +4154,7 @@ NULL
   Who <- .stat_who(L, "qq_line", start = TRUE)
   s0 <- L$values$sample %||% L$values$y %||% L$values$x
   s0 <- as.numeric(s0)
-  dist <- match.fun(.stat_param(L, "distribution", "qq_line"))
+  dist <- .stat_fun(.stat_param(L, "distribution", "qq_line"))
   .per_group(
     L,
     length(s0),
