@@ -255,6 +255,10 @@ labels all clear the next panel's.
 Why: overprinted labels cannot be read, and labels at a regular step still
 read as a scale.
 
+The angle labels around a polar panel are thinned the same way when their
+glyphs would overlap, with `check.overlap = TRUE`'s order: the first and
+last labels, then the middle ones. ggplot2's `coord_radial()` draws them all.
+
 To keep every label, give fewer `breaks`, a larger figure or a smaller
 `axis.text` size.
 
@@ -622,7 +626,10 @@ each break gets a tick pointing right and its label just past it. ggplot2
 draws the radius axis outside the panel, on its left edge, from the centre's
 height up, with the ticks pointing left. On a partial circle
 (`coord_radial(end = )`) both draw it as ggplot2 does: inside, along the
-start angle, on the side away from the arc.
+start angle, on the side away from the arc. There vellumplot also widens the
+panel's box around the arc until it holds the radius labels, so a small
+gauge never clips them; the arc gets smaller where the page has no room to
+spare.
 
 Why: the polar panel has no axis gutters, so the axis stays inside the disc
 where the circles it labels are, and the panel keeps its whole width.

@@ -363,7 +363,13 @@ NULL
     # (pulled in on a small panel, `.polar_rim()`)
     rl <- ctx$rlab %||% (ctx$rmax + 0.12)
     labs <- ctx$theta_sc$labels
+    # (on a small panel neighbouring labels would overlap: those that
+    # collide thin by the overlap rule)
+    keep <- .polar_theta_keep(ctx, ang, rl, labs, tel)
     for (i in seq_along(ang)) {
+      if (!keep[i]) {
+        next
+      }
       scene <- vellum::vl_draw(
         scene,
         vellum::vl_text_grob(
@@ -386,9 +392,8 @@ NULL
   ax <- .polar_r_axis(ctx)
   r_side <- if (r_aes == "y") "y.left" else "x.bottom"
   tel_r <- rt[[paste0("axis.ticks.", r_side)]]
-  tick_mm <- 0
+  tick_mm <- .polar_r_tick_mm(ctx, rt)
   if (!.is_blank(tel_r) && length(rbreaks)) {
-    tick_mm <- .tick_length(rt, r_side)
     rr <- vapply(rbreaks, ctx$r_map, 0)
     rr <- rr[is.finite(rr)]
     if (length(rr) && tick_mm != 0) {
@@ -411,29 +416,18 @@ NULL
 
   # radial tick labels up the top-centre spoke, past the ticks
   rel <- rt[[paste0("axis.text.", r_aes)]]
-  if (!.is_blank(rel) && length(rbreaks)) {
+  rl <- .polar_r_labels(ctx, rt)
+  if (!is.null(rl)) {
     gp <- .el_gpar_text(rel, features = .TNUM)
-    labs <- ctx$r_sc$labels
-    # (on a small panel the labels up the spoke would pile up: those that
-    # collide thin by the overlap rule)
-    keep <- .polar_radius_keep(ctx, rbreaks, labs, rel)
-    # (past the ticks, or a sliver off the spoke without them)
-    gap <- .axis_text_gap(rel, if (r_aes == "y") "y.left" else "x.bottom")
-    off_mm <- if (tick_mm > 0) tick_mm + gap else 0
-    off_nat <- if (tick_mm > 0) 0 else 0.02
-    for (i in seq_along(rbreaks)) {
-      if (!keep[i]) {
-        next
-      }
-      rr <- ctx$r_map(rbreaks[i])
+    for (i in which(rl$keep)) {
       scene <- vellum::vl_draw(
         scene,
         vellum::vl_text_grob(
-          labs[i],
-          x = vellum::vl_unit(rr * ax$dx + off_nat * ax$nx, "native") +
-            vellum::vl_unit(off_mm * ax$nx, "mm"),
-          y = vellum::vl_unit(rr * ax$dy + off_nat * ax$ny, "native") +
-            vellum::vl_unit(off_mm * ax$ny, "mm"),
+          rl$labels[i],
+          x = vellum::vl_unit(rl$x[i], "native") +
+            vellum::vl_unit(rl$off_mm * ax$nx, "mm"),
+          y = vellum::vl_unit(rl$y[i], "native") +
+            vellum::vl_unit(rl$off_mm * ax$ny, "mm"),
           just = ax$just,
           gp = gp
         )
@@ -441,6 +435,124 @@ NULL
     }
   }
   scene
+}
+
+# The length (mm) of a polar panel's radius ticks (`ctx`, `.polar_ctx()`,
+# theme `rt`): the tick length of the radius aesthetic's side, 0 when its
+# ticks are blank or there are no breaks.
+.polar_r_tick_mm <- function(ctx, rt) {
+  r_side <- if (ctx$theta_aes == "x") "y.left" else "x.bottom"
+  if (
+    .is_blank(rt[[paste0("axis.ticks.", r_side)]]) || !length(ctx$r_sc$breaks)
+  ) {
+    return(0)
+  }
+  .tick_length(rt, r_side)
+}
+
+# Where a polar panel (`ctx`, `.polar_ctx()`, theme `rt`) draws its radius
+# labels along its radius axis (`.polar_r_axis()`): each label's anchor
+# (`x`, `y`, native) and the mm (`off_mm`) it stands off the spoke along
+# the axis's normal, past the ticks (or a sliver off the spoke without
+# them), the labels, which of them it keeps (`.polar_radius_keep()`) and
+# their element. NULL when it draws none.
+.polar_r_labels <- function(ctx, rt) {
+  r_aes <- if (ctx$theta_aes == "x") "y" else "x"
+  rel <- rt[[paste0("axis.text.", r_aes)]]
+  rbreaks <- ctx$r_sc$breaks
+  if (.is_blank(rel) || !length(rbreaks)) {
+    return(NULL)
+  }
+  ax <- .polar_r_axis(ctx)
+  labs <- ctx$r_sc$labels
+  tick_mm <- .polar_r_tick_mm(ctx, rt)
+  gap <- .axis_text_gap(rel, if (r_aes == "y") "y.left" else "x.bottom")
+  off_nat <- if (tick_mm > 0) 0 else 0.02
+  rr <- vapply(rbreaks, ctx$r_map, 0)
+  list(
+    x = rr * ax$dx + off_nat * ax$nx,
+    y = rr * ax$dy + off_nat * ax$ny,
+    off_mm = if (tick_mm > 0) tick_mm + gap else 0,
+    labels = labs,
+    keep = .polar_radius_keep(ctx, rbreaks, labs, rel) & is.finite(rr),
+    el = rel
+  )
+}
+
+# How far (panel-native, `list(x = c(lo, hi), y = c(lo, hi))`) the radius
+# labels a partial arc (`ctx`, `.polar_ctx()`, on a panel of known size)
+# draws along its start spoke reach, with a small gap
+# (`.POLAR_LABEL_GAP_MM`) around them: the box around the arc takes them in
+# (`.polar_bbox()`), so they stay inside the panel. NULL on a full turn,
+# an unknown size or with no labels drawn.
+.polar_r_reach <- function(ctx, rt) {
+  half <- ctx$half_mm %||% NA_real_
+  if (!isTRUE(ctx$partial) || !is.finite(half) || half <= 0) {
+    return(NULL)
+  }
+  rl <- .polar_r_labels(ctx, rt)
+  if (is.null(rl) || !any(rl$keep)) {
+    return(NULL)
+  }
+  ax <- .polar_r_axis(ctx)
+  k <- which(rl$keep)
+  box <- vapply(
+    rl$labels[k],
+    function(l) .tick_label_box(l, rl$el, NA_real_)[c("w", "h")],
+    c(w = 0, h = 0)
+  )
+  # (each label's extent from its anchor, by its justification)
+  span <- function(just, size) {
+    a <- c(left = 0, bottom = 0, centre = 0.5, right = 1, top = 1)[[just]]
+    cbind(-a * size, (1 - a) * size)
+  }
+  sx <- span(ax$just[1], box["w", ])
+  sy <- span(ax$just[2], box["h", ])
+  g <- .POLAR_LABEL_GAP_MM
+  cx <- rl$x[k] + rl$off_mm * ax$nx / half
+  cy <- rl$y[k] + rl$off_mm * ax$ny / half
+  list(
+    x = c(min(cx + (sx[, 1] - g) / half), max(cx + (sx[, 2] + g) / half)),
+    y = c(min(cy + (sy[, 1] - g) / half), max(cy + (sy[, 2] + g) / half))
+  )
+}
+
+# Which angle labels (`labs` at angles `ang`, radius `rl`, element `el`) a
+# polar panel (`ctx`, `.polar_ctx()`) draws: on a panel of known size, those
+# whose glyphs would overlap a kept neighbour's thin, in the cartesian axes'
+# priority order (`.axis_label_priority()`: the ends, then the middles); all
+# of them when the size is unknown. A label's room is its glyphs' height,
+# not its line box, as a y axis's.
+.polar_theta_keep <- function(ctx, ang, rl, labs, el) {
+  n <- length(ang)
+  half <- ctx$half_mm %||% NA_real_
+  keep <- rep(TRUE, n)
+  if (n < 2L || !is.finite(half) || half <= 0) {
+    return(keep)
+  }
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  box <- vapply(
+    seq_len(n),
+    function(i) .tick_label_box(labs[[i]], el, NA_real_)[c("w", "h")],
+    c(w = 0, h = 0)
+  )
+  w <- box["w", ]
+  h <- pmax(box["h", ] - em + .GLYPH_EM * em, 0)
+  cx <- rl * cos(ang) * half
+  cy <- rl * sin(ang) * half
+  keep[] <- FALSE
+  for (i in .axis_label_priority(n)) {
+    if (!is.finite(cx[i]) || !is.finite(cy[i])) {
+      next
+    }
+    k <- which(keep)
+    hit <- abs(cx[i] - cx[k]) < (w[i] + w[k]) / 2 &
+      abs(cy[i] - cy[k]) < (h[i] + h[k]) / 2
+    if (!any(hit)) {
+      keep[i] <- TRUE
+    }
+  }
+  keep
 }
 
 # The spoke a polar panel (`ctx`, `.polar_ctx()`) draws its radius axis
@@ -467,30 +579,34 @@ NULL
 }
 
 # Which radius labels (`labs` at `rbreaks`, element `el`) a polar panel
-# (`ctx`, `.polar_ctx()`) draws up its spoke: on a panel of known
+# (`ctx`, `.polar_ctx()`) draws along its spoke: on a panel of known
 # size, those whose glyphs would overlap a kept neighbour thin by the
 # overlap rule (`.overlap_keep()`); all of them when the size is unknown.
-# As for a y axis (`.axis_keep()`), a label's room is its glyphs' height,
-# not its line box, and kept labels' glyphs do not overlap.
+# A label's room along the spoke is its extent in the spoke's direction:
+# up an upright spoke its glyphs' height, not its line box, as for a y axis
+# (`.axis_keep()`); along a level spoke its width; between the two, the
+# projection of both.
 .polar_radius_keep <- function(ctx, rbreaks, labs, el) {
   n <- length(rbreaks)
   half <- ctx$half_mm %||% NA_real_
   if (n < 2L || !is.finite(half)) {
     return(rep(TRUE, n))
   }
+  ax <- .polar_r_axis(ctx)
   rr <- vapply(rbreaks, ctx$r_map, 0)
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
-  h <- vapply(
+  size <- vapply(
     seq_len(n),
     function(i) {
-      box <- .tick_label_box(labs[[i]], el, NA_real_)[["h"]]
-      max(box - em + .GLYPH_EM * em, 0)
+      box <- .tick_label_box(labs[[i]], el, NA_real_)
+      h <- max(box[["h"]] - em + .GLYPH_EM * em, 0)
+      abs(ax$dx) * box[["w"]] + abs(ax$dy) * h
     },
     0
   )
   ok <- is.finite(rr)
   keep <- rep(FALSE, n)
-  keep[ok] <- .overlap_keep(rr[ok] * half, h[ok])
+  keep[ok] <- .overlap_keep(rr[ok] * half, size[ok])
   keep
 }
 

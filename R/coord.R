@@ -528,8 +528,11 @@ CoordSpec <- S7::new_class(
 # [-1, 1]; else, on each side, to the edge (1) where the arc passes through
 # that side's direction, or to the furthest the arc's ends reach out (their
 # angle labels included, at radius 1) or, past the centre (the inner
-# radius's ends, for a rim at `rmax`), a margin of `.POLAR_BOX_MARGIN`.
-.polar_bbox <- function(co, rmax = .POLAR_RMAX) {
+# radius's ends, for a rim at `rmax`), a margin of `.POLAR_BOX_MARGIN`. A
+# partial arc's box also takes in `reach` (native, `list(x = c(lo, hi), y =
+# c(lo, hi))`): how far its radius labels reach along its start spoke
+# (`.polar_r_reach()`), so they stay inside the panel.
+.polar_bbox <- function(co, rmax = .POLAR_RMAX, reach = NULL) {
   if (!.polar_partial(co)) {
     return(.POLAR_FULL_BOX)
   }
@@ -543,14 +546,19 @@ CoordSpec <- S7::new_class(
   card <- c(pi / 2, 0, -pi / 2, pi)
   off <- (dir * (pi / 2 - card) - min(arc)) %% (2 * pi)
   inside <- off <= abs(arc[2] - arc[1]) + 1e-9
-  reach <- c(
+  ends_reach <- c(
     max(sin(ends), max(rin * sin(ends)) + m),
     max(cos(ends), max(rin * cos(ends)) + m),
     min(sin(ends), min(rin * sin(ends)) - m),
     min(cos(ends), min(rin * cos(ends)) - m)
   )
-  b <- ifelse(inside, c(1, 1, -1, -1), reach)
-  list(x = c(b[4], b[2]), y = c(b[3], b[1]))
+  b <- ifelse(inside, c(1, 1, -1, -1), ends_reach)
+  out <- list(x = c(b[4], b[2]), y = c(b[3], b[1]))
+  if (!is.null(reach)) {
+    out$x <- c(min(out$x[1], reach$x[1]), max(out$x[2], reach$x[2]))
+    out$y <- c(min(out$y[1], reach$y[1]), max(out$y[2], reach$y[2]))
+  }
+  out
 }
 
 # How far past the centre (or the inner radius) a partial arc's panel

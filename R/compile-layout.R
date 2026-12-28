@@ -1983,7 +1983,8 @@ NULL
   strip_wrap_mm = NA_real_,
   dropped_tracks = character(),
   polar_rmax = .POLAR_RMAX,
-  legend_across = NA_real_
+  legend_across = NA_real_,
+  polar_reach = NULL
 ) {
   rt <- .rt_dropping(rt, dropped_tracks)
   place <- function(wrap, strip_wrap_mm) {
@@ -2005,7 +2006,8 @@ NULL
       strip_wrap_mm = strip_wrap_mm,
       dropped_tracks = dropped_tracks,
       polar_rmax = polar_rmax,
-      legend_across = legend_across
+      legend_across = legend_across,
+      polar_reach = polar_reach
     )
   }
   # (an aligned composition cell, laid out on no box, is given its wraps,
@@ -2284,7 +2286,8 @@ NULL
   coord,
   marginal,
   dropped_tracks,
-  polar_rmax = .POLAR_RMAX
+  polar_rmax = .POLAR_RMAX,
+  polar_reach = NULL
 ) {
   fa <- built$fa
   R <- fa$R
@@ -2327,7 +2330,7 @@ NULL
     # Polar panels are square (1 null x 1 null, respect = TRUE), or take the
     # shape of the box around a partial arc (`.polar_bbox()`) with its rim
     # at `polar_rmax`.
-    bb <- .polar_bbox(coord, polar_rmax)
+    bb <- .polar_bbox(coord, polar_rmax, polar_reach)
     panel_w <- vellum::vl_unit(diff(bb$x) / 2, "null")
     panel_h <- vellum::vl_unit(diff(bb$y) / 2, "null")
     respect <- TRUE
@@ -3832,7 +3835,8 @@ NULL
   strip_wrap_mm = NA_real_,
   dropped_tracks = character(),
   polar_rmax = .POLAR_RMAX,
-  legend_across = NA_real_
+  legend_across = NA_real_,
+  polar_reach = NULL
 ) {
   # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
   # instead): the first thing a plot too short for its rows gives up.
@@ -3857,7 +3861,8 @@ NULL
     coord,
     marginal,
     dropped_tracks,
-    polar_rmax
+    polar_rmax,
+    polar_reach
   )
   fa <- ms$fa
   R <- ms$R
@@ -4416,7 +4421,10 @@ NULL
     dropped_tracks = dropped_tracks,
     # the rim radius a polar panel is shaped for (`.polar_bbox()`), which
     # its drawer draws it in
-    polar_rmax = polar_rmax
+    polar_rmax = polar_rmax,
+    # how far its radius labels reach, which the box around a partial arc
+    # takes in (`.polar_r_reach()`)
+    polar_reach = polar_reach
   )
   # a top / left spacer shifts every track index after it
   .shift_tracks(
