@@ -1845,6 +1845,15 @@ test_that("a figure title aligned with the panels keeps clear of the collected l
       }
     }
   }
+  # on a page so short that the bands aligned with the panels leave the
+  # legend less height than a guide that cannot split needs, the legend
+  # keeps the packing the bands across the figure left it
+  p <- keyed(3)
+  kept_plot <- nrow(keys_of(drawn_text(laid(p, 6, 2, "plot"))))
+  if (kept_plot == 0L) {
+    skip("the legend goes at 6 x 2 in with these fonts even with \"plot\"")
+  }
+  expect_identical(nrow(keys_of(drawn_text(laid(p, 6, 2, "panel")))), kept_plot)
 })
 
 test_that("a figure title aligned with the panels reaches a block's outer edge", {

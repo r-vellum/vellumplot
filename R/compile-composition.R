@@ -1161,7 +1161,7 @@ NULL
   # lines), the bands then wrap to the panel columns that legend leaves,
   # and where that makes them taller the legend packs again into the
   # smaller height, kept only if it comes out no wider (a wider one would
-  # narrow the panels under the wrapped bands). A legend that keeps its
+  # narrow the panels under the wrapped bands) and fits that height. A legend that keeps its
   # first packing is a little taller than the cells' rows; it is centred
   # on them and reaches into the band rows in its own column, which the
   # bands, spanning the panel columns, leave empty.
@@ -1209,7 +1209,13 @@ NULL
     if (wrap_bands(kind_w)) {
       first <- list(pack = fig_pack, h = leg_h, w = W$u[[figlegend_col]])
       side_pack()
-      if (fig_pack$width > first$pack$width + 0.01) {
+      # (nor one whose tallest key column overruns the smaller height: a
+      # guide that cannot split comes back as wide but taller, and would
+      # be given back for a height the bands gained nothing from)
+      if (
+        fig_pack$width > first$pack$width + 0.01 ||
+          isTRUE(fig_pack$tallest > leg_h + 0.01)
+      ) {
         fig_pack <- first$pack
         leg_h <- first$h
         W$u[[figlegend_col]] <- first$w
