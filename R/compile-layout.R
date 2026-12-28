@@ -5081,7 +5081,7 @@ NULL
   }
   hsc <- axis_of(
     h,
-    ctx[["horizontal"]]$name %||% ctx$horizontal_name,
+    (if (!horiz) h$name) %||% ctx$horizontal_name,
     "0",
     h_aes,
     if (!horiz) h$labels
