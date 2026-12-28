@@ -1563,6 +1563,46 @@ test_that("a faceted cell whose panel rows differ takes a block and the others s
   expect_identical(.comp_cell_modes(hconcat(f3, a)), c("opaque", "aligned"))
 })
 
+test_that("a block's background stays beneath an aligned neighbour's end tick labels", {
+  two <- data.frame(
+    d = as.Date("2000-01-01") + 0:59,
+    v = sin(1:60 / 5),
+    h = rep(c("row one", "row two"), 30)
+  )
+  a <- vplot(two) |> mark_line(x = d, y = v)
+  f <- vplot(two) |>
+    mark_line(x = d, y = v, color = h) |>
+    facet_wrap(~h, ncol = 1)
+  for (w in c(5.5, 6.5, 7.5)) {
+    comp <- hconcat(a, f, width = w, height = 3)
+    expect_identical(.comp_cell_modes(comp), c("aligned", "opaque"))
+    nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(
+      layout_scene(comp)
+    )
+    # no filled rect drawn after a text overlaps that text's ink
+    tx <- which(nodes$kind == "text" & !is.na(nodes$label))
+    fill <- which(nodes$kind == "rect" & nodes$has_fill)
+    covered <- vapply(
+      tx,
+      function(i) {
+        later <- fill[fill > i]
+        any(
+          nodes$ink_x0[later] < nodes$ink_x1[i] - 0.5 &
+            nodes$ink_x1[later] > nodes$ink_x0[i] + 0.5 &
+            nodes$ink_y0[later] < nodes$ink_y1[i] - 0.5 &
+            nodes$ink_y1[later] > nodes$ink_y0[i] + 0.5
+        )
+      },
+      NA
+    )
+    expect_identical(
+      nodes$label[tx][covered],
+      character(),
+      info = paste(w, "in")
+    )
+  }
+})
+
 test_that("a cell left out of the alignment aligns again once nothing it clashes with stays", {
   fg <- cb_plot() |> facet_grid(am ~ vs)
   p <- cb_plot()
