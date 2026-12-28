@@ -4975,8 +4975,9 @@ NULL
 # row of turned x labels shortens the panels as drawn; else a short stand-in
 # and its name. Under `coord_fixed()` the panel keeps the shape of the two
 # ranges once both are known, as it is drawn.
-# Never below a sliver, so a plot with no room for its panels even with
-# the tracks the layout solve leaves out still thins rather than erroring.
+# A panel left no room at all even with the tracks the layout solve leaves
+# out is fitted as a sliver, so its axis still thins rather than erroring;
+# a narrow one is fitted at its own size, however small.
 # A plot's free scales fit their breaks to the same panel, laid out once.
 .axis_fit_panel_mm <- function(
   spec,
@@ -5109,6 +5110,7 @@ NULL
       spec@marginal,
       page_height = box[[2]],
       page_width = box[[1]],
+      wrap_x = st$wrap_x,
       dropped_tracks = st$dropped_tracks
     )
   }
@@ -5117,41 +5119,33 @@ NULL
     built = built,
     rt = rt,
     guides = ctx$guides %||% list(),
+    wrap_x = TRUE,
     dropped_tracks = character()
   )
-  lay <- layout(st)
-  # The layout solve's own steps, along the axis fitted: first a legend
-  # that runs off the page goes; then, while the panels are shorter (or
-  # narrower) than `.PANEL_MIN_MM`, the tracks of that direction in
-  # `.DROP_TABLE` order (the caption, subtitle and title first down the
-  # page). The panel is fitted as it is drawn without them. (Tracks the
-  # solve leaves out across the other way do not change its length.)
-  legends <- .overrun_kinds(.plan_tracks(lay), legends = TRUE)
-  if (length(legends)) {
-    for (kind in legends) {
-      st <- .drop_kind(st, kind, flip) %||% st
-    }
-    lay <- layout(st)
-  }
-  len_of <- function(lay) {
-    .lay_panel_mm(lay, box, rt, each = TRUE)[[if (horiz) "w" else "h"]]
-  }
-  len <- len_of(lay)
-  dir <- if (horiz) "col" else "row"
-  for (step in .plot_drop_steps(st, flip, FALSE)) {
-    if (isTRUE(len >= .PANEL_MIN_MM)) {
-      break
-    }
-    if (step$dir != dir || step$give_back) {
-      next
-    }
-    nxt <- step$apply(st)
-    if (!is.null(nxt)) {
-      st <- nxt
-      len <- len_of(layout(st))
-    }
-  }
-  out <- if (is.na(len)) sliver else max(len, sliver)
+  # The layout solve, as the plot's (`.plan_solve()`): the legends that run
+  # off the box go first; the long x labels keep to one line; the optional
+  # tracks go in `.DROP_TABLE` order, in either direction, while the
+  # panels are short; and tick labels thinned away altogether give their
+  # tracks back, as do the axis titles that overrun their room. The panel
+  # is fitted as it is drawn after all of them.
+  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+  solved <- .solve_plot_overrun(
+    layout(st),
+    st,
+    layout = layout,
+    room = c(
+      w = box[[1]] * 25.4 - pm[2] - pm[4],
+      h = box[[2]] * 25.4 - pm[1] - pm[3]
+    ),
+    # (a polar plot fits no date breaks to its panel, `.axis_label_fit()`)
+    flip = flip,
+    polar = FALSE
+  )
+  len <- .lay_panel_mm(solved$lay, box, rt, each = TRUE)[[
+    if (horiz) "w" else "h"
+  ]]
+  # (no room: NA, or a size of zero or less)
+  out <- if (is.na(len) || len <= 0) sliver else len
   if (!is.null(pctx)) {
     .ctx_set_fit_panel(pctx, key, out)
   }

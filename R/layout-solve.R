@@ -1084,6 +1084,56 @@ NULL
   out
 }
 
+# The layout solve of a plot (`.solve_overrun()`) from its first layout
+# `lay` and `state` (`spec`, `built`, `rt`, `guides`, `wrap_x`,
+# `dropped_tracks`), placed by `layout(state)` on a box whose content is
+# `room` mm (`c(w, h)`): the plot's own solve (`.plan_solve()`), and the
+# date-break fit's provisional layout of it (`.axis_fit_panel_mm()`), so
+# the panel fitted is the one drawn. `flip` and `polar` are the plot's
+# coordinate flags, `box` names the box in the warning.
+.solve_plot_overrun <- function(
+  lay,
+  state,
+  layout,
+  room,
+  flip,
+  polar = FALSE,
+  box = "plot"
+) {
+  .solve_overrun(
+    lay,
+    state,
+    layout = layout,
+    tracks = .plan_tracks,
+    room = room,
+    unwrap = function(st, lay) {
+      if (st$wrap_x && (.any_wrap(lay$xwrap_mm) || .any_wrap(lay$x2wrap_mm))) {
+        st$wrap_x <- FALSE
+        st
+      }
+    },
+    steps = function(st) .plot_drop_steps(st, flip, polar, box),
+    # (a wrapped strip follows the panel width, which a drop can change)
+    jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_),
+    # a legend that runs off the page even wrapped or whose key columns
+    # would squeeze the panels goes first
+    first = function(lay) .overrun_kinds(.plan_tracks(lay), legends = TRUE),
+    # tick labels thinned away altogether, and what the measure found
+    # overrunning its room even wrapped (the track model's `overrun`: a
+    # y-axis title too long for the panels' height, an x-axis title too
+    # long for its room or too tall wrapped, a legend that runs off the
+    # page), each in the direction it ran short in
+    emptied = function(lay) {
+      tk <- .plan_tracks(lay)
+      e <- .keeps_emptied(lay, tk)
+      over <- .overrun_kinds(tk)
+      out <- union(names(e)[e == "empty"], over)
+      dirs <- attr(over, "dirs")
+      if (length(dirs)) structure(out, dirs = dirs) else out
+    }
+  )
+}
+
 # --- the warning --------------------------------------------------------------
 
 # The kind of box a plot of scope `scope` is drawn into, for the overrun
