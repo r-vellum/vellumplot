@@ -267,7 +267,8 @@ NULL
           comp@plots[[i]],
           scope$plots[[i]],
           ctx,
-          box_mm = if (!is.null(pages[[i]])) pages[[i]] * 25.4
+          box_mm = if (!is.null(pages[[i]])) pages[[i]] * 25.4,
+          block = TRUE
         ))
         outside[i] <- list(given[[i]]$guides)
       }
@@ -298,7 +299,10 @@ NULL
     }
   }
   guides <- if (collect) .pool_guides(outside) else list()
-  if (length(guides)) {
+  # (only a cell whose date breaks were fitted is built again, and a
+  # block of an aligned parent only for its block)
+  fitted <- vapply(builds, function(b) isTRUE(b$ctx$fit_read$yes), NA)
+  if (length(guides) && any(fitted) && !isTRUE(place$block)) {
     if (!up && !is.null(box_mm)) {
       fit_pages <- .comp_fit_pages(comp, box_mm, rt0, unname(guides), place)
     }
@@ -642,18 +646,18 @@ NULL
 # from that build.
 .comp_nested_refit <- function(pl, box) {
   place <- pl$place
-  if (!isTRUE(place$up) || is.null(box$mm)) {
+  if (!isTRUE(place$up)) {
     return(place)
   }
   comp <- pl$nested
   rtn <- .resolve_theme(.comp_figure_theme(comp))
-  fits <- .comp_fit_pages(comp, pmax(box$mm, 0), rtn, place = place)
-  moved <- function(build, i) {
-    isTRUE(build$ctx$fit_read$yes) &&
-      !isTRUE(all.equal(
-        unname(build$ctx$layout$fit$page),
-        unname(fits[[i]])
-      ))
+  fits <- if (!is.null(box$mm)) {
+    .comp_fit_pages(comp, pmax(box$mm, 0), rtn, place = place)
+  }
+  # (a cell keeps its fit box when the block's is unknown, and drops the
+  # guides it gave up; `.comp_refit()` keeps a build whose terms hold)
+  fit_of <- function(build, i, keys) {
+    list(page = fits[[i]] %||% build$ctx$layout$fit$page, collected = keys)
   }
   if (!is.null(place$plans)) {
     # (an aligned cell is solved again from its new build; a block builds
@@ -661,7 +665,7 @@ NULL
     for (i in seq_along(place$plans$plans)) {
       plan <- place$plans$plans[[i]]
       cell <- plan$cell
-      if (is.null(cell) || .comp_block(plan) || !moved(plan$build, i)) {
+      if (is.null(cell) || .comp_block(plan)) {
         next
       }
       build <- .comp_refit(
@@ -670,29 +674,32 @@ NULL
         cell$scope,
         cell$ctx,
         cell$page,
-        list(page = fits[[i]], collected = cell$keys)
+        fit_of(plan$build, i, cell$keys)
       )
+      if (identical(build, plan$build)) {
+        next
+      }
       plan <- .plan_solve(build, collected = cell$keys, solve = FALSE)
       plan$cell <- cell
       place$plans$plans[[i]] <- plan
     }
     return(place)
   }
-  pages <- .comp_build_pages(comp, box$mm / 25.4)
+  pages <- if (!is.null(box$mm)) .comp_build_pages(comp, box$mm / 25.4)
   for (i in seq_along(place$cells)) {
     cell <- place$cells[[i]]
-    if (!is.null(cell$build) && moved(cell$build, i)) {
+    if (!is.null(cell$build)) {
       place$cells[[i]]$build <- .comp_refit(
         cell$build,
         comp@plots[[i]],
         pl$scope$plots[[i]],
         pl$ctx,
-        pages[[i]],
-        list(page = fits[[i]], collected = cell$collected)
+        pages[[i]] %||% cell$build$ctx$layout$page,
+        fit_of(cell$build, i, cell$collected)
       )
     }
   }
-  place$fit_pages <- fits
+  place$fit_pages <- fits %||% place$fit_pages
   place
 }
 

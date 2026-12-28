@@ -1227,3 +1227,37 @@ test_that("compose_annotation(alt =) sets the composition's alt text", {
     compose_annotation(hconcat(a, b), alt = quote(x^2))
   })
 })
+
+test_that("only a plot that may draw a date or time axis counts as one for its breaks' fit", {
+  days <- data.frame(
+    d = as.Date("2000-01-01") + 0:9,
+    t = as.POSIXct("2000-01-01", tz = "UTC") + 0:9 * 3600,
+    v = 1:10,
+    g = letters[1:10]
+  )
+  may <- vellumplot:::.may_time_axis
+  expect_false(may(vplot(days) |> mark_point(x = v, y = v)))
+  expect_false(may(vplot(days) |> mark_bar(x = g, y = v)))
+  expect_true(may(vplot(days) |> mark_line(x = d, y = v)))
+  expect_true(may(vplot(days) |> mark_line(x = v, y = t)))
+  # (an expression is not known before the plot is built)
+  expect_true(may(vplot(days) |> mark_line(x = as.Date(v), y = v)))
+  expect_true(
+    may(vplot(days) |> mark_point(x = v, y = v) |> scale_x_date())
+  )
+  # a layer's own data counts, and a constant date
+  expect_true(
+    may(
+      vplot(days) |>
+        mark_point(x = v, y = v) |>
+        mark_line(data = days, x = d, y = v)
+    )
+  )
+  expect_true(
+    may(
+      vplot(days) |>
+        mark_point(x = v, y = v) |>
+        mark_rule(xintercept = as.Date("2000-01-05"))
+    )
+  )
+})

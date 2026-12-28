@@ -4978,7 +4978,8 @@ NULL
 # A panel left no room at all even with the tracks the layout solve leaves
 # out is fitted as a sliver, so its axis still thins rather than erroring;
 # a narrow one is fitted at its own size, however small.
-# A plot's free scales fit their breaks to the same panel, laid out once.
+# A panel is laid out once per compile for the same terms
+# (`.ctx_fit_panel()`).
 .axis_fit_panel_mm <- function(
   spec,
   rt,
@@ -5018,8 +5019,9 @@ NULL
   } else if (!is.null(kctx$vertical)) {
     kctx$vertical <- kctx$vertical["name"]
   }
-  key <- list(horiz, kctx, box, fitted, lock)
-  hit <- if (!is.null(pctx)) .ctx_fit_panel(pctx, key)
+  cc <- .ctx_compile(pctx)
+  key <- list(spec, rt, fa, horiz, kctx, box, fitted, lock)
+  hit <- if (!is.null(cc)) .ctx_fit_panel(cc, key)
   if (!is.null(hit)) {
     return(hit)
   }
@@ -5146,8 +5148,8 @@ NULL
   ]]
   # (no room: NA, or a size of zero or less)
   out <- if (is.na(len) || len <= 0) sliver else len
-  if (!is.null(pctx)) {
-    .ctx_set_fit_panel(pctx, key, out)
+  if (!is.null(cc)) {
+    .ctx_set_fit_panel(cc, key, out)
   }
   out
 }

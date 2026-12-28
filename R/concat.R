@@ -1672,6 +1672,9 @@ compose_annotation <- function(
 #
 # * `up`: its parent collected its legend; it draws no legend band of
 #   its own, its cells still leaving the collected guides out.
+# * `block`: it is drawn as a block of an aligned parent, which builds its
+#   date-fitted cells again for the block (`.comp_nested_refit()`), so
+#   collecting its legend does not.
 # * `plans`: an aligned one's plans and pooled guides (`.comp_plans()`), made
 #   when its legend was collected, for `.draw_composition()` to draw from.
 # * `trim`: the sides (`top`, `bottom`, `left`, `right`, logical) next to a
@@ -1685,9 +1688,10 @@ compose_annotation <- function(
   up = FALSE,
   plans = NULL,
   trim = NULL,
-  cells = list()
+  cells = list(),
+  block = FALSE
 ) {
-  list(up = up, plans = plans, trim = trim, cells = cells)
+  list(up = up, plans = plans, trim = trim, cells = cells, block = block)
 }
 
 # The placement of `comp@plots[[i]]` in its composition's placement `place`
@@ -1862,7 +1866,9 @@ compose_annotation <- function(
   # a cell whose date breaks were fitted to its box is built again without
   # the guides it gave up, on the box the collected legend leaves it, so
   # its breaks fit the panel drawn
-  if (length(pooled)) {
+  # (a block of an aligned parent is built again for its block instead)
+  fitted <- vapply(cells, function(cl) isTRUE(cl$build$ctx$fit_read$yes), NA)
+  if (length(pooled) && any(fitted) && !isTRUE(place$block)) {
     if (!up && known) {
       fit_pages <- .comp_fit_pages(comp, box_mm, rt0, pooled, place)
     }
@@ -2016,7 +2022,8 @@ compose_annotation <- function(
   i,
   room = TRUE
 ) {
-  if (!length(so_far)) {
+  # (a cell that cannot draw a date or time axis has no breaks to fit)
+  if (!length(so_far) || !.may_time_axis(comp@plots[[i]])) {
     return(list(page = fit_page))
   }
   if (room && !is.null(box_mm) && all(is.finite(box_mm))) {
@@ -2026,6 +2033,52 @@ compose_annotation <- function(
     page = fit_page,
     collected = .fit_keys(vapply(so_far, .guide_key, ""))
   )
+}
+
+# Could plot `p` draw a date or time position axis, whose breaks are fitted
+# to its panel (`.axis_label_fit()`)? FALSE only when it plainly cannot:
+# no x or y scale of a date or time type, and every layer's position
+# channels (x, y and their ends, extents and intercepts) map columns of its
+# data, or constants, that are not dates, date-times or times. TRUE when
+# that is not known before the plot is built (an expression, a value
+# mapped after the stat, a condition).
+.may_time_axis <- function(p) {
+  if (!S7::S7_inherits(p, PlotSpec)) {
+    return(TRUE)
+  }
+  time <- c("Date", "POSIXct", "POSIXlt", "hms")
+  for (aes in c("x", "y")) {
+    ss <- .scale_for(p, aes)
+    if (!is.null(ss) && ss@type %in% c("date", "datetime", "time")) {
+      return(TRUE)
+    }
+  }
+  for (L in p@layers) {
+    data <- L@data %||% p@data
+    if (any(vapply(L@params, inherits, NA, time))) {
+      return(TRUE)
+    }
+    for (nm in grep("^[xy]", names(L@encoding), value = TRUE)) {
+      ch <- L@encoding[[nm]]
+      if (
+        isTRUE(ch@after) ||
+          !is.null(ch@condition) ||
+          identical(ch@type, "temporal")
+      ) {
+        return(TRUE)
+      }
+      e <- if (rlang::is_quosure(ch@expr)) rlang::quo_get_expr(ch@expr)
+      if (is.symbol(e) && is.data.frame(data)) {
+        v <- data[[as.character(e)]]
+        if (is.null(v) || inherits(v, time)) {
+          return(TRUE)
+        }
+      } else if (!(is.atomic(e) && !inherits(e, time))) {
+        return(TRUE)
+      }
+    }
+  }
+  FALSE
 }
 
 # A nested composition's collected legend, given up to its collecting parent:
@@ -2046,7 +2099,13 @@ compose_annotation <- function(
 # insets keep their own legends, as a nested composition's do. `scope` is the
 # nested composition's scope (`.comp_scope()`), which the plans keep, and
 # `ctx` the compile context they are made in (R/context.R).
-.comp_collect_up <- function(comp, scope = NULL, ctx, box_mm = NULL) {
+.comp_collect_up <- function(
+  comp,
+  scope = NULL,
+  ctx,
+  box_mm = NULL,
+  block = FALSE
+) {
   if (!identical(comp@guides, "collect") || !length(comp@plots)) {
     return(NULL)
   }
@@ -2060,10 +2119,10 @@ compose_annotation <- function(
       scope,
       ctx,
       page = if (!is.null(box_mm)) box_mm / 25.4,
-      place = .comp_place(up = TRUE)
+      place = .comp_place(up = TRUE, block = block)
     )
     return(list(
-      place = .comp_place(up = TRUE, plans = cp),
+      place = .comp_place(up = TRUE, plans = cp, block = block),
       guides = if (shown) cp$guides else list(),
       interactive = any(vapply(cp$plans, .comp_plan_interactive, NA))
     ))
@@ -2073,6 +2132,7 @@ compose_annotation <- function(
     comp,
     .resolve_theme(.comp_figure_theme(comp)),
     up = TRUE,
+    place = .comp_place(block = block),
     scope = scope,
     ctx = ctx,
     box_mm = box_mm
