@@ -198,9 +198,11 @@ test_that("unserializable pieces are refused with a classed error, not dropped",
     scale_y_continuous(sec.axis = sec_axis(function(x) x * 2))
   expect_error(as_spec(p_sec), class = "vellumplot_unserializable")
 
-  # per-layer data is not serializable
+  # a layer's own data too large to write inline
+  big <- data.frame(x = seq_len(3000), y = seq_len(3000))
   p_dat <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg, data = head(mtcars))
+    mark_point(x = wt, y = mpg) |>
+    mark_point(x = x, y = y, data = big)
   expect_error(as_spec(p_dat), class = "vellumplot_unserializable")
 })
 
@@ -536,12 +538,6 @@ test_that("ordered factors and POSIXct time zones survive a round-trip", {
 # coord's `start = 0` / `direction = 1` / `rmin = 0` did), so sweep a broad set
 # of constructors through the real wire format and require the round-tripped
 # spec to render the identical SVG.
-
-# The SVG of a plot, with the per-render accessible-description counter ids
-# (`vl<n>-d`) normalised so two renders of the same plot compare equal.
-rt_svg <- function(p) {
-  gsub("vl[0-9]+", "vl", vellum::vl_scene_svg(vellum::as_vellum_scene(p)))
-}
 
 test_that("a JSON round-trip renders identically across constructors", {
   skip_if_not_installed("jsonlite")

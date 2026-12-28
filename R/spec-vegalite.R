@@ -4552,10 +4552,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       plot@layers[[i]]@interactivity <- list()
     }
   }
-  # A layer's own data is not part of the spec IR, which refuses it: it is
-  # taken off for `as_spec()` and put back on the IR layer as its data
-  # record, inline or by name under the plot data's size limit, which the
-  # layer writes as its own Vega-Lite data.
+  # A layer's own data is taken off for `as_spec()`, which writes it only
+  # inline, and put back on the IR layer as its data record, inline or by
+  # name under the plot data's size limit, which the layer writes as its own
+  # Vega-Lite data.
   # A missing label (`labs(title = NA)`) draws none, as a blank one does, and
   # the spec IR takes only text: it goes as the blank label.
   if (S7::S7_inherits(plot, PlotSpec)) {
