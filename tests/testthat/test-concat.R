@@ -1258,3 +1258,70 @@ test_that("only a plot that may draw a date or time axis counts as one for its b
     )
   )
 })
+
+test_that("an aligned composition fits its cells' date breaks to the panel width its grid gives them", {
+  days <- data.frame(d = as.Date("2000-01-01") + 0:59, v = sin(1:60 / 5))
+  p <- vplot(days) |> mark_line(x = d, y = v)
+  labels_for <- function(len) {
+    local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
+    as.character(
+      suppressWarnings(vellumplot:::.build_panels(p))$scales$x$labels
+    )
+  }
+  fit <- .axis_fit_panel_mm
+  checked <- 0L
+  for (comp_of in list(
+    function(w) hconcat(p, p, p, width = w, height = 3),
+    function(w) hconcat(p, p, p, p, width = w, height = 3),
+    function(w) {
+      concat(p, p, p, p, ncol = 2, width = w, height = 4) |>
+        compose_annotation(title = "A figure title")
+    }
+  )) {
+    for (w in c(3, 3.75, 4.5, 5, 6)) {
+      lens <- numeric()
+      local_mocked_bindings(
+        .axis_fit_panel_mm = function(spec, rt, horiz, ...) {
+          len <- fit(spec, rt, horiz, ...)
+          if (horiz) {
+            lens <<- c(lens, len)
+          }
+          len
+        }
+      )
+      s <- suppressWarnings(vellum::as_vellum_scene(comp_of(w)))
+      pn <- vellum::vl_scene_model(s)$panels
+      pp <- pn[pn$name == "cell-1-panel-1-1", ]
+      ax <- pn[grepl("^cell-1-axis-x", pn$name), ][1, ]
+      wmm <- (pp$x1 - pp$x0) / 96 * 25.4
+      # (a cell squeezed so far that its grid gives up tracks a lone plot
+      # keeps is fitted on the lone plot's terms)
+      if (wmm < 12) {
+        next
+      }
+      checked <- checked + 1L
+      # the cell is fitted to the panel width the grid draws: between the
+      # width laid out with a stand-in label and with the end labels it
+      # draws (whose spacer the grid may share with the cell beside it), to
+      # within a quarter of a millimetre
+      expect_gt(wmm, min(lens) - 0.25, label = paste(w, "in"))
+      expect_lt(wmm, max(lens) + 0.25, label = paste(w, "in"))
+      tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+      tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+      mid <- (tx$x0 + tx$x1) / 2
+      drawn <- tx$label[
+        tx$y0 >= ax$y1 - 1 &
+          tx$y0 <= ax$y1 + 10 &
+          mid >= pp$x0 &
+          mid <= pp$x1 &
+          tx$label != "d"
+      ]
+      # (a width whose breaks change within a millimetre is left out, so a
+      # font's metrics cannot tip it)
+      if (identical(labels_for(wmm - 1), labels_for(wmm + 1))) {
+        expect_identical(drawn, labels_for(wmm), info = paste(w, "in"))
+      }
+    }
+  }
+  expect_gt(checked, 0L)
+})

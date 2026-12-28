@@ -34,7 +34,10 @@ NULL
 #'   composition cell measured in several passes is built once
 #'   (`.ctx_build()`).
 #' * `fits`: the panel lengths the date-break fit laid out so far
-#'   (`.axis_fit_panel_mm()`), by all of their terms (`.ctx_fit_panel()`).
+#'   (`.axis_fit_panel_mm()`), by the terms the layout reads
+#'   (`.ctx_fit_panel()`). The compiles of one `as_vellum_scene()` or
+#'   `animate()` call share it: the probes that place an auto legend and
+#'   the scale training of the states and their keyframes.
 #' * `overrun`: the rows the draws dropped, collected into one warning
 #'   (`.ctx_overrun()`), or NULL when each plot warns on its own.
 #' * `anim`: the animation context (`.anim_ctx()`), or NULL outside
@@ -186,12 +189,14 @@ NULL
 # `memo = FALSE` opens no text-metric memo (an animation's scale training,
 # which is not a compile); an environment is a memo opened by the caller,
 # which `animate()` shares between the keyframe compiles of one call
-# (`.ctx_text()`).
+# (`.ctx_text()`). `fits` is the date-break fit's cache, shared with the
+# compiles that lay out the same plot (`.ctx_fit_panel()`).
 .compile_ctx <- function(
   anim = NULL,
   overrun = NULL,
   memo = TRUE,
-  element_keys = FALSE
+  element_keys = FALSE,
+  fits = new.env(parent = emptyenv())
 ) {
   structure(
     list(
@@ -200,7 +205,7 @@ NULL
       lint = .ctx_lint(),
       glyphs = new.env(parent = emptyenv()),
       builds = new.env(parent = emptyenv()),
-      fits = new.env(parent = emptyenv()),
+      fits = fits,
       overrun = overrun,
       anim = anim
     ),
@@ -414,8 +419,17 @@ NULL
   e$state <- NULL
   e$k <- NULL
   e$kvars <- NULL
+  e$pooling <- FALSE
   class(e) <- "vellumplot_anim_ctx"
   e
+}
+
+# Whether the builds under way only pool the states' layers for the frozen
+# scales (`pooling`), whose axes are not drawn: their date breaks are not
+# fitted (`.axis_label_fit()`).
+.ctx_anim_pooling <- function(actx, pooling) {
+  actx$pooling <- pooling
+  invisible()
 }
 
 # The keyframe about to be compiled: its state's label (`state`), index
@@ -737,10 +751,11 @@ NULL
 }
 
 # The panel length (mm) the date-break fit found for `key` earlier in the
-# compile whose context is `cc` (`.axis_fit_panel_mm()`), or NULL. The key
-# holds every input of the fit, the plot itself included, so a free scale's
-# panels, the identical cells of a composition and the builds of one cell
-# on the same terms lay the panel out once.
+# compile whose context is `cc`, or in a compile sharing its cache
+# (`.axis_fit_panel_mm()`), or NULL. The key holds every input the layout
+# reads (`.fit_layout_key()`), so a free scale's panels, the identical
+# cells of a composition, the builds of one cell on the same terms, an auto
+# legend's probes and an animation's states lay the panel out once.
 .ctx_fit_panel <- function(cc, key) {
   for (e in cc$fits$entries) {
     if (identical(e$key, key)) {

@@ -1902,11 +1902,12 @@ compose_annotation <- function(
 # take theirs, as an independent composition places them
 # (`.comp_indep_bands()`, the trim of placement `place`), with the plot
 # margin a cell drops on a trimmed edge added back. An aligned
-# composition fits its cells to the same box: its bands and legend take the
-# same room, and its cells' own tracks are measured by the fit itself. A
-# neighbour's wider axis tracks, which the merge gives an aligned cell too,
-# are not known before the grid exists, so the fit leaves them out. NULL
-# entries when `box_mm` is unknown.
+# composition's bands and legend take the same room, and its cells share
+# what its margin and the spacing between them leave
+# (`.comp_aligned_fit_boxes()`); their own tracks are measured by the fit
+# itself. A neighbour's wider axis tracks, which the merge gives an aligned
+# cell too, are not known before the grid exists, so the fit leaves them
+# out. NULL entries when `box_mm` is unknown.
 .comp_fit_pages <- function(
   comp,
   box_mm,
@@ -1916,6 +1917,12 @@ compose_annotation <- function(
 ) {
   if (is.null(box_mm) || !all(is.finite(box_mm))) {
     return(vector("list", length(comp@plots)))
+  }
+  # (a composition drawn on a page of its own size is drawn on whole
+  # pixels, `.px_page()`, and so is the box its cells share)
+  own <- c(comp@width, comp@height)
+  if (isTRUE(all.equal(unname(box_mm), own * 25.4))) {
+    box_mm <- .px_page(own, comp@dpi) * 25.4
   }
   side <- .fig_legend_side(rt0)
   b <- box_mm -
@@ -1943,6 +1950,9 @@ compose_annotation <- function(
     )
     b[1] <- b[1] - pack$width - .comp_indep_leg_gap(comp, place, side, rt0)
   }
+  if (.comp_alignable(comp)) {
+    return(.comp_aligned_fit_boxes(comp, b, rt0, guides, side, place, box_mm))
+  }
   boxes <- .comp_cell_boxes(comp, pmax(b, 0), rt0)
   trim <- place$trim
   if (!any(vapply(trim, isTRUE, NA))) {
@@ -1965,6 +1975,57 @@ compose_annotation <- function(
     m <- rep_len(.resolve_theme(.theme_of(p))[["plot.margin"]] %||% 0, 4L)
     m[!edge] <- 0
     boxes[[i]] + c(m[2] + m[4], m[1] + m[3]) / 25.4
+  })
+}
+
+# The fit boxes (inches) of the cells of aligned composition `comp`
+# (`.comp_fit_pages()`), from `b` (mm, w / h): its box less the figure's
+# bands and collected legend (`guides`, on `side`, as placed by `place` in
+# `box_mm`). The aligned grid keeps the figure's plot margin around the
+# cells, where the bands have not taken it, and the panel spacing between
+# them, and draws each cell without its own plot margin. So each cell's
+# share is taken of what is left inside them, and its own plot margin is
+# added back, as the fit lays the cell out with it: the panel the cell is
+# fitted to is then as wide as the grid gives it, before a neighbour's
+# wider tracks.
+.comp_aligned_fit_boxes <- function(comp, b, rt0, guides, side, place, box_mm) {
+  m <- .comp_apply_band_trim(
+    rep_len(rt0[["plot.margin"]] %||% 0, 4L),
+    place$trim
+  )
+  bands <- .comp_indep_bands(
+    comp,
+    guides,
+    side,
+    rt0,
+    place$trim,
+    box_mm[1],
+    box_mm[2]
+  )
+  # (a band row of the figure's margin is already off `b`)
+  if (!is.null(bands$top$margin)) {
+    m[1] <- 0
+  }
+  if (!is.null(bands$bottom$margin)) {
+    m[3] <- 0
+  }
+  gap <- rt0[["panel.spacing"]] %||% 5
+  inner <- b -
+    c(
+      m[2] + m[4] + (comp@ncol - 1L) * gap,
+      m[1] + m[3] + (comp@nrow - 1L) * gap
+    )
+  boxes <- .comp_cell_boxes(comp, pmax(inner, 0), rt0)
+  lapply(seq_along(boxes), function(i) {
+    p <- comp@plots[[i]]
+    if (is.null(boxes[[i]]) || !S7::S7_inherits(p, PlotSpec)) {
+      return(boxes[[i]])
+    }
+    a <- .comp_cell_area(comp, i)
+    # (a cell spanning tracks spans the spacing between them too)
+    span <- c(a$cs - 1L, a$rs - 1L) * gap
+    pm <- rep_len(.resolve_theme(.theme_of(p))[["plot.margin"]] %||% 0, 4L)
+    boxes[[i]] + (span + c(pm[2] + pm[4], pm[1] + pm[3])) / 25.4
   })
 }
 

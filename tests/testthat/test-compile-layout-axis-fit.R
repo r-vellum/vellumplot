@@ -559,3 +559,122 @@ test_that("date breaks for facet columns draw no fewer labels than the densest s
   }
   expect_gt(whole, 0L)
 })
+
+# The provisional layouts the date-break fit lays out while `expr` runs.
+fit_layouts <- function(expr) {
+  n <- 0L
+  inside <- FALSE
+  fit <- .axis_fit_panel_mm
+  solve <- .solve_plot_overrun
+  local_mocked_bindings(
+    .axis_fit_panel_mm = function(...) {
+      was <- inside
+      inside <<- TRUE
+      on.exit(inside <<- was)
+      fit(...)
+    },
+    .solve_plot_overrun = function(...) {
+      if (inside) {
+        n <<- n + 1L
+      }
+      solve(...)
+    }
+  )
+  suppressWarnings(force(expr))
+  n
+}
+
+test_that("the date-break fit's cache tells panels apart by what their layout reads", {
+  rt <- plot_theme(vplot(two_months))
+  painted <- plot_theme(
+    vplot(two_months) |>
+      theme(
+        axis.text.x = element_text(colour = "red"),
+        panel.background = element_rect(fill = "black"),
+        panel.grid.major = element_blank()
+      )
+  )
+  expect_identical(
+    vellumplot:::.fit_theme_key(rt),
+    vellumplot:::.fit_theme_key(painted)
+  )
+  bigger <- plot_theme(
+    vplot(two_months) |> theme(axis.text.x = element_text(size = 14))
+  )
+  expect_false(identical(
+    vellumplot:::.fit_theme_key(rt),
+    vellumplot:::.fit_theme_key(bigger)
+  ))
+  # (the plot's rows are not read, its labels are)
+  a <- vplot(two_months) |> mark_line(x = d, y = v)
+  b <- vplot(two_months[1:30, ]) |> mark_line(x = d, y = v)
+  expect_identical(
+    vellumplot:::.fit_spec_key(a),
+    vellumplot:::.fit_spec_key(b)
+  )
+  expect_false(identical(
+    vellumplot:::.fit_spec_key(a),
+    vellumplot:::.fit_spec_key(a |> labs(title = "A title"))
+  ))
+})
+
+test_that("an auto legend's probes lay out no date-break fit of their own", {
+  p <- vplot(two_months, width = 5, height = 3) |>
+    mark_line(x = d, y = v, color = h) |>
+    theme(legend.position = "auto")
+  placed <- vellumplot:::.resolve_auto_legend(p)
+  expect_false(identical(plot_theme(placed)[["legend.position"]], "auto"))
+  expect_identical(
+    fit_layouts(vellum::as_vellum_scene(p)),
+    fit_layouts(vellum::as_vellum_scene(placed))
+  )
+})
+
+test_that("an animation fits its date breaks to its frozen scales alone", {
+  states <- do.call(
+    rbind,
+    lapply(1:6, function(k) {
+      transform(two_months, st = k, v = v * (1 + k / 10))
+    })
+  )
+  base <- vplot(states, width = 5, height = 3) |> mark_line(x = d, y = v)
+  anim <- base |> transition_states(st)
+  # (as many as the plot of every state drawn once, not one per state)
+  expect_lte(
+    fit_layouts(animate(anim, nframes = 6)),
+    fit_layouts(vellum::as_vellum_scene(base))
+  )
+})
+
+test_that("the pooled scale of a free date axis is not fitted", {
+  days <- data.frame(
+    d = rep(as.Date("2000-01-01") + 0:59, 4),
+    v = sin(1:240 / 9),
+    g = rep(letters[1:4], each = 60)
+  )
+  days$d[days$g == "b"] <- days$d[days$g == "b"] + 1
+  p <- vplot(days, width = 6, height = 4) |>
+    mark_line(x = d, y = v) |>
+    facet_wrap(~g, scales = "free_x")
+  domains <- list()
+  fit <- .axis_fit_panel_mm
+  local_mocked_bindings(
+    .axis_fit_panel_mm = function(
+      spec,
+      rt,
+      horiz,
+      ctx = NULL,
+      domain = NULL,
+      ...
+    ) {
+      domains[[length(domains) + 1L]] <<- domain
+      fit(spec, rt, horiz, ctx, domain, ...)
+    }
+  )
+  b <- suppressWarnings(vellumplot:::.build_panels(p))
+  panel_domains <- lapply(b$panels, function(q) q$x_sc$domain)
+  expect_gt(length(domains), 0L)
+  for (d in domains) {
+    expect_true(any(vapply(panel_domains, identical, NA, d)))
+  }
+})
