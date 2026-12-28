@@ -2612,8 +2612,15 @@ NULL
     # plot's do; the label rows grow, so the grid is laid out
     # again (`rewrap_at()`, inside the margin `mm`, `engaged` as for
     # `.comp_wrap_x()`).
+    # (each cell's x label wraps, to tell whether a rewrap changed the
+    # label rows the grid was laid out with)
+    wrap_state <- function(plans) {
+      lapply(plans, function(pl) {
+        list(pl$lay$xwrap_mm %||% NA_real_, pl$lay$x2wrap_mm %||% NA_real_)
+      })
+    }
     rewrap_at <- function(plans, glo, mm, engaged = NULL) {
-      before <- wraps(plans)
+      before <- wrap_state(plans)
       # (a cell's title bands wrap to its column's width, as a lone plot's
       # do to its page)
       bw <- .comp_wrap_bands(plans, glo, mm, page)
@@ -2625,7 +2632,7 @@ NULL
         enabled = st$wrap_x,
         engaged = engaged
       )
-      if (before || wraps(plans) || bw$changed) {
+      if (bw$changed || !identical(before, wrap_state(plans))) {
         glo <- .composition_grid(
           plans,
           comp,
@@ -2687,9 +2694,17 @@ NULL
     # cell's labels wrap they keep wrapping while the spacer is solved
     # (`engaged`), so the solve sees one rule; the labels draw with the
     # wraps of the spacer it returns.
-    engaged <- .comp_x_engaged(plans)
+    engaged <- engaged0 <- .comp_x_engaged(plans)
     seen <- list()
+    # (the top and bottom spacers leave the panels' width and the labels'
+    # height cap alone: a lone plot's cap is its page less the plot
+    # margins, whatever its spacers, `.layout_wrap_rules()`)
     at_spacer <- function(s) {
+      # (no left / right spacer and no cell newly wrapping: the labels keep
+      # the wraps the stages left)
+      if (s[["l"]] + s[["r"]] <= 0 && identical(engaged, engaged0)) {
+        return(list(plans = plans, glo = glo))
+      }
       for (p in seen) {
         if (identical(p$s, s)) {
           return(p$r)
