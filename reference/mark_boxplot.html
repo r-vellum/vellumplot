@@ -163,6 +163,7 @@ with another mark: a line, bars, error bars, a ribbon.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  fun <span class="op">=</span> <span class="st">"mean"</span>,</span>
 <span>  fun.data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fun.min <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -241,7 +242,9 @@ boxes along a discrete <code>x</code>, or <code>"y"</code> for horizontal boxes 
 <code>mark_errorbar()</code>, <code>mark_linerange()</code> and <code>mark_pointrange()</code>, <code>NA</code>
 (default) draws horizontal ranges when the layer maps <code>xmin</code>/<code>xmax</code> and no
 <code>ymin</code>/<code>ymax</code> (ggplot2's <code>geom_errorbarh()</code>), vertical ones otherwise;
-<code>"x"</code> / <code>"y"</code> force either.</p></dd>
+<code>"x"</code> / <code>"y"</code> force either. For <code>mark_summary()</code>, <code>NA</code> (default) to
+summarise <code>x</code> per <code>y</code> when <code>y</code> is discrete and <code>x</code> is not, <code>y</code> per <code>x</code>
+otherwise; <code>"x"</code> / <code>"y"</code> force either.</p></dd>
 
 
 <dt id="arg-blend">blend<a class="anchor" aria-label="anchor" href="#arg-blend"></a></dt>
@@ -323,7 +326,9 @@ it is an error. Its settings go in <code>...</code> (<code>width = 0.2</code> fo
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>A box plot is vertical when <code>x</code> is the discrete axis. When <code>y</code> is discrete
 and <code>x</code> continuous (<code>mark_boxplot(x = mpg, y = factor(cyl))</code>) it is drawn
-horizontally, as in ggplot2; <code>orientation</code> forces either.
+horizontally, as in ggplot2; <code>orientation</code> forces either. <code>mark_summary()</code>
+likewise summarises <code>x</code> per <code>y</code> category when <code>y</code> is discrete and <code>x</code>
+continuous, as ggplot2's <code>stat_summary()</code> does.
 Map <code>weight</code> on <code>mark_boxplot()</code> to weight the quartiles, as ggplot2 does:
 the box and median are weighted quantiles (a <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq()</a></code> fit, so this
 needs the <span class="pkg">quantreg</span> package), and the whiskers and outliers follow

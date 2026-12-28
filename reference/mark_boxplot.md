@@ -62,6 +62,7 @@ mark_summary(
   plot,
   ...,
   position = "identity",
+  orientation = NA,
   fun = "mean",
   fun.data = NULL,
   fun.min = NULL,
@@ -146,7 +147,10 @@ mark_crossbar(
   For `mark_errorbar()`, `mark_linerange()` and `mark_pointrange()`,
   `NA` (default) draws horizontal ranges when the layer maps
   `xmin`/`xmax` and no `ymin`/`ymax` (ggplot2's `geom_errorbarh()`),
-  vertical ones otherwise; `"x"` / `"y"` force either.
+  vertical ones otherwise; `"x"` / `"y"` force either. For
+  `mark_summary()`, `NA` (default) to summarise `x` per `y` when `y` is
+  discrete and `x` is not, `y` per `x` otherwise; `"x"` / `"y"` force
+  either.
 
 - blend:
 
@@ -237,8 +241,10 @@ The modified
 A box plot is vertical when `x` is the discrete axis. When `y` is
 discrete and `x` continuous (`mark_boxplot(x = mpg, y = factor(cyl))`)
 it is drawn horizontally, as in ggplot2; `orientation` forces either.
-Map `weight` on `mark_boxplot()` to weight the quartiles, as ggplot2
-does: the box and median are weighted quantiles (a
+`mark_summary()` likewise summarises `x` per `y` category when `y` is
+discrete and `x` continuous, as ggplot2's `stat_summary()` does. Map
+`weight` on `mark_boxplot()` to weight the quartiles, as ggplot2 does:
+the box and median are weighted quantiles (a
 [`quantreg::rq()`](https://rdrr.io/pkg/quantreg/man/rq.html) fit, so
 this needs the quantreg package), and the whiskers and outliers follow
 them. `mark_summary()` ignores a `weight`, as ggplot2 does, with a

@@ -91,8 +91,8 @@ render_plot(
   JPEG quality, a whole number from 1 (smallest file) to 100 (best
   picture). The default, 90, is higher than the 75 of `ggsave()`'s JPEG
   devices: at 90 and above the colour is not subsampled, so thin
-  coloured lines and small text keep their colour. Ignored for other
-  formats (see
+  coloured lines and small text keep their colour. Ignored, and not
+  checked, for other formats (see
   [`vellum::vl_render()`](https://r-vellum.github.io/vellum/reference/vl_scene.html)).
 
 ## Value

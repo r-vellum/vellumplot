@@ -339,8 +339,9 @@ parameters go in <code>...</code> too (<code>bw = 2</code>, <code>bins = 20</cod
 <code><a href="mark_boxplot.html">mark_summary()</a></code> does, and with none of them draws the mean and its
 standard error (<code>fun.data = "mean_se"</code>), as ggplot2's <code>stat_summary()</code>;
 a range mark given only <code>fun</code> is an error, as it would draw no range. The
-summary stats summarise <code>y</code> per <code>x</code> whatever the <code>orientation</code>, as
-<code><a href="mark_boxplot.html">mark_summary()</a></code> does. With only <code>x</code> or only <code>y</code> mapped, the bin, count
+summary stats summarise <code>x</code> per <code>y</code> when <code>y</code> is discrete and <code>x</code> is not,
+or when the mark is given <code>orientation = "y"</code>, as <code><a href="mark_boxplot.html">mark_summary()</a></code> does.
+With only <code>x</code> or only <code>y</code> mapped, the bin, count
 and density stats work along the mapped axis, and the other axis is
 titled <code>"count"</code> or <code>"density"</code>. An <code><a href="after_stat.html">after_stat()</a></code> position
 (<code>y = after_stat(prop)</code>) maps no data, so <code>mark_bar(x = cyl, y = after_stat(prop), stat = "count")</code> counts along x.</p>

@@ -333,7 +333,8 @@ reads what it computes. The summary stat takes `fun`, `fun.data`,
 does, and with none of them draws the mean and its standard error
 (`fun.data = "mean_se"`), as ggplot2's `stat_summary()`; a range mark
 given only `fun` is an error, as it would draw no range. The summary
-stats summarise `y` per `x` whatever the `orientation`, as
+stats summarise `x` per `y` when `y` is discrete and `x` is not, or when
+the mark is given `orientation = "y"`, as
 [`mark_summary()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
 does. With only `x` or only `y` mapped, the bin, count and density stats
 work along the mapped axis, and the other axis is titled `"count"` or
