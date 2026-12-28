@@ -45,6 +45,7 @@ mark_summary(
   plot,
   ...,
   position = "identity",
+  orientation = NA,
   fun = "mean",
   fun.data = NULL,
   fun.min = NULL,
@@ -110,7 +111,9 @@ boxes along a discrete \code{x}, or \code{"y"} for horizontal boxes along \code{
 \code{mark_errorbar()}, \code{mark_linerange()} and \code{mark_pointrange()}, \code{NA}
 (default) draws horizontal ranges when the layer maps \code{xmin}/\code{xmax} and no
 \code{ymin}/\code{ymax} (ggplot2's \code{geom_errorbarh()}), vertical ones otherwise;
-\code{"x"} / \code{"y"} force either.}
+\code{"x"} / \code{"y"} force either. For \code{mark_summary()}, \code{NA} (default) to
+summarise \code{x} per \code{y} when \code{y} is discrete and \code{x} is not, \code{y} per \code{x}
+otherwise; \code{"x"} / \code{"y"} force either.}
 
 \item{blend}{Optional blend mode for compositing this layer against what is
 already drawn beneath it (the panel and earlier layers), one of the CSS
@@ -137,8 +140,11 @@ of the band (default 0.75, as ggplot2's), which dodged boxes share.}
 
 \item{fun}{For \code{mark_summary()}, the aggregation function or its name
 (default \code{"mean"}). With \code{fun.min} / \code{fun.max} it gives the point of the
-range. A function given by name (\code{"median"}) keeps the plot's spec
-serialisable (\code{\link[=spec_to_json]{spec_to_json()}}) and exportable to Vega-Lite.}
+range. A function of base R or stats, given by name (\code{"median"}) or
+as itself (\code{median}), keeps the plot's spec serialisable
+(\code{\link[=spec_to_json]{spec_to_json()}}, which writes it by name) and exportable to
+Vega-Lite; another function (a closure, another package's) cannot be
+serialised.}
 
 \item{fun.data}{For \code{mark_summary()}, a summary giving a point and a range
 per category: \code{"mean_se"} (mean +/- one standard error), \code{"mean_cl_normal"}
@@ -193,7 +199,9 @@ with another mark: a line, bars, error bars, a ribbon.
 \details{
 A box plot is vertical when \code{x} is the discrete axis. When \code{y} is discrete
 and \code{x} continuous (\code{mark_boxplot(x = mpg, y = factor(cyl))}) it is drawn
-horizontally, as in ggplot2; \code{orientation} forces either.
+horizontally, as in ggplot2; \code{orientation} forces either. \code{mark_summary()}
+likewise summarises \code{x} per \code{y} category when \code{y} is discrete and \code{x}
+continuous, as ggplot2's \code{stat_summary()} does.
 Map \code{weight} on \code{mark_boxplot()} to weight the quartiles, as ggplot2 does:
 the box and median are weighted quantiles (a \code{\link[quantreg:rq]{quantreg::rq()}} fit, so this
 needs the \pkg{quantreg} package), and the whiskers and outliers follow

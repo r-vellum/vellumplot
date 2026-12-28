@@ -90,3 +90,9 @@ panel_ticks <- function(p) {
   })
   list(panel = box, ticks = do.call(rbind, rows))
 }
+
+# The SVG of a plot, with the per-render accessible-description counter ids
+# (`vl<n>-d`) normalised so two renders of the same plot compare equal.
+rt_svg <- function(p) {
+  gsub("vl[0-9]+", "vl", vellum::vl_scene_svg(vellum::as_vellum_scene(p)))
+}

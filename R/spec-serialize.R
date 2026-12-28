@@ -278,13 +278,21 @@ NULL
 
 # Constant aesthetics and stat params are eagerly-evaluated values. Plain values
 # pass through; a formula is captured as text (round-trips via as.formula); a
-# pattern fill as its constructor recipe (`.pattern_to_ir()`); any other
-# opaque object (paint/function) is refused.
+# pattern fill as its constructor recipe (`.pattern_to_ir()`); a stat's
+# function parameter (`fun = median`) as the name of the base R or stats
+# function it is (`.fun_param_name()`); any other opaque object
+# (paint/function) is refused.
 .values_to_ir <- function(vals, slot) {
   out <- list()
   for (nm in names(vals)) {
     v <- vals[[nm]]
-    if (inherits(v, "formula")) {
+    if (
+      is.function(v) &&
+        identical(slot, "stat_params") &&
+        nm %in% .FUN_NAME_PARAMS
+    ) {
+      out[[nm]] <- .fun_param_name(v, nm, slot)
+    } else if (inherits(v, "formula")) {
       out[[nm]] <- list(`.formula` = paste(deparse(v), collapse = " "))
     } else if (.is_pattern(v)) {
       out[[nm]] <- .pattern_to_ir(v, paste0(slot, "$", nm))
@@ -308,6 +316,62 @@ NULL
   }
   out
 }
+
+# The name a stat's function parameter `nm` (`fun`, `fun.min`, `distribution`,
+# ...) is written as: a spec holds a function by its name, which the stat
+# looks up again when it computes (`.stat_fun()`, in base R and stats
+# first), so only a function of base R or stats found there by that same
+# name is written. Any other function (a closure, another package's, one of
+# the user's that masks a base R or stats name) is refused, naming the
+# argument.
+.fun_param_name <- function(f, nm, slot) {
+  found <- function(cand) {
+    for (n in cand) {
+      g <- .base_stats_fun(n)
+      if (!is.null(g) && identical(g, f)) {
+        return(n)
+      }
+    }
+    NULL
+  }
+  # the usual summaries first, so a function known by several names is
+  # written by the one people use
+  hit <- found(.SERIAL_FUN_NAMES) %||%
+    found(sort(c(ls(baseenv()), getNamespaceExports("stats"))))
+  if (is.null(hit)) {
+    .unserializable(
+      paste0(slot, "$", nm),
+      paste0(
+        "`",
+        nm,
+        "` is a function that is not one of base R or stats; a spec ",
+        "holds a function by its name. Give it as a name (",
+        nm,
+        " = \"median\") or as a base R or stats function."
+      )
+    )
+  }
+  hit
+}
+
+# Functions a stat parameter commonly names, tried before the rest of base R
+# and stats.
+.SERIAL_FUN_NAMES <- c(
+  "mean",
+  "median",
+  "min",
+  "max",
+  "sum",
+  "length",
+  "sd",
+  "var",
+  "IQR",
+  "mad",
+  "qnorm",
+  "qexp",
+  "qunif",
+  "qt"
+)
 
 # A trusted spec rebuilds a formula in the global environment. An untrusted
 # one (already checked by `.check_spec_safety()`) rebuilds it in the formula
@@ -359,12 +423,6 @@ NULL
       "a per-layer clip geometry is not serializable."
     )
   }
-  if (!is.null(L@data)) {
-    .unserializable(
-      "layer$data",
-      "per-layer data is not serializable; put shared data on the plot."
-    )
-  }
   enc <- list()
   for (nm in names(L@encoding)) {
     enc[[nm]] <- .channel_to_ir(L@encoding[[nm]], nm)
@@ -406,7 +464,104 @@ NULL
   if (length(ia)) {
     out$interactivity <- ia
   }
+  # an annotation (annotate(), expand_limits()) names no axis or legend and
+  # takes no plot-level keys, so the flag travels with the layer
+  if (isTRUE(L@annotation)) {
+    out$annotation <- TRUE
+  }
   out
+}
+
+# A layer's own data, written inline as the plot's data is. `from_spec(data =)`
+# supplies only the plot's data, so a frame too large (or of a kind) to inline
+# could not be given back, and is refused.
+.layer_data_to_ir <- function(df, i) {
+  where <- paste0("layers[[", i, "]]$data")
+  if (!is.data.frame(df)) {
+    .unserializable(where, "a layer's data must be a data frame.")
+  }
+  rec <- .data_to_ir(df, name = paste0("layer", i))
+  if (is.null(rec$values)) {
+    .unserializable(
+      where,
+      paste0(
+        "a layer's own data is written inline, up to ",
+        .INLINE_CELL_LIMIT,
+        " cells of plain columns; put larger data on the plot."
+      )
+    )
+  }
+  rec
+}
+
+# The number of rows of a layer record's own data `ld` (layer `i`), counted
+# from its columns, after checking it is one `.layer_data_to_ir()` writes: a
+# record whose `values` holds named columns of equal length, each of plain
+# values. Anything else is refused naming the field, before a field of the
+# layer is checked against its columns or a column is read.
+.layer_data_rows <- function(ld, i) {
+  where <- paste0("layers[[", i, "]]$data")
+  bad <- function(field, what) {
+    cli::cli_abort(
+      c("Cannot read {.field {field}}.", "x" = what),
+      class = "vellumplot_bad_spec",
+      field = field,
+      call = NULL
+    )
+  }
+  if (!is.list(ld) || (length(ld) && is.null(names(ld)))) {
+    bad(
+      where,
+      "a layer's data must be a record with its columns under `values`."
+    )
+  }
+  vals <- ld[["values"]]
+  if (is.null(vals)) {
+    bad(
+      where,
+      paste(
+        "the layer's data is missing: a layer's own data is written inline,",
+        "under `values`, and `from_spec(data = )` supplies only the plot's data."
+      )
+    )
+  }
+  where <- paste0(where, "$values")
+  plain <- function(v) {
+    is.atomic(v) ||
+      (is.list(v) &&
+        all(vapply(
+          v,
+          function(e) is.null(e) || (is.atomic(e) && length(e) <= 1L),
+          logical(1)
+        )))
+  }
+  nms <- names(vals)
+  if (
+    !is.list(vals) ||
+      !length(vals) ||
+      is.null(nms) ||
+      anyNA(nms) ||
+      !all(nzchar(nms)) ||
+      anyDuplicated(nms) ||
+      !all(vapply(vals, plain, logical(1)))
+  ) {
+    bad(
+      where,
+      "it must be a record of named columns, each an array of plain values."
+    )
+  }
+  n <- lengths(vals)
+  if (length(unique(n)) != 1L) {
+    bad(
+      where,
+      paste0(
+        "its columns must all have the same length, not ",
+        paste0(names(n), " (", n, ")", collapse = ", "),
+        "."
+      )
+    )
+  }
+  n[[1]]
 }
 
 # --- per-row interactivity ----------------------------------------------------
@@ -600,8 +755,13 @@ NULL
       paste0("layers[[", i, "]]$interactivity"),
       trusted
     ),
-    constructor = .constructor_from_ir(rec[["function"]], i, trusted)
+    constructor = .constructor_from_ir(rec[["function"]], i, trusted),
+    annotation = isTRUE(rec[["annotation"]])
   )
+  if (!is.null(rec[["data"]])) {
+    .layer_data_rows(rec[["data"]], i)
+    layer@data <- .data_from_ir(rec[["data"]], NULL, trusted)
+  }
   # a record without one (it was implied, or the spec predates it) takes the
   # constructor its mark and stat point to
   if (!nzchar(layer@constructor)) {
@@ -1773,7 +1933,7 @@ NULL
 #' represent (custom transform *functions*, gradient paints, a pattern built
 #' with [vellum::vl_pattern()] directly, hand-drawn [vl_sketch()] geometry,
 #' a secondary axis whose transform is an R function, `sf` CRS objects,
-#' per-layer data) is **refused** with a
+#' a layer's own data too large to write inline) is **refused** with a
 #' classed `vellumplot_unserializable` error naming the exact slot — it is
 #' never silently dropped. A pattern fill from one of the [patterns] constructors or
 #' [pattern_hatch()] (a constant `fill`, or a [scale_pattern()] value) is
@@ -1788,7 +1948,10 @@ NULL
 #' transform is a formula that uses only `.` (`~ . * 1.8 + 32`), stored as
 #' its text, or a scales transform its name rebuilds
 #' ([scales::transform_log10()]); a transform given as an R function, or a
-#' formula that names another variable, is refused. Dates, date-times and times of day (`hms`), as data
+#' formula that names another variable, is refused. A stat's function
+#' (`mark_summary(fun = median)`, `fun.min`, `fun.max`, `fun.data`,
+#' `mark_qq(distribution = )`) is written by its name when it is a function
+#' of base R or stats; any other function is refused. Dates, date-times and times of day (`hms`), as data
 #' or as a scale's limits and breaks, are written with their class (a time
 #' of day as its seconds) and read back as such; a date-time keeps its time
 #' zone, the session's too (`tz: ""`). A spec's dates must be whole
@@ -1797,6 +1960,15 @@ NULL
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.
+#'
+#' A layer's own data (a layer's `data =`, and the layers [annotate()] and
+#' [expand_limits()] add) is written inline on its layer record, as the
+#' plot's data is, up to the same size; `from_spec(data = )` replaces only
+#' the plot's data, never a layer's. A layer's `data =` given as a function
+#' of the plot's data is written as the rows it gave, so it does not follow a
+#' replacement plot data. An annotation layer keeps its flag
+#' (`annotation: true`), so it still names no axis or legend after the round
+#' trip.
 #'
 #' A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
 #' `hover_group =`, `hover_color =`, `selected_color =`, `href =`) are
@@ -1990,7 +2162,14 @@ as_spec <- function(plot) {
     dpi = plot@dpi
   )
   out$data <- .data_to_ir(plot@data)
-  out$layers <- lapply(plot@layers, .layer_to_ir)
+  out$layers <- lapply(seq_along(plot@layers), function(i) {
+    L <- plot@layers[[i]]
+    rec <- .layer_to_ir(L)
+    if (!is.null(L@data)) {
+      rec$data <- .layer_data_to_ir(L@data, i)
+    }
+    rec
+  })
   # a donut is implied by its pie marker and its coordinate's hole, as the
   # reader takes it (`from_spec()`)
   holed <- !is.null(plot@coord) && isTRUE(plot@coord@rmin > 0)

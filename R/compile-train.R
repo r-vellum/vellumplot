@@ -1316,18 +1316,50 @@ NULL
   }
   rot <- g$angle %||% .el_rot(el)
   n_dodge <- max(1L, g$n.dodge %||% 1L)
-  # measured on first use: only a date axis without set breaks calls the fit
-  len_mm <- NULL
+  # (a horizontal axis of unturned labels on a panel whose shape is not
+  # locked: its labels' row height is the stand-in's)
+  plain <- horiz &&
+    rot %% 180 == 0 &&
+    n_dodge == 1L &&
+    !identical(co@kind, "fixed") &&
+    is.null(rt[["aspect.ratio"]])
+  # (the context is built on first use: only a date axis without set
+  # breaks calls the fit)
+  fit_ctx <- NULL
   function(breaks, labels, domain) {
-    if (is.null(len_mm)) {
-      len_mm <<- .axis_fit_panel_mm(
-        spec,
-        rt,
-        horiz,
-        if (is.function(ctx)) ctx() else ctx
-      )
+    if (is.null(fit_ctx)) {
+      fit_ctx <<- list(if (is.function(ctx)) ctx() else ctx)
     }
-    .labels_fit(breaks, labels, domain, len_mm, el, rot, horiz, n_dodge)
+    fits_at <- function(len_mm) {
+      .labels_fit(breaks, labels, domain, len_mm, el, rot, horiz, n_dodge)
+    }
+    len_of <- function(...) {
+      .axis_fit_panel_mm(spec, rt, horiz, fit_ctx[[1]], domain, ...)
+    }
+    # Each candidate's own end labels take the room they will beside the
+    # panel. A candidate that does not fit the panel laid out with a short
+    # stand-in label does not fit its own, which its end labels' spacer and
+    # its label row only shorten.
+    stand_in <- len_of()
+    if (!fits_at(stand_in)) {
+      return(FALSE)
+    }
+    # Nor is one laid out again that fits with the whole width of its end
+    # labels off the panel, more than their spacer takes: unturned
+    # single-line labels across a panel of free shape that fit change no
+    # other track.
+    if (plain && length(labels) && !any(grepl("\n", labels))) {
+      ends <- .axis_label_extents(
+        as.character(labels[c(1L, length(labels))]),
+        el,
+        rot,
+        "x"
+      )
+      if (!is.null(ends) && fits_at(stand_in - sum(ends))) {
+        return(TRUE)
+      }
+    }
+    fits_at(len_of(breaks, labels))
   }
 }
 
@@ -1412,8 +1444,10 @@ NULL
 
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel
 # from: the legends (`guides`), built from the trained legend scales as the
-# layout places them, and the vertical axis's labels, name and guide (its
-# label gutter narrows the panels). `scales` holds the trained legend
+# layout places them, and each position axis trained so far (`vertical`,
+# `horizontal`): its labels at their breaks, name, guide and range (the
+# vertical axis's label gutter narrows the panels, a row of turned x labels
+# shortens them, and the two ranges shape a `coord_fixed()` panel). `scales` holds the trained legend
 # scales, and the vertical position scale when it is trained; `titles` the
 # axis titles.
 .axis_fit_ctx <- function(spec, scales, titles, flip = FALSE) {
@@ -1427,21 +1461,27 @@ NULL
   }
   va <- if (flip) "x" else "y"
   ha <- if (flip) "y" else "x"
-  vsc <- scales[[va]]
-  vertical <- list(name = titles$title[[va]])
-  if (!is.null(vsc)) {
-    vertical <- list(
-      name = vsc$name,
-      labels = as.character(vsc$labels),
-      rot = .axis_rot(vsc, rt[["axis.text.y"]]),
-      n_dodge = .axis_guide_of(vsc)$n.dodge %||% 1L,
-      shows_labels = .axis_shows_labels(vsc),
-      tick_room = .axis_tick_room(rt, "y.left", vsc)
+  trained <- function(sc, el) {
+    list(
+      name = sc$name,
+      domain = sc$domain,
+      breaks = suppressWarnings(as.numeric(sc$breaks)),
+      labels = as.character(sc$labels),
+      rot = .axis_rot(sc, el),
+      n_dodge = .axis_guide_of(sc)$n.dodge %||% 1L,
+      shows_labels = .axis_shows_labels(sc)
     )
   }
+  vsc <- scales[[va]]
+  hsc <- scales[[ha]]
   list(
     guides = guides,
-    vertical = vertical,
+    vertical = if (is.null(vsc)) {
+      list(name = titles$title[[va]])
+    } else {
+      trained(vsc, rt[["axis.text.y"]])
+    },
+    horizontal = if (!is.null(hsc)) trained(hsc, rt[["axis.text.x"]]),
     horizontal_name = titles$title[[ha]]
   )
 }
@@ -4263,9 +4303,20 @@ NULL
   }
   va <- if (flip) "x" else "y"
   ha <- if (flip) "y" else "x"
+  # (a date axis down the panels beside a numeric one across fits its
+  # breaks to the panels' height, which the horizontal axis's label row
+  # takes from, so that axis is trained first)
+  is_time <- function(aes) {
+    ss <- .scale_for(spec, aes)
+    vals <- if (identical(aes, "x")) xs else ys
+    (!is.null(ss) && ss@type %in% c("date", "datetime", "time")) ||
+      any(vapply(vals, inherits, NA, c("Date", "POSIXct", "hms")))
+  }
+  first <- if (is_time(va) && !is_time(ha)) c(ha, va) else c(va, ha)
   pos <- list()
-  pos[[va]] <- train(va, aes_sc)
-  pos[[ha]] <- train(ha, c(aes_sc, pos))
+  for (aes in first) {
+    pos[[aes]] <- train(aes, c(aes_sc, pos))
+  }
   scales <- list(x = pos$x, y = pos$y)
   if (!is.null(blank)) {
     # The empty axis keeps what the user asked of it: limits (a scale's or the
@@ -4537,7 +4588,10 @@ NULL
   hi <- max(domain)
   function(x) {
     out <- map(x)
-    inf <- is.numeric(x) & !is.na(x) & is.infinite(x)
+    # a date or date-time is not `is.numeric()`, but its infinities are
+    # positions all the same
+    xv <- if (is.numeric(x) || inherits(x, c("Date", "POSIXt"))) unclass(x)
+    inf <- is.numeric(xv) & !is.na(xv) & is.infinite(xv)
     if (any(inf) && is.numeric(out)) {
       out[inf & out > 0] <- hi
       out[inf & out < 0] <- lo

@@ -2535,9 +2535,12 @@ NULL
 
 # The rooms a plot's page gives its layout before any track is placed:
 # `legend_avail_h`, the height a legend beside the panels may take (Inf on
-# no page); `side_across` / `row_across`, the most a guide laid out across
-# a legend may take the other way; and `band_w`, the width the title bands
-# wrap to (NA on no page).
+# no page); `content_h`, the page height less its plot margins, which the
+# wrapped strips and x tick labels may take a share of (Inf on no page), as
+# a composition cell's take a share of its row; `side_across` /
+# `row_across`, the most a guide laid out across a legend may take the
+# other way; and `band_w`, the width the title bands wrap to (NA on no
+# page).
 .layout_rooms <- function(
   page_width,
   page_height,
@@ -2555,14 +2558,20 @@ NULL
   # box, i.e. the page less its left/right plot margins (the band viewport spans
   # every column of that box). Long bands wrap to it; NA when the page width is
   # unknown (the composition path), where bands stay single-line.
+  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
   band_w <- if (is.null(page_width)) {
     NA_real_
   } else {
-    pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
     page_width * 25.4 - pm[2] - pm[4]
+  }
+  content_h <- if (is.null(page_height)) {
+    Inf
+  } else {
+    page_height * 25.4 - pm[1] - pm[3]
   }
   list(
     legend_avail_h = legend_avail_h,
+    content_h = content_h,
     side_across = side_across,
     row_across = row_across,
     band_w = band_w
@@ -2759,7 +2768,8 @@ NULL
 # The wrap rules of a plot's layout, each a function of the room the box
 # leaves: `strip_wrap(per_mm)` / `strip_track(wrap_mm)`, the width the
 # facet strip labels wrap to on panels `per_mm` wide (capped at
-# `.STRIP_WRAP_MAX_SHARE` of `legend_avail_h`) and the strip track for it
+# `.STRIP_WRAP_MAX_SHARE` of `content_h`, the page height less its plot
+# margins, `.layout_rooms()`) and the strip track for it
 # (`strip1`: the single-line track); `x_wrap(per_mm)` / `x_track(wrap_mm)`,
 # the x tick labels' budgets and row height, and `x2_wrap(per_mm)` for a
 # secondary x axis's labels (`can_wrap_x`, `can_wrap_x2`: whether they may
@@ -2770,7 +2780,7 @@ NULL
   fa,
   R,
   rt,
-  legend_avail_h,
+  content_h,
   strip1,
   wrap_x,
   band_w,
@@ -2790,7 +2800,7 @@ NULL
 ) {
   strip_labs <- c(fa$wrap_labels, fa$col_labels)
   strip_rows <- if (fa$type == "wrap") R else 1L
-  strip_cap_mm <- .STRIP_WRAP_MAX_SHARE * legend_avail_h / strip_rows
+  strip_cap_mm <- .STRIP_WRAP_MAX_SHARE * content_h / strip_rows
   strip_wrapped_h <- function(wrap_mm) {
     .strip_wrapped_h(strip_labs, rt[["strip.text.x"]], wrap_mm)
   }
@@ -2834,7 +2844,7 @@ NULL
       hsc,
       rt,
       per_mm,
-      legend_avail_h,
+      content_h,
       natural_x,
       function() {
         x_widths <<- x_widths %||% .tick_widths_mm(hsc$labels, el_x)
@@ -2869,7 +2879,7 @@ NULL
       x_sec,
       rt,
       per_mm,
-      legend_avail_h,
+      content_h,
       natural_x2,
       function() {
         x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
@@ -3833,14 +3843,14 @@ NULL
   # known in mm, the strips clip (`strip.clip = "off"` lets a label overflow
   # instead), and some plain label is wider than its strip; else the strips
   # keep their single-line layout exactly. The wrapped strips may take at
-  # most `.STRIP_WRAP_MAX_SHARE` of the page height between them (one strip
+  # most `.STRIP_WRAP_MAX_SHARE` of the content height between them (one strip
   # row per panel row in a wrap facet, one in a grid): taller, and the
   # labels stay on one line, clipped, rather than squeeze the panels away.
   wr <- .layout_wrap_rules(
     fa,
     R,
     rt,
-    legend_avail_h,
+    rooms$content_h,
     strip,
     wrap_x,
     band_w,
@@ -4955,15 +4965,30 @@ NULL
 # it is drawn into (`.fit_page()`: its page, a composition cell's or an
 # inset's box) with its legends (`ctx$guides`, from the fit context
 # `.axis_fit_ctx()`), so its legends, facet strips, secondary axes, title
-# bands and tag take the room they will. The axes not trained yet stand in
-# with short labels: the vertical axis's labels, name and guide when it is
-# trained (`ctx$vertical`), else a short number; the horizontal axis's a
-# single "0" and its name (`ctx$horizontal_name`). `horiz`: the length
-# along the horizontal axis (the panel's width), else along the vertical.
-# Never below a sliver, so a plot with no room for its panels even with
-# the tracks the layout solve leaves out still thins rather than erroring.
-# A plot's free scales fit their breaks to the same panel, laid out once.
-.axis_fit_panel_mm <- function(spec, rt, horiz, ctx = NULL) {
+# bands and tag take the room they will. `horiz`: the length along the
+# horizontal axis (the panel's width), else along the vertical.
+# The axis fitted is laid out with the candidate `labels` at their
+# `breaks` over its expanded range `domain`, so the end labels' reach past
+# the panel takes the end-tick spacer it will (a short "0" or "00.0"
+# without them). The other axis takes its trained labels, name, range and
+# guide when it is trained (`ctx$vertical`, `ctx$horizontal`), so a tall
+# row of turned x labels shortens the panels as drawn; else a short stand-in
+# and its name. Under `coord_fixed()` the panel keeps the shape of the two
+# ranges once both are known, as it is drawn.
+# A panel left no room at all even with the tracks the layout solve leaves
+# out is fitted as a sliver, so its axis still thins rather than erroring;
+# a narrow one is fitted at its own size, however small.
+# A panel is laid out once per compile for the same terms
+# (`.ctx_fit_panel()`).
+.axis_fit_panel_mm <- function(
+  spec,
+  rt,
+  horiz,
+  ctx = NULL,
+  domain = NULL,
+  breaks = NULL,
+  labels = NULL
+) {
   pctx <- .ctx_plot()
   fa <- pctx$layout$facet %||% .facet_assign(spec)
   n <- if (horiz) fa$C else fa$R
@@ -4972,8 +4997,31 @@ NULL
   if (!is.null(pctx$fit_read)) {
     pctx$fit_read$yes <- TRUE
   }
-  key <- list(horiz, ctx, box)
-  hit <- if (!is.null(pctx)) .ctx_fit_panel(pctx, key)
+  co <- .coord_of(spec)
+  fitted <- list(domain = domain, breaks = breaks, labels = labels)
+  h <- if (horiz) fitted else ctx[["horizontal"]]
+  v <- if (horiz) ctx$vertical else fitted
+  # (the lock of a coord_fixed() panel is known once both ranges are)
+  fixed <- identical(co@kind, "fixed")
+  lock <- fixed && length(h$domain) > 0L && length(v$domain) > 0L
+  # (the coord the panel is laid out with: none for a lock not known yet)
+  lay_co <- if (fixed && !lock) NULL else co
+  # (a stand-in without breaks lays out the same over any range, unless
+  # the range shapes the panel)
+  if (is.null(breaks) && !lock) {
+    fitted$domain <- NULL
+  }
+  # (nor does the fitted axis's own trained scale, a free scale's shared
+  # one, change it)
+  kctx <- ctx
+  if (horiz) {
+    kctx["horizontal"] <- list(NULL)
+  } else if (!is.null(kctx$vertical)) {
+    kctx$vertical <- kctx$vertical["name"]
+  }
+  cc <- .ctx_compile(pctx)
+  key <- list(spec, rt, fa, horiz, kctx, box, fitted, lock)
+  hit <- if (!is.null(cc)) .ctx_fit_panel(cc, key)
   if (!is.null(hit)) {
     return(hit)
   }
@@ -4981,16 +5029,23 @@ NULL
   if (!all(is.finite(box)) || any(box <= 0)) {
     return(sliver)
   }
-  flip <- identical(.coord_of(spec)@kind, "flip")
-  guide <- function(shows = TRUE, rot = NULL, dodge = NULL) {
+  flip <- identical(co@kind, "flip")
+  # under coord_flip() the horizontal axis shows the y scale
+  h_aes <- if (flip) "y" else "x"
+  v_aes <- if (flip) "x" else "y"
+  # the axis guide of position aesthetic `aes`: the trained axis's (`a`),
+  # else the scale's own turn and stagger
+  guide <- function(aes, a) {
+    g <- .scale_for(spec, aes)
+    g <- if (!is.null(g)) g@guide
+    g <- if (is.list(g) && identical(g$kind, "axis")) g else list()
     list(
-      kind = if (isFALSE(shows)) "none" else "axis",
-      n.dodge = dodge %||% 1L,
+      kind = if (isFALSE(a$shows_labels)) "none" else "axis",
+      n.dodge = a$n_dodge %||% g$n.dodge %||% 1L,
       cap = "none",
-      angle = rot
+      angle = a$rot %||% g$angle
     )
   }
-  v <- ctx$vertical
   # a secondary axis of position aesthetic `aes`: its labels the pretty
   # values of the primary's labelled range (`labels`, when they are
   # numbers) through its transform, else a short number
@@ -5017,25 +5072,25 @@ NULL
       ss
     )
   }
-  # under coord_flip() the horizontal axis shows the y scale
-  h_aes <- if (flip) "y" else "x"
-  v_aes <- if (flip) "x" else "y"
-  hsc <- list(
-    name = ctx$horizontal_name,
-    labels = "0",
-    breaks = NULL,
-    domain = c(0, 1),
-    axis_guide = guide(),
-    sec = sec_of(h_aes)
+  # (labels without their breaks stand in for the labels' size only)
+  axis_of <- function(a, name, stub, aes, sec_labels) {
+    list(
+      name = name,
+      labels = a$labels %||% stub,
+      breaks = if (length(a$labels) == length(a$breaks)) a$breaks,
+      domain = a$domain %||% c(0, 1),
+      axis_guide = guide(aes, a),
+      sec = sec_of(aes, sec_labels)
+    )
+  }
+  hsc <- axis_of(
+    h,
+    (if (!horiz) h$name) %||% ctx$horizontal_name,
+    "0",
+    h_aes,
+    if (!horiz) h$labels
   )
-  vsc <- list(
-    name = v$name,
-    labels = v$labels %||% "00.0",
-    breaks = NULL,
-    domain = c(0, 1),
-    axis_guide = guide(v$shows_labels, v$rot, v$n_dodge),
-    sec = sec_of(v_aes, v$labels)
-  )
+  vsc <- axis_of(v, ctx$vertical$name, "00.0", v_aes, if (horiz) v$labels)
   scales <- if (flip) list(x = vsc, y = hsc) else list(x = hsc, y = vsc)
   built <- list(
     fa = fa,
@@ -5053,10 +5108,11 @@ NULL
       st$spec@labels,
       rt,
       flip,
-      NULL,
+      lay_co,
       spec@marginal,
       page_height = box[[2]],
       page_width = box[[1]],
+      wrap_x = st$wrap_x,
       dropped_tracks = st$dropped_tracks
     )
   }
@@ -5065,43 +5121,35 @@ NULL
     built = built,
     rt = rt,
     guides = ctx$guides %||% list(),
+    wrap_x = TRUE,
     dropped_tracks = character()
   )
-  lay <- layout(st)
-  # The layout solve's own steps, along the axis fitted: first a legend
-  # that runs off the page goes; then, while the panels are shorter (or
-  # narrower) than `.PANEL_MIN_MM`, the tracks of that direction in
-  # `.DROP_TABLE` order (the caption, subtitle and title first down the
-  # page). The panel is fitted as it is drawn without them. (Tracks the
-  # solve leaves out across the other way do not change its length.)
-  legends <- .overrun_kinds(.plan_tracks(lay), legends = TRUE)
-  if (length(legends)) {
-    for (kind in legends) {
-      st <- .drop_kind(st, kind, flip) %||% st
-    }
-    lay <- layout(st)
-  }
-  len_of <- function(lay) {
-    .lay_panel_mm(lay, box, rt, each = TRUE)[[if (horiz) "w" else "h"]]
-  }
-  len <- len_of(lay)
-  dir <- if (horiz) "col" else "row"
-  for (step in .plot_drop_steps(st, flip, FALSE)) {
-    if (isTRUE(len >= .PANEL_MIN_MM)) {
-      break
-    }
-    if (step$dir != dir || step$give_back) {
-      next
-    }
-    nxt <- step$apply(st)
-    if (!is.null(nxt)) {
-      st <- nxt
-      len <- len_of(layout(st))
-    }
-  }
-  out <- if (is.na(len)) sliver else max(len, sliver)
-  if (!is.null(pctx)) {
-    .ctx_set_fit_panel(pctx, key, out)
+  # The layout solve, as the plot's (`.plan_solve()`): the legends that run
+  # off the box go first; the long x labels keep to one line; the optional
+  # tracks go in `.DROP_TABLE` order, in either direction, while the
+  # panels are short; and tick labels thinned away altogether give their
+  # tracks back, as do the axis titles that overrun their room. The panel
+  # is fitted as it is drawn after all of them.
+  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+  solved <- .solve_plot_overrun(
+    layout(st),
+    st,
+    layout = layout,
+    room = c(
+      w = box[[1]] * 25.4 - pm[2] - pm[4],
+      h = box[[2]] * 25.4 - pm[1] - pm[3]
+    ),
+    # (a polar plot fits no date breaks to its panel, `.axis_label_fit()`)
+    flip = flip,
+    polar = FALSE
+  )
+  len <- .lay_panel_mm(solved$lay, box, rt, each = TRUE)[[
+    if (horiz) "w" else "h"
+  ]]
+  # (no room: NA, or a size of zero or less)
+  out <- if (is.na(len) || len <= 0) sliver else len
+  if (!is.null(cc)) {
+    .ctx_set_fit_panel(cc, key, out)
   }
   out
 }

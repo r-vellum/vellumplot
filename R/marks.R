@@ -1254,8 +1254,9 @@ after_stat <- function(x) x
 #' [mark_summary()] does, and with none of them draws the mean and its
 #' standard error (`fun.data = "mean_se"`), as ggplot2's `stat_summary()`;
 #' a range mark given only `fun` is an error, as it would draw no range. The
-#' summary stats summarise `y` per `x` whatever the `orientation`, as
-#' [mark_summary()] does. With only `x` or only `y` mapped, the bin, count
+#' summary stats summarise `x` per `y` when `y` is discrete and `x` is not,
+#' or when the mark is given `orientation = "y"`, as [mark_summary()] does.
+#' With only `x` or only `y` mapped, the bin, count
 #' and density stats work along the mapped axis, and the other axis is
 #' titled `"count"` or `"density"`. An [after_stat()] position
 #' (`y = after_stat(prop)`) maps no data, so `mark_bar(x = cyl, y =
@@ -3692,6 +3693,10 @@ mark_density_2d_filled <- function(
 #' @param sides Which edges `mark_rug()` draws ticks on: any of `"b"` (bottom),
 #'   `"l"` (left), `"t"` (top), `"r"` (right); default `"bl"`.
 #' @param length Rug tick length as a fraction of the panel (default `0.03`).
+#' @param pad For `mark_ecdf()`, `TRUE` (default) to carry the step out to
+#'   the panel's edges, at 0 on the left and 1 on the right, as ggplot2's
+#'   `stat_ecdf(pad = )`; `FALSE` starts it at the smallest value and ends
+#'   it at the largest.
 #' @param distribution Quantile function of the reference distribution for
 #'   `mark_qq()` / `mark_qq_line()` (default [stats::qnorm]).
 #' @param blend,sketch,data Standard layer arguments (see [mark_point()]).
@@ -3707,6 +3712,7 @@ mark_ecdf <- function(
   plot,
   ...,
   position = "identity",
+  pad = TRUE,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -3717,6 +3723,7 @@ mark_ecdf <- function(
     "step",
     rlang::enquos(...),
     stat = "ecdf",
+    stat_params = list(pad = .param_flag(pad, "pad", rlang::current_env())),
     blend = blend,
     sketch = sketch,
     data = data,
@@ -4233,7 +4240,9 @@ mark_hex <- function(
 #'
 #' A box plot is vertical when `x` is the discrete axis. When `y` is discrete
 #' and `x` continuous (`mark_boxplot(x = mpg, y = factor(cyl))`) it is drawn
-#' horizontally, as in ggplot2; `orientation` forces either.
+#' horizontally, as in ggplot2; `orientation` forces either. `mark_summary()`
+#' likewise summarises `x` per `y` category when `y` is discrete and `x`
+#' continuous, as ggplot2's `stat_summary()` does.
 #' Map `weight` on `mark_boxplot()` to weight the quartiles, as ggplot2 does:
 #' the box and median are weighted quantiles (a [quantreg::rq()] fit, so this
 #' needs the \pkg{quantreg} package), and the whiskers and outliers follow
@@ -4260,8 +4269,11 @@ mark_hex <- function(
 #'   of the band (default 0.75, as ggplot2's), which dodged boxes share.
 #' @param fun For `mark_summary()`, the aggregation function or its name
 #'   (default `"mean"`). With `fun.min` / `fun.max` it gives the point of the
-#'   range. A function given by name (`"median"`) keeps the plot's spec
-#'   serialisable ([spec_to_json()]) and exportable to Vega-Lite.
+#'   range. A function of base R or stats, given by name (`"median"`) or
+#'   as itself (`median`), keeps the plot's spec serialisable
+#'   ([spec_to_json()], which writes it by name) and exportable to
+#'   Vega-Lite; another function (a closure, another package's) cannot be
+#'   serialised.
 #' @param geom For `mark_summary()`, the mark that draws the summaries:
 #'   `"pointrange"`, `"point"`, `"line"`, `"errorbar"`, `"crossbar"`,
 #'   `"linerange"`, `"bar"`, `"area"` or `"ribbon"`, as ggplot2's
@@ -4295,7 +4307,9 @@ mark_hex <- function(
 #'   `mark_errorbar()`, `mark_linerange()` and `mark_pointrange()`, `NA`
 #'   (default) draws horizontal ranges when the layer maps `xmin`/`xmax` and no
 #'   `ymin`/`ymax` (ggplot2's `geom_errorbarh()`), vertical ones otherwise;
-#'   `"x"` / `"y"` force either.
+#'   `"x"` / `"y"` force either. For `mark_summary()`, `NA` (default) to
+#'   summarise `x` per `y` when `y` is discrete and `x` is not, `y` per `x`
+#'   otherwise; `"x"` / `"y"` force either.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg)
@@ -4463,6 +4477,7 @@ mark_summary <- function(
   plot,
   ...,
   position = "identity",
+  orientation = NA,
   fun = "mean",
   fun.data = NULL,
   fun.min = NULL,
@@ -4508,18 +4523,23 @@ mark_summary <- function(
     ranged <- TRUE
   }
   mark <- geom %||% if (ranged) "pointrange" else "point"
+  sp <- list(
+    fun = fun,
+    fun.data = fun.data,
+    fun.min = fun.min,
+    fun.max = fun.max,
+    fun.args = fun.args
+  )
+  orientation <- .check_orientation(orientation)
+  if (!is.na(orientation)) {
+    sp$orientation <- orientation
+  }
   .add_layer(
     plot,
     mark,
     rlang::enquos(...),
     stat = if (ranged) "summary" else "aggregate",
-    stat_params = list(
-      fun = fun,
-      fun.data = fun.data,
-      fun.min = fun.min,
-      fun.max = fun.max,
-      fun.args = fun.args
-    ),
+    stat_params = sp,
     blend = blend,
     sketch = sketch,
     data = data,

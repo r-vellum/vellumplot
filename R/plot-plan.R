@@ -501,7 +501,7 @@ NULL
   # tells the user once, naming the box.
   box <- box %||% .overrun_box(build$scope)
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
-  solved <- .solve_overrun(
+  solved <- .solve_plot_overrun(
     lay,
     list(
       spec = spec,
@@ -526,36 +526,13 @@ NULL
         dropped_tracks = st$dropped_tracks
       )
     },
-    tracks = .plan_tracks,
     room = c(
       w = page_w * 25.4 - pm[2] - pm[4],
       h = page_h * 25.4 - pm[1] - pm[3]
     ),
-    unwrap = function(st, lay) {
-      if (st$wrap_x && (.any_wrap(lay$xwrap_mm) || .any_wrap(lay$x2wrap_mm))) {
-        st$wrap_x <- FALSE
-        st
-      }
-    },
-    steps = function(st) .plot_drop_steps(st, flip, polar, box),
-    # (a wrapped strip follows the panel width, which a drop can change)
-    jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_),
-    # a legend that runs off the page even wrapped or whose key columns
-    # would squeeze the panels goes first
-    first = function(lay) .overrun_kinds(.plan_tracks(lay), legends = TRUE),
-    # tick labels thinned away altogether, and what the measure found
-    # overrunning its room even wrapped (the track model's `overrun`: a
-    # y-axis title too long for the panels' height, an x-axis title too
-    # long for its room or too tall wrapped, a legend that runs off the
-    # page), each in the direction it ran short in
-    emptied = function(lay) {
-      tk <- .plan_tracks(lay)
-      e <- .keeps_emptied(lay, tk)
-      over <- .overrun_kinds(tk)
-      out <- union(names(e)[e == "empty"], over)
-      dirs <- attr(over, "dirs")
-      if (length(dirs)) structure(out, dirs = dirs) else out
-    }
+    flip = flip,
+    polar = polar,
+    box = box
   )
   lay <- solved$lay
   spec <- solved$state$spec

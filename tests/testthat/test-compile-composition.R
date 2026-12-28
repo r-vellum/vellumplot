@@ -1676,3 +1676,24 @@ test_that("a cell's wrapped y-axis title stays within its panels' height once it
     }
   }
 })
+
+test_that("a nested composition's date cells are built again only for their block", {
+  two <- data.frame(
+    d = as.Date("2000-01-01") + 0:59,
+    v = sin(1:60 / 5),
+    h = rep(c("a", "b"), 30)
+  )
+  p <- vplot(two) |> mark_line(x = d, y = v, color = h)
+  comp <- hconcat(p, vconcat(p, p, guides = "collect"), width = 9, height = 4)
+  builds <- 0L
+  build <- .plan_build_new
+  local_mocked_bindings(.plan_build_new = function(...) {
+    builds <<- builds + 1L
+    build(...)
+  })
+  suppressWarnings(vellum::as_vellum_scene(comp))
+  # (once each to collect the legends, once each on the box the figure's
+  # legend leaves: the outer cell for its share, the nested ones for their
+  # block)
+  expect_equal(builds, 6L)
+})

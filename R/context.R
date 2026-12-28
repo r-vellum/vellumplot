@@ -33,6 +33,8 @@ NULL
 #' * `builds`: the plot builds made so far (`.plan_build()`), by scope, so a
 #'   composition cell measured in several passes is built once
 #'   (`.ctx_build()`).
+#' * `fits`: the panel lengths the date-break fit laid out so far
+#'   (`.axis_fit_panel_mm()`), by all of their terms (`.ctx_fit_panel()`).
 #' * `overrun`: the rows the draws dropped, collected into one warning
 #'   (`.ctx_overrun()`), or NULL when each plot warns on its own.
 #' * `anim`: the animation context (`.anim_ctx()`), or NULL outside
@@ -198,6 +200,7 @@ NULL
       lint = .ctx_lint(),
       glyphs = new.env(parent = emptyenv()),
       builds = new.env(parent = emptyenv()),
+      fits = new.env(parent = emptyenv()),
       overrun = overrun,
       anim = anim
     ),
@@ -733,11 +736,13 @@ NULL
   invisible()
 }
 
-# The panel length (mm) the date-break fit found for `key` while the plot of
-# `ctx` is built (`.axis_fit_panel_mm()`), or NULL: a free scale's panels
-# each fit their breaks to the same panel, laid out once.
-.ctx_fit_panel <- function(ctx, key) {
-  for (e in ctx$fit_panel) {
+# The panel length (mm) the date-break fit found for `key` earlier in the
+# compile whose context is `cc` (`.axis_fit_panel_mm()`), or NULL. The key
+# holds every input of the fit, the plot itself included, so a free scale's
+# panels, the identical cells of a composition and the builds of one cell
+# on the same terms lay the panel out once.
+.ctx_fit_panel <- function(cc, key) {
+  for (e in cc$fits$entries) {
     if (identical(e$key, key)) {
       return(e$mm)
     }
@@ -745,8 +750,8 @@ NULL
   NULL
 }
 
-.ctx_set_fit_panel <- function(ctx, key, mm) {
-  ctx$fit_panel <- c(ctx$fit_panel, list(list(key = key, mm = mm)))
+.ctx_set_fit_panel <- function(cc, key, mm) {
+  cc$fits$entries <- c(cc$fits$entries, list(list(key = key, mm = mm)))
   invisible()
 }
 

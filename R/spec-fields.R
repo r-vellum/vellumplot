@@ -62,10 +62,14 @@ spec_fields <- function(data, n_examples = 3L) {
 
 # All bare-field references in a spec's channels + facets (the names that must
 # exist in the data). Expression / after_stat channels are skipped -- they are
-# not simple field lookups.
+# not simple field lookups, and so is a layer with its own data, whose fields
+# name its columns.
 .spec_referenced_fields <- function(spec) {
   fields <- character(0)
   for (L in spec$layers %||% list()) {
+    if (!is.null(L$data)) {
+      next
+    }
     for (ch in L$encoding %||% list()) {
       if (!is.null(ch$field)) {
         fields <- c(fields, ch$field)
