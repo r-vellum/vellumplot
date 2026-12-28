@@ -338,7 +338,11 @@ NULL
 #   `stat_count()` and `stat_density()`;
 # * a point, text or label stacked or dodged: a discrete `y` with a
 #   numeric or date `x` stacks along x and dodges along y, as ggplot2's
-#   `position_stack()`, `position_dodge()` and `position_jitterdodge()`.
+#   `position_stack()`, `position_dodge()` and `position_jitterdodge()`;
+# * the summary stats (`mark_summary()`, `stat = "summary"`): a discrete `y`
+#   with a numeric or date `x` summarises `x` per `y`, as ggplot2's
+#   `stat_summary()`. An `orientation` given to a mark taking the stat
+#   through `stat =` (a layer parameter there) counts too.
 # Everything else is vertical. `.orient_bar()` records the result in the
 # layer, which every later step reads.
 .bar_orient <- function(L) {
@@ -347,12 +351,15 @@ NULL
     return("x")
   }
   o <- L$stat_params$orientation
+  if (is.null(o) && identical(rule, "summary")) {
+    o <- L$params$orientation
+  }
   if (length(o) == 1L && !is.na(o)) {
     return(o)
   }
   x <- L$values$x
   y <- L$values$y
-  if (!identical(rule, "position") && (is.null(x) || is.null(y))) {
+  if (!rule %in% c("position", "summary") && (is.null(x) || is.null(y))) {
     return(if (is.null(x) && !is.null(y)) "y" else "x")
   }
   if (identical(rule, "stat") || is.null(x) || is.null(y)) {
@@ -363,9 +370,10 @@ NULL
 
 # How `.bar_orient()` infers a layer's orientation: `"bar"` (a missing `x`
 # counts along y; else a discrete `y` with a continuous `x`), `"stat"` (a
-# missing `x` bins / counts along y; two positions stay vertical) or
+# missing `x` bins / counts along y; two positions stay vertical),
 # `"position"` (a discrete `y` with a continuous `x`, for a stack or dodge
-# only), or NULL for a layer that is always vertical.
+# only) or `"summary"` (a discrete `y` with a continuous `x`, for a summary
+# stat), or NULL for a layer that is always vertical.
 .orient_rule <- function(L) {
   mark <- L$mark
   stat <- L$stat
@@ -379,6 +387,9 @@ NULL
       mark %in% .STAT_ORIENT_MARKS
   ) {
     return("stat")
+  }
+  if (.is_string(stat) && stat %in% c("summary", "aggregate")) {
+    return("summary")
   }
   if (
     identical(stat, "identity") &&
