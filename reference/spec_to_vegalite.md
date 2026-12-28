@@ -461,6 +461,18 @@ draws nothing, as in Vega-Lite. A view `transform` the export did not
 write (a `filter`, a `calculate`, ...) is reported and not applied, as
 is a layer's data given by name or URL.
 
+[`expand_limits()`](https://r-vellum.github.io/vellumplot/reference/expand_limits.md)
+writes no layer: its x and y values extend the x and y scale domains of
+the other layers (`scale: {domain: {unionWith: [...]}}`), as it widens
+the scales without drawing. A missing value, or one the scale cannot
+show (a value \<= 0 on a log scale, \< 0 on a sqrt scale), is left out,
+as the scale leaves it out. Its values for another aesthetic are
+reported as dropped. An
+[`annotate()`](https://r-vellum.github.io/vellumplot/reference/annotate.md)
+layer exports as a layer with its own data, as a layer's `data =` does;
+a `"rect"` is Vega-Lite's `rect`, its `xmin`/`xmax` and `ymin`/`ymax` on
+`x`/`x2` and `y`/`y2`.
+
 ## See also
 
 [`as_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md),

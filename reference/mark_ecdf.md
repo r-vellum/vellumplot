@@ -14,6 +14,7 @@ mark_ecdf(
   plot,
   ...,
   position = "identity",
+  pad = TRUE,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -69,6 +70,13 @@ mark_qq_line(
   [`mark_point()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md).
   A mark errors on a position it does not support, naming the ones it
   does.
+
+- pad:
+
+  For `mark_ecdf()`, `TRUE` (default) to carry the step out to the
+  panel's edges, at 0 on the left and 1 on the right, as ggplot2's
+  `stat_ecdf(pad = )`; `FALSE` starts it at the smallest value and ends
+  it at the largest.
 
 - blend, sketch, data:
 

@@ -281,8 +281,11 @@ of the band (default 0.75, as ggplot2's), which dodged boxes share.</p></dd>
 <dt id="arg-fun">fun<a class="anchor" aria-label="anchor" href="#arg-fun"></a></dt>
 <dd><p>For <code>mark_summary()</code>, the aggregation function or its name
 (default <code>"mean"</code>). With <code>fun.min</code> / <code>fun.max</code> it gives the point of the
-range. A function given by name (<code>"median"</code>) keeps the plot's spec
-serialisable (<code><a href="spec_to_json.html">spec_to_json()</a></code>) and exportable to Vega-Lite.</p></dd>
+range. A function of base R or stats, given by name (<code>"median"</code>) or
+as itself (<code>median</code>), keeps the plot's spec serialisable
+(<code><a href="spec_to_json.html">spec_to_json()</a></code>, which writes it by name) and exportable to
+Vega-Lite; another function (a closure, another package's) cannot be
+serialised.</p></dd>
 
 
 <dt id="arg-fun-data">fun.data<a class="anchor" aria-label="anchor" href="#arg-fun-data"></a></dt>

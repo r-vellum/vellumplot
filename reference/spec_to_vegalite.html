@@ -475,6 +475,14 @@ On import, a layer's own inline <code>data</code> <code>values</code> are its da
 nothing, as in Vega-Lite. A view <code>transform</code> the export did not write (a <code>filter</code>, a
 <code>calculate</code>, ...) is reported and not applied, as is a layer's data given
 by name or URL.</p>
+<p><code><a href="expand_limits.html">expand_limits()</a></code> writes no layer: its x and y values extend the x and y
+scale domains of the other layers (<code>scale: {domain: {unionWith: [...]}}</code>),
+as it widens the scales without drawing. A missing value, or one the
+scale cannot show (a value &lt;= 0 on a log scale, &lt; 0 on a sqrt scale), is
+left out, as the scale leaves it out. Its values for another aesthetic
+are reported as dropped. An <code><a href="annotate.html">annotate()</a></code> layer exports as a layer with its
+own data, as a layer's <code>data =</code> does; a <code>"rect"</code> is Vega-Lite's <code>rect</code>,
+its <code>xmin</code>/<code>xmax</code> and <code>ymin</code>/<code>ymax</code> on <code>x</code>/<code>x2</code> and <code>y</code>/<code>y2</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

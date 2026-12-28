@@ -191,10 +191,11 @@ mark_crossbar(
 
   For `mark_summary()`, the aggregation function or its name (default
   `"mean"`). With `fun.min` / `fun.max` it gives the point of the range.
-  A function given by name (`"median"`) keeps the plot's spec
-  serialisable
-  ([`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md))
-  and exportable to Vega-Lite.
+  A function of base R or stats, given by name (`"median"`) or as itself
+  (`median`), keeps the plot's spec serialisable
+  ([`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md),
+  which writes it by name) and exportable to Vega-Lite; another function
+  (a closure, another package's) cannot be serialised.
 
 - fun.data:
 

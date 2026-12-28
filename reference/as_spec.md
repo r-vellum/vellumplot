@@ -95,11 +95,14 @@ transform is a formula that uses only `.` (`~ . * 1.8 + 32`), stored as
 its text, or a scales transform its name rebuilds
 ([`scales::transform_log10()`](https://scales.r-lib.org/reference/transform_log.html));
 a transform given as an R function, or a formula that names another
-variable, is refused. Dates, date-times and times of day (`hms`), as
-data or as a scale's limits and breaks, are written with their class (a
-time of day as its seconds) and read back as such; a date-time keeps its
-time zone, the session's too (`tz: ""`). A spec's dates must be whole
-`YYYY-MM-DD` text and its date-times `YYYY-MM-DD hh:mm:ss` text or epoch
+variable, is refused. A stat's function (`mark_summary(fun = median)`,
+`fun.min`, `fun.max`, `fun.data`, `mark_qq(distribution = )`) is written
+by its name when it is a function of base R or stats; any other function
+is refused. Dates, date-times and times of day (`hms`), as data or as a
+scale's limits and breaks, are written with their class (a time of day
+as its seconds) and read back as such; a date-time keeps its time zone,
+the session's too (`tz: ""`). A spec's dates must be whole `YYYY-MM-DD`
+text and its date-times `YYYY-MM-DD hh:mm:ss` text or epoch
 milliseconds; anything else is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme *preset* name and its scalar settings round-trip, but custom
