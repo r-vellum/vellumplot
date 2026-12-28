@@ -40,15 +40,19 @@
 
 # `spec` with an auto legend placed: inside at the spot `.auto_legend_spot()`
 # finds, else on the right. Any other legend position returns `spec` as it
-# is.
-.resolve_auto_legend <- function(spec) {
+# is. `fits` is the date-break fit cache of the compile that draws the
+# plot (`.compile_ctx()`): the probes lay out the panel the plot draws, so
+# they share it.
+.resolve_auto_legend <- function(spec, fits = new.env(parent = emptyenv())) {
   rt <- .resolve_theme(.theme_of(spec))
   if (!identical(rt[["legend.position"]], "auto")) {
     return(spec)
   }
   inside <- theme(spec, legend.position = "inside")
-  box <- .auto_legend_box(inside)
-  at <- if (!is.null(box)) .auto_legend_spot(.auto_legend_ink(spec), box)
+  box <- .auto_legend_box(inside, fits)
+  at <- if (!is.null(box)) {
+    .auto_legend_spot(.auto_legend_ink(spec, fits), box)
+  }
   if (is.null(at)) {
     return(theme(spec, legend.position = "right"))
   }
@@ -60,9 +64,10 @@
 }
 
 # The size (mm, width and height) of the inside legend of `spec`, as its
-# plan measures it, or NULL when it has none.
-.auto_legend_box <- function(spec) {
-  ctx <- .compile_ctx()
+# plan measures it, or NULL when it has none. `fits`: the date-break fit
+# cache it shares (`.resolve_auto_legend()`).
+.auto_legend_box <- function(spec, fits = new.env(parent = emptyenv())) {
+  ctx <- .compile_ctx(fits = fits)
   old <- .ctx_bind(ctx)
   on.exit(.ctx_bind(old))
   plan <- .plan_solve(.plan_build(spec, ctx = ctx))
@@ -75,8 +80,10 @@
 
 # The ink over the panel area of `spec` drawn without its legend: a logical
 # matrix, rows from the top, TRUE where a pixel is inked, with the area's
-# size (`w`, `h`, mm) as attributes.
-.auto_legend_ink <- function(spec) {
+# size (`w`, `h`, mm) as attributes. The probe is compiled at the plot's
+# own resolution, as the plot is (so its date-break fit, `fits`, is the
+# plot's), and rasterised at the probe's.
+.auto_legend_ink <- function(spec, fits = new.env(parent = emptyenv())) {
   blank <- element_blank()
   probe <- theme(
     spec,
@@ -92,8 +99,10 @@
     panel.grid.minor.x = blank,
     panel.grid.minor.y = blank
   )
-  probe@dpi <- .AUTO_LEGEND_DPI
-  scene <- suppressWarnings(suppressMessages(.compile_plot(probe)))
+  scene <- suppressWarnings(suppressMessages(
+    .compile_plot(probe, ctx = .compile_ctx(fits = fits))
+  ))
+  scene <- S7::set_props(scene, dpi = .AUTO_LEGEND_DPI)
   pan <- vellum::vl_scene_model(scene)$panels
   pan <- pan[grepl("^panel-", pan$name), , drop = FALSE]
   px <- vellum::vl_scene_raster(scene)

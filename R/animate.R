@@ -523,8 +523,10 @@ animate <- function(
   base@transition <- NULL
   base@ease <- NULL
   # an auto legend is placed once, from the whole plot, and stays put
-  # through the frames
-  base <- .resolve_auto_legend(base)
+  # through the frames (its probes, the states' scale training and the
+  # keyframes share one date-break fit cache)
+  fits <- new.env(parent = emptyenv())
+  base <- .resolve_auto_legend(base, fits)
   state_spec <- function(level) {
     s <- base
     if (length(tpl)) {
@@ -575,7 +577,7 @@ animate <- function(
     labels = list(),
     env = env
   )
-  old_ctx <- .ctx_bind(.compile_ctx(actx, overrun, memo = FALSE))
+  old_ctx <- .ctx_bind(.compile_ctx(actx, overrun, memo = FALSE, fits = fits))
   on.exit(.ctx_bind(old_ctx), add = TRUE)
 
   # Freeze the scales: resolve every state's layers (per-state stats included),
@@ -598,9 +600,13 @@ animate <- function(
   # a limits function gives every state the limits for all their data
   limits <- .pooled_limits(base)
   caps <- .time_caps_mark()
+  # (these builds only pool the states' layers: their axes are not drawn,
+  # so their date breaks are not fitted)
+  .ctx_anim_pooling(actx, TRUE)
   builds <- once$collect(pool$collect(lapply(states, function(level) {
     .build_panels(state_spec(level), limits = limits)
   })))
+  .ctx_anim_pooling(actx, FALSE)
   pooled <- unlist(
     lapply(builds, function(bp) {
       unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
@@ -630,7 +636,7 @@ animate <- function(
     once$collect(removed$collect(.compile_plot(
       state_spec(level),
       frozen_scales = frozen,
-      ctx = .compile_ctx(actx, overrun, memo = memo)
+      ctx = .compile_ctx(actx, overrun, memo = memo, fits = fits)
     )))
   })
   # One "Removed n rows" warning per layer. Each state's rows are
@@ -1230,7 +1236,8 @@ animate <- function(
   base@ease <- NULL
   # an auto legend is placed once, from the whole plot, and stays put
   # through the frames
-  base <- .resolve_auto_legend(base)
+  fits <- new.env(parent = emptyenv())
+  base <- .resolve_auto_legend(base, fits)
 
   # A faceted reveal's panels are laid out from the whole data
   # (`facet_datas`). Each frame is its own compile, sharing this
@@ -1238,7 +1245,7 @@ animate <- function(
   # the overrun collector of `animate()`; the scale training below reads it
   # too, in a compile context of its own (R/context.R).
   actx <- .anim_ctx(facet_datas = facet_datas, env = env)
-  old_ctx <- .ctx_bind(.compile_ctx(actx, overrun, memo = FALSE))
+  old_ctx <- .ctx_bind(.compile_ctx(actx, overrun, memo = FALSE, fits = fits))
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   along <- .reveal_along(tr@var, plot@data, required = TRUE)
   lay_along <- lapply(plot@layers, function(L) {
@@ -1325,7 +1332,11 @@ animate <- function(
   # a limits function gives every frame the limits for the whole data
   limits <- .pooled_limits(base)
   caps <- .time_caps_mark()
+  # (this build only pools the layers: its axes are not drawn, so its date
+  # breaks are not fitted)
+  .ctx_anim_pooling(actx, TRUE)
   bp <- once$collect(pool$collect(.build_panels(base, limits = limits)))
+  .ctx_anim_pooling(actx, FALSE)
   pooled <- unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
   # every frame draws the frozen scales, not this build's own
   .drop_time_caps(caps)
@@ -1348,7 +1359,7 @@ animate <- function(
     once$collect(removed$collect(.compile_plot(
       frame_spec(cuts[[i]], i),
       frozen_scales = frozen,
-      ctx = .compile_ctx(actx, overrun, memo = memo)
+      ctx = .compile_ctx(actx, overrun, memo = memo, fits = fits)
     )))
   })
   # One "Removed n rows" warning per layer. The frames accumulate

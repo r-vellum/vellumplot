@@ -1696,7 +1696,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   ctx <- .compile_ctx(element_keys = element_keys)
   # (`legend.position = "auto"` placed before the compile, from a probe of
   # the plot drawn without its legend)
-  x <- .resolve_auto_legend(x)
+  x <- .resolve_auto_legend(x, ctx$fits)
   scene <- .compile_plot(x, ctx = ctx)
   # Label repulsion is a single post-compile pass over the built scene: the
   # engine solver moves each named label (and its background) by an absolute mm

@@ -5052,8 +5052,8 @@ NULL
 # A panel left no room at all even with the tracks the layout solve leaves
 # out is fitted as a sliver, so its axis still thins rather than erroring;
 # a narrow one is fitted at its own size, however small.
-# A panel is laid out once per compile for the same terms
-# (`.ctx_fit_panel()`).
+# A panel is laid out once for the same layout terms
+# (`.fit_layout_key()`, `.ctx_fit_panel()`).
 .axis_fit_panel_mm <- function(
   spec,
   rt,
@@ -5093,8 +5093,12 @@ NULL
   } else if (!is.null(kctx$vertical)) {
     kctx$vertical <- kctx$vertical["name"]
   }
-  cc <- .ctx_compile(pctx)
-  key <- list(spec, rt, fa, horiz, kctx, box, fitted, lock)
+  # (a training outside a plot's draw, an animation's frozen scales, keeps
+  # its fits in the bound compile's cache)
+  cc <- .ctx_compile(pctx %||% .ctx_binding$now)
+  key <- if (!is.null(cc)) {
+    .fit_layout_key(cc, spec, rt, fa, horiz, kctx, box, fitted, lock)
+  }
   hit <- if (!is.null(cc)) .ctx_fit_panel(cc, key)
   if (!is.null(hit)) {
     return(hit)
@@ -5226,6 +5230,81 @@ NULL
     .ctx_set_fit_panel(cc, key, out)
   }
   out
+}
+
+# The terms of the date-break fit's layout (`.axis_fit_panel_mm()`) by
+# which its cache (`.ctx_fit_panel()`) tells panels apart: what the layout
+# reads of them. Those are the plot without its rows (`.fit_spec_key()`:
+# the layout reads its labels, scales, facets, coord and marginals), the
+# theme without what only paints (`.fit_theme_key()`), the facet layout
+# without each panel's rows, and the legends that take room beside the
+# panels. A legend inside the panels or hidden takes none, so where the
+# theme puts the legends there (`legend.position = "inside"` or "none"),
+# only the legends whose own position puts them beside the panels count,
+# and where inside the others go does not. `cc` is the compile context,
+# whose cache keeps the key of the last plot and theme, which a fit asks
+# for once per candidate; the rest are `.axis_fit_panel_mm()`'s terms
+# (`ctx` without the fitted axis's trained scale).
+.fit_layout_key <- function(cc, spec, rt, fa, horiz, ctx, box, fitted, lock) {
+  memo <- cc$fits$memo
+  if (is.null(memo) || !identical(memo$spec, spec) || !identical(memo$rt, rt)) {
+    memo <- list(
+      spec = spec,
+      rt = rt,
+      spec_key = .fit_spec_key(spec),
+      theme_key = .fit_theme_key(rt)
+    )
+    cc$fits$memo <- memo
+  }
+  theme_key <- memo$theme_key
+  if (.legend_default_position(rt) %in% c("inside", "none")) {
+    groups <- .legend_groups(ctx$guides %||% list(), rt)
+    ctx$guides <- groups[c("right", "left", "top", "bottom")]
+    placing <- c(
+      "legend.position",
+      "legend.position.inside",
+      grep("^legend\\.justification", names(theme_key), value = TRUE)
+    )
+    theme_key[placing] <- NULL
+  }
+  fa$panels <- lapply(fa$panels, function(p) p[c("r", "c", "lvl")])
+  list(memo$spec_key, theme_key, fa, horiz, ctx, box, fitted, lock)
+}
+
+# Plot `spec` as the date-break fit's cache key holds it
+# (`.fit_layout_key()`): its properties without its data and its layers'
+# (the layout draws no rows), its theme (held apart, `.fit_theme_key()`)
+# and its resolution (the fit's box holds the page as drawn).
+.fit_spec_key <- function(spec) {
+  p <- S7::props(spec)
+  p$data <- NULL
+  p$theme <- NULL
+  p$dpi <- NULL
+  p$layers <- lapply(p$layers, function(L) {
+    lp <- S7::props(L)
+    lp$data <- NULL
+    lp
+  })
+  p
+}
+
+# Resolved theme `rt` as the date-break fit's cache key holds it
+# (`.fit_layout_key()`): without the elements that only paint (the plot
+# and panel backgrounds, the grid lines and the panel border) and without
+# every element's colour and fill. Sizes, margins, fonts, angles and
+# whether an element is drawn at all stay.
+.fit_theme_key <- function(rt) {
+  paint <- grepl("^panel\\.grid", names(rt)) |
+    names(rt) %in% c("plot.background", "panel.background", "panel.border")
+  lapply(rt[!paint], function(e) {
+    if (!S7::S7_inherits(e)) {
+      return(e)
+    }
+    p <- S7::props(e)
+    p$colour <- NULL
+    p$fill <- NULL
+    c(list(class = class(e)[[1]]), p)
+  })
 }
 
 # The weight of a plain `null` track unit (`vl_unit(2, "null")` -> 2), or 0 for
