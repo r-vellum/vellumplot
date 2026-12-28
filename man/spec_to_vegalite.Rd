@@ -415,10 +415,7 @@ scale domains of the other layers (\verb{scale: \{domain: \{unionWith: [...]\}\}
 as it widens the scales without drawing. A missing value, or one the
 scale cannot show (a value <= 0 on a log scale, < 0 on a sqrt scale), is
 left out, as the scale leaves it out. Its values for another aesthetic
-are reported as dropped. Values given with a facet variable
-(\code{expand_limits(y = 100, cyl = 4)}) widen only that variable's panels in
-the plot, but a Vega-Lite domain is shared by the panels, so the export
-widens every panel and warns that it draws them differently. An \code{\link[=annotate]{annotate()}} layer exports as a layer with its
+are reported as dropped. An \code{\link[=annotate]{annotate()}} layer exports as a layer with its
 own data, as a layer's \verb{data =} does; a \code{"rect"} is Vega-Lite's \code{rect},
 its \code{xmin}/\code{xmax} and \code{ymin}/\code{ymax} on \code{x}/\code{x2} and \code{y}/\code{y2}.
 }

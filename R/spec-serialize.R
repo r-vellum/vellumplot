@@ -480,6 +480,18 @@ NULL
   if (!is.data.frame(df)) {
     .unserializable(where, "a layer's data must be a data frame.")
   }
+  if (!ncol(df) && nrow(df) > .INLINE_CELL_LIMIT) {
+    .unserializable(
+      where,
+      paste0(
+        "a layer's data with no columns is written as its row count, up to ",
+        .INLINE_CELL_LIMIT,
+        " rows; this one has ",
+        nrow(df),
+        "."
+      )
+    )
+  }
   rec <- .data_to_ir(df, name = paste0("layer", i))
   if (is.null(rec$values)) {
     .unserializable(
@@ -497,8 +509,9 @@ NULL
 # The number of rows of a layer record's own data `ld` (layer `i`), counted
 # from its columns, after checking it is one `.layer_data_to_ir()` writes: a
 # record whose `values` holds named columns of equal length, each of plain
-# values, or no columns and its row count in `nrow`. Anything else is refused naming the field, before a field of the
-# layer is checked against its columns or a column is read.
+# values, or no columns and its row count in `nrow`. Anything else is
+# refused naming the field, before a field of the layer is checked against
+# its columns or a column is read.
 .layer_data_rows <- function(ld, i) {
   where <- paste0("layers[[", i, "]]$data")
   bad <- function(field, what) {
@@ -569,8 +582,12 @@ NULL
 
 # The row count `n` of a data record with no columns (read from its `nrow`
 # at `where`), checked: a whole number from 0 up to the inline limit
-# `.data_to_ir()` writes such a frame inline at.
+# `.data_to_ir()` writes such a frame inline at. A record without `nrow`,
+# as specs written before it was read, has no rows.
 .zero_col_rows <- function(n, where) {
+  if (is.null(n)) {
+    return(0L)
+  }
   if (
     !is.numeric(n) ||
       length(n) != 1L ||
