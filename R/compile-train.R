@@ -1295,6 +1295,11 @@ NULL
 # non-cartesian coordinates, blank axis text, or an axis without labels
 # (`guides(x = "none")`).
 .axis_label_fit <- function(spec, aes, ctx = NULL) {
+  # (an animation's builds that only pool their states' layers draw no
+  # axis, `.ctx_anim_pooling()`)
+  if (isTRUE(.ctx_anim()$pooling)) {
+    return(NULL)
+  }
   co <- .coord_of(spec)
   if (!co@kind %in% c("cartesian", "flip", "fixed")) {
     return(NULL)
@@ -3874,7 +3879,8 @@ NULL
 # win. Breaks were picked for the raw data range, so a widened axis is re-broken
 # over the drawn extent (`.rebreak_widened()`) -- else the density tails run past
 # the last labelled tick. The single entry point for both the shared scales and
-# free facet scales.
+# free facet scales. `fit_ctx` is the date-break fit's context
+# (`.axis_label_fit()`); FALSE fits no breaks to the panel.
 .train_axis <- function(
   spec,
   resolved,
@@ -3903,7 +3909,7 @@ NULL
   ) {
     attr(scalespec, "vp_numeric_levels") <- TRUE
   }
-  fit <- .axis_label_fit(spec, aes, fit_ctx)
+  fit <- if (!isFALSE(fit_ctx)) .axis_label_fit(spec, aes, fit_ctx)
   co <- .coord_of(spec)
   # (coord_polar() drops the default padding, and coord_radial(expand =
   # FALSE) a scale's own too: `.polar_unpad()`)
@@ -4289,18 +4295,6 @@ NULL
     aes_sc[e$name] <- list(.train_legend_scale(e, spec, resolved, titles))
   }
   flip <- identical(co@kind, "flip")
-  train <- function(aes, scales_so_far) {
-    .train_axis(
-      spec,
-      resolved,
-      aes,
-      titles$title[[aes]],
-      include_zero = zero_base[[aes]],
-      lim = if (identical(aes, "x")) co@xlim else co@ylim,
-      values = if (identical(aes, "x")) xs else ys,
-      fit_ctx = function() .axis_fit_ctx(spec, scales_so_far, titles, flip)
-    )
-  }
   va <- if (flip) "x" else "y"
   ha <- if (flip) "y" else "x"
   # (a date axis down the panels beside a numeric one across fits its
@@ -4311,6 +4305,29 @@ NULL
     vals <- if (identical(aes, "x")) xs else ys
     (!is.null(ss) && ss@type %in% c("date", "datetime", "time")) ||
       any(vapply(vals, inherits, NA, c("Date", "POSIXct", "hms")))
+  }
+  # (a free axis is drawn from each panel's own scale: its pooled one is
+  # fitted only when the other axis is a date or time axis, whose fit
+  # lays its labels out)
+  pooled_only <- function(aes) {
+    identical(.resolve_for(spec, aes), "independent") &&
+      !is_time(if (identical(aes, "x")) "y" else "x")
+  }
+  train <- function(aes, scales_so_far) {
+    .train_axis(
+      spec,
+      resolved,
+      aes,
+      titles$title[[aes]],
+      include_zero = zero_base[[aes]],
+      lim = if (identical(aes, "x")) co@xlim else co@ylim,
+      values = if (identical(aes, "x")) xs else ys,
+      fit_ctx = if (!pooled_only(aes)) {
+        function() .axis_fit_ctx(spec, scales_so_far, titles, flip)
+      } else {
+        FALSE
+      }
+    )
   }
   first <- if (is_time(va) && !is_time(ha)) c(ha, va) else c(va, ha)
   pos <- list()
