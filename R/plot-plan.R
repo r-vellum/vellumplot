@@ -816,7 +816,8 @@ NULL
       xtitle_wrap_mm = xtitle_wrap_mm,
       legend_side_h = legend_side_h,
       strip_wrap_mm = strip_wrap_mm,
-      dropped_tracks = plan$dropped_tracks %||% character()
+      dropped_tracks = plan$dropped_tracks %||% character(),
+      legend_across = plan$legend_across %||% NA_real_
     ),
     plan$rt
   )

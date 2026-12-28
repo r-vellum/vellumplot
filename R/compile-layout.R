@@ -1178,20 +1178,13 @@ NULL
       }
       w <- vellum::vl_convert(.legend_width(g, rt, h, a), "mm")
       w1 <- vellum::vl_convert(.legend_width(g, rt, across = a), "mm")
-      # (a horizontal guide here, wrapped to the width it may take, still
-      # goes when the legend leaves the panels too little of the width or
-      # takes more than its share of it)
-      wide <- any(vapply(
-        .guides_directed(g, m, "vertical"),
-        .guide_horizontal,
-        NA
-      )) &&
-        (panels_w < .PANEL_MIN_MM ||
-          w > .LEGEND_SPLIT_MAX_SHARE * (panels_w + w) + 0.01)
-      if (wide) {
+      # (the panels and the legend share `panels_w + w` whatever the
+      # legend's packing)
+      too <- .legend_side_too_wide(g, rt, w, w1, panels_w + w)
+      if (isTRUE(attr(too, "wide"))) {
         wide_sides <<- c(wide_sides, sd)
       }
-      wide || .legend_split_too_wide(w, w1, panels_w + w)
+      too
     },
     NA
   )
@@ -1228,6 +1221,76 @@ NULL
 # legend.
 .legend_split_too_wide <- function(wn, w1, total_mm) {
   isTRUE(wn > w1 + 0.01 && wn > .LEGEND_SPLIT_MAX_SHARE * total_mm + 0.01)
+}
+
+# Does a legend of guides `g` (theme `rt`) beside the panels take too much
+# of the width `total_mm` it shares with them, so it goes rather than
+# squeeze them? Either a horizontal guide among them is too wide
+# (`.legend_too_wide_across()`, the "wide" attribute), or packing it into
+# key columns widened it from `w1` to `wn` mm past its share
+# (`.legend_split_too_wide()`). The one rule of a lone plot
+# (`.legend_overruns()`), an aligned composition's cells
+# (`.comp_wrap_titles()`) and collected legend, and an independent
+# composition's collected legend.
+.legend_side_too_wide <- function(g, rt, wn, w1, total_mm) {
+  wide <- .legend_too_wide_across(g, rt, total_mm)
+  out <- wide || .legend_split_too_wide(wn, w1, total_mm)
+  attr(out, "wide") <- wide
+  out
+}
+
+# Does a legend of guides `g` (theme `rt`) beside the panels hold a guide
+# laid out across it (a horizontal guide) that takes more than
+# `.LEGEND_SPLIT_MAX_SHARE` of the width `total_mm` it shares with the
+# panels, or leaves them less than `.PANEL_MIN_MM`? The legend is judged at
+# its natural width, before its horizontal guides are laid across into the
+# rows a share of the page fits (`.legend_across_mm()`): that packing widens
+# them as the page widens, so a share judged after it would keep and drop
+# the legend by turns as the page grows. Judged before it, the legend is
+# kept from one page width on. The natural width lays a horizontal guide's
+# keys out as ggplot2's `guide_legend()` does by default, in rows of
+# `.LEGEND_ROW_KEYS` (`.legend_natural_across()`).
+.legend_too_wide_across <- function(g, rt, total_mm) {
+  if (!length(g) || !isTRUE(is.finite(total_mm))) {
+    return(FALSE)
+  }
+  m <- .legend_metrics(rt)
+  gd <- .guides_directed(g, m, "vertical")
+  if (!any(vapply(gd, .guide_horizontal, NA))) {
+    return(FALSE)
+  }
+  w <- vellum::vl_convert(
+    .legend_width(g, rt, across = .legend_natural_across(gd, m)),
+    "mm"
+  )
+  total_mm - w < .PANEL_MIN_MM ||
+    w > .LEGEND_SPLIT_MAX_SHARE * total_mm + 0.01
+}
+
+# How many keys a row of a horizontal legend guide holds in ggplot2's
+# default layout (`guide_legend()`: `nrow = ceiling(n / 5)`).
+.LEGEND_ROW_KEYS <- 5L
+
+# The width (mm, legend margins included) that a legend's horizontal
+# guides `gd` (laid out in their directions, `.guides_directed()`; `m` the
+# legend metrics) take with their keys in rows of `.LEGEND_ROW_KEYS`, the
+# widest of them: the across budget that packs each into that layout.
+.legend_natural_across <- function(gd, m) {
+  w <- vapply(
+    gd,
+    function(g) {
+      if (!.guide_horizontal(g)) {
+        return(0)
+      }
+      if (.guide_keylist(g, horizontal = TRUE)) {
+        k <- length(.guide_labels(g))
+        g$key_rows <- max(1L, as.integer(ceiling(k / .LEGEND_ROW_KEYS)))
+      }
+      .guide_w_mm(g, m)
+    },
+    0
+  )
+  max(w) + m$margin[2] + m$margin[4] + 0.01
 }
 
 # Available height (mm) for a vertical legend that spans the whole figure height,
@@ -1897,7 +1960,11 @@ NULL
 # layout solve leaves it out and says so (`.plan_solve()`). An aligned
 # composition decides its cells' wraps on its grid by the same rule
 # (`.ytitle_verdict()`, `.comp_wrap_titles()`) and passes them in
-# (`ytitle_wrap_mm`).
+# (`ytitle_wrap_mm`). `legend_across` (mm) is the most a guide laid out
+# across a legend beside the panels may take of the width, in place of the
+# page's share (`.legend_across_mm()`): what an aligned composition cell,
+# laid out on no page, takes of its share of the composition's
+# (`.comp_plans()`).
 .build_layout <- function(
   built,
   guides = list(),
@@ -1915,7 +1982,8 @@ NULL
   legend_side_h = NA_real_,
   strip_wrap_mm = NA_real_,
   dropped_tracks = character(),
-  polar_rmax = .POLAR_RMAX
+  polar_rmax = .POLAR_RMAX,
+  legend_across = NA_real_
 ) {
   rt <- .rt_dropping(rt, dropped_tracks)
   place <- function(wrap) {
@@ -1936,7 +2004,8 @@ NULL
       legend_side_h = legend_side_h,
       strip_wrap_mm = strip_wrap_mm,
       dropped_tracks = dropped_tracks,
-      polar_rmax = polar_rmax
+      polar_rmax = polar_rmax,
+      legend_across = legend_across
     )
   }
   # (an aligned composition cell, laid out on no box, is given its wraps,
@@ -3699,7 +3768,8 @@ NULL
   legend_side_h = NA_real_,
   strip_wrap_mm = NA_real_,
   dropped_tracks = character(),
-  polar_rmax = .POLAR_RMAX
+  polar_rmax = .POLAR_RMAX,
+  legend_across = NA_real_
 ) {
   # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
   # instead): the first thing a plot too short for its rows gives up.
@@ -3709,7 +3779,11 @@ NULL
     rt
   )
   legend_avail_h <- rooms$legend_avail_h
-  side_across <- rooms$side_across
+  side_across <- if (isTRUE(is.finite(legend_across))) {
+    legend_across
+  } else {
+    rooms$side_across
+  }
   row_across <- rooms$row_across
   band_w <- rooms$band_w
   ms <- .layout_measure(

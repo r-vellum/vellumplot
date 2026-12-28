@@ -331,7 +331,10 @@ NULL
       ))
     }
     pl <- if (identical(modes[[i]], "aligned")) {
-      .plan_solve(builds[[i]], collected = keys, solve = FALSE)
+      .comp_cell_across(
+        .plan_solve(builds[[i]], collected = keys, solve = FALSE),
+        pages[[i]]
+      )
     } else {
       .comp_block_plan(builds[[i]], keys)
     }
@@ -347,6 +350,29 @@ NULL
     pl
   })
   list(plans = plans, guides = guides)
+}
+
+# Aligned cell plan `pl`, laid out on no page, with the most a guide laid
+# out across its legend beside the panels may take of the width
+# (`pl$legend_across`, `.build_layout()`): `.LEGEND_SPLIT_MAX_SHARE` of its
+# share of the composition's page, `page` (inches, `.comp_build_pages()`),
+# as a lone plot's takes of its page (`.legend_across_mm()`). Laid out again
+# only when such a guide sits beside its panels; unchanged on no page.
+.comp_cell_across <- function(pl, page) {
+  if (is.null(page) || !is.finite(page[1])) {
+    return(pl)
+  }
+  pl$legend_across <- .legend_across_mm(page[1], pl$rt, "w")
+  g <- .legend_groups(pl$guides, pl$rt)
+  side <- c(g$left, g$right)
+  m <- .legend_metrics(pl$rt)
+  if (
+    !length(side) ||
+      !any(vapply(.guides_directed(side, m, "vertical"), .guide_horizontal, NA))
+  ) {
+    return(pl)
+  }
+  .plan_relayout(pl)
 }
 
 # The block plan of a nested composition `comp` (`.comp_block_plan()`):
@@ -2020,6 +2046,24 @@ NULL
     avail <- bounds[[2]] - bounds[[1]] - lmet$margin[1] - lmet$margin[3]
     tall <- function(g, h) .legend_tallest_mm(g, lmet, h, fit = is.finite(h))
     sides <- list(groups$left, groups$right)
+    # (a horizontal guide too wide for the width the legend shares with the
+    # panel columns goes as a lone plot's does: the columns were measured
+    # beside the legend as laid out)
+    laid <- vapply(
+      c("left", "right"),
+      function(sd) pl$lay$legend_packs[[sd]]$width %||% 0,
+      0
+    )
+    wide <- vapply(
+      1:2,
+      function(k) {
+        .legend_too_wide_across(sides[[k]], pl$rt, cols_w + laid[[k]])
+      },
+      NA
+    )
+    if (any(wide)) {
+      return(list(drop = TRUE))
+    }
     over <- vapply(
       sides,
       function(g) length(g) > 0L && tall(g, Inf) > avail + 0.01,
@@ -2041,7 +2085,7 @@ NULL
         # packed legend together are `cols_w + w1`, the total a lone plot
         # judges by)
         tall(g, avail) <= avail + 0.01 &&
-          !.legend_split_too_wide(wn, w1, cols_w + w1)
+          !.legend_side_too_wide(g, pl$rt, wn, w1, cols_w + w1)
       },
       NA
     )
