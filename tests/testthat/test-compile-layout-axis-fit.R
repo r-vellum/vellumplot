@@ -439,3 +439,75 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
   }
   expect_gt(changed, 0L)
 })
+
+test_that("date breaks the fit picks for facet columns keep their end labels apart", {
+  # The labels the fit picks for plot `p` and whether it found them to fit
+  # (rather than keeping its fallback), each panel column's drawn labels,
+  # and the drawn width of the first panel (mm).
+  picked <- function(p, len = NULL) {
+    out <- NULL
+    pick <- .pretty_time_breaks
+    local_mocked_bindings(
+      .pretty_time_breaks = function(
+        rng,
+        raw,
+        domain,
+        dlabels = NULL,
+        fit = NULL
+      ) {
+        r <- pick(rng, raw, domain, dlabels, fit)
+        if (!is.null(fit)) {
+          ok <- fit(as.numeric(r$breaks), r$labels, domain)
+          out <<- list(labels = as.character(r$labels), fits = isTRUE(ok))
+        }
+        r
+      }
+    )
+    if (!is.null(len)) {
+      local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
+    }
+    suppressWarnings(vellumplot:::.build_panels(p))
+    out
+  }
+  drawn <- function(p) {
+    s <- suppressWarnings(vellum::as_vellum_scene(p))
+    pn <- vellum::vl_scene_model(s)$panels
+    tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+    mid <- (tx$x0 + tx$x1) / 2
+    cols <- pn[grepl("^panel-1-[0-9]+$", pn$name), ]
+    labels <- lapply(seq_len(nrow(cols)), function(i) {
+      q <- cols[i, ]
+      at <- tx$y0 >= q$y1 & tx$y0 <= q$y1 + 10 & mid >= q$x0 & mid <= q$x1
+      tx$label[at][order(tx$x0[at])]
+    })
+    list(labels = labels, w = (cols$x1[1] - cols$x0[1]) / 96 * 25.4)
+  }
+  fitted <- 0L
+  for (w in seq(3, 11, by = 1)) {
+    p <- vplot(two_months, width = w, height = 3) |>
+      mark_line(x = d, y = v) |>
+      facet_grid(cols = vars(h))
+    got <- picked(p)
+    d <- drawn(p)
+    # (a width whose verdict changes within half a millimetre of the drawn
+    # panel is left out, so a font's metrics cannot tip it)
+    near <- !identical(picked(p, d$w - 0.5), picked(p, d$w + 0.5))
+    if (near) {
+      next
+    }
+    if (got$fits) {
+      fitted <- fitted + 1L
+      # labels the fit found to fit are all drawn, in every panel column
+      for (k in seq_along(d$labels)) {
+        expect_identical(d$labels[[k]], got$labels, info = paste(w, "in"))
+      }
+    } else {
+      # where none fits, every column still draws all but its last label
+      for (k in seq_along(d$labels)) {
+        expect_gte(length(d$labels[[k]]), length(got$labels) - 1L)
+      }
+    }
+  }
+  expect_gt(fitted, 0L)
+})

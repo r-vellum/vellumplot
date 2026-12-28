@@ -365,6 +365,43 @@ test_that("a sparser date candidate keeps its denser neighbour's short labels", 
   expect_false(anyDuplicated(out3$labels) > 0)
 })
 
+test_that("date breaks that fit but for the end pair of neighbouring panels are kept when no set fits whole", {
+  rng <- as.numeric(as.Date(c("2000-01-01", "2000-02-29")))
+  proto <- as.Date("2000-01-01")
+  first <- NULL
+  # every candidate fits its panel, but its last label meets the next
+  # panel's first: the densest is kept, as the axis draws it less that label
+  out <- vellumplot:::.pretty_time_breaks(
+    rng,
+    proto,
+    rng,
+    fit = function(b, l, d) {
+      first <<- first %||% l
+      structure(FALSE, within = TRUE)
+    }
+  )
+  expect_identical(out$labels, first)
+  # a candidate that fits whole is taken over a denser one that fits but
+  # for its end pair
+  whole <- vellumplot:::.pretty_time_breaks(
+    rng,
+    proto,
+    rng,
+    fit = function(b, l, d) {
+      if (length(b) <= 3L) TRUE else structure(FALSE, within = TRUE)
+    }
+  )
+  expect_lte(length(whole$breaks), 3L)
+  # with no set fitting even its panel, the first and last breaks are kept
+  none <- vellumplot:::.pretty_time_breaks(
+    rng,
+    proto,
+    rng,
+    fit = function(...) FALSE
+  )
+  expect_length(none$breaks, 2L)
+})
+
 test_that("a narrow date axis draws the short sparse labels", {
   d <- data.frame(x = seq(as.Date("2022-12-20"), as.Date("2023-07-15"), "day"))
   d$y <- seq_len(nrow(d))
