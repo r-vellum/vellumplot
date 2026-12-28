@@ -83,6 +83,54 @@ test_that("the date-break fit lays out the panel the plot draws", {
   }
 })
 
+test_that("date breaks of a coord_fixed() plot fit its locked panel", {
+  # (60 days to 2 units at 60: the panel is twice as tall as wide, so its
+  # height sets its width, well short of the plot's)
+  locked <- vplot(two_months) |>
+    mark_line(x = d, y = v) |>
+    coord_fixed(ratio = 60)
+  for (w in c(3, 4, 5, 6)) {
+    p <- locked
+    p@width <- w
+    p@height <- 3
+    got <- fit_and_drawn_labels(p, TRUE)
+    expect_lt(got$drawn_len, w * 25.4 / 2)
+    expect_equal(
+      got$len,
+      got$drawn_len,
+      tolerance = 0.01,
+      info = paste(w, "in")
+    )
+    expect_identical(got$fitted, got$drawn, info = paste(w, "in"))
+  }
+  # in a composition, a fixed cell is laid out in a block of its own
+  pn <- vplot(two_months) |> mark_line(x = d, y = v)
+  labels_for <- function(len) {
+    local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
+    as.character(
+      suppressWarnings(vellumplot:::.build_panels(locked))$scales$x$labels
+    )
+  }
+  for (w in c(4, 6, 8)) {
+    s <- suppressWarnings(vellum::as_vellum_scene(
+      hconcat(pn, locked, width = w, height = 3)
+    ))
+    pnl <- vellum::vl_scene_model(s)$panels
+    pp <- pnl[pnl$name == "cell-2-panel-1-1", ]
+    tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+    mid <- (tx$x0 + tx$x1) / 2
+    drawn <- tx$label[
+      tx$y0 >= pp$y1 & mid >= pp$x0 - 1 & mid <= pp$x1 + 1 & tx$label != "d"
+    ]
+    expect_identical(
+      drawn,
+      labels_for((pp$x1 - pp$x0) / 96 * 25.4),
+      info = paste(w, "in")
+    )
+  }
+})
+
 test_that("vertical date breaks fit a panel whose long title the layout leaves out", {
   groups <- transform(
     two_months,
@@ -191,8 +239,8 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
       comp <- cs[[1]](w) |> compose_annotation(title = "A figure title")
       lens <- numeric()
       local_mocked_bindings(
-        .axis_fit_panel_mm = function(spec, rt, horiz, ctx = NULL) {
-          len <- fit(spec, rt, horiz, ctx)
+        .axis_fit_panel_mm = function(spec, rt, horiz, ...) {
+          len <- fit(spec, rt, horiz, ...)
           if (horiz) {
             lens <<- c(lens, len)
           }
