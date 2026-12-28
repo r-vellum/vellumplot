@@ -1659,6 +1659,26 @@ test_that("cells of a composition with blocks only keep the independent layout",
   expect_false(.comp_alignable(comp))
 })
 
+test_that("a cell wraps its x-axis title to the room a lone plot's has", {
+  a <- cb_plot() |>
+    labs(x = "a rather long x-axis title that wraps under a narrow panel")
+  title_of <- function(x) {
+    s <- suppressWarnings(vellum::as_vellum_scene(x))
+    tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    tx$label[tx$kind == "text" & grepl("rather", tx$label)]
+  }
+  # centred under the panels, the title reaches over the tracks beside them
+  # in a cell as in a lone plot: with no plot margin, which a lone plot's
+  # title reaches into too, the two have the same room and wrap it alike
+  for (w in seq(2, 3.5, by = 0.1)) {
+    lone <- theme(a, plot.margin = 0)
+    lone@width <- w
+    lone@height <- 3
+    cell <- theme(concat(a, width = w, height = 3), plot.margin = 0)
+    expect_identical(title_of(cell), title_of(lone), info = paste(w, "in"))
+  }
+})
+
 test_that("a cell's wrapped y-axis title stays within its panels' height once its wrap moves the grid", {
   d <- data.frame(
     x = factor(c(
@@ -1714,4 +1734,46 @@ test_that("a nested composition's date cells are built again only for their bloc
   # legend leaves: the outer cell for its share, the nested ones for their
   # block)
   expect_equal(builds, 6L)
+})
+
+test_that("a cell's wrapped x-axis title overlaps no other text and stays on the page", {
+  lt <- "a rather long x-axis title that has to wrap under its panel"
+  a <- cb_plot(color = fcyl) |> labs(x = lt)
+  b <- cb_plot("hp", "disp", color = fcyl) |>
+    labs(x = lt, y = "a long y title\nin two lines")
+  c <- cb_plot("qsec", "drat") |>
+    labs(x = lt) |>
+    scale_y_continuous(sec.axis = dup_axis(name = "secondary y"))
+  cases <- list(
+    function(w) hconcat(a, b, c, width = w, height = 3),
+    function(w) {
+      theme(
+        concat(a, b, c, a, ncol = 2, width = w, height = 5),
+        legend.position = "bottom"
+      )
+    }
+  )
+  for (k in seq_along(cases)) {
+    for (w in c(3.5, 4.5, 5.5)) {
+      s <- layout_scene(cases[[k]](w))
+      tx <- drawn_text(s)
+      inks <- function(i) {
+        c(tx$ink_x0[i], tx$ink_x1[i], tx$ink_y0[i], tx$ink_y1[i])
+      }
+      over <- function(p, q) {
+        p[1] < q[2] - 0.5 &&
+          q[1] < p[2] - 0.5 &&
+          p[3] < q[4] - 0.5 &&
+          q[3] < p[4] - 0.5
+      }
+      titles <- which(grepl("rather", tx$label))
+      clash <- as.character(unlist(lapply(titles, function(i) {
+        others <- setdiff(seq_len(nrow(tx)), i)
+        tx$label[others][vapply(others, function(j) over(inks(i), inks(j)), NA)]
+      })))
+      info <- paste("case", k, "at", w, "in")
+      expect_identical(clash, character(), info = info)
+      expect_true(all(tx$ink_x0 > -0.5 & tx$ink_x1 < w * 96 + 0.5), info = info)
+    }
+  }
 })

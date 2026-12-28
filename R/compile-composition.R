@@ -1963,10 +1963,13 @@ NULL
 #   strips taking at most `.STRIP_WRAP_MAX_SHARE` of the height of the
 #   cell's row in the grid between them. Before the titles, whose room the
 #   strip rows take.
-# * "x": an x-axis title wider than its panel columns wraps to their width;
-#   one whose columns are narrower than three characters, or which
-#   wrapped would be taller than a panel row, is left out
-#   (`xtitle_dropped`). Before the y titles, whose room its rows take.
+# * "x": an x-axis title wider than its room wraps to it: the room
+#   centred under its panel columns that its composition column's tracks
+#   give, as a lone plot's title takes the room centred under its panels;
+#   one whose room is narrower than three characters, or which wrapped
+#   would be taller than a panel row, is left out (`xtitle_dropped`), unless
+#   `drop_x` is FALSE, when it keeps the wrap it has. Before the y titles,
+#   whose room its rows take.
 # * "y": a y-axis title (and a secondary one) longer than the panels
 #   it spans are tall (its panel rows, with the rows between them) wraps to
 #   their height; one still too long, or taking more than
@@ -1982,7 +1985,8 @@ NULL
   glo,
   m,
   page,
-  what = c("legend", "strip", "x", "y")
+  what = c("legend", "strip", "x", "y"),
+  drop_x = TRUE
 ) {
   what <- match.arg(what)
   one <- .comp_null_mm(glo, m, page)
@@ -2103,12 +2107,32 @@ NULL
         !is.na(pl$lay$xtitle_row %||% NA) &&
         !.track_dropped(pl$dropped_tracks, "axis-x-title")
     ) {
-      xf <- .xtitle_fit(xname, xel, cols_w)
+      # (centred under the panels, it may reach over the tracks of its
+      # composition column, as a lone plot's reaches over its own tracks,
+      # but not past them: the room beyond is the figure margin, a collected
+      # legend or the neighbour's half of the gap)
+      blk <- col_mm[gm$first_col:gm$last_col]
+      blk[is.na(blk)] <- 0
+      s1 <- gm$panel_col - gm$first_col + 1L
+      s2 <- gm$panel_col_last - gm$first_col + 1L
+      centre <- (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
+      xf <- .xtitle_fit(xname, xel, 2 * max(min(centre, sum(blk) - centre), 0))
       if (xf$overrun || is.finite(xf$wrap)) {
         h <- if (xf$overrun) Inf else xf$h
-        # (taller than a panel row, as a lone plot's)
-        row1 <- row_mm[gm$panel_row]
-        fit$x <- if (isTRUE(h > row1)) "drop" else xf$wrap
+        # (taller than a panel row, as a lone plot's; a stage that may not
+        # leave it out keeps the wrap it has). The row is judged as it is
+        # with the title on one line, as the first x stage finds it: the
+        # lines an earlier wrap added took their height from the panel
+        # row, and a title judged against what its own wrap left would go
+        # where the first stage kept it.
+        xt_row <- gm$rmap[pl$lay$xtitle_row]
+        xt_one <- .xtitle_height(xname, xel, NA_real_) + .margin_v(xel)
+        row1 <- row_mm[gm$panel_row] + max(row_mm[xt_row] - xt_one, 0)
+        fit$x <- if (!isTRUE(h > row1)) {
+          xf$wrap
+        } else if (drop_x) {
+          "drop"
+        }
       }
     }
     # a y title (`sec`: the secondary one) along the panel rows
@@ -2419,10 +2443,26 @@ NULL
     # A y title wrapped to its rows' height widens its column, which can
     # rewrap the x labels and change that height: it is checked again on
     # the grid its wrap left, three times at most, as a lone plot's is
-    # (`.solve_ytitle_wraps()`).
-    for (what in c("legend", "strip", "x", "y")) {
+    # (`.solve_ytitle_wraps()`). Its wider column narrows the panels, so
+    # the x titles are wrapped again on the grid it leaves, to stay within
+    # the room they reach into, and the y titles checked once more.
+    # The x stage that follows the y titles' rewraps only (`drop_x`
+    # FALSE): a title it finds too tall is judged again on the grid the
+    # last y stage leaves, by a last x stage that may leave it out.
+    stages <- list(
+      list("legend", TRUE),
+      list("strip", TRUE),
+      list("x", TRUE),
+      list("y", TRUE),
+      list("x", FALSE),
+      list("y", TRUE),
+      list("x", TRUE),
+      list("y", TRUE)
+    )
+    for (stage in stages) {
+      what <- stage[[1]]
       for (pass in seq_len(if (what == "y") 3L else 1L)) {
-        yw <- .comp_wrap_titles(plans, glo, m0, page, what)
+        yw <- .comp_wrap_titles(plans, glo, m0, page, what, drop_x = stage[[2]])
         if (!yw$changed) {
           break
         }
