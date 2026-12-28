@@ -1855,49 +1855,58 @@ NULL
 # that edge, and the end gap of its panel, which the spacer itself shrinks.
 # The cell sizes come from the solved figure grid on the `page` (inches).
 # Aspect-locked cells (whose panel size the grid alone does not give) get none.
-.comp_overhang_spacer <- function(comp, plans, glo, m, page) {
+# A left / right spacer narrows the panels, so the cells' x labels wrap
+# again to the narrower panels while the spacer is solved, as a lone
+# plot's do (`.layout_spacers()`): `refresh(s)`, when given, returns the
+# plans and grid with the labels wrapped for the spacer `s`, which the
+# need at `s` is measured on.
+.comp_overhang_spacer <- function(comp, plans, glo, m, page, refresh = NULL) {
   zero <- c(t = 0, r = 0, b = 0, l = 0)
   if (any(vapply(plans, function(pl) isTRUE(pl$lay$respect), NA))) {
     return(zero)
   }
   as_list <- function(u) lapply(seq_along(u), function(i) u[i])
-  wu <- as_list(glo$widths)
-  hu <- as_list(glo$heights)
   nr <- as.integer(comp@nrow)
   nc <- as.integer(comp@ncol)
-  cells <- lapply(seq_along(plans), function(i) {
-    pl <- plans[[i]]
-    # (a block gets its spacer from its own solve, inside its area)
-    if (.comp_block(pl)) {
-      return(NULL)
-    }
-    gm <- glo$map[[i]]
-    e <- .comp_cell(i, comp)
-    rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
-    rt[["plot.margin"]] <- m # the figure's margin is the room at its edge
-    hv <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)
-    list(
-      pl = pl,
-      rt = rt,
-      gm = gm,
-      wt = c(
-        w = .null_weight(wu[[gm$panel_col]]),
-        h = .null_weight(hu[[gm$panel_row]])
-      ),
-      xrot = .axis_rot(hv$h, rt[["axis.text.x"]]),
-      yrot = .axis_rot(hv$v, rt[["axis.text.y"]]),
-      edge = c(t = e$r == 1L, r = e$c == nc, b = e$r == nr, l = e$c == 1L),
-      outer = list(
-        t = seq_len(gm$panel_row - 1L),
-        b = seq_along(hu)[-seq_len(gm$panel_row_last)],
-        l = seq_len(gm$panel_col - 1L),
-        r = seq_along(wu)[-seq_len(gm$panel_col_last)]
+  # (the cells as the grid `glo` places them)
+  cells_of <- function(plans, glo) {
+    wu <- as_list(glo$widths)
+    hu <- as_list(glo$heights)
+    cells <- lapply(seq_along(plans), function(i) {
+      pl <- plans[[i]]
+      # (a block gets its spacer from its own solve, inside its area)
+      if (.comp_block(pl)) {
+        return(NULL)
+      }
+      gm <- glo$map[[i]]
+      e <- .comp_cell(i, comp)
+      rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
+      rt[["plot.margin"]] <- m # the figure's margin is the room at its edge
+      hv <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)
+      list(
+        pl = pl,
+        rt = rt,
+        gm = gm,
+        wt = c(
+          w = .null_weight(wu[[gm$panel_col]]),
+          h = .null_weight(hu[[gm$panel_row]])
+        ),
+        xrot = .axis_rot(hv$h, rt[["axis.text.x"]]),
+        yrot = .axis_rot(hv$v, rt[["axis.text.y"]]),
+        edge = c(t = e$r == 1L, r = e$c == nc, b = e$r == nr, l = e$c == 1L),
+        outer = list(
+          t = seq_len(gm$panel_row - 1L),
+          b = seq_along(hu)[-seq_len(gm$panel_row_last)],
+          l = seq_len(gm$panel_col - 1L),
+          r = seq_along(wu)[-seq_len(gm$panel_col_last)]
+        )
       )
-    )
-  })
-  cells <- Filter(Negate(is.null), cells)
+    })
+    list(cells = Filter(Negate(is.null), cells), wu = wu, hu = hu)
+  }
+  base <- cells_of(plans, glo)
   rt_page <- list(plot.margin = m)
-  null_mm <- function(s) {
+  null_mm <- function(s, wu, hu) {
     .panel_mm(
       wu,
       hu,
@@ -1907,12 +1916,18 @@ NULL
     )
   }
   .solve_overhang(function(s) {
-    one <- null_mm(s)
+    at <- if (is.null(refresh)) {
+      base
+    } else {
+      r <- refresh(s)
+      cells_of(r$plans, r$glo)
+    }
+    one <- null_mm(s, at$wu, at$hu)
     if (!all(is.finite(one))) {
       return(s) # no grid left to place: keep what was found
     }
     need <- zero
-    for (cl in cells) {
+    for (cl in at$cells) {
       n <- .tick_overhang_spacer(
         cl$pl$built,
         cl$pl$flip,
@@ -1921,8 +1936,8 @@ NULL
         cl$xrot,
         cl$yrot,
         cl$pl$lay$xwrap_mm %||% NA_real_,
-        wu,
-        hu,
+        at$wu,
+        at$hu,
         cl$pl$co,
         cl$outer,
         cur = s,
@@ -1942,8 +1957,10 @@ NULL
 # track model and so the merged grid read); the others have both cleared. A secondary x axis's
 # labels wrap the same way (`lay$x2wrap_mm`, `lay$x2labels_h`). The
 # panel widths come from the figure grid `glo` inside the margin `m` (mm,
-# t / r / b / l).
-.comp_wrap_x <- function(plans, glo, m, page, enabled = TRUE) {
+# t / r / b / l). `engaged` (per cell, `c(x = , x2 = )`, `.comp_x_engaged()`)
+# keeps a cell's labels wrapping once they wrapped while the end spacer is
+# solved, as a lone plot's do (`.x_wrap_at()`).
+.comp_wrap_x <- function(plans, glo, m, page, enabled = TRUE, engaged = NULL) {
   for (i in seq_along(plans)) {
     plans[[i]]$lay$xwrap_mm <- NA_real_
     plans[[i]]$lay["xlabels_h"] <- list(NULL)
@@ -1981,8 +1998,17 @@ NULL
     # The wrap budgets for scale `sc`'s labels, NA when they keep one line
     # (they fit, or wrap too tall for the figure), measured as a single
     # plot's are (`.x_wrap_at()`).
+    eng <- engaged[[i]] %||% c(x = FALSE, x2 = FALSE)
     wrap_of <- function(sc, tick, top = FALSE) {
-      .x_wrap_at(sc, rt, w, row_h, tick = tick, top = top)
+      .x_wrap_at(
+        sc,
+        rt,
+        w,
+        row_h,
+        engaged = eng[[if (top) "x2" else "x"]],
+        tick = tick,
+        top = top
+      )
     }
     # (the one wrap rule of a plot, `.x_wrap_allowed()`)
     if (
@@ -2575,6 +2601,17 @@ NULL
   list(plans = plans, changed = changed)
 }
 
+# Per cell plan of `plans`, whether its x labels (`x`) and its secondary
+# x labels (`x2`) wrap (`.comp_wrap_x()`).
+.comp_x_engaged <- function(plans) {
+  lapply(plans, function(pl) {
+    c(
+      x = .any_wrap(pl$lay$xwrap_mm %||% NA_real_),
+      x2 = .any_wrap(pl$lay$x2wrap_mm %||% NA_real_)
+    )
+  })
+}
+
 # The plans with their track models in step with their layouts, after
 # `.comp_wrap_x()` set (or cleared) their wrapped x label heights.
 .comp_refresh_tracks <- function(plans) {
@@ -2639,16 +2676,30 @@ NULL
     glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
     # Long x tick labels wrap to their cell's panel width, as a single
     # plot's do; the label rows grow, so the grid is laid out
-    # again. The spacer narrows the panels, so with a left / right one the
-    # labels wrap once more to the narrower panels.
-    rewrap <- function(mm) {
-      before <- wraps(plans)
+    # again (`rewrap_at()`, inside the margin `mm`, `engaged` as for
+    # `.comp_wrap_x()`).
+    # (each cell's x label wraps, to tell whether a rewrap changed the
+    # label rows the grid was laid out with)
+    wrap_state <- function(plans) {
+      lapply(plans, function(pl) {
+        list(pl$lay$xwrap_mm %||% NA_real_, pl$lay$x2wrap_mm %||% NA_real_)
+      })
+    }
+    rewrap_at <- function(plans, glo, mm, engaged = NULL) {
+      before <- wrap_state(plans)
       # (a cell's title bands wrap to its column's width, as a lone plot's
       # do to its page)
       bw <- .comp_wrap_bands(plans, glo, mm, page)
-      plans <<- .comp_wrap_x(bw$plans, glo, mm, page, enabled = st$wrap_x)
-      if (before || wraps(plans) || bw$changed) {
-        glo <<- .composition_grid(
+      plans <- .comp_wrap_x(
+        bw$plans,
+        glo,
+        mm,
+        page,
+        enabled = st$wrap_x,
+        engaged = engaged
+      )
+      if (bw$changed || !identical(before, wrap_state(plans))) {
+        glo <- .composition_grid(
           plans,
           comp,
           rt0,
@@ -2657,6 +2708,12 @@ NULL
           avail_w
         )
       }
+      list(plans = plans, glo = glo)
+    }
+    rewrap <- function(mm) {
+      r <- rewrap_at(plans, glo, mm)
+      plans <<- r$plans
+      glo <<- r$glo
     }
     rewrap(m0)
     # A cell's legend beside its panels packs into the room it has (or
@@ -2695,12 +2752,49 @@ NULL
         rewrap(m0)
       }
     }
-    sp <- .comp_overhang_spacer(comp, plans, glo, m0, page)
-    if (wraps(plans) && sp[["l"]] + sp[["r"]] > 0) {
-      rewrap(m0 + unname(sp[c("t", "r", "b", "l")]))
-      sp <- .comp_overhang_spacer(comp, plans, glo, m0, page)
+    # The end tick labels on the figure's edge get their spacer, solved
+    # with the x labels wrapped to the panels each spacer leaves, as a lone
+    # plot's (`.layout_spacers()`): a left / right spacer narrows the
+    # panels, so labels that fit beside a smaller one may collide beside
+    # it, and the wrapped labels reach less far past the panel ends. Once a
+    # cell's labels wrap they keep wrapping while the spacer is solved
+    # (`engaged`), so the solve sees one rule; the labels draw with the
+    # wraps of the spacer it returns.
+    engaged <- engaged0 <- .comp_x_engaged(plans)
+    seen <- list()
+    # (the top and bottom spacers leave the panels' width and the labels'
+    # height cap alone: a lone plot's cap is its page less the plot
+    # margins, whatever its spacers, `.layout_wrap_rules()`)
+    at_spacer <- function(s) {
+      # (no left / right spacer and no cell newly wrapping: the labels keep
+      # the wraps the stages left)
+      if (s[["l"]] + s[["r"]] <= 0 && identical(engaged, engaged0)) {
+        return(list(plans = plans, glo = glo))
+      }
+      for (p in seen) {
+        if (identical(p$s, s)) {
+          return(p$r)
+        }
+      }
+      r <- rewrap_at(plans, glo, m0 + c(0, s[["r"]], 0, s[["l"]]), engaged)
+      engaged <<- Map(`|`, engaged, .comp_x_engaged(r$plans))
+      seen[[length(seen) + 1L]] <<- list(s = s, r = r)
+      r
     }
-    list(glo = glo, plans = plans, m = m0 + unname(sp[c("t", "r", "b", "l")]))
+    sp <- .comp_overhang_spacer(
+      comp,
+      plans,
+      glo,
+      m0,
+      page,
+      refresh = at_spacer
+    )
+    fin <- at_spacer(sp)
+    list(
+      glo = fin$glo,
+      plans = fin$plans,
+      m = m0 + unname(sp[c("t", "r", "b", "l")])
+    )
   }
   st <- list(comp = comp, plans = plans, figguides = figguides, wrap_x = TRUE)
   lay0 <- layout(st)

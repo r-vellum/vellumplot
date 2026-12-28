@@ -225,6 +225,53 @@ test_that("a short block the track model cannot see into takes its direction's s
   expect_false(res$still)
 })
 
+test_that("a block's drop step takes on the layout its probe laid out", {
+  steps <- function(st) {
+    lapply(setdiff(c("a", "b", "c"), st$gone), function(k) {
+      list(
+        kind = k,
+        dir = "row",
+        label = k,
+        select = function(tk) tk$id == k,
+        apply = function(st) {
+          st$gone <- c(st$gone, k)
+          st
+        }
+      )
+    })
+  }
+  tk <- data.frame(
+    id = c("a", "b", "c", "panel-row", "panel-col"),
+    dir = c("row", "row", "row", "row", "col"),
+    index = c(1:4, 1L),
+    mm = c(10, 10, 10, NA, NA),
+    null = c(0, 0, 0, 1, 1)
+  )
+  laid <- list()
+  res <- .solve_overrun(
+    list(gone = character()),
+    list(gone = character()),
+    layout = function(st) {
+      laid[[length(laid) + 1L]] <<- st$gone
+      list(gone = st$gone)
+    },
+    tracks = function(lay) tk,
+    room = c(w = 100, h = 100),
+    unwrap = function(st, lay) NULL,
+    steps = steps,
+    blocks = function(lay, dir, kind) {
+      grew <- sum(lay$gone %in% c("b", "c"))
+      if (dir == "row" && grew < 2L) c(`1` = 50 + 10 * grew) else numeric()
+    }
+  )
+  expect_identical(res$dropped, c("b", "c"))
+  # only the probes lay the plot out: "a" (no growth), then "b"; then "a"
+  # again and "c". Taking "b" and "c" lays out nothing more.
+  expect_identical(laid, list("a", "b", c("b", "a"), c("b", "c")))
+  # and the layout taken on is the one the final state gives
+  expect_identical(res$lay, list(gone = c("b", "c")))
+})
+
 test_that("drops are decided over the measured tracks: one layout more", {
   n <- 0L
   real <- .build_layout
