@@ -234,18 +234,27 @@ test_that("date breaks fit a panel whose y tick labels the layout solve gives ba
 
 test_that("date breaks fit a panel narrower than 10 mm at its own size", {
   turned <- transform(two_months, big = seq_along(d) * 123457)
-  for (ht in c(1, 1.25)) {
+  checked <- 0L
+  for (ht in c(0.9, 1, 1.25)) {
     p <- vplot(turned, width = 4, height = ht) |>
       mark_line(x = big, y = d) |>
       theme(axis.text.x = element_text(angle = 90))
     got <- fit_and_drawn_labels(p, FALSE)
-    expect_lt(got$drawn_len, 10)
+    # (how small the panel is depends on the fonts: a height whose panel
+    # is not under 10 mm checks nothing new)
+    if (got$drawn_len >= 10) {
+      next
+    }
+    checked <- checked + 1L
     expect_equal(
       got$len,
       got$drawn_len,
       tolerance = 1e-3,
       info = paste(ht, "in")
     )
+  }
+  if (!checked) {
+    skip("no panel under 10 mm with these fonts")
   }
 })
 

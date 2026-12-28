@@ -5137,12 +5137,15 @@ NULL
       w = box[[1]] * 25.4 - pm[2] - pm[4],
       h = box[[2]] * 25.4 - pm[1] - pm[3]
     ),
-    flip = flip
+    # (a polar plot fits no date breaks to its panel, `.axis_label_fit()`)
+    flip = flip,
+    polar = FALSE
   )
   len <- .lay_panel_mm(solved$lay, box, rt, each = TRUE)[[
     if (horiz) "w" else "h"
   ]]
-  out <- if (is.na(len)) sliver else len
+  # (no room: NA, or a size of zero or less)
+  out <- if (is.na(len) || len <= 0) sliver else len
   if (!is.null(pctx)) {
     .ctx_set_fit_panel(pctx, key, out)
   }
