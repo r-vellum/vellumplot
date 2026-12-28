@@ -1635,7 +1635,8 @@ NULL
       m,
       page,
       avail_h,
-      avail_w
+      avail_w,
+      pool = collect && !isTRUE(place$up)
     )
     comp <- solved$comp
     plans <- solved$plans
@@ -2556,7 +2557,8 @@ NULL
   m0,
   page,
   avail_h = Inf,
-  avail_w = Inf
+  avail_w = Inf,
+  pool = FALSE
 ) {
   wraps <- function(plans) {
     any(vapply(
@@ -2593,6 +2595,19 @@ NULL
       }
     }
     rewrap(m0)
+    # Per-panel legends that squeeze a cell's panels are collected first,
+    # as a lone plot's are before its layout is solved: into the cell's own
+    # legend, which the legend stage then fits, or into the figure's
+    # (`pool`), unless a drop step left that out.
+    pc <- .comp_collect_panel_legends(plans, glo, m0, page, pool = pool)
+    if (pc$changed) {
+      plans <- pc$plans
+      if (length(pc$figure) && !isTRUE(st$figguides_dropped)) {
+        figguides <- .pool_guides(list(figguides, pc$figure))
+      }
+      glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
+      rewrap(m0)
+    }
     # A cell's legend beside its panels packs into the room it has (or
     # goes), its facet strips wrap to its panels' width, then its x-axis
     # title wraps to its panels' width
@@ -2712,6 +2727,7 @@ NULL
     dirs <- union(dirs, "row")
   }
   .overrun_report(dropped, solved$still, dirs = dirs, skipped = solved$skipped)
+  .comp_panel_legends_report(lay$plans)
   list(
     comp = solved$state$comp,
     figguides = solved$state$figguides,
@@ -2721,6 +2737,89 @@ NULL
     glo = lay$glo,
     m = lay$m
   )
+}
+
+# An aligned composition's cells with their per-panel legends
+# (`position = "panel"`) collected where, on the grid `glo` (on a `page`,
+# inside the margin `m`), they leave the panels narrower (beside them) or
+# shorter (above or below them) than `.PANEL_LEGEND_MIN_MM`, as a lone plot
+# collects them (`.plan_solve()`): into the cell's own legend, titled
+# "title (panel)" (`.facet_legend_guides()`), or, when the composition
+# collects its legends (`pool`), into the figure's. A cell that collects
+# them is flagged (`panel_legends_collected`, `.comp_panel_legends_report()`).
+# Returns the plans, the guides that join the figure's legend (`figure`)
+# and whether a cell changed.
+.comp_collect_panel_legends <- function(plans, glo, m, page, pool = FALSE) {
+  out <- list(plans = plans, figure = list(), changed = FALSE)
+  one <- .comp_null_mm(glo, m, page)
+  if (!any(is.finite(one))) {
+    return(out)
+  }
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    pleg <- pl$lay$panel_legends
+    if (
+      .comp_block(pl) ||
+        is.null(pleg) ||
+        !pleg$side %in% .LEGEND_SIDES ||
+        !any(lengths(pleg$guides) > 0L)
+    ) {
+      next
+    }
+    gm <- glo$map[[i]]
+    mm <- if (pleg$side %in% c("left", "right")) {
+      .null_weight(glo$widths[gm$panel_col]) * one[["w"]]
+    } else {
+      .null_weight(glo$heights[gm$panel_row]) * one[["h"]]
+    }
+    if (!isTRUE(mm < .PANEL_LEGEND_MIN_MM)) {
+      next
+    }
+    # (less the guides the figure's legend already holds)
+    keys <- pl$cell$keys
+    gathered <- Filter(
+      function(g) !.guide_key(g) %in% keys,
+      .facet_legend_guides(pl$built, collect = TRUE)
+    )
+    if (pool) {
+      own <- Filter(function(g) is.null(g$panel), pl$guides)
+      own_keys <- vapply(own, .guide_key, "")
+      out$figure <- c(
+        out$figure,
+        Filter(function(g) !.guide_key(g) %in% own_keys, gathered)
+      )
+      pl$guides <- own
+    } else {
+      pl$guides <- gathered
+    }
+    pl$panel_legends_collected <- pleg$side
+    out$plans[[i]] <- .plan_relayout(pl)
+    out$changed <- TRUE
+  }
+  out
+}
+
+# Say that cells of an aligned composition (its solved `plans`) collected
+# their per-panel legends (`.comp_collect_panel_legends()`), as a lone plot
+# says it (`.plan_solve()`).
+.comp_panel_legends_report <- function(plans) {
+  sides <- unlist(lapply(plans, `[[`, "panel_legends_collected"))
+  if (!length(sides)) {
+    return(invisible())
+  }
+  vertical <- all(sides %in% c("top", "bottom"))
+  cli::cli_inform(c(
+    if (vertical) {
+      "Collecting the per-panel legends: above or below each panel they would leave the panels shorter than {(.PANEL_LEGEND_MIN_MM)} mm."
+    } else {
+      "Collecting the per-panel legends: beside each panel they would leave the panels narrower than {(.PANEL_LEGEND_MIN_MM)} mm."
+    },
+    i = if (vertical) {
+      "Make the plot taller, or place the legends with {.code guide_legend(position = )}."
+    } else {
+      "Make the plot wider, or place the legends with {.code guide_legend(position = )}."
+    }
+  ))
 }
 
 # Does the collected legend of an aligned composition run off its room even
@@ -2871,6 +2970,8 @@ NULL
   fig_side <- if (length(st$figguides)) .fig_legend_side(rt0)
   drop_legend <- function(st) {
     st$figguides <- list()
+    # (the per-panel legends a cell collects then go too)
+    st$figguides_dropped <- TRUE
     st
   }
   for (kind in names(.DROP_TABLE)) {
