@@ -246,7 +246,11 @@ it would collide with the first label of the next. This check applies with
 `check.overlap = TRUE` too: ggplot2 checks each panel's labels on their own
 and lets the end labels of neighbouring panels overprint. Panels with an
 axis or a strip between them (a `facet_wrap()` with a free y scale, or the
-rows of a `facet_wrap()`) are not checked against each other.
+rows of a `facet_wrap()`) are not checked against each other. A date axis
+whose breaks vellumplot picks itself (no `breaks` or `date_breaks`) counts
+that left-out label: of the sets of breaks that fit a panel, it takes the one
+that draws the most labels, and of two that draw as many, the one whose
+labels all clear the next panel's.
 
 Why: overprinted labels cannot be read, and labels at a regular step still
 read as a scale.

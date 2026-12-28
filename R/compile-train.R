@@ -1206,7 +1206,12 @@ NULL
 # the labels fit the axis (`fit`, from `.axis_label_fit()`), else the sparsest
 # tried. Labels are pretty()'s own ("2000", "Jan", "Jan 08", "06:00"),
 # as ggplot2 shows them, or the scale's `date_labels` format. Breaks outside
-# `rng` (the expanded range) are dropped before the fit is judged. When
+# `rng` (the expanded range) are dropped before the fit is judged. A set
+# whose labels fit in their panel but whose last label the axis leaves out
+# for the next panel's first (a `fit` answer of FALSE with attribute
+# `within`, and `drawn`, the labels the axis draws of it) competes by the
+# labels drawn: the densest such set is kept over a sparser one that fits
+# whole and draws fewer, and the one that fits whole wins a tie. When
 # nothing fits, the axis keeps the first and last break of the sparsest set
 # that still has two in range, rather than thinning to a single label that
 # gives no sense of the scale. A sparser candidate whose breaks in range are
@@ -1219,10 +1224,16 @@ NULL
   x <- .as_like_time(rng, raw)
   best <- NULL
   multi <- NULL # sparsest candidate with at least two breaks in range
+  within <- NULL # densest candidate that fits all but its end pair
   seen <- character(0) # each break's label in the denser candidates
   ends <- function(cand) {
     k <- unique(c(1L, length(cand$breaks)))
     list(breaks = cand$breaks[k], labels = cand$labels[k])
+  }
+  # (the kept set without the count it was weighed by)
+  kept <- function(cand) {
+    attr(cand, "drawn") <- NULL
+    cand
   }
   for (n in c(5L, 4L, 3L, 2L, 1L)) {
     # times of day break at round seconds, minutes or hours (ggplot2's
@@ -1262,17 +1273,32 @@ NULL
     new <- !nb %in% names(seen)
     seen <- c(seen, stats::setNames(lab[new], nb[new]))
     if (sum(keep) < 2L) {
+      if (!is.null(within)) {
+        return(kept(within))
+      }
       return(if (is.null(multi)) best else ends(multi))
     }
-    if (
-      !is.null(short) && fit(as.numeric(short$breaks), short$labels, domain)
-    ) {
-      return(short)
-    }
-    if (fit(as.numeric(best$breaks), best$labels, domain)) {
-      return(best)
+    for (cand in list(short, best)) {
+      if (is.null(cand)) {
+        next
+      }
+      ok <- fit(as.numeric(cand$breaks), cand$labels, domain)
+      if (isTRUE(ok)) {
+        # (a denser set less its last label may still draw more)
+        drawn <- attr(within, "drawn") %||% 0L
+        return(if (drawn > length(cand$breaks)) kept(within) else cand)
+      }
+      if (is.null(within) && isTRUE(attr(ok, "within"))) {
+        within <- structure(
+          cand,
+          drawn = attr(ok, "drawn") %||% (length(cand$breaks) - 1L)
+        )
+      }
     }
     multi <- short %||% best
+  }
+  if (!is.null(within)) {
+    return(kept(within))
   }
   ends(multi)
 }
@@ -1291,9 +1317,15 @@ NULL
 # are `n.dodge` breaks apart. The axis length comes from a provisional
 # layout (`.axis_fit_panel_mm()`), since the panel is laid out only after
 # training, from `ctx` (`.axis_fit_ctx()`, or a function returning it,
-# called only if the fit is used). NULL (no thinning) for polar and other
-# non-cartesian coordinates, blank axis text, or an axis without labels
-# (`guides(x = "none")`).
+# called only if the fit is used). Where panels side by side along the axis
+# share its labels, the last label of one panel sits across the panel
+# spacing from the first of the next, and the drawer leaves the last out
+# where the two collide (`.axis_end_pair()`): a candidate whose end pair
+# collides does not fit whole, and one that fits but for it answers FALSE
+# with attribute `within` and the number of labels drawn of it (`drawn`),
+# by which `.pretty_time_breaks()` weighs it against a sparser set.
+# NULL (no thinning) for polar and other non-cartesian coordinates, blank
+# axis text, or an axis without labels (`guides(x = "none")`).
 .axis_label_fit <- function(spec, aes, ctx = NULL) {
   # (an animation's builds that only pool their states' layers draw no
   # axis, `.ctx_anim_pooling()`)
@@ -1331,15 +1363,34 @@ NULL
   # (the context is built on first use: only a date axis without set
   # breaks calls the fit)
   fit_ctx <- NULL
+  spacing <- NULL
   function(breaks, labels, domain) {
     if (is.null(fit_ctx)) {
       fit_ctx <<- list(if (is.function(ctx)) ctx() else ctx)
+      spacing <<- .axis_fit_pair_spacing(spec, rt, aes, horiz, rot, g)
     }
     fits_at <- function(len_mm) {
       .labels_fit(breaks, labels, domain, len_mm, el, rot, horiz, n_dodge)
     }
     len_of <- function(...) {
       .axis_fit_panel_mm(spec, rt, horiz, fit_ctx[[1]], domain, ...)
+    }
+    # (the drawer's own test of the end pair, on a panel `len_mm` long: the
+    # labels it keeps, or NULL for all)
+    pair_keep <- function(len_mm) {
+      if (is.na(spacing)) {
+        return(NULL)
+      }
+      sc <- list(breaks = breaks, labels = labels, domain = domain)
+      axis <- if (horiz) "x" else "y"
+      half <- c(spacing, spacing) / 2
+      .axis_end_pair(NULL, sc, el, rot, len_mm, axis, len_mm, half)
+    }
+    pair_clear <- function(len_mm) is.null(pair_keep(len_mm))
+    # (fits but for the end pair: the labels drawn of it on a panel
+    # `len_mm` long)
+    within <- function(len_mm) {
+      structure(FALSE, within = TRUE, drawn = sum(pair_keep(len_mm)))
     }
     # Each candidate's own end labels take the room they will beside the
     # panel. A candidate that does not fit the panel laid out with a short
@@ -1352,7 +1403,9 @@ NULL
     # Nor is one laid out again that fits with the whole width of its end
     # labels off the panel, more than their spacer takes: unturned
     # single-line labels across a panel of free shape that fit change no
-    # other track.
+    # other track. The end pair only reaches further past a shorter panel,
+    # so one clear on that bound is clear on the panel, and one that
+    # collides on the stand-in's collides on it.
     if (plain && length(labels) && !any(grepl("\n", labels))) {
       ends <- .axis_label_extents(
         as.character(labels[c(1L, length(labels))]),
@@ -1361,11 +1414,50 @@ NULL
         "x"
       )
       if (!is.null(ends) && fits_at(stand_in - sum(ends))) {
-        return(TRUE)
+        if (pair_clear(stand_in - sum(ends))) {
+          return(TRUE)
+        }
+        if (!pair_clear(stand_in)) {
+          return(within(stand_in))
+        }
       }
     }
-    fits_at(len_of(breaks, labels))
+    len <- len_of(breaks, labels)
+    if (!fits_at(len)) {
+      return(FALSE)
+    }
+    if (pair_clear(len)) TRUE else within(len)
   }
+}
+
+# The panel spacing (mm) across which the last tick label of one panel
+# meets the first of the next along the fitted axis of plot `spec` (theme
+# `rt`, position aesthetic `aes`, drawn along the horizontal when `horiz`,
+# at `rot` degrees under axis guide `g`), as the drawer pairs them
+# (`.panel_keeps()`): a shared scale over more than one panel column (x) or
+# row (y), with nothing drawn between the panels, of unturned and
+# unstaggered labels. NA where no labels are paired so.
+.axis_fit_pair_spacing <- function(spec, rt, aes, horiz, rot, g) {
+  fa <- .ctx_plot()$layout$facet %||% .facet_assign(spec)
+  free <- function(a) identical(.resolve_for(spec, a), "independent")
+  wrap <- identical(fa$type, "wrap")
+  paired <- if (horiz) {
+    fa$C > 1L && !(wrap && free("y")) && !free("x")
+  } else {
+    fa$R > 1L && !wrap && !free("y")
+  }
+  if (
+    !paired ||
+      !isTRUE(rot == 0) ||
+      (g$n.dodge %||% 1L) > 1L ||
+      !is.null(g$angle)
+  ) {
+    return(NA_real_)
+  }
+  sp <- rt[[if (horiz) "panel.spacing.x" else "panel.spacing.y"]] %||%
+    rt[["panel.spacing"]] %||%
+    0
+  as.numeric(sp)
 }
 
 # Do tick `labels` at `breaks` (on an axis spanning `domain` over `len_mm`)
