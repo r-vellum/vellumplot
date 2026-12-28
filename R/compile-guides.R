@@ -579,30 +579,34 @@ NULL
 }
 
 # Which radius labels (`labs` at `rbreaks`, element `el`) a polar panel
-# (`ctx`, `.polar_ctx()`) draws up its spoke: on a panel of known
+# (`ctx`, `.polar_ctx()`) draws along its spoke: on a panel of known
 # size, those whose glyphs would overlap a kept neighbour thin by the
 # overlap rule (`.overlap_keep()`); all of them when the size is unknown.
-# As for a y axis (`.axis_keep()`), a label's room is its glyphs' height,
-# not its line box, and kept labels' glyphs do not overlap.
+# A label's room along the spoke is its extent in the spoke's direction:
+# up an upright spoke its glyphs' height, not its line box, as for a y axis
+# (`.axis_keep()`); along a level spoke its width; between the two, the
+# projection of both.
 .polar_radius_keep <- function(ctx, rbreaks, labs, el) {
   n <- length(rbreaks)
   half <- ctx$half_mm %||% NA_real_
   if (n < 2L || !is.finite(half)) {
     return(rep(TRUE, n))
   }
+  ax <- .polar_r_axis(ctx)
   rr <- vapply(rbreaks, ctx$r_map, 0)
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
-  h <- vapply(
+  size <- vapply(
     seq_len(n),
     function(i) {
-      box <- .tick_label_box(labs[[i]], el, NA_real_)[["h"]]
-      max(box - em + .GLYPH_EM * em, 0)
+      box <- .tick_label_box(labs[[i]], el, NA_real_)
+      h <- max(box[["h"]] - em + .GLYPH_EM * em, 0)
+      abs(ax$dx) * box[["w"]] + abs(ax$dy) * h
     },
     0
   )
   ok <- is.finite(rr)
   keep <- rep(FALSE, n)
-  keep[ok] <- .overlap_keep(rr[ok] * half, h[ok])
+  keep[ok] <- .overlap_keep(rr[ok] * half, size[ok])
   keep
 }
 
