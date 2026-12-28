@@ -14,12 +14,13 @@ NULL
 # installs and runs without them; the map entry points error clearly if absent.
 
 # Error unless an optional (Suggests) package is installed. `what` names the
-# feature that needs it (for the cli message).
+# feature that needs it, in cli inline markup (`"{.fn mark_sf}"`), so a caller
+# naming it from user input passes that through `.cli_verbatim()`.
 .need_pkg <- function(pkg, what, call = rlang::caller_env()) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
     cli::cli_abort(
       c(
-        "{what} requires the {.pkg {pkg}} package.",
+        paste(what, "requires the {.pkg {pkg}} package."),
         i = "Install it with {.run install.packages(\"{pkg}\")}."
       ),
       call = call

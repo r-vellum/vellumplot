@@ -50,3 +50,13 @@ test_that("a global function masking a stats name is refused, and the name still
   expect_equal(drawn_values(q), drawn_values(p))
   expect_false(any(drawn_values(q)$y == 42))
 })
+
+test_that("only base R and the stats exports name a stat's function", {
+  expect_identical(.base_stats_fun("median"), stats::median)
+  expect_identical(.base_stats_fun("max"), base::max)
+  # a function stats keeps to itself is not one of its names
+  expect_null(.base_stats_fun("Pillai"))
+  p <- vplot(mtcars) |>
+    mark_summary(x = cyl, y = mpg, fun = get("Pillai", asNamespace("stats")))
+  expect_error(spec_to_json(p), "`fun`", class = "vellumplot_unserializable")
+})

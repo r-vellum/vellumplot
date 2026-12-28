@@ -3470,15 +3470,19 @@ NULL
   }
 }
 
-# The function of base R or stats named `name`, or NULL.
+# The function of base R or the stats exports named `name`, or NULL. A
+# function the user defines by such a name is not one of them.
 .base_stats_fun <- function(name) {
-  get0(name, envir = baseenv(), mode = "function", inherits = FALSE) %||%
-    get0(
+  hit <- get0(name, envir = baseenv(), mode = "function", inherits = FALSE)
+  if (is.null(hit) && name %in% getNamespaceExports("stats")) {
+    hit <- get0(
       name,
       envir = getNamespace("stats"),
       mode = "function",
       inherits = FALSE
     )
+  }
+  hit
 }
 
 # A stat's function parameter as a function: a function as it is, a name
