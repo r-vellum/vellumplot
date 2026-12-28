@@ -5008,7 +5008,15 @@ NULL
   if (is.null(breaks) && !(!is.null(co) && identical(co@kind, "fixed"))) {
     fitted$domain <- NULL
   }
-  key <- list(horiz, ctx, box, fitted, is.null(co))
+  # (nor does the fitted axis's own trained scale, a free scale's shared
+  # one, change it)
+  kctx <- ctx
+  if (horiz) {
+    kctx["horizontal"] <- list(NULL)
+  } else if (!is.null(kctx$vertical)) {
+    kctx$vertical <- kctx$vertical["name"]
+  }
+  key <- list(horiz, kctx, box, fitted, is.null(co))
   hit <- if (!is.null(pctx)) .ctx_fit_panel(pctx, key)
   if (!is.null(hit)) {
     return(hit)
