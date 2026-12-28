@@ -480,9 +480,13 @@ scale domains of the other layers (<code>scale: {domain: {unionWith: [...]}}</co
 as it widens the scales without drawing. A missing value, or one the
 scale cannot show (a value &lt;= 0 on a log scale, &lt; 0 on a sqrt scale), is
 left out, as the scale leaves it out. Its values for another aesthetic
-are reported as dropped. An <code><a href="annotate.html">annotate()</a></code> layer exports as a layer with its
-own data, as a layer's <code>data =</code> does; a <code>"rect"</code> is Vega-Lite's <code>rect</code>,
-its <code>xmin</code>/<code>xmax</code> and <code>ymin</code>/<code>ymax</code> on <code>x</code>/<code>x2</code> and <code>y</code>/<code>y2</code>.</p>
+are reported as dropped. Values given with a facet variable
+(<code>expand_limits(y = 100, cyl = 4)</code>) widen only that variable's panels in
+the plot, but a Vega-Lite domain is shared by the panels, so the export
+widens every panel and warns that it draws them differently. An
+<code><a href="annotate.html">annotate()</a></code> layer exports as a layer with its own data, as a layer's
+<code>data =</code> does; a <code>"rect"</code> is Vega-Lite's <code>rect</code>, its <code>xmin</code>/<code>xmax</code> and
+<code>ymin</code>/<code>ymax</code> on <code>x</code>/<code>x2</code> and <code>y</code>/<code>y2</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

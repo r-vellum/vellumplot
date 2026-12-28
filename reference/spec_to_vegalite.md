@@ -467,7 +467,10 @@ the other layers (`scale: {domain: {unionWith: [...]}}`), as it widens
 the scales without drawing. A missing value, or one the scale cannot
 show (a value \<= 0 on a log scale, \< 0 on a sqrt scale), is left out,
 as the scale leaves it out. Its values for another aesthetic are
-reported as dropped. An
+reported as dropped. Values given with a facet variable
+(`expand_limits(y = 100, cyl = 4)`) widen only that variable's panels in
+the plot, but a Vega-Lite domain is shared by the panels, so the export
+widens every panel and warns that it draws them differently. An
 [`annotate()`](https://r-vellum.github.io/vellumplot/reference/annotate.md)
 layer exports as a layer with its own data, as a layer's `data =` does;
 a `"rect"` is Vega-Lite's `rect`, its `xmin`/`xmax` and `ymin`/`ymax` on

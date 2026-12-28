@@ -274,10 +274,20 @@ overprint. Panels with an axis or a strip between them (a
 [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
 with a free y scale, or the rows of a
 [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md))
-are not checked against each other.
+are not checked against each other. A date axis whose breaks vellumplot
+picks itself (no `breaks` or `date_breaks`) counts that left-out label:
+of the sets of breaks that fit a panel, it takes the one that draws the
+most labels, and of two that draw as many, the one whose labels all
+clear the next panel’s.
 
 Why: overprinted labels cannot be read, and labels at a regular step
 still read as a scale.
+
+The angle labels around a polar panel are thinned the same way when
+their glyphs would overlap, with `check.overlap = TRUE`’s order: the
+first and last labels, then the middle ones. ggplot2’s
+[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+draws them all.
 
 To keep every label, give fewer `breaks`, a larger figure or a smaller
 `axis.text` size.
@@ -711,7 +721,9 @@ label just past it. ggplot2 draws the radius axis outside the panel, on
 its left edge, from the centre’s height up, with the ticks pointing
 left. On a partial circle (`coord_radial(end = )`) both draw it as
 ggplot2 does: inside, along the start angle, on the side away from the
-arc.
+arc. There vellumplot also widens the panel’s box around the arc until
+it holds the radius labels, so a small gauge never clips them; the arc
+gets smaller where the page has no room to spare.
 
 Why: the polar panel has no axis gutters, so the axis stays inside the
 disc where the circles it labels are, and the panel keeps its whole
@@ -1013,6 +1025,23 @@ direction, or `angle = 0` for level labels.
 
 Why: vellumplot has always drawn its row strips that way; switching
 would turn every faceted plot’s row labels.
+
+### Long strip labels wrap to their strip
+
+ggplot2 draws a facet strip label on one line, clipped to its strip.
+vellumplot wraps a plain label wider than its strip onto more lines and
+makes the strip taller. That holds for panels of a locked shape too
+([`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
+[`coord_sf()`](https://r-vellum.github.io/vellumplot/reference/coord_sf.md),
+[`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md),
+[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+or a theme `aspect.ratio`): their labels wrap to the width the panel
+column is left with once the layout has fixed the panel’s shape. Strips
+that would take more than a quarter of the plot’s height between them
+stay on one line, clipped, as in ggplot2, and
+`theme(strip.clip = "off")` keeps one line that runs past the strip.
+
+Why: a label clipped at both ends of a narrow strip cannot be read.
 
 ### Text margins are millimetres, with vellumplot’s own defaults
 
