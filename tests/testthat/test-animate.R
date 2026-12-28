@@ -598,14 +598,16 @@ test_that("render_plot() writes an animation through anim_save()", {
 test_that("render_plot() animates a plot with a transition written to .gif", {
   p <- cars_pts(width = 3, height = 2) |> transition_states(cyl)
   f <- withr::local_tempfile(fileext = ".gif")
-  suppressWarnings(render_plot(p, f), classes = "vellumplot_anim_cut")
+  muffle_row_order(
+    suppressWarnings(render_plot(p, f), classes = "vellumplot_anim_cut")
+  )
   expect_identical(readBin(f, "raw", 4), charToRaw("GIF8"))
   # the frames take the size, dpi and scale given
   gif_dim <- function(f) {
     b <- as.integer(readBin(f, "raw", 10))
     c(b[7] + 256 * b[8], b[9] + 256 * b[10])
   }
-  suppressWarnings(
+  muffle_row_order(suppressWarnings(
     render_plot(
       p,
       f,
@@ -616,7 +618,7 @@ test_that("render_plot() animates a plot with a transition written to .gif", {
       scale = 2
     ),
     classes = "vellumplot_anim_cut"
-  )
+  ))
   expect_identical(gif_dim(f), c(400, 300))
   # a still format draws the plot with every state at once
   f2 <- withr::local_tempfile(fileext = ".png")
@@ -1398,10 +1400,10 @@ test_that("animate() gives the missing-rows warning once per layer", {
   b_only$x <- c(1, 2, 3, 4, NA, 6)
   b_only$s <- 1
   expect_identical(
-    removed(animate(
+    removed(muffle_row_order(animate(
       vplot(b_only) |> mark_point(x = x, y = y) |> transition_states(st),
       nframes = 6
-    )),
+    ))),
     msg(1L, 1L, "point")
   )
   # A layer drawn whole in every keyframe (its own data has no state column)

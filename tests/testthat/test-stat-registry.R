@@ -314,3 +314,36 @@ test_that("a stat serving one constructor, or one not a string, is refused with 
     class = "vellumplot_stat_mark"
   )
 })
+
+test_that("a stat taken through `stat =` names the stat, not another constructor, in its messages", {
+  d <- data.frame(g = c("a", "b", "a"), v = c(1, 2, 3))
+  expect_error(
+    .build_panels(vplot(d) |> mark_bar(x = g, stat = "bin")),
+    "The bin stat requires a continuous x aesthetic"
+  )
+  expect_error(
+    .build_panels(vplot(d) |> mark_line(x = v, y = v, stat = "density")),
+    "The density stat must only have"
+  )
+  expect_warning(
+    .build_panels(vplot(d[1:2, ]) |> mark_path(x = v, y = v, stat = "ellipse")),
+    "The ellipse stat needs at least 3 points"
+  )
+  expect_warning(
+    suppressMessages(
+      .build_panels(vplot(d[1, ]) |> mark_line(x = v, y = v, stat = "smooth"))
+    ),
+    "The smooth stat needs at least 2 distinct x values"
+  )
+  # the stat's own constructor is still named
+  expect_error(
+    .build_panels(vplot(d) |> mark_histogram(x = g)),
+    "`mark_histogram()` requires",
+    fixed = TRUE
+  )
+  expect_error(
+    .build_panels(vplot(d) |> mark_freqpoly(x = g)),
+    "`mark_freqpoly()` requires",
+    fixed = TRUE
+  )
+})
