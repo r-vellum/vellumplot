@@ -471,13 +471,17 @@ NULL
         # (the blocks spare enough themselves before this kind)
         return(NULL)
       }
-      now <- blocks(layout(s$apply(state)), dir, kind)
+      next_lay <- layout(s$apply(state))
+      now <- blocks(next_lay, dir, kind)
       grown <- vapply(
         names(was),
         function(b) !b %in% names(now) || now[[b]] > was[[b]] + 1e-6,
         NA
       )
       if (any(grown)) {
+        # (the layout it leads to, which the solve takes on when this is
+        # the only step it takes)
+        s$next_lay <- next_lay
         return(s)
       }
     }
@@ -525,7 +529,11 @@ NULL
     dropped <- c(dropped, vapply(take, `[[`, "", "label"))
     kinds <- c(kinds, vapply(take, function(s) s$kind %||% s$label, ""))
     dirs <- union(dirs, vapply(take, `[[`, "", "dir"))
-    lay <- layout(state)
+    lay <- if (length(take) == 1L && !is.null(take[[1]]$next_lay)) {
+      take[[1]]$next_lay
+    } else {
+      layout(state)
+    }
   }
   # tick labels thinned away altogether leave an empty track: give it back
   # (an emptied kind may name the direction it ran short in, `dirs`
