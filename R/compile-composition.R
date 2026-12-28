@@ -979,19 +979,30 @@ NULL
   # centred on them: its guides wrap into rows no wider than the room either
   # side of that centre leaves inside the figure's content width.
   band_w <- if (is.finite(avail_w)) avail_w else NA_real_
-  # (the columns from the first cell panel's to the last's)
-  pc <- range(unlist(lapply(seq_along(plans), function(i) {
-    e <- cell[[i]]
-    cm <- gcol[[e$c]][cols[[e$c]]$map[[match(i, in_col(e$c))]]]
-    lay <- plans[[i]]$lay
-    cm[lay$panel_col[c(1L, lay$C)]]
-  })))
+  # (the columns from the first cell panel's to the last's, `block_edge`:
+  # with a block's whole column, its panel being placed only once it is
+  # laid out on its box)
+  panel_span <- function(block_edge = FALSE) {
+    range(unlist(lapply(seq_along(plans), function(i) {
+      e <- cell[[i]]
+      if (block_edge && .comp_block(plans[[i]])) {
+        return(range(gcol[[e$c]]))
+      }
+      cm <- gcol[[e$c]][cols[[e$c]]$map[[match(i, in_col(e$c))]]]
+      lay <- plans[[i]]$lay
+      cm[lay$panel_col[c(1L, lay$C)]]
+    })))
+  }
+  pc <- panel_span()
+  # (a band aligned with the panels reaches a block's outer edge, axes
+  # included, at either end of the grid)
+  band_pc <- panel_span(block_edge = TRUE)
   # The width (mm) band `kind` wraps to: the figure's content width, or,
-  # aligned with the panels (`.band_on_panels()`, a lone plot's default),
-  # the width of the panel columns `pc`, as patchwork's annotation does.
+  # where the composition's own theme aligns it with the panels
+  # (`.comp_band_on_panels()`), the width of the panel columns `pc`.
   kind_w <- function(kind) {
-    if (.band_on_panels(rt0, kind) && is.finite(avail_w)) {
-      .centred_room_mm(.tk_units(W), pc, avail_w, just = 0)
+    if (.comp_band_on_panels(comp, kind) && is.finite(avail_w)) {
+      .centred_room_mm(.tk_units(W), band_pc, avail_w, just = 0)
     } else {
       band_w
     }
@@ -1117,33 +1128,49 @@ NULL
     )
     W$u[[figlegend_col]] <- vellum::vl_unit(fig_pack$width, "mm")
   }
-  if (!is.na(figlegend_col)) {
-    side_pack()
-    # Bands aligned with the panels were wrapped before the legend column
-    # had its width: wrapped again to the narrower panel columns, they can
-    # take more lines, which the legend's height then gives up.
-    rewrapped <- FALSE
+  # Bands aligned with the panels wrap to the panel columns, which the
+  # legend column beside them narrows; the legend packs into the height the
+  # bands leave, so a band that takes more lines can widen it in turn. The
+  # two are measured by turns until neither changes, `.COMP_BAND_PASSES`
+  # times at most; the bands are wrapped once more to the last legend
+  # width, so they never reach past the panels.
+  rewrap_bands <- function() {
+    changed <- FALSE
     for (b in list(
       list(kind = "title", row = figtitle_row),
       list(kind = "subtitle", row = figsubtitle_row),
       list(kind = "caption", row = figcaption_row)
     )) {
-      if (is.na(b$row) || !.band_on_panels(rt0, b$kind)) {
+      if (is.na(b$row) || !.comp_band_on_panels(comp, b$kind)) {
         next
       }
       w <- kind_w(b$kind)
       h <- .track_h_band(.band_el(rt0, b$kind), comp@labels[[b$kind]], w)
       if (b$kind == "caption") {
-        caption_w <- w
+        caption_w <<- w
       } else {
-        title_w <- w
+        title_w <<- w
       }
       if (!isTRUE(all.equal(.unit_parts(h)$mm, .unit_parts(H$u[[b$row]])$mm))) {
-        H$u[[b$row]] <- h
-        rewrapped <- TRUE
+        H$u[[b$row]] <<- h
+        changed <- TRUE
       }
     }
-    if (rewrapped) side_pack()
+    changed
+  }
+  if (!is.na(figlegend_col)) {
+    side_pack()
+    for (pass in seq_len(.COMP_BAND_PASSES)) {
+      if (!rewrap_bands()) {
+        break
+      }
+      was <- fig_pack$width
+      side_pack()
+      if (isTRUE(all.equal(was, fig_pack$width))) {
+        break
+      }
+    }
+    rewrap_bands()
   }
   list(
     widths = .tk_units(W),
@@ -1163,7 +1190,7 @@ NULL
     # the columns a band aligned with the panels spans
     title_w = title_w,
     caption_w = caption_w,
-    panel_cols = pc,
+    band_cols = band_pc,
     figlegend_side = figside,
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
@@ -1412,9 +1439,28 @@ NULL
   out
 }
 
+# How many times an aligned composition's grid measures its figure bands
+# aligned with the panels and its collected legend beside them by turns
+# (`.composition_grid()`).
+.COMP_BAND_PASSES <- 4L
+
+# Whether figure band `kind` (`.BANDS`) of composition `comp` spans its
+# cells' panel columns: only where the composition's own theme
+# (`compose_annotation()`'s or `theme()` on the composition) sets the
+# band's position setting to "panel". patchwork spans its annotation
+# across the whole figure whatever that setting, and so does a
+# composition by default; a theme a cell brings, or the theme defaults,
+# leave it so.
+.comp_band_on_panels <- function(comp, kind) {
+  key <- .BANDS[[kind]]$position
+  !is.null(key) &&
+    !is.null(comp@theme) &&
+    identical(comp@theme[[key]], "panel")
+}
+
 # Figure-level title / subtitle / caption bands: across the whole grid, or
-# across the cells' panel columns where the theme aligns them with the
-# panels (`.band_on_panels()`), as a lone plot's bands are.
+# across the cells' panel columns where the composition's own theme aligns
+# them with the panels (`.comp_band_on_panels()`).
 .draw_figure_bands <- function(scene, comp, glo, rt0) {
   # (each wraps to the width its rows were measured at, `title_w` /
   # `caption_w` mm; NA: unknown, one line)
@@ -1422,8 +1468,8 @@ NULL
     if (is.na(row)) {
       return(scene)
     }
-    pc <- glo$panel_cols
-    on_panels <- .band_on_panels(rt0, kind) && !is.null(pc)
+    pc <- glo$band_cols
+    on_panels <- .comp_band_on_panels(comp, kind) && !is.null(pc)
     .draw_band_kind(
       scene,
       kind,

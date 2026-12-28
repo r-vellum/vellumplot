@@ -86,27 +86,19 @@ test_that("composition figure bands and cell titles wrap to their width", {
       real(scene, row, ncol, text, el, default_hjust, ...)
     }
   )
-  # aligned and independent figure bands, each 3 in wide: aligned with the
-  # whole figure, they wrap to the figure less its margins
+  # aligned and independent figure bands, each 3 in wide: they wrap to the
+  # figure less its margins
   m <- rep_len(.resolve_theme(.theme_default())[["plot.margin"]], 4L)
   inner <- 3 * 25.4 - m[2] - m[4]
-  band_w <- function(comp) {
-    widths <<- list()
-    layout_scene(compose_annotation(comp, title = lt, caption = "a caption"))
-    widths[[which(vapply(widths, `[[`, "", "text") == lt)]][[2]]
-  }
   for (comp in list(
     hconcat(pt, pq, width = 3, height = 3),
     concat(pt, pq, design = list(area(1, 1), area(1, 2)), width = 3, height = 3)
   )) {
-    bw <- band_w(theme(comp, plot.title.position = "plot"))
+    widths <- list()
+    layout_scene(compose_annotation(comp, title = lt, caption = "a caption"))
+    bw <- widths[[which(vapply(widths, `[[`, "", "text") == lt)]][[2]]
     expect_equal(bw, inner, tolerance = 1e-6)
   }
-  # aligned with the panels, the default, an aligned composition's title
-  # wraps to the narrower panel columns
-  bw <- band_w(hconcat(pt, pq, width = 3, height = 3))
-  expect_true(is.finite(bw))
-  expect_lt(bw, inner - 1)
   # a cell's own title wraps to its column, narrower than the figure
   widths <- list()
   layout_scene(hconcat(pt |> labs(title = lt), pq, width = 4.5, height = 3))
