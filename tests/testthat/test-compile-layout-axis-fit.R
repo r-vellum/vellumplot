@@ -192,6 +192,62 @@ test_that("vertical date breaks fit beside a tall row of turned x labels", {
   }
 })
 
+test_that("date breaks fit a panel whose y tick labels the layout solve gives back", {
+  # (60 days to 2 units at 1: the panel is too flat for its y labels,
+  # which thin away and give their gutter back to a wider panel)
+  flat <- vplot(two_months, height = 3) |>
+    mark_line(x = d, y = v) |>
+    coord_fixed(ratio = 1)
+  for (w in c(2.5, 3, 3.5, 4)) {
+    p <- flat
+    p@width <- w
+    expect_fit_drawn(p, TRUE, info = paste(w, "in"))
+  }
+  # in a composition, as a block of its own
+  pn <- vplot(two_months) |> mark_line(x = d, y = v)
+  labels_for <- function(len) {
+    local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
+    as.character(
+      suppressWarnings(vellumplot:::.build_panels(flat))$scales$x$labels
+    )
+  }
+  for (w in c(2.5, 3, 5.5, 6)) {
+    s <- suppressWarnings(vellum::as_vellum_scene(
+      hconcat(pn, flat, width = w, height = 3)
+    ))
+    pnl <- vellum::vl_scene_model(s)$panels
+    pp <- pnl[pnl$name == "cell-2-panel-1-1", ]
+    tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+    mid <- (tx$x0 + tx$x1) / 2
+    drawn <- tx$label[
+      tx$y0 >= pp$y1 & mid >= pp$x0 - 1 & mid <= pp$x1 + 1 & tx$label != "d"
+    ]
+    wmm <- (pp$x1 - pp$x0) / 96 * 25.4
+    # (a width whose breaks change within 2 mm is left out)
+    if (identical(labels_for(wmm - 2), labels_for(wmm + 2))) {
+      expect_identical(drawn, labels_for(wmm), info = paste(w, "in"))
+    }
+  }
+})
+
+test_that("date breaks fit a panel narrower than 10 mm at its own size", {
+  turned <- transform(two_months, big = seq_along(d) * 123457)
+  for (ht in c(1, 1.25)) {
+    p <- vplot(turned, width = 4, height = ht) |>
+      mark_line(x = big, y = d) |>
+      theme(axis.text.x = element_text(angle = 90))
+    got <- fit_and_drawn_labels(p, FALSE)
+    expect_lt(got$drawn_len, 10)
+    expect_equal(
+      got$len,
+      got$drawn_len,
+      tolerance = 1e-3,
+      info = paste(ht, "in")
+    )
+  }
+})
+
 test_that("vertical date breaks fit a panel whose long title the layout leaves out", {
   groups <- transform(
     two_months,
@@ -324,12 +380,6 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
           tx$label != "d"
       ]
       wmm <- (pp$x1 - pp$x0) / 96 * 25.4
-      # (a panel under 10 mm is left out: the fit estimates no panel
-      # narrower, and the drawer thins the labels that collide there, as
-      # far as the font's metrics take it)
-      if (wmm < 10) {
-        next
-      }
       want <- labels_for(cs[[3]], wmm)
       # (a cell placed apart from the aligned grid has its panel estimated
       # to within about 2 mm: a width whose breaks change within that is
