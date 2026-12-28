@@ -2595,19 +2595,6 @@ NULL
       }
     }
     rewrap(m0)
-    # Per-panel legends that squeeze a cell's panels are collected first,
-    # as a lone plot's are before its layout is solved: into the cell's own
-    # legend, which the legend stage then fits, or into the figure's
-    # (`pool`), unless a drop step left that out.
-    pc <- .comp_collect_panel_legends(plans, glo, m0, page, pool = pool)
-    if (pc$changed) {
-      plans <- pc$plans
-      if (length(pc$figure) && !isTRUE(st$figguides_dropped)) {
-        figguides <- .pool_guides(list(figguides, pc$figure))
-      }
-      glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
-      rewrap(m0)
-    }
     # A cell's legend beside its panels packs into the room it has (or
     # goes), its facet strips wrap to its panels' width, then its x-axis
     # title wraps to its panels' width
@@ -2652,9 +2639,30 @@ NULL
     list(glo = glo, plans = plans, m = m0 + unname(sp[c("t", "r", "b", "l")]))
   }
   st <- list(comp = comp, plans = plans, figguides = figguides, wrap_x = TRUE)
+  lay0 <- layout(st)
+  # Per-panel legends that squeeze a cell's panels on the first layout are
+  # collected before the solve, as a lone plot's are (`.plan_solve()`):
+  # into the cell's own legend or, when the composition collects its
+  # legends (`pool`), into the figure's. They are then part of the state
+  # the drop steps see, so the solve can leave them out like any legend.
+  pc <- .comp_collect_panel_legends(
+    lay0$plans,
+    lay0$glo,
+    lay0$m,
+    page,
+    pool = pool,
+    into = st$plans
+  )
+  if (pc$changed) {
+    st$plans <- pc$plans
+    if (length(pc$figure)) {
+      st$figguides <- .pool_guides(list(st$figguides, pc$figure))
+    }
+    lay0 <- layout(st)
+  }
   thinned <- NULL
   solved <- .solve_overrun(
-    layout(st),
+    lay0,
     st,
     layout = layout,
     tracks = function(lay) .comp_track_model(lay$glo, lay$plans, comp),
@@ -2747,11 +2755,22 @@ NULL
 # "title (panel)" (`.facet_legend_guides()`), or, when the composition
 # collects its legends (`pool`), into the figure's. A cell that collects
 # them is flagged (`panel_legends_collected`, `.comp_panel_legends_report()`).
-# Returns the plans, the guides that join the figure's legend (`figure`)
-# and whether a cell changed.
-.comp_collect_panel_legends <- function(plans, glo, m, page, pool = FALSE) {
-  out <- list(plans = plans, figure = list(), changed = FALSE)
-  one <- .comp_null_mm(glo, m, page)
+# The cells are judged as laid out in `plans` and collected in `into` (the
+# same cells before the solve laid them out). Returns those plans, the
+# guides that join the figure's legend (`figure`) and whether a cell
+# changed.
+.comp_collect_panel_legends <- function(
+  plans,
+  glo,
+  m,
+  page,
+  pool = FALSE,
+  into = plans
+) {
+  out <- list(plans = into, figure = list(), changed = FALSE)
+  # (fixed tracks that overrun the page leave the panels no room at all,
+  # which squeezes them too)
+  one <- .comp_null_mm(glo, m, page, overflow = TRUE)
   if (!any(is.finite(one))) {
     return(out)
   }
@@ -2775,6 +2794,7 @@ NULL
     if (!isTRUE(mm < .PANEL_LEGEND_MIN_MM)) {
       next
     }
+    pl <- into[[i]]
     # (less the guides the figure's legend already holds)
     keys <- pl$cell$keys
     gathered <- Filter(
@@ -2970,8 +2990,6 @@ NULL
   fig_side <- if (length(st$figguides)) .fig_legend_side(rt0)
   drop_legend <- function(st) {
     st$figguides <- list()
-    # (the per-panel legends a cell collects then go too)
-    st$figguides_dropped <- TRUE
     st
   }
   for (kind in names(.DROP_TABLE)) {
