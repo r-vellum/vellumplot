@@ -11,6 +11,7 @@ mark_ecdf(
   plot,
   ...,
   position = "identity",
+  pad = TRUE,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -55,6 +56,11 @@ need \code{sample}; \code{mark_rug()} takes \code{x} and/or \code{y} (+ \code{co
 
 \item{position}{Position adjustment; see \code{\link[=mark_point]{mark_point()}}. A mark errors
 on a position it does not support, naming the ones it does.}
+
+\item{pad}{For \code{mark_ecdf()}, \code{TRUE} (default) to carry the step out to
+the panel's edges, at 0 on the left and 1 on the right, as ggplot2's
+\code{stat_ecdf(pad = )}; \code{FALSE} starts it at the smallest value and ends
+it at the largest.}
 
 \item{blend, sketch, data}{Standard layer arguments (see \code{\link[=mark_point]{mark_point()}}).}
 

@@ -357,7 +357,8 @@ NULL
       fn = "mark_ecdf",
       finite = "x",
       weighted = TRUE,
-      computed = c("x", "y", "ecdf")
+      computed = c("x", "y", "ecdf"),
+      params = list(pad = .stat_param_entry(TRUE, .param_flag))
     ),
     .stat_entry(
       "qq",

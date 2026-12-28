@@ -3692,6 +3692,10 @@ mark_density_2d_filled <- function(
 #' @param sides Which edges `mark_rug()` draws ticks on: any of `"b"` (bottom),
 #'   `"l"` (left), `"t"` (top), `"r"` (right); default `"bl"`.
 #' @param length Rug tick length as a fraction of the panel (default `0.03`).
+#' @param pad For `mark_ecdf()`, `TRUE` (default) to carry the step out to
+#'   the panel's edges, at 0 on the left and 1 on the right, as ggplot2's
+#'   `stat_ecdf(pad = )`; `FALSE` starts it at the smallest value and ends
+#'   it at the largest.
 #' @param distribution Quantile function of the reference distribution for
 #'   `mark_qq()` / `mark_qq_line()` (default [stats::qnorm]).
 #' @param blend,sketch,data Standard layer arguments (see [mark_point()]).
@@ -3707,6 +3711,7 @@ mark_ecdf <- function(
   plot,
   ...,
   position = "identity",
+  pad = TRUE,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -3717,6 +3722,7 @@ mark_ecdf <- function(
     "step",
     rlang::enquos(...),
     stat = "ecdf",
+    stat_params = list(pad = .param_flag(pad, "pad", rlang::current_env())),
     blend = blend,
     sketch = sketch,
     data = data,

@@ -694,9 +694,28 @@ test_that("mark_ecdf() computes a cumulative step", {
   p <- vplot(df) |> mark_ecdf(x = v)
   L <- vellumplot:::.resolve_layer(p@layers[[1]], df, NULL)
   sdf <- vellumplot:::.apply_stat(L)
-  # x is sorted; y is the cumulative proportion 1/n..1
-  expect_equal(sdf$values$x, c(1, 2, 3, 4))
-  expect_equal(sdf$values$y, c(0.25, 0.5, 0.75, 1))
+  # x is sorted; y is the cumulative proportion 1/n..1, padded out to the
+  # panel's edges
+  expect_equal(sdf$values$x, c(-Inf, 1, 2, 3, 4, Inf))
+  expect_equal(sdf$values$y, c(0, 0.25, 0.5, 0.75, 1, 1))
+})
+
+test_that("mark_ecdf() has one row per distinct value and pads as ggplot2's stat_ecdf()", {
+  v <- drawn_values(vplot(mtcars) |> mark_ecdf(x = mpg))
+  expect_length(v$x, length(unique(mtcars$mpg)) + 2L)
+  expect_false(anyDuplicated(v$x) > 0)
+  v <- drawn_values(vplot(mtcars) |> mark_ecdf(x = mpg, pad = FALSE))
+  expect_equal(v$x, sort(unique(mtcars$mpg)))
+  expect_equal(v$y, stats::ecdf(mtcars$mpg)(v$x))
+  expect_error(vplot(mtcars) |> mark_ecdf(x = mpg, pad = NA), "pad")
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) + ggplot2::stat_ecdf()
+  )
+  g <- g[order(g$x), ]
+  v <- drawn_values(vplot(mtcars) |> mark_ecdf(x = mpg))
+  expect_equal(v$x, g$x)
+  expect_equal(v$y, g$y)
 })
 
 test_that("mark_ecdf() records its mark/stat and renders (incl. grouped)", {
