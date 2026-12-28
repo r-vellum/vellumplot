@@ -47,7 +47,7 @@ a portable document can carry faithfully. State that a JSON document cannot
 represent (custom transform \emph{functions}, gradient paints, a pattern built
 with \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}} directly, hand-drawn \code{\link[=vl_sketch]{vl_sketch()}} geometry,
 a secondary axis whose transform is an R function, \code{sf} CRS objects,
-per-layer data) is \strong{refused} with a
+a layer's own data too large to write inline) is \strong{refused} with a
 classed \code{vellumplot_unserializable} error naming the exact slot — it is
 never silently dropped. A pattern fill from one of the \link{patterns} constructors or
 \code{\link[=pattern_hatch]{pattern_hatch()}} (a constant \code{fill}, or a \code{\link[=scale_pattern]{scale_pattern()}} value) is
@@ -70,6 +70,12 @@ milliseconds; anything else is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme \emph{preset} name and its scalar settings round-trip, but custom
 \verb{element_*()} overrides are dropped with a warning.
+
+A layer's own data (a layer's \verb{data =}, and the layers \code{\link[=annotate]{annotate()}} and
+\code{\link[=expand_limits]{expand_limits()}} add) is written inline on its layer record, as the
+plot's data is, up to the same size; \code{from_spec(data = )} replaces only
+the plot's data. An annotation layer keeps its flag (\code{annotation: true}),
+so it still names no axis or legend after the round trip.
 
 A layer's per-row interactive arguments (\verb{tooltip =}, \verb{data_id =},
 \verb{hover_group =}, \verb{hover_color =}, \verb{selected_color =}, \verb{href =}) are

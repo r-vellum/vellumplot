@@ -289,7 +289,9 @@ NULL
     "blend",
     "z",
     "effects",
-    "interactivity"
+    "interactivity",
+    "annotation",
+    "data"
   ),
   channel = c("field", "expr", "type", "after_stat", "condition"),
   condition = c("selection", "empty", "if_false"),
@@ -1182,6 +1184,8 @@ NULL
 # builds anything from it. `columns` are the names of the data it is drawn
 # from.
 .check_spec_safety <- function(spec, columns, rows = NULL) {
+  plot_columns <- columns
+  plot_rows <- rows
   layers <- spec[["layers"]]
   if (!is.null(layers) && !is.list(layers)) {
     .unsafe_spec("layers", "it must be a JSON array of layers.")
@@ -1191,6 +1195,14 @@ NULL
     L <- layers[[i]]
     at <- paste0("layers[[", i, "]]")
     .check_spec_keys(L, .SPEC_RECORD_KEYS$layer, at)
+    # a layer with its own data reads its fields from that data
+    columns <- plot_columns
+    rows <- plot_rows
+    ld <- L[["data"]]
+    if (is.list(ld) && is.list(ld[["values"]])) {
+      columns <- names(ld[["values"]])
+      rows <- ld[["nrow"]]
+    }
     # a field is a column of the data the stat (if any) reads; one a stat
     # computes is marked `after_stat`, and checked against the stat's
     # output when the layer is built (`.merge_stat()`)
@@ -1288,6 +1300,7 @@ NULL
       choices = .STAT_PARAM_CHOICES
     )
   }
+  columns <- plot_columns
   .check_scale_sizes(spec[["scales"]])
   .check_scale_fields(spec[["scales"]])
   facet <- spec[["facet"]]

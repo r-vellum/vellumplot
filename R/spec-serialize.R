@@ -359,12 +359,6 @@ NULL
       "a per-layer clip geometry is not serializable."
     )
   }
-  if (!is.null(L@data)) {
-    .unserializable(
-      "layer$data",
-      "per-layer data is not serializable; put shared data on the plot."
-    )
-  }
   enc <- list()
   for (nm in names(L@encoding)) {
     enc[[nm]] <- .channel_to_ir(L@encoding[[nm]], nm)
@@ -406,7 +400,34 @@ NULL
   if (length(ia)) {
     out$interactivity <- ia
   }
+  # an annotation (annotate(), expand_limits()) names no axis or legend and
+  # takes no plot-level keys, so the flag travels with the layer
+  if (isTRUE(L@annotation)) {
+    out$annotation <- TRUE
+  }
   out
+}
+
+# A layer's own data, written inline as the plot's data is. `from_spec(data =)`
+# supplies only the plot's data, so a frame too large (or of a kind) to inline
+# could not be given back, and is refused.
+.layer_data_to_ir <- function(df, i) {
+  where <- paste0("layers[[", i, "]]$data")
+  if (!is.data.frame(df)) {
+    .unserializable(where, "a layer's data must be a data frame.")
+  }
+  rec <- .data_to_ir(df, name = paste0("layer", i))
+  if (is.null(rec$values)) {
+    .unserializable(
+      where,
+      paste0(
+        "a layer's own data is written inline, up to ",
+        .INLINE_CELL_LIMIT,
+        " cells of plain columns; put larger data on the plot."
+      )
+    )
+  }
+  rec
 }
 
 # --- per-row interactivity ----------------------------------------------------
@@ -600,8 +621,12 @@ NULL
       paste0("layers[[", i, "]]$interactivity"),
       trusted
     ),
-    constructor = .constructor_from_ir(rec[["function"]], i, trusted)
+    constructor = .constructor_from_ir(rec[["function"]], i, trusted),
+    annotation = isTRUE(rec[["annotation"]])
   )
+  if (!is.null(rec[["data"]])) {
+    layer@data <- .data_from_ir(rec[["data"]], NULL, trusted)
+  }
   # a record without one (it was implied, or the spec predates it) takes the
   # constructor its mark and stat point to
   if (!nzchar(layer@constructor)) {
@@ -1773,7 +1798,7 @@ NULL
 #' represent (custom transform *functions*, gradient paints, a pattern built
 #' with [vellum::vl_pattern()] directly, hand-drawn [vl_sketch()] geometry,
 #' a secondary axis whose transform is an R function, `sf` CRS objects,
-#' per-layer data) is **refused** with a
+#' a layer's own data too large to write inline) is **refused** with a
 #' classed `vellumplot_unserializable` error naming the exact slot — it is
 #' never silently dropped. A pattern fill from one of the [patterns] constructors or
 #' [pattern_hatch()] (a constant `fill`, or a [scale_pattern()] value) is
@@ -1797,6 +1822,12 @@ NULL
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.
+#'
+#' A layer's own data (a layer's `data =`, and the layers [annotate()] and
+#' [expand_limits()] add) is written inline on its layer record, as the
+#' plot's data is, up to the same size; `from_spec(data = )` replaces only
+#' the plot's data. An annotation layer keeps its flag (`annotation: true`),
+#' so it still names no axis or legend after the round trip.
 #'
 #' A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
 #' `hover_group =`, `hover_color =`, `selected_color =`, `href =`) are
@@ -1990,7 +2021,14 @@ as_spec <- function(plot) {
     dpi = plot@dpi
   )
   out$data <- .data_to_ir(plot@data)
-  out$layers <- lapply(plot@layers, .layer_to_ir)
+  out$layers <- lapply(seq_along(plot@layers), function(i) {
+    L <- plot@layers[[i]]
+    rec <- .layer_to_ir(L)
+    if (!is.null(L@data)) {
+      rec$data <- .layer_data_to_ir(L@data, i)
+    }
+    rec
+  })
   # a donut is implied by its pie marker and its coordinate's hole, as the
   # reader takes it (`from_spec()`)
   holed <- !is.null(plot@coord) && isTRUE(plot@coord@rmin > 0)

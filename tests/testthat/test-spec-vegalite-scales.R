@@ -891,3 +891,29 @@ test_that("limits that hold NA export one null level, its legend key where the l
   skip_if_not_installed("jsonlite")
   expect_no_error(spec_from_vegalite(spec_to_vegalite(p, json = TRUE)))
 })
+
+test_that("expand_limits() exports as scale domains that extend the data's", {
+  p <- cars_pts() |> expand_limits(x = 0, y = c(0, 50))
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  # no layer of its own: the point layer is the whole view
+  expect_identical(vl$mark$type, "point")
+  expect_identical(vl$encoding$x$scale$domain, list(unionWith = list(0)))
+  expect_identical(vl$encoding$y$scale$domain, list(unionWith = list(0, 50)))
+  # the domain reaches zero, so the scale need not be kept off it
+  expect_null(vl$encoding$y$scale$zero)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+
+  # a date extends as a date-time; an aesthetic other than x and y is reported
+  d <- data.frame(t = as.Date("2020-01-01") + 0:4, y = 1:5)
+  p_date <- vplot(d) |>
+    mark_line(x = t, y = y) |>
+    expand_limits(x = as.Date("2019-06-01"), colour = "a")
+  expect_warning(
+    vl <- spec_to_vegalite(p_date),
+    "expand_limits\\(\\) on 'color'"
+  )
+  ext <- vl$encoding$x$scale$domain$unionWith[[1]]
+  expect_identical(c(ext$year, ext$month, ext$date), c(2019L, 6L, 1L))
+  expect_false(vl$encoding$y$scale$zero)
+})

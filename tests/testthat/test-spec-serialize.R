@@ -198,9 +198,11 @@ test_that("unserializable pieces are refused with a classed error, not dropped",
     scale_y_continuous(sec.axis = sec_axis(function(x) x * 2))
   expect_error(as_spec(p_sec), class = "vellumplot_unserializable")
 
-  # per-layer data is not serializable
+  # a layer's own data too large to write inline
+  big <- data.frame(x = seq_len(3000), y = seq_len(3000))
   p_dat <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg, data = head(mtcars))
+    mark_point(x = wt, y = mpg) |>
+    mark_point(x = x, y = y, data = big)
   expect_error(as_spec(p_dat), class = "vellumplot_unserializable")
 })
 
@@ -1538,4 +1540,41 @@ test_that("a spec's layer function must name a layer constructor", {
     "layer constructor",
     class = "vellumplot_bad_spec"
   )
+})
+
+test_that("a layer's own data round-trips through JSON and draws the same plot", {
+  skip_if_not_installed("jsonlite")
+  plots <- list(
+    expand_limits = cars_pts() |> expand_limits(x = 0, y = c(0, 50)),
+    expand_facet = cars_pts() |>
+      facet_wrap(~cyl) |>
+      expand_limits(x = 0, cyl = 4),
+    annotate = cars_pts() |>
+      annotate("text", x = 4, y = 30, label = "note") |>
+      annotate("rect", xmin = 2, xmax = 3, ymin = 10, ymax = 20, alpha = 0.2) |>
+      annotate("segment", x = 1, y = 12, xend = 2, yend = 14),
+    layer_data = cars_pts() |>
+      mark_point(x = wt, y = mpg, data = head(mtcars), colour = "red"),
+    dated = vplot(data.frame(t = as.Date("2020-01-01") + 0:4, y = 1:5)) |>
+      mark_line(x = t, y = y) |>
+      expand_limits(x = as.Date("2019-12-01"))
+  )
+  for (nm in names(plots)) {
+    p <- plots[[nm]]
+    back <- spec_from_json(spec_to_json(p))
+    expect_identical(rt_svg(back), rt_svg(p), label = nm)
+  }
+  # the annotation flag survives, so the axes keep the data layer's titles
+  back <- spec_from_json(spec_to_json(plots$annotate))
+  expect_true(all(vapply(back@layers[-1], function(L) L@annotation, NA)))
+  expect_identical(back@layers[[2]]@data, plots$annotate@layers[[2]]@data)
+})
+
+test_that("a spec read from JSON checks a layer's fields against its own data", {
+  skip_if_not_installed("jsonlite")
+  spec <- as_spec(cars_pts() |> annotate("text", x = 4, y = 30, label = "a"))
+  # the annotation's columns are its own, not the plot's
+  expect_no_error(from_spec(spec))
+  spec$layers[[2]]$encoding$label$field <- "wt"
+  expect_error(from_spec(spec), class = "vellumplot_unsafe_spec")
 })
