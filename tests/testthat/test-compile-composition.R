@@ -1675,3 +1675,51 @@ test_that("a nested composition's date cells are built again only for their bloc
   # block)
   expect_equal(builds, 6L)
 })
+
+test_that("figure bands align with the cells' panels by default, as a lone plot's do", {
+  long <- paste(rep("a fairly long figure title", 4), collapse = " ")
+  comp <- hconcat(
+    cb_plot(color = fcyl) |> labs(y = "a long y-axis title"),
+    cb_plot("hp", "disp"),
+    guides = "collect",
+    width = 6,
+    height = 3
+  ) |>
+    compose_annotation(
+      title = long,
+      subtitle = "A subtitle",
+      caption = "A caption"
+    )
+  at <- function(s, pattern, side) {
+    tx <- drawn_text(s)
+    tx[[side]][grepl(pattern, tx$label)]
+  }
+  s <- layout_scene(comp)
+  pan <- scene_panels(s)
+  left <- min(pan$x0[grepl("^cell-1-panel", pan$name)])
+  right <- max(pan$x1[grepl("^cell-2-panel", pan$name)])
+  # the title and subtitle start at the first panel's left edge, the caption
+  # ends at the last panel's right edge, and the title wraps between them
+  expect_equal(at(s, "fairly", "x0"), left, tolerance = 0.01)
+  expect_equal(at(s, "subtitle", "x0"), left, tolerance = 0.01)
+  expect_equal(at(s, "caption", "x1"), right, tolerance = 0.01)
+  expect_match(at(s, "fairly", "label"), "\n")
+  expect_lte(at(s, "fairly", "x1"), right + 0.01)
+
+  # "plot" spans the whole figure inside its margin, left of the y axis and
+  # past the collected legend
+  s <- layout_scene(theme(
+    comp,
+    plot.title.position = "plot",
+    plot.caption.position = "plot"
+  ))
+  pan <- scene_panels(s)
+  left <- min(pan$x0[grepl("^cell-1-panel", pan$name)])
+  right <- max(pan$x1[grepl("^cell-2-panel", pan$name)])
+  margin_px <- 5.5 / 72.27 * 96
+  expect_equal(at(s, "fairly", "x0"), margin_px, tolerance = 0.01)
+  expect_lt(at(s, "fairly", "x0"), left - 1)
+  expect_equal(at(s, "caption", "x1"), 6 * 96 - margin_px, tolerance = 0.01)
+  expect_gt(at(s, "caption", "x1"), right + 1)
+  expect_length(off_page(s, 6, 3), 0L)
+})

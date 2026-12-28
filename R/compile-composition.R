@@ -979,14 +979,25 @@ NULL
   # centred on them: its guides wrap into rows no wider than the room either
   # side of that centre leaves inside the figure's content width.
   band_w <- if (is.finite(avail_w)) avail_w else NA_real_
+  # (the columns from the first cell panel's to the last's)
+  pc <- range(unlist(lapply(seq_along(plans), function(i) {
+    e <- cell[[i]]
+    cm <- gcol[[e$c]][cols[[e$c]]$map[[match(i, in_col(e$c))]]]
+    lay <- plans[[i]]$lay
+    cm[lay$panel_col[c(1L, lay$C)]]
+  })))
+  # The width (mm) band `kind` wraps to: the figure's content width, or,
+  # aligned with the panels (`.band_on_panels()`, a lone plot's default),
+  # the width of the panel columns `pc`, as patchwork's annotation does.
+  kind_w <- function(kind) {
+    if (.band_on_panels(rt0, kind) && is.finite(avail_w)) {
+      .centred_room_mm(.tk_units(W), pc, avail_w, just = 0)
+    } else {
+      band_w
+    }
+  }
   leg_w <- Inf
   if (has_fig && figside %in% c("top", "bottom")) {
-    pc <- range(unlist(lapply(seq_along(plans), function(i) {
-      e <- cell[[i]]
-      cm <- gcol[[e$c]][cols[[e$c]]$map[[match(i, in_col(e$c))]]]
-      lay <- plans[[i]]$lay
-      cm[lay$panel_col[c(1L, lay$C)]]
-    })))
     leg_w <- .centred_room_mm(.tk_units(W), pc, avail_w, .legend_row_just(rt0))
   }
   # (packed once: its track's size and what the drawer draws,
@@ -1010,13 +1021,14 @@ NULL
       vellum::vl_unit(fig_pack$height, "mm")
     }
   }
-  # (the figure's bands span every column and wrap to its content width,
-  # whatever their position setting; its tags sit above each row of cells)
+  # (its tags sit above each row of cells)
+  title_w <- kind_w("title")
+  caption_w <- kind_w("caption")
   top <- .frame_rows_top(
     H,
     rt0,
     comp@labels,
-    band_w,
+    title_w,
     legend = row_legend("top"),
     gap = gap,
     tag = FALSE
@@ -1042,7 +1054,7 @@ NULL
     H,
     rt0,
     comp@labels,
-    band_w,
+    caption_w,
     legend = row_legend("bottom"),
     gap = gap
   )
@@ -1090,12 +1102,12 @@ NULL
   # rows when it fits there, else on the cells' rows
   # (`.draw_composition()`).
   leg_h <- avail_h
-  if (!is.na(figlegend_col)) {
+  side_pack <- function() {
     out <- setdiff(seq_along(H$u), cell_rows[1]:cell_rows[2])
     hp <- .unit_parts(.tk_units(H))
     lm <- .legend_metrics(rt0)$margin
-    leg_h <- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
-    fig_pack <- .legend_pack(
+    leg_h <<- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
+    fig_pack <<- .legend_pack(
       figguides,
       rt0,
       "vertical",
@@ -1104,6 +1116,34 @@ NULL
       across = across[["side"]]
     )
     W$u[[figlegend_col]] <- vellum::vl_unit(fig_pack$width, "mm")
+  }
+  if (!is.na(figlegend_col)) {
+    side_pack()
+    # Bands aligned with the panels were wrapped before the legend column
+    # had its width: wrapped again to the narrower panel columns, they can
+    # take more lines, which the legend's height then gives up.
+    rewrapped <- FALSE
+    for (b in list(
+      list(kind = "title", row = figtitle_row),
+      list(kind = "subtitle", row = figsubtitle_row),
+      list(kind = "caption", row = figcaption_row)
+    )) {
+      if (is.na(b$row) || !.band_on_panels(rt0, b$kind)) {
+        next
+      }
+      w <- kind_w(b$kind)
+      h <- .track_h_band(.band_el(rt0, b$kind), comp@labels[[b$kind]], w)
+      if (b$kind == "caption") {
+        caption_w <- w
+      } else {
+        title_w <- w
+      }
+      if (!isTRUE(all.equal(.unit_parts(h)$mm, .unit_parts(H$u[[b$row]])$mm))) {
+        H$u[[b$row]] <- h
+        rewrapped <- TRUE
+      }
+    }
+    if (rewrapped) side_pack()
   }
   list(
     widths = .tk_units(W),
@@ -1119,6 +1159,11 @@ NULL
     # beside the cells and above or below them, which the drawer draws
     figlegend_pack = fig_pack,
     band_w = band_w,
+    # the width (mm) the title and subtitle, and the caption, wrap to, and
+    # the columns a band aligned with the panels spans
+    title_w = title_w,
+    caption_w = caption_w,
+    panel_cols = pc,
     figlegend_side = figside,
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
@@ -1367,45 +1412,32 @@ NULL
   out
 }
 
-# Figure-level title / subtitle / caption bands spanning the whole grid.
+# Figure-level title / subtitle / caption bands: across the whole grid, or
+# across the cells' panel columns where the theme aligns them with the
+# panels (`.band_on_panels()`), as a lone plot's bands are.
 .draw_figure_bands <- function(scene, comp, glo, rt0) {
-  # (the bands wrap to the figure's width inside its margins, `band_w` mm,
-  # as a lone plot's do; NA: unknown, one line)
-  band_w <- glo$band_w %||% NA_real_
-  if (!is.na(glo$figtitle_row)) {
-    scene <- .draw_band_kind(
+  # (each wraps to the width its rows were measured at, `title_w` /
+  # `caption_w` mm; NA: unknown, one line)
+  band <- function(scene, kind, row, w) {
+    if (is.na(row)) {
+      return(scene)
+    }
+    pc <- glo$panel_cols
+    on_panels <- .band_on_panels(rt0, kind) && !is.null(pc)
+    .draw_band_kind(
       scene,
-      "title",
-      glo$figtitle_row,
-      glo$ncol_total,
-      comp@labels$title,
+      kind,
+      row,
+      if (on_panels) pc[2] - pc[1] + 1L else glo$ncol_total,
+      comp@labels[[kind]],
       rt0,
-      band_w
+      w %||% glo$band_w %||% NA_real_,
+      col = if (on_panels) pc[1] else 1L
     )
   }
-  if (!is.na(glo$figsubtitle_row)) {
-    scene <- .draw_band_kind(
-      scene,
-      "subtitle",
-      glo$figsubtitle_row,
-      glo$ncol_total,
-      comp@labels$subtitle,
-      rt0,
-      band_w
-    )
-  }
-  if (!is.na(glo$figcaption_row)) {
-    scene <- .draw_band_kind(
-      scene,
-      "caption",
-      glo$figcaption_row,
-      glo$ncol_total,
-      comp@labels$caption,
-      rt0,
-      band_w
-    )
-  }
-  scene
+  scene <- band(scene, "title", glo$figtitle_row, glo$title_w)
+  scene <- band(scene, "subtitle", glo$figsubtitle_row, glo$title_w)
+  band(scene, "caption", glo$figcaption_row, glo$caption_w)
 }
 
 # Draw a composition into the current viewport (so nesting works): push the

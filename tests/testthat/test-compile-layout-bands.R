@@ -83,6 +83,13 @@ test_that("a composition's title, caption and tags sit flush with its edges", {
       caption = "Comp cap",
       tag_levels = "A"
     )
+  # (aligned with the whole figure; by default they align with the panels,
+  # test-compile-composition.R)
+  cmp <- theme(
+    cmp,
+    plot.title.position = "plot",
+    plot.caption.position = "plot"
+  )
   s <- layout_scene(cmp)
   margin_px <- 5.5 / 72.27 * 96
   page_px <- vellum::vl_convert(attr(s, "width"), "in") * 96
