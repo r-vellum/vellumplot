@@ -4965,19 +4965,28 @@ NULL
 # it is drawn into (`.fit_page()`: its page, a composition cell's or an
 # inset's box) with its legends (`ctx$guides`, from the fit context
 # `.axis_fit_ctx()`), so its legends, facet strips, secondary axes, title
-# bands and tag take the room they will. The axes not trained yet stand in
-# with short labels: the vertical axis's labels, name and guide when it is
-# trained (`ctx$vertical`), else a short number; the horizontal axis's a
-# single "0" and its name (`ctx$horizontal_name`). `horiz`: the length
-# along the horizontal axis (the panel's width), else along the vertical.
-# `domain` is the fitted axis's expanded range: under `coord_fixed()` the
-# panel keeps the shape of its two ranges, so it is laid out in that shape
-# when the other axis is trained (its `domain` in the fit context), as it
-# is drawn.
+# bands and tag take the room they will. `horiz`: the length along the
+# horizontal axis (the panel's width), else along the vertical.
+# The axis fitted is laid out with the candidate `labels` at their
+# `breaks` over its expanded range `domain`, so the end labels' reach past
+# the panel takes the end-tick spacer it will (a short "0" or "00.0"
+# without them). The other axis takes its trained labels, name, range and
+# guide when it is trained (`ctx$vertical`, `ctx$horizontal`), so a tall
+# row of turned x labels shortens the panels as drawn; else a short stand-in
+# and its name. Under `coord_fixed()` the panel keeps the shape of the two
+# ranges once both are known, as it is drawn.
 # Never below a sliver, so a plot with no room for its panels even with
 # the tracks the layout solve leaves out still thins rather than erroring.
 # A plot's free scales fit their breaks to the same panel, laid out once.
-.axis_fit_panel_mm <- function(spec, rt, horiz, ctx = NULL, domain = NULL) {
+.axis_fit_panel_mm <- function(
+  spec,
+  rt,
+  horiz,
+  ctx = NULL,
+  domain = NULL,
+  breaks = NULL,
+  labels = NULL
+) {
   pctx <- .ctx_plot()
   fa <- pctx$layout$facet %||% .facet_assign(spec)
   n <- if (horiz) fa$C else fa$R
@@ -4987,15 +4996,28 @@ NULL
     pctx$fit_read$yes <- TRUE
   }
   co <- .coord_of(spec)
-  v <- ctx$vertical
+  fitted <- list(domain = domain, breaks = breaks, labels = labels)
+  h <- if (horiz) fitted else ctx[["horizontal"]]
+  v <- if (horiz) ctx$vertical else fitted
   # (the lock of a coord_fixed() panel is known once both ranges are)
-  other <- if (horiz) v$domain else ctx[["horizontal"]]$domain
   fixed <- identical(co@kind, "fixed")
-  lock <- fixed && length(domain) > 0L && length(other) > 0L
+  lock <- fixed && length(h$domain) > 0L && length(v$domain) > 0L
   # (the coord the panel is laid out with: none for a lock not known yet)
   lay_co <- if (fixed && !lock) NULL else co
-  # (the range shapes only a locked panel)
-  key <- list(horiz, ctx, box, if (lock) domain)
+  # (a stand-in without breaks lays out the same over any range, unless
+  # the range shapes the panel)
+  if (is.null(breaks) && !lock) {
+    fitted$domain <- NULL
+  }
+  # (nor does the fitted axis's own trained scale, a free scale's shared
+  # one, change it)
+  kctx <- ctx
+  if (horiz) {
+    kctx["horizontal"] <- list(NULL)
+  } else if (!is.null(kctx$vertical)) {
+    kctx$vertical <- kctx$vertical["name"]
+  }
+  key <- list(horiz, kctx, box, fitted, lock)
   hit <- if (!is.null(pctx)) .ctx_fit_panel(pctx, key)
   if (!is.null(hit)) {
     return(hit)
@@ -5005,12 +5027,20 @@ NULL
     return(sliver)
   }
   flip <- identical(co@kind, "flip")
-  guide <- function(shows = TRUE, rot = NULL, dodge = NULL) {
+  # under coord_flip() the horizontal axis shows the y scale
+  h_aes <- if (flip) "y" else "x"
+  v_aes <- if (flip) "x" else "y"
+  # the axis guide of position aesthetic `aes`: the trained axis's (`a`),
+  # else the scale's own turn and stagger
+  guide <- function(aes, a) {
+    g <- .scale_for(spec, aes)
+    g <- if (!is.null(g)) g@guide
+    g <- if (is.list(g) && identical(g$kind, "axis")) g else list()
     list(
-      kind = if (isFALSE(shows)) "none" else "axis",
-      n.dodge = dodge %||% 1L,
+      kind = if (isFALSE(a$shows_labels)) "none" else "axis",
+      n.dodge = a$n_dodge %||% g$n.dodge %||% 1L,
       cap = "none",
-      angle = rot
+      angle = a$rot %||% g$angle
     )
   }
   # a secondary axis of position aesthetic `aes`: its labels the pretty
@@ -5039,26 +5069,25 @@ NULL
       ss
     )
   }
-  # under coord_flip() the horizontal axis shows the y scale
-  h_aes <- if (flip) "y" else "x"
-  v_aes <- if (flip) "x" else "y"
-  # (the fitted axis takes its own range, the other its trained one)
-  hsc <- list(
-    name = ctx$horizontal_name,
-    labels = "0",
-    breaks = NULL,
-    domain = (if (horiz) domain else ctx[["horizontal"]]$domain) %||% c(0, 1),
-    axis_guide = guide(),
-    sec = sec_of(h_aes)
+  # (labels without their breaks stand in for the labels' size only)
+  axis_of <- function(a, name, stub, aes, sec_labels) {
+    list(
+      name = name,
+      labels = a$labels %||% stub,
+      breaks = if (length(a$labels) == length(a$breaks)) a$breaks,
+      domain = a$domain %||% c(0, 1),
+      axis_guide = guide(aes, a),
+      sec = sec_of(aes, sec_labels)
+    )
+  }
+  hsc <- axis_of(
+    h,
+    (if (!horiz) h$name) %||% ctx$horizontal_name,
+    "0",
+    h_aes,
+    if (!horiz) h$labels
   )
-  vsc <- list(
-    name = v$name,
-    labels = v$labels %||% "00.0",
-    breaks = NULL,
-    domain = (if (horiz) v$domain else domain) %||% c(0, 1),
-    axis_guide = guide(v$shows_labels, v$rot, v$n_dodge),
-    sec = sec_of(v_aes, v$labels)
-  )
+  vsc <- axis_of(v, ctx$vertical$name, "00.0", v_aes, if (horiz) v$labels)
   scales <- if (flip) list(x = vsc, y = hsc) else list(x = hsc, y = vsc)
   built <- list(
     fa = fa,
