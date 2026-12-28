@@ -457,7 +457,7 @@ NULL
       # weights the quartiles cannot use: skip this box, keep the others
       gk <- .group_key(L)
       nm <- if (is.null(gk)) cl$label else paste(cl$label, gk[sel[1]])
-      .skip_group_warn(nm, TRUE, bs, "mark_boxplot")
+      .skip_group_warn(nm, TRUE, bs, cli::format_inline("{.fn mark_boxplot}"))
       next
     }
     q1 <- bs$q[1]
@@ -838,7 +838,12 @@ NULL
   cells <- .violin_cells(L, scales, ca, span = 2 * hw0)
   est <- .violin_dens(L, scales[[va]], cells)
   for (k in which(!is.na(est$skip))) {
-    .skip_group_warn(cells[[k]]$label, TRUE, est$skip[k], "mark_violin")
+    .skip_group_warn(
+      cells[[k]]$label,
+      TRUE,
+      est$skip[k],
+      cli::format_inline("{.fn mark_violin}")
+    )
   }
   dens <- est$dens
   widths <- .violin_widths(dens, est$counts, L$stat_params$scale %||% "area")
