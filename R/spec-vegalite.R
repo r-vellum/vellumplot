@@ -3747,6 +3747,7 @@ NULL
   sum = "sum",
   var = "variance",
   sd = "stdev",
+  prod = "product",
   length = "count"
 )
 
@@ -3855,6 +3856,16 @@ NULL
     op <- .vl_aggregate_op(sp$fun %||% "mean")
     if (is.null(op)) {
       return(dropped())
+    }
+    # A Vega-Lite aggregate takes no extra arguments: it skips missing values
+    # (`na.rm = TRUE`) and has no `trim`, so any other argument is reported
+    # as dropped.
+    args <- sp$fun.args
+    nms <- names(args) %||% rep("", length(args))
+    nms[!nzchar(nms)] <- "(unnamed)"
+    lost <- unique(setdiff(nms, if (isTRUE(args$na.rm)) "na.rm"))
+    for (a in lost) {
+      .vl_note(notes, paste0("fun.args '", a, "' of stat '", stat, "'"))
     }
   }
   res$encoding[[va]]$aggregate <- op

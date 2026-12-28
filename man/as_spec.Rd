@@ -61,7 +61,10 @@ the secondary axes' guides (\code{guides(x.sec = )}) are written when its
 transform is a formula that uses only \code{.} (\code{~ . * 1.8 + 32}), stored as
 its text, or a scales transform its name rebuilds
 (\code{\link[scales:transform_log10]{scales::transform_log10()}}); a transform given as an R function, or a
-formula that names another variable, is refused. Dates, date-times and times of day (\code{hms}), as data
+formula that names another variable, is refused. A stat's function
+(\code{mark_summary(fun = median)}, \code{fun.min}, \code{fun.max}, \code{fun.data},
+\code{mark_qq(distribution = )}) is written by its name when it is a function
+of base R or stats; any other function is refused. Dates, date-times and times of day (\code{hms}), as data
 or as a scale's limits and breaks, are written with their class (a time
 of day as its seconds) and read back as such; a date-time keeps its time
 zone, the session's too (\code{tz: ""}). A spec's dates must be whole
