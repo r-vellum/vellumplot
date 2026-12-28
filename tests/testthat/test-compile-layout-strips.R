@@ -45,13 +45,26 @@ test_that("polar and aspect-locked facets wrap long strip labels inside their st
 })
 
 test_that("taller wrapped strips leave a locked panel wide enough for the wrap", {
-  # A polar panel short of height narrows as its strips grow; the labels
-  # wrap to the column the final layout gives them.
-  for (h in c(2.6, 3, 4)) {
-    p <- long_strip_facets(2.4, h, "radial")
-    lay <- solved_plan(p)$lay
+  # A panel short of height narrows as its strips grow; the labels wrap to
+  # the column the final layout gives them, or keep one line, never wider.
+  cases <- list(
+    list(p = long_strip_facets(2.4, 2.6, "radial"), page = c(2.4, 2.6)),
+    list(p = long_strip_facets(2.4, 3, "radial"), page = c(2.4, 3)),
+    list(
+      p = long_strip_facets(2.4, 4, "radial"),
+      page = c(2.4, 4),
+      wraps = TRUE
+    )
+  )
+  for (h in c(2.4, 2.6, 2.8, 3.2)) {
+    tall <- long_strip_facets(3, h, "fixed")
+    tall@coord@ratio <- 3
+    cases <- c(cases, list(list(p = tall, page = c(3, h))))
+  }
+  for (cs in cases) {
+    lay <- solved_plan(cs$p)$lay
     wrap <- lay$strip_wrap_mm
-    pm <- vellumplot:::.lay_panel_mm(lay, c(2.4, h), plot_theme(p))
+    pm <- vellumplot:::.lay_panel_mm(lay, cs$page, plot_theme(cs$p))
     per_null <- attr(pm, "per_null")[["w"]]
     col_mm <- min(vapply(
       lay$panel_col,
@@ -59,12 +72,13 @@ test_that("taller wrapped strips leave a locked panel wide enough for the wrap",
       numeric(1)
     )) *
       per_null
+    info <- sprintf("%s at %g x %g in", cs$p@coord@kind, cs$page[1], cs$page[2])
     # (strips too tall for their share of a short page stay on one line)
-    if (h == 4) {
-      expect_true(is.finite(wrap))
+    if (isTRUE(cs$wraps)) {
+      expect_true(is.finite(wrap), info = info)
     }
     if (is.finite(wrap)) {
-      expect_lte(wrap, col_mm + 0.01)
+      expect_true(wrap <= col_mm + 0.01, info = info)
     }
   }
 })

@@ -2038,20 +2038,26 @@ NULL
   # to the width the placed column gives them, and the layout is placed
   # again. Taller strips can shorten, and so narrow, a panel whose height
   # binds: each pass wraps to the column the last one left, until the wrap
-  # holds, at most `.LOCKED_STRIP_PASSES` times. Wraps only narrow, so the
-  # passes settle.
-  for (pass in seq_len(.LOCKED_STRIP_PASSES)) {
+  # holds, at most `.LOCKED_STRIP_PASSES` times. The wrap never ends wider
+  # than the column: when the narrower column would make the strips too tall
+  # for their cap, or the passes run out before the wrap holds, the strips
+  # keep one line, clipped, as a plot's strips past the cap do.
+  one_line <- lay
+  for (pass in seq_len(.LOCKED_STRIP_PASSES + 1L)) {
     w <- .locked_strip_wrap(lay, built, rt, page_width, page_height)
-    if (!is.finite(w)) {
-      break
-    }
     held <- lay$strip_wrap_mm %||% NA_real_
+    if (!is.finite(w)) {
+      return(if (is.finite(held)) one_line else lay)
+    }
     if (is.finite(held) && w >= held - 0.01) {
+      return(lay)
+    }
+    if (pass > .LOCKED_STRIP_PASSES) {
       break
     }
     lay <- solve(w)
   }
-  lay
+  one_line
 }
 
 # How many times an aspect-locked or polar layout is placed again for the
