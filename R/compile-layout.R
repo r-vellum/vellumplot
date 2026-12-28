@@ -4990,10 +4990,12 @@ NULL
   v <- ctx$vertical
   # (the lock of a coord_fixed() panel is known once both ranges are)
   other <- if (horiz) v$domain else ctx[["horizontal"]]$domain
-  if (identical(co@kind, "fixed") && !(length(domain) && length(other))) {
-    co <- NULL
-  }
-  key <- list(horiz, ctx, box, if (!is.null(co)) domain)
+  fixed <- identical(co@kind, "fixed")
+  lock <- fixed && length(domain) > 0L && length(other) > 0L
+  # (the coord the panel is laid out with: none for a lock not known yet)
+  lay_co <- if (fixed && !lock) NULL else co
+  # (the range shapes only a locked panel)
+  key <- list(horiz, ctx, box, if (lock) domain)
   hit <- if (!is.null(pctx)) .ctx_fit_panel(pctx, key)
   if (!is.null(hit)) {
     return(hit)
@@ -5074,7 +5076,7 @@ NULL
       st$spec@labels,
       rt,
       flip,
-      co,
+      lay_co,
       spec@marginal,
       page_height = box[[2]],
       page_width = box[[1]],
