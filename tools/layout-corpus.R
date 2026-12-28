@@ -28,7 +28,8 @@
 #
 #   --lib DIR      load vellumplot (and anything else found there first) from
 #                  this library, e.g. one holding origin/main and one holding
-#                  a branch.
+#                  a branch. R subprocesses the documents start get it too,
+#                  through R_LIBS.
 #   --src DIR      the vellumplot source tree whose documents are run
 #                  (default: the checkout holding this script). Use the same
 #                  --src for both renders so only the package differs.
@@ -168,7 +169,19 @@ if (!skip_gallery && !dir.exists(gallery)) {
 only <- opt("only")
 
 if (!is.null(lib)) {
-  .libPaths(c(normalizePath(lib), .libPaths()))
+  lib <- normalizePath(lib)
+  .libPaths(c(lib, .libPaths()))
+  # Gallery pages start R subprocesses (agent-specs runs `Rscript -e
+  # vellumplot::mcp_serve()`); they read their library from R_LIBS, so without
+  # it they would load the default library's vellumplot and a main-vs-branch
+  # diff would compare main with main for those scenes.
+  old_libs <- Sys.getenv("R_LIBS")
+  Sys.setenv(
+    R_LIBS = paste(
+      c(lib, if (nzchar(old_libs)) old_libs),
+      collapse = .Platform$path.sep
+    )
+  )
 }
 suppressMessages({
   library(vellumplot, lib.loc = lib)
