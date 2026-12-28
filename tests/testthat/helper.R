@@ -147,10 +147,20 @@ lay_of <- function(p, guides = FALSE, coord = FALSE, page = FALSE) {
   )
 }
 
-# animate(), muffling the warning that the states cut rather than tween
-# (mtcars by cyl draws a different number of points per state).
+# animate(), muffling the warning that the states cut rather than tween and
+# the note that marks without a data_id pair by row order (mtcars by cyl draws
+# a different number of points per state). Tests of those two say so with
+# expect_warning() and expect_message() on animate() itself.
 quiet_animate <- function(...) {
-  suppressWarnings(animate(...), classes = "vellumplot_anim_cut")
+  muffle_row_order(
+    suppressWarnings(animate(...), classes = "vellumplot_anim_cut")
+  )
+}
+
+# Evaluate `expr`, muffling animate()'s note that marks without a data_id pair
+# by row order.
+muffle_row_order <- function(expr) {
+  suppressMessages(expr, classes = "vellumplot_anim_row_order")
 }
 
 # Sorted unique text drawn in a scene's SVG (axis tick labels, titles, ...).

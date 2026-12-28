@@ -67,7 +67,7 @@ test_that("a colour group missing from a state fades out instead of cutting", {
   p <- vplot(d, width = 3, height = 2, dpi = 50) |>
     mark_point(x = x, y = y, color = g) |>
     transition_states(s, wrap = FALSE, state_length = 0)
-  expect_no_warning(a <- animate(p, nframes = 9))
+  expect_no_warning(a <- muffle_row_order(animate(p, nframes = 9)))
   pr <- vellum::vl_tween_pairing(a@scenes)
   # group r (2 points) leaves; p and q each gain a third point
   expect_identical(
@@ -288,7 +288,7 @@ test_that("gapminder with one row dropped: every other country still tweens", {
   expect_equal(colour_at(hi, "l1|c06"), colour_at(hi, "l1|c06", frac = 0))
   # Without a data_id the other continents are untouched: their rows pair by
   # order within the continent, which a dropped Asian row does not shift.
-  b <- gap_anim(g2)
+  b <- muffle_row_order(gap_anim(g2))
   africa <- paste0("l1|Africa#", 1:4)
   expect_midway(b, africa, 1)
 })
