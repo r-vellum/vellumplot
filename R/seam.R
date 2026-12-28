@@ -1871,8 +1871,8 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' @param quality JPEG quality, a whole number from 1 (smallest file) to 100
 #'   (best picture). The default, 90, is higher than the 75 of `ggsave()`'s
 #'   JPEG devices: at 90 and above the colour is not subsampled, so thin
-#'   coloured lines and small text keep their colour. Ignored for other
-#'   formats (see [vellum::vl_render()]).
+#'   coloured lines and small text keep their colour. Ignored, and not
+#'   checked, for other formats (see [vellum::vl_render()]).
 #' @return `path`, invisibly.
 #' @examples
 #' p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1914,6 +1914,13 @@ render_plot <- function(
     )
   }
   ext <- tolower(tools::file_ext(path))
+  # Checked here, before the plot compiles; other formats ignore it, so it
+  # reaches `vl_render()` only for a JPEG.
+  if (ext %in% c("jpg", "jpeg")) {
+    .check_quality(quality)
+  } else {
+    quality <- 90
+  }
   animated <- S7::S7_inherits(plot, vellum_animation) ||
     (S7::S7_inherits(plot, PlotSpec) && !is.null(plot@transition))
   # A still plot as WebP: no WebP encoder, and the advice is for a still.
