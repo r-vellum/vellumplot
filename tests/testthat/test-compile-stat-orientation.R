@@ -911,3 +911,46 @@ test_that("a horizontal histogram on a sqrt y clamps like a vertical one", {
   expect_equal(hz$ymax, vt$xmax)
   expect_equal(hz$ymin[1], 0)
 })
+
+test_that("a summary stat along a discrete y summarises x per y, as ggplot2's stat_summary()", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  m <- tapply(d$mpg, d$cyl, mean)
+  se <- tapply(d$mpg, d$cyl, function(v) stats::sd(v) / sqrt(length(v)))
+  # inferred from a discrete y with a continuous x
+  v <- drawn_values(vplot(d) |> mark_summary(x = mpg, y = cyl))
+  expect_equal(v$x, as.vector(m))
+  expect_identical(as.character(v$y), levels(d$cyl))
+  v <- drawn_values(
+    vplot(d) |> mark_summary(x = mpg, y = cyl, fun.data = "mean_se")
+  )
+  expect_equal(v$xmin, as.vector(m - se))
+  expect_equal(v$xmax, as.vector(m + se))
+  expect_null(v$ymin)
+  # through `stat =`, inferred or given as the mark's `orientation`
+  v <- drawn_values(
+    vplot(d) |> mark_errorbar(x = mpg, y = cyl, stat = "summary")
+  )
+  expect_equal(v$xmin, as.vector(m - se))
+  v <- drawn_values(
+    vplot(d) |>
+      mark_point(x = mpg, y = cyl, stat = "summary", orientation = "y")
+  )
+  expect_equal(v$x, as.vector(m))
+  # `orientation = "x"` keeps summarising y per x
+  v <- drawn_values(
+    vplot(d) |> mark_summary(x = mpg, y = cyl, orientation = "x")
+  )
+  expect_length(v$x, length(unique(d$mpg)))
+  # a discrete x stays vertical
+  v <- drawn_values(vplot(d) |> mark_summary(x = cyl, y = mpg))
+  expect_equal(v$y, as.vector(m))
+})
+
+test_that("a horizontal summary exports to Vega-Lite as an aggregate of x", {
+  d <- transform(mtcars, cyl = factor(cyl))
+  v <- spec_to_vegalite(vplot(d) |> mark_summary(x = mpg, y = cyl))
+  expect_identical(v$encoding$x$aggregate, "mean")
+  expect_null(v$encoding$y$aggregate)
+  v <- spec_to_vegalite(vplot(d) |> mark_summary(x = cyl, y = mpg))
+  expect_identical(v$encoding$y$aggregate, "mean")
+})

@@ -338,7 +338,11 @@ NULL
 #   `stat_count()` and `stat_density()`;
 # * a point, text or label stacked or dodged: a discrete `y` with a
 #   numeric or date `x` stacks along x and dodges along y, as ggplot2's
-#   `position_stack()`, `position_dodge()` and `position_jitterdodge()`.
+#   `position_stack()`, `position_dodge()` and `position_jitterdodge()`;
+# * the summary stats (`mark_summary()`, `stat = "summary"`): a discrete `y`
+#   with a numeric or date `x` summarises `x` per `y`, as ggplot2's
+#   `stat_summary()`. An `orientation` given to a mark taking the stat
+#   through `stat =` (a layer parameter there) counts too.
 # Everything else is vertical. `.orient_bar()` records the result in the
 # layer, which every later step reads.
 .bar_orient <- function(L) {
@@ -347,12 +351,15 @@ NULL
     return("x")
   }
   o <- L$stat_params$orientation
+  if (is.null(o) && identical(rule, "summary")) {
+    o <- L$params$orientation
+  }
   if (length(o) == 1L && !is.na(o)) {
     return(o)
   }
   x <- L$values$x
   y <- L$values$y
-  if (!identical(rule, "position") && (is.null(x) || is.null(y))) {
+  if (!rule %in% c("position", "summary") && (is.null(x) || is.null(y))) {
     return(if (is.null(x) && !is.null(y)) "y" else "x")
   }
   if (identical(rule, "stat") || is.null(x) || is.null(y)) {
@@ -363,9 +370,10 @@ NULL
 
 # How `.bar_orient()` infers a layer's orientation: `"bar"` (a missing `x`
 # counts along y; else a discrete `y` with a continuous `x`), `"stat"` (a
-# missing `x` bins / counts along y; two positions stay vertical) or
+# missing `x` bins / counts along y; two positions stay vertical),
 # `"position"` (a discrete `y` with a continuous `x`, for a stack or dodge
-# only), or NULL for a layer that is always vertical.
+# only) or `"summary"` (a discrete `y` with a continuous `x`, for a summary
+# stat), or NULL for a layer that is always vertical.
 .orient_rule <- function(L) {
   mark <- L$mark
   stat <- L$stat
@@ -379,6 +387,9 @@ NULL
       mark %in% .STAT_ORIENT_MARKS
   ) {
     return("stat")
+  }
+  if (.is_string(stat) && stat %in% c("summary", "aggregate")) {
+    return("summary")
   }
   if (
     identical(stat, "identity") &&
@@ -516,11 +527,11 @@ NULL
 # not values: count it with `mark_bar()`). Called inside
 # `.with_bar_orient()`, where the binned axis reads as x.
 .check_bin_input <- function(L) {
-  fn <- .stat_constructor(L$stat, L$mark, L$stat_params) %||% "stat_bin"
+  who <- .stat_who(L, "bin", start = TRUE)
   if (!is.null(L$values$x) && !is.null(L$values$y)) {
     cli::cli_abort(
       c(
-        "{.fn {fn}} must only have an {.field x} {.emph or} {.field y} aesthetic.",
+        "{who} must only have an {.field x} {.emph or} {.field y} aesthetic.",
         i = "It counts the values of one position and puts the counts on the other."
       ),
       class = "vellumplot_stat_bin_input",
@@ -534,7 +545,7 @@ NULL
     ax <- if (identical(L$stat_params$orientation, "y")) "y" else "x"
     cli::cli_abort(
       c(
-        "{.fn {fn}} requires a continuous {.field {ax}} aesthetic.",
+        "{who} requires a continuous {.field {ax}} aesthetic.",
         x = "The {.field {ax}} aesthetic is discrete.",
         i = "Perhaps you want {.fn mark_bar}, which counts each category?"
       ),
@@ -991,10 +1002,33 @@ NULL
 # frequency polygons, and the 2-D density stat contours (`mark_contour()`,
 # `mark_contour_filled()`) and `mark_density_2d()` (`_filled()`), which alone
 # record a `contour_var`.
+#
+# Given the layer's `constructor`, it is NULL for a stat the layer borrows
+# through `stat =` (`mark_bar(stat = "bin")`, `mark_path(stat = "ellipse")`):
+# a constructor other than the stat's own made a layer of a mark that takes
+# a stat that way (`.STAT_MARK_NEEDS`), so its messages name the stat
+# instead (`.stat_who()`).
 .stat_fn <- function(L, stat) {
-  .stat_constructor(stat, L$mark, L$stat_params)
+  .stat_constructor(stat, L$mark, L$stat_params, L$constructor)
 }
-.stat_constructor <- function(stat, mark, stat_params = list()) {
+.stat_constructor <- function(
+  stat,
+  mark,
+  stat_params = list(),
+  constructor = NULL
+) {
+  own <- .stat_own_constructor(stat, mark, stat_params)
+  if (
+    .is_string(constructor) &&
+      nzchar(constructor) &&
+      !identical(constructor, own) &&
+      isTRUE(mark %in% names(.STAT_MARK_NEEDS))
+  ) {
+    return(NULL)
+  }
+  own
+}
+.stat_own_constructor <- function(stat, mark, stat_params) {
   if (identical(stat, "bin") && identical(mark, "line")) {
     return("mark_freqpoly")
   }
@@ -1008,6 +1042,24 @@ NULL
     return(if (filled) paste0(base, "_filled") else base)
   }
   .stat_spec(stat)$fn
+}
+
+# What a stat's messages name, as formatted text: the constructor whose stat
+# it is (`mark_histogram()`), or the stat itself ("the bin stat") when the
+# layer borrows it through `stat =` (`mark_bar(stat = "bin")`), so a message
+# never names a constructor the user did not call. A mark computing its own
+# stat under the identity stat (a violin's density) names the layer's
+# constructor. `start = TRUE` capitalises it to open a sentence.
+.stat_who <- function(L, stat, start = FALSE) {
+  fn <- if (identical(L$stat, "identity")) {
+    .L_constructor(L)
+  } else {
+    .stat_fn(L, stat)
+  }
+  if (is.null(fn)) {
+    return(paste(if (start) "The" else "the", stat, "stat"))
+  }
+  cli::format_inline("{.fn {fn}}")
 }
 
 # Per row of `L`, does the stat leave it out for a non-finite input (an `Inf`,
@@ -1050,9 +1102,9 @@ NULL
 # per-layer warning instead.
 .warn_nonfinite <- function(L, stat, bad = .nonfinite_rows(L, stat)) {
   if (any(bad)) {
-    fn <- .stat_fn(L, stat)
+    who <- .stat_who(L, stat)
     cli::cli_warn(
-      "Removed {sum(bad)} row{?s} containing non-finite values ({.fn {fn}}).",
+      "Removed {sum(bad)} row{?s} containing non-finite values ({who}).",
       class = "vellumplot_nonfinite_rows"
     )
   }
@@ -1063,9 +1115,9 @@ NULL
 # no bin. ggplot2 leaves them out silently; vellumplot says so.
 .warn_outside_breaks <- function(L, n) {
   if (n > 0L) {
-    fn <- .stat_fn(L, "bin")
+    who <- .stat_who(L, "bin")
     cli::cli_warn(
-      "Removed {n} row{?s} containing values outside the bin breaks ({.fn {fn}}).",
+      "Removed {n} row{?s} containing values outside the bin breaks ({who}).",
       class = "vellumplot_outside_breaks"
     )
   }
@@ -1887,6 +1939,7 @@ NULL
 # point with its count `n` and proportion `prop`. `mark_count()` maps `size` to
 # `after_stat(n)`, so overlapping points become one bubble sized by overlap.
 .stat_sum <- function(L) {
+  Who <- .stat_who(L, "sum", start = TRUE)
   x <- L$values$x
   y <- L$values$y
   # It counts the rows at each (x, y) point, so it needs both, as ggplot2's
@@ -1895,7 +1948,7 @@ NULL
   if (length(miss)) {
     cli::cli_abort(
       c(
-        "{.fn mark_count} requires the {.field {miss}} aesthetic{?s}.",
+        "{Who} requires the {.field {miss}} aesthetic{?s}.",
         i = "It counts the rows at each {.field x} and {.field y} position;
           {.fn mark_bar} counts the rows of each category."
       ),
@@ -2152,8 +2205,16 @@ NULL
 #     end of the range on a bin edge makes the width `range / bins` instead,
 #     so that end opens no extra bin. One bin spans the range.
 # The range is `rng`, the trained range of the panel's scale
-# (`.stat_bin_ranges()`), or else the range of `x`.
-.bin_breaks <- function(x, sp, rng = NULL, fn = "mark_histogram") {
+# (`.stat_bin_ranges()`), or else the range of `x`. `who` names the stat in
+# its messages (`.stat_who()`); `grid = TRUE` for the 2-D bins, which take no
+# `binwidth`.
+.bin_breaks <- function(
+  x,
+  sp,
+  rng = NULL,
+  who = cli::format_inline("{.fn mark_histogram}"),
+  grid = FALSE
+) {
   if (!is.null(sp$breaks)) {
     return(sort(unique(as.numeric(sp$breaks))))
   }
@@ -2186,8 +2247,8 @@ NULL
   max_x <- rng[2] + (1 - 1e-08) * width
   if ((max_x - origin) / width > 1e6) {
     cli::cli_abort(c(
-      "{.fn {fn}} would make more than a million bins.",
-      i = if (identical(fn, "mark_bin2d")) {
+      "{who} would make more than a million bins.",
+      i = if (grid) {
         "Use fewer {.arg bins}."
       } else {
         "Use a larger {.arg binwidth} or fewer {.arg bins}."
@@ -2247,15 +2308,15 @@ NULL
   x0 <- .stat_range_oob(as.numeric(L$values$x), rng)
   ok <- is.finite(x0)
   x <- x0[ok]
-  fn <- .stat_fn(L, "bin")
+  who <- .stat_who(L, "bin", start = TRUE)
   if (!length(x)) {
     if (.all_rows_nonfinite(L, "bin")) {
       return(data.frame())
     }
-    return(.stat_drop_layer("{.fn {fn}} needs at least one finite value."))
+    return(.stat_drop_layer("{who} needs at least one finite value."))
   }
   sp <- L$stat_params
-  breaks <- .bin_breaks(x, sp, rng, fn)
+  breaks <- .bin_breaks(x, sp, rng, who)
   nb <- length(breaks) - 1L
   idx <- .bin_index(x, breaks, sp$closed %||% .stat_default("bin", "closed"))
   # Rows outside explicit `breaks` fall in no bin: recorded as the
@@ -2347,17 +2408,18 @@ NULL
   x0 <- .stat_range_oob(as.numeric(L$values$x), rx)
   y0 <- .stat_range_oob(as.numeric(L$values$y), ry)
   xy <- .finite_xy(x0, y0)
+  who <- .stat_who(L, "bin2d", start = TRUE)
   if (!length(xy$x)) {
     if (.all_rows_nonfinite(L, "bin2d")) {
       return(data.frame())
     }
     return(.stat_drop_layer(
-      "{.fn mark_bin2d} needs at least one finite (x, y) pair."
+      "{who} needs at least one finite (x, y) pair."
     ))
   }
   bins <- .stat_param(L, "bins", "bin2d")
-  xb <- .bin2d_breaks(xy$x, bins, rx)
-  yb <- .bin2d_breaks(xy$y, bins, ry)
+  xb <- .bin2d_breaks(xy$x, bins, rx, who)
+  yb <- .bin2d_breaks(xy$y, bins, ry, who)
 
   nx <- length(xb) - 1L
   ny <- length(yb) - 1L
@@ -2399,7 +2461,7 @@ NULL
         ymax = yb[j + 1L]
       )
     },
-    "{.fn mark_bin2d} needs at least one finite (x, y) pair.",
+    paste(who, "needs at least one finite (x, y) pair."),
     usable = is.finite(x0) & is.finite(y0)
   )
   if (length(outside)) {
@@ -2415,8 +2477,13 @@ NULL
 # range / (bins - 1), or range / bins when an end of the range falls on that
 # alignment; one bin spanning the range for `bins = 1`, and 0.1 wide bins for
 # a range too narrow to split (`scales::zero_range()`, as ggplot2).
-.bin2d_breaks <- function(v, bins, rng = NULL) {
-  .bin_breaks(v, list(bins = bins, boundary = 0), rng, "mark_bin2d")
+.bin2d_breaks <- function(
+  v,
+  bins,
+  rng = NULL,
+  who = cli::format_inline("{.fn mark_bin2d}")
+) {
+  .bin_breaks(v, list(bins = bins, boundary = 0), rng, who, grid = TRUE)
 }
 
 # The 2-D scalar field to contour: a kernel density estimate of (x, y) (the
@@ -2923,6 +2990,7 @@ NULL
 # then each group is counted on it, so groups share hex centres and every hex
 # row carries its own group's colour.
 .stat_hexbin <- function(L) {
+  Who <- .stat_who(L, "hexbin", start = TRUE)
   x0 <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
   y0 <- .stat_range_oob(as.numeric(L$values$y), L$stat_range$y)
   xy <- .finite_xy(x0, y0)
@@ -2931,7 +2999,7 @@ NULL
       return(data.frame())
     }
     return(.stat_drop_layer(
-      "{.fn mark_hex} needs at least one finite (x, y) pair."
+      "{Who} needs at least one finite (x, y) pair."
     ))
   }
   bins <- .stat_param(L, "bins", "hexbin")
@@ -2986,7 +3054,7 @@ NULL
         height = r * sqrt(3) / asp
       )
     },
-    "{.fn mark_hex} needs at least one finite (x, y) pair.",
+    paste(Who, "needs at least one finite (x, y) pair."),
     usable = is.finite(x0) & is.finite(y0)
   )
   if (nrow(out) && sum(n_hex, na.rm = TRUE) == nrow(out)) {
@@ -3062,16 +3130,17 @@ NULL
 }
 
 # Warn that a stat leaves out group `gn` (ungrouped: the whole layer) for
-# `cause`, plain text such as "its weights sum to 0", naming the constructor
-# `fn`. A grouped stat keeps its other groups, as ggplot2's stats drop a
-# group they cannot compute.
-.skip_group_warn <- function(gn, grouped, cause, fn) {
+# `cause`, plain text such as "its weights sum to 0", naming the stat as
+# `who` (`.stat_who()`). A grouped stat keeps its other groups, as ggplot2's
+# stats drop a group they cannot compute.
+.skip_group_warn <- function(gn, grouped, cause, who) {
   if (grouped) {
-    cli::cli_warn("Skipping {.field {gn}}: {cause} ({.fn {fn}}).")
+    cli::cli_warn("Skipping {.field {gn}}: {cause} ({who}).")
   } else {
     cause <- sub("^its ", "the ", cause)
+    who <- paste0(toupper(substr(who, 1, 1)), substring(who, 2))
     cli::cli_warn(
-      c("{.fn {fn}}: {cause}.", i = "The layer is dropped."),
+      c("{who}: {cause}.", i = "The layer is dropped."),
       class = "vellumplot_stat_dropped"
     )
   }
@@ -3139,12 +3208,14 @@ NULL
 # range when there is no trained range), or over each group's own range
 # (`trim = TRUE`).
 .stat_density <- function(L) {
+  Who <- .stat_who(L, "density", start = TRUE)
+  who <- .stat_who(L, "density")
   # A density runs along one position (as ggplot2's `stat_density()`): `y`
   # would be ignored. A density along y arrives here with its axes swapped.
   if (!is.null(L$values$x) && !is.null(L$values$y)) {
     cli::cli_abort(
       c(
-        "{.fn mark_density} must only have an {.field x} {.emph or} {.field y} aesthetic.",
+        "{Who} must only have an {.field x} {.emph or} {.field y} aesthetic.",
         i = "Map {.field x} for a density along x, or only {.field y} for one along y."
       ),
       call = NULL
@@ -3170,12 +3241,12 @@ NULL
     # As ggplot2, whose density fails ("Computation failed") on them.
     if (any(w < 0)) {
       return(.stat_drop_layer(
-        "{.fn mark_density} needs non-negative {.field weight}s."
+        "{Who} needs non-negative {.field weight}s."
       ))
     }
     if (is.null(.group_key(L)) && sum(w[is.finite(x)]) <= 0) {
       return(.stat_drop_layer(
-        "{.fn mark_density}: the {.field weight}s sum to 0."
+        "{Who}: the {.field weight}s sum to 0."
       ))
     }
   }
@@ -3188,7 +3259,7 @@ NULL
       if (length(xi) < 2) {
         if (grouped) {
           cli::cli_warn(
-            "Skipping {.field {gn}}: {.fn mark_density} needs at least 2 points."
+            "Skipping {.field {gn}}: {who} needs at least 2 points."
           )
           n_skipped <<- n_skipped + 1L
         }
@@ -3210,7 +3281,7 @@ NULL
             "the {.val {bw}} bandwidth rule cannot choose a bandwidth"
           )
         }
-        .skip_group_warn(gn, grouped, cause, "mark_density")
+        .skip_group_warn(gn, grouped, cause, who)
         n_skipped <<- n_skipped + 1L
         return(NULL)
       }
@@ -3227,7 +3298,7 @@ NULL
         wi <- w[idx][fin]
         if (sum(wi) <= 0) {
           cli::cli_warn(
-            "Skipping {.field {gn}}: its {.field weight}s sum to 0 ({.fn mark_density})."
+            "Skipping {.field {gn}}: its {.field weight}s sum to 0 ({who})."
           )
           n_skipped <<- n_skipped + 1L
           return(NULL)
@@ -3262,7 +3333,7 @@ NULL
     # story: no second, generic warning.
     function() {
       if (n_skipped < n_groups) {
-        "{.fn mark_density} needs at least 2 finite points."
+        paste(Who, "needs at least 2 finite points.")
       }
     },
     usable = is.finite(x)
@@ -3429,6 +3500,7 @@ NULL
 # range: ggplot2's `stat_summary()`. Missing values are left out; a category
 # with no finite value is dropped.
 .stat_summary <- function(L) {
+  Who <- .stat_who(L, "summary", start = TRUE)
   x <- L$values$x
   y <- as.numeric(L$values$y)
   sp <- L$stat_params
@@ -3479,7 +3551,7 @@ NULL
   out <- do.call(rbind, rows)
   if (is.null(out)) {
     return(.stat_drop_layer(
-      "{.fn mark_summary} needs finite {.field y} values."
+      "{Who} needs finite {.field y} values."
     ))
   }
   # a numeric x stays numeric (a continuous axis); a discrete x keeps its levels
@@ -3826,6 +3898,8 @@ NULL
 # Fit y ~ x (per group) with the requested method and predict on a dense grid,
 # with a confidence ribbon where the method supports one.
 .stat_smooth <- function(L) {
+  Who <- .stat_who(L, "smooth", start = TRUE)
+  who <- .stat_who(L, "smooth")
   method <- .stat_param(L, "method", "smooth")
   ok_methods <- .SMOOTH_METHODS
   if (!method %in% ok_methods) {
@@ -3867,7 +3941,7 @@ NULL
       if (length(unique(xi)) < 2) {
         if (grouped) {
           cli::cli_warn(
-            "Skipping {.field {gn}}: {.fn mark_smooth} needs at least 2 distinct x values."
+            "Skipping {.field {gn}}: {who} needs at least 2 distinct x values."
           )
         }
         return(NULL)
@@ -3878,7 +3952,7 @@ NULL
       # "Failed to fit group" does, instead of aborting the plot.
       cause <- .weight_problem(wi)
       if (!is.null(cause)) {
-        .skip_group_warn(gn, grouped, cause, "mark_smooth")
+        .skip_group_warn(gn, grouped, cause, who)
         n_skipped <<- n_skipped + 1L
         return(NULL)
       }
@@ -3909,7 +3983,7 @@ NULL
           gn,
           grouped,
           paste(what, "failed:", conditionMessage(e)),
-          "mark_smooth"
+          who
         )
         n_skipped <<- n_skipped + 1L
         NULL
@@ -3917,7 +3991,7 @@ NULL
     },
     function() {
       if (n_skipped < n_groups) {
-        "{.fn mark_smooth} needs at least 2 distinct x values to fit."
+        paste(Who, "needs at least 2 distinct x values to fit.")
       }
     },
     usable = is.finite(x) & is.finite(y)
@@ -3930,7 +4004,9 @@ NULL
 # `.piece`, numbered across groups, so the line emitter draws one polyline per
 # (group, quantile); `quantile` is available to `after_stat()`.
 .stat_quantile <- function(L) {
-  .need_pkg("quantreg", "{.fn mark_quantile}")
+  Who <- .stat_who(L, "quantile", start = TRUE)
+  who <- .stat_who(L, "quantile")
+  .need_pkg("quantreg", Who)
   sp <- L$stat_params
   qs <- .stat_param(L, "quantiles", "quantile")
   fo <- sp[["formula"]] %||% (y ~ x)
@@ -3950,7 +4026,7 @@ NULL
       if (length(unique(f$x)) < 2L) {
         if (grouped) {
           cli::cli_warn(
-            "Skipping {.field {gn}}: {.fn mark_quantile} needs at least 2 distinct x values."
+            "Skipping {.field {gn}}: {who} needs at least 2 distinct x values."
           )
         }
         return(NULL)
@@ -3961,7 +4037,7 @@ NULL
       wargs <- if (!is.null(w)) list(weights = w[idx][ok])
       cause <- .weight_problem(wargs$weights)
       if (!is.null(cause)) {
-        .skip_group_warn(gn, grouped, cause, "mark_quantile")
+        .skip_group_warn(gn, grouped, cause, who)
         n_skipped <<- n_skipped + 1L
         return(NULL)
       }
@@ -3983,7 +4059,7 @@ NULL
     },
     function() {
       if (n_skipped < n_groups) {
-        "{.fn mark_quantile} needs at least 2 distinct x values to fit."
+        paste(Who, "needs at least 2 distinct x values to fit.")
       }
     },
     usable = is.finite(x) & is.finite(y)
@@ -3993,6 +4069,8 @@ NULL
 # The empirical cumulative distribution of x (per group): sorted x against the
 # cumulative proportion, drawn as a right-continuous step.
 .stat_ecdf <- function(L) {
+  Who <- .stat_who(L, "ecdf", start = TRUE)
+  who <- .stat_who(L, "ecdf")
   x <- as.numeric(L$values$x)
   w <- .stat_weights(L)
   grp <- .group_key(L)
@@ -4019,7 +4097,7 @@ NULL
         if (sum(wi) == 0) {
           if (grouped) {
             cli::cli_warn(
-              "Skipping {.field {gn}}: its {.field weight}s sum to 0 ({.fn mark_ecdf})."
+              "Skipping {.field {gn}}: its {.field weight}s sum to 0 ({who})."
             )
             n_skipped <<- n_skipped + 1L
           }
@@ -4036,9 +4114,9 @@ NULL
         return(NULL)
       }
       if (!is.null(w)) {
-        "{.fn mark_ecdf}: the {.field weight}s sum to 0."
+        paste0(Who, ": the {.field weight}s sum to 0.")
       } else {
-        "{.fn mark_ecdf} needs at least one finite value."
+        paste(Who, "needs at least one finite value.")
       }
     },
     usable = is.finite(x)
@@ -4048,6 +4126,7 @@ NULL
 # Sorted sample values against the theoretical quantiles of a reference
 # distribution (per group): x = theoretical, y = sample.
 .stat_qq <- function(L) {
+  Who <- .stat_who(L, "qq", start = TRUE)
   s0 <- L$values$sample %||% L$values$y %||% L$values$x
   s0 <- as.numeric(s0)
   dist <- .stat_fun(.stat_param(L, "distribution", "qq"))
@@ -4063,7 +4142,7 @@ NULL
       theo <- dist(stats::ppoints(length(s)))
       data.frame(x = theo, y = s, sample = s, theoretical = theo)
     },
-    "{.fn mark_qq} needs at least one finite sample value.",
+    paste(Who, "needs at least one finite sample value."),
     usable = is.finite(s0)
   )
 }
@@ -4072,6 +4151,7 @@ NULL
 # quartiles vs the matching theoretical quartiles, drawn across the theoretical
 # range.
 .stat_qq_line <- function(L) {
+  Who <- .stat_who(L, "qq_line", start = TRUE)
   s0 <- L$values$sample %||% L$values$y %||% L$values$x
   s0 <- as.numeric(s0)
   dist <- .stat_fun(.stat_param(L, "distribution", "qq_line"))
@@ -4092,7 +4172,7 @@ NULL
       xr <- range(theo)
       data.frame(x = xr, y = intercept + slope * xr)
     },
-    "{.fn mark_qq_line} needs at least 2 finite sample values.",
+    paste(Who, "needs at least 2 finite sample values."),
     usable = is.finite(s0)
   )
 }
@@ -4102,6 +4182,7 @@ NULL
 # bin's edges, and `.stackpos` = its place in the stack (0.5, 1.5, ...), for
 # the point emitter.
 .stat_dotplot <- function(L) {
+  Who <- .stat_who(L, "dotplot", start = TRUE)
   x0 <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
   # Each dot is one observation, so it keeps its input row (`.rows`): colour and
   # the other carried aesthetics follow their own row through the sort, instead
@@ -4123,7 +4204,7 @@ NULL
     if (any(w < 0 | w != round(w))) {
       cli::cli_abort(
         c(
-          "{.fn mark_dotplot}: {.field weight} must be whole non-negative numbers.",
+          "{Who}: {.field weight} must be whole non-negative numbers.",
           i = "Each row is drawn as {.field weight} dots."
         ),
         call = NULL
@@ -4134,7 +4215,7 @@ NULL
   x <- x0[rows]
   if (!length(x)) {
     return(.stat_drop_layer(
-      "{.fn mark_dotplot} needs at least one finite value."
+      "{Who} needs at least one finite value."
     ))
   }
   # the default bin width is a 30th of the panel's scale range, as ggplot2's:
@@ -4348,7 +4429,9 @@ NULL
 # per-group `.piece` (so each ellipse is a distinct closed polygon) and the
 # `group` column so colour/fill flows back through `.merge_stat`.
 .stat_ellipse <- function(L) {
-  .need_xy(L, "{.fn mark_ellipse}")
+  Who <- .stat_who(L, "ellipse", start = TRUE)
+  who <- .stat_who(L, "ellipse")
+  .need_xy(L, Who)
   type <- .stat_param(L, "type", "ellipse")
   if (!type %in% c("t", "norm", "euclid")) {
     cli::cli_abort(c(
@@ -4372,7 +4455,7 @@ NULL
       if (length(xi) < 3) {
         if (grouped) {
           cli::cli_warn(
-            "Skipping {.field {gn}}: {.fn mark_ellipse} needs at least 3 points."
+            "Skipping {.field {gn}}: {who} needs at least 3 points."
           )
         }
         return(NULL)
@@ -4380,7 +4463,7 @@ NULL
       wi <- if (!is.null(w)) w[idx][ok]
       cause <- .weight_problem(wi)
       if (!is.null(cause)) {
-        .skip_group_warn(gn, grouped, cause, "mark_ellipse")
+        .skip_group_warn(gn, grouped, cause, who)
         n_skipped <<- n_skipped + 1L
         return(NULL)
       }
@@ -4389,7 +4472,7 @@ NULL
     },
     function() {
       if (n_skipped == 0L) {
-        "{.fn mark_ellipse} needs at least 3 points to fit."
+        paste(Who, "needs at least 3 points to fit.")
       }
     },
     usable = is.finite(x) & is.finite(y)
@@ -4399,7 +4482,9 @@ NULL
 # Per-group convex hull. Emits the hull vertices (counter-clockwise) with a
 # per-group `.piece`; `polygon_grob` closes the ring.
 .stat_hull <- function(L) {
-  .need_xy(L, "{.fn mark_hull}")
+  Who <- .stat_who(L, "hull", start = TRUE)
+  who <- .stat_who(L, "hull")
+  .need_xy(L, Who)
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
   expand <- .stat_param(L, "expand", "hull")
@@ -4417,7 +4502,7 @@ NULL
       if (length(xi) < 3) {
         if (grouped) {
           cli::cli_warn(
-            "Skipping {.field {gn}}: {.fn mark_hull} needs at least 3 points."
+            "Skipping {.field {gn}}: {who} needs at least 3 points."
           )
         }
         return(NULL)
@@ -4435,7 +4520,7 @@ NULL
       }
       data.frame(x = hx, y = hy, .piece = k)
     },
-    "{.fn mark_hull} needs at least 3 points.",
+    paste(Who, "needs at least 3 points."),
     usable = is.finite(x) & is.finite(y)
   )
 }
