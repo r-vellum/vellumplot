@@ -918,6 +918,25 @@ test_that("expand_limits() exports as scale domains that extend the data's", {
   expect_false(vl$encoding$y$scale$zero)
 })
 
+test_that("expand_limits() by a facet variable warns that the export widens every panel", {
+  validate <- vegalite_validator()
+  p <- cars_pts() |> facet_wrap(~cyl) |> expand_limits(y = 100, cyl = 4)
+  expect_warning(
+    vl <- spec_to_vegalite(p),
+    "expand_limits\\(\\) by facet variable 'cyl'"
+  )
+  # one shared domain: every panel reaches 100
+  expect_identical(vl$spec$encoding$y$scale$domain, list(unionWith = list(100)))
+  expect_true(validate(suppressWarnings(spec_to_vegalite(p, json = TRUE))))
+  # without a facet variable the domain is the same, and nothing is said
+  p_all <- cars_pts() |> facet_wrap(~cyl) |> expand_limits(y = 100)
+  vl_all <- expect_no_warning(spec_to_vegalite(p_all))
+  expect_identical(
+    vl_all$spec$encoding$y$scale$domain,
+    vl$spec$encoding$y$scale$domain
+  )
+})
+
 test_that("expand_limits() exports only the finite values its scale can take", {
   validate <- vegalite_validator()
   # a missing value extends nothing, and an aesthetic left with none is not
