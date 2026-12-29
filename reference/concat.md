@@ -138,9 +138,10 @@ sub-grid. Annotate the whole figure with
 
 Faceted plots align when their panel grids line up: the plots in a row
 of the grid have as many panel rows, and those in a column as many panel
-columns. A composition with a faceted plot that does not, a polar, map
-or fixed-aspect plot, a `design` or a nested composition gives each plot
-its own cell instead, its aspect kept. An
+columns. A faceted plot that does not, a polar, map or fixed-aspect
+plot, a nested composition and a plot whose `design` area spans several
+rows or columns (or overlaps another) are laid out on their whole cell
+area instead, their aspect kept, while the other plots stay aligned. An
 [`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
 over a composition of several plots keeps their panels aligned: it is
 drawn over the whole figure.

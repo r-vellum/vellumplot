@@ -51,7 +51,7 @@ free(x, type = c("panel", "label", "space"), side = "trbl")
   for example a polar, map or fixed-aspect plot, a plot without layers,
   a faceted plot whose panel grid does not line up with its neighbours',
   a marginal plot beside a secondary axis on its side, a nested
-  composition, or a cell of a composition with a `design`.
+  composition, or a `design` area spanning several rows or columns.
 
 - side:
 

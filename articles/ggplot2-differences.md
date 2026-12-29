@@ -1180,8 +1180,8 @@ matches patchwork’s `free(type = "panel")`. Two differences:
   around the grid and `panel.spacing` between cells. patchwork keeps
   every plot’s margin.
 
-A composition whose cells are all such blocks (or spacers) has nothing
-to align, and lays each cell out on its own box.
+A composition whose cells are all such blocks (or spacers) is laid out
+on the same grid, each block on its share of it.
 
 Why: a single cell that cannot share its neighbours’ tracks used to put
 the whole composition on separate boxes, so the panels of the other
@@ -1198,9 +1198,7 @@ on each freed side next to the cell’s own tick labels; `type = "space"`
 keeps the panel aligned and lets the axis on each freed side take no
 room in the tracks it shares, so it reaches past them. The settings are
 kept per side: freeing other sides adds them, and freeing a side twice
-overwrites it with a warning, as in patchwork. A composition with a
-`design =` lays every cell out on its own box, so freeing one of its
-cells has no effect there. Three differences:
+overwrites it with a warning, as in patchwork. Three differences:
 
 - `type = "panel"` must free all four sides (`"trbl"`, possibly over
   several calls); freeing some sides only is an error. patchwork aligns
@@ -1227,14 +1225,12 @@ those bands with the panels of an aligned composition: the title starts
 at the first cell’s panel, the caption ends at the last cell’s, and they
 wrap to the width between. A block at either end of the grid (a polar,
 map, fixed-aspect, mismatched-facet or nested cell) counts with its
-whole cell area, its axes included. A composition whose cells are laid
-out on separate boxes (one with a `design =`, or one whose cells are all
-blocks) spans its bands across the whole figure even then. patchwork
-spans them across the whole figure in every case.
+whole cell area, its axes included. patchwork spans them across the
+whole figure in every case.
 
 Why: a plot’s title aligns with its panels by default, so the setting
-gives a composition the same choice; a block’s panel and the cells of
-separate boxes are placed only after the bands are measured.
+gives a composition the same choice; a block’s panel is placed only
+after the bands are measured.
 
 ### A faceted cell whose panel grid does not line up, or a nested composition, takes its whole cell area too
 
@@ -1269,3 +1265,25 @@ in the same row as a plot with a secondary x axis, or the same column as
 one with a secondary y axis, on the marginal’s side is a block too.
 
 Why: any of these used to put the whole composition on separate boxes.
+
+### A design area spanning several rows or columns takes its whole area
+
+A composition with a `design =` lays its plots out on the same grid as
+any other: a plot whose area covers one row and one column aligns with
+its neighbours. A plot whose area spans several rows or columns, or
+overlaps another plot’s area, is a block over its whole area, the gaps
+between the rows and columns included, laid out there as a plot on its
+own; overlapping areas are drawn in order, the later one on top. A row
+or column of the design that no area covers keeps its share of the grid,
+empty. patchwork lines a spanning plot’s panel up with the first and
+last rows and columns it spans. A block fits its axes and titles inside
+the share that an aligned row gives to its panel alone, so its panel can
+come out shorter: in `"AB\nCC"`, C’s panel is shorter than A’s and B’s.
+
+`widths` and `heights` share out the panel tracks, as for every
+composition (see above). Up to vellumplot 0.31 a design laid every plot
+out on its own box: its panels did not line up, each kept its own
+`plot.margin`, and `widths`/`heights` shared out whole cell boxes.
+
+Why: a design’s cells used to be laid out on separate boxes, so its
+panels did not line up even where a plot covers one row and column.
