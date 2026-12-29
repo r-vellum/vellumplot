@@ -1251,13 +1251,21 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
     vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
   )$scales
   expect_equal(sc$x$map(c(Inf, -Inf)), range(sc$x$domain))
-  # a single value reads the direction around it
-  sc <- build_panels(
-    vplot(data.frame(v = 2)) |>
-      mark_ecdf(x = v) |>
-      scale_x_continuous(trans = rec)
-  )$scales
-  expect_equal(sc$x$map(c(Inf, -Inf)), range(sc$x$domain))
+  # a single value reads the direction around it, whatever the padding
+  # around it reaches: the step starts at 0 on the left and ends at 1 on the
+  # right, as ggplot2 draws it
+  for (v in c(2, 3, 10)) {
+    b <- build_panels(
+      vplot(data.frame(v = v)) |>
+        mark_ecdf(x = v) |>
+        scale_x_continuous(trans = rec)
+    )
+    expect_equal(b$scales$x$map(c(Inf, -Inf)), range(b$scales$x$domain))
+    val <- b$panels[[1]]$resolved[[1]]$values
+    at <- b$scales$x$map(val$x)
+    expect_equal(val$y[which.min(at)], 0)
+    expect_equal(val$y[which.max(at)], 1)
+  }
   # on negative data the reciprocal decreases too
   sc <- build_panels(
     vplot(data.frame(v = -c(0.5, 1, 2))) |>
