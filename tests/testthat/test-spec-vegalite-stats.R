@@ -488,6 +488,55 @@ test_that("a count on a mark other than a bar still imports as binned", {
   )
 })
 
+test_that("a density or ECDF axis exports with the plot's title for it and reads it back", {
+  d <- data.frame(x = c(1, 2, 2, 3, 5), g = c("u", "u", "v", "v", "v"))
+  title_of <- function(p, aes = "y") spec_to_vegalite(p)$encoding[[aes]]$title
+  # untitled: the computed name
+  expect_identical(title_of(vplot(d) |> mark_density(x = x)), "density")
+  expect_identical(title_of(vplot(d) |> mark_ecdf(x = x)), "ecdf")
+  # titled by labs() or by the scale's name
+  expect_identical(
+    title_of(vplot(d) |> mark_density(x = x) |> labs(y = "Share")),
+    "Share"
+  )
+  expect_identical(
+    title_of(
+      vplot(d) |>
+        mark_density(x = x) |>
+        scale_y_continuous(name = "Estimate")
+    ),
+    "Estimate"
+  )
+  expect_identical(
+    title_of(vplot(d) |> mark_ecdf(x = x) |> labs(y = "Cumulative")),
+    "Cumulative"
+  )
+  # along y the computed axis is x
+  expect_identical(
+    title_of(vplot(d) |> mark_ecdf(y = x) |> labs(x = "Cumulative"), "x"),
+    "Cumulative"
+  )
+  # a blank title draws none
+  vl <- spec_to_vegalite(vplot(d) |> mark_density(x = x) |> labs(y = NULL))
+  expect_true("title" %in% names(vl$encoding$y))
+  expect_null(vl$encoding$y$title)
+  # an ECDF's title reads back as its axis name, and exports the same
+  for (p in list(
+    vplot(d) |> mark_ecdf(x = x) |> labs(y = "Cumulative"),
+    vplot(d) |> mark_ecdf(y = x, colour = g) |> labs(x = "Cumulative"),
+    vplot(d) |> mark_ecdf(x = x) |> labs(y = NULL),
+    vplot(d) |> mark_ecdf(x = x)
+  )) {
+    vl <- spec_to_vegalite(p)
+    back <- expect_no_warning(spec_from_vegalite(vl))
+    expect_identical(
+      .plot_titles(back)$title[c("x", "y")],
+      .plot_titles(p)$title[c("x", "y")]
+    )
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+})
+
 test_that("density, summary and count stats export as Vega-Lite transforms and aggregates", {
   d <- transform(mtcars, cyl = factor(cyl))
   vl <- expect_no_warning(spec_to_vegalite(

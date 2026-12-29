@@ -404,8 +404,11 @@ values, or a running sum of its \code{weight}, over the group's total, a run
 of tied values as one step) on a step line, and imports back as
 \code{\link[=mark_ecdf]{mark_ecdf()}}. Vega-Lite has no row at an axis end, so a padded ECDF
 (\code{pad = TRUE}) runs from the layer's smallest to its largest value (per
-panel on a free axis) rather than from panel edge to panel edge. Other
-stats are reported.
+panel on a free axis) rather than from panel edge to panel edge. The
+axis a density or ECDF computes takes the title the plot gives it (a
+scale's \code{name} or \code{labs()}), else the computed name (\code{"density"},
+\code{"ecdf"}); an ECDF's reads back as the axis name. Other stats are
+reported.
 
 A layer's own data (a layer's \verb{data =}) exports as that layer's \code{data}:
 its rows inline as \code{values}, up to the size the plot's data is written

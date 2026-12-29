@@ -3789,8 +3789,15 @@ NULL
 # picks its own bandwidth (Scott's rule) where vellumplot's default is R's
 # `"nrd0"`, and evaluates a density over the data's extent rather than the
 # scale's. A stat it cannot express is reported as dropped, and the layer
-# draws its rows as they are.
-.vl_stat_transforms <- function(res, L, notes, facets = NULL) {
+# draws its rows as they are. The density axis takes the title the plot
+# gives that axis (`title_to()`: a scale name or `labs()`), else "density".
+.vl_stat_transforms <- function(
+  res,
+  L,
+  notes,
+  facets = NULL,
+  title_to = function(d, aes) d
+) {
   stat <- L[["stat"]] %||% "identity"
   if (!.is_string(stat) || !stat %in% .VL_STATS) {
     return(res)
@@ -3836,10 +3843,13 @@ NULL
     }
     tr$as <- list(field, "density")
     res$transform <- c(list(tr), res$transform)
-    res$encoding[[va]] <- list(
-      field = "density",
-      type = "quantitative",
-      title = enc[[va]]$title %||% "density"
+    res$encoding[[va]] <- title_to(
+      list(
+        field = "density",
+        type = "quantitative",
+        title = enc[[va]]$title %||% "density"
+      ),
+      va
     )
     # Vega-Lite stacks grouped areas, where vellumplot overlays them unless
     # the layer stacks
@@ -3921,7 +3931,8 @@ NULL
 # run of tied values so takes the proportion after the run, as vellumplot's
 # step does. A missing weight counts as 0, as in vellumplot: Vega's sums skip
 # it. A group whose weights sum to 0, which vellumplot skips, draws nothing.
-# The proportion is the other position (`ecdf`). Vega-Lite has no row at an
+# The proportion is the other position (`ecdf`), titled as the plot titles
+# that axis (`title_to()`), else "ecdf". Vega-Lite has no row at an
 # axis end, so a padded step (`pad = TRUE`) is carried out to the smallest
 # and largest value of the layer (per panel on a free axis), at 0 and 1:
 # vellumplot carries it to the panel edges. A line joins its points in the
@@ -3930,7 +3941,14 @@ NULL
 # taken vertically first (Vega-Lite's "step-before"). A value that is not a
 # number, or a field name the computed ones would clash with, is reported as
 # a dropped stat.
-.vl_ecdf_transforms <- function(res, L, notes, facets = NULL, resolve = NULL) {
+.vl_ecdf_transforms <- function(
+  res,
+  L,
+  notes,
+  facets = NULL,
+  resolve = NULL,
+  title_to = function(d, aes) d
+) {
   if (!identical(L[["stat"]], "ecdf")) {
     return(res)
   }
@@ -4081,10 +4099,13 @@ NULL
       )
     )
   }
-  enc[[va]] <- list(
-    field = "ecdf",
-    type = "quantitative",
-    title = enc[[va]]$title %||% "ecdf"
+  enc[[va]] <- title_to(
+    list(
+      field = "ecdf",
+      type = "quantitative",
+      title = enc[[va]]$title %||% "ecdf"
+    ),
+    va
   )
   # the order a line joins its points in, by value and then proportion
   tr <- c(
@@ -4285,7 +4306,9 @@ NULL
 # orders its line, and whose other position is the `ecdf` they compute. The
 # transforms and that position go, and the view carries what
 # `mark_ecdf()` takes as attribute `vellumplot_ecdf`: whether the step is
-# padded (it flattens in padding rows) and the field it sums as its weight.
+# padded (it flattens in padding rows), the field it sums as its weight, and
+# the computed axis (`axis`) with its title when it has one other than
+# "ecdf" (`title`, a list of it, which the import makes the axis's name).
 .vl_ecdf_from_vl <- function(v) {
   tr <- v$transform
   if (!is.list(tr) || !is.null(names(tr)) || length(tr) < 5L) {
@@ -4324,13 +4347,19 @@ NULL
     return(v)
   }
   ours <- tr[start:length(tr)]
+  # the computed axis's title, unless it is the computed name the export
+  # writes for an untitled axis; a null title is kept as one
+  titled <- "title" %in% names(enc[[va]]) && !identical(enc[[va]]$title, "ecdf")
+  title <- if (titled) list(enc[[va]]$title)
   enc[[va]] <- NULL
   enc$order <- NULL
   v$encoding <- enc
   v$transform <- if (start > 1L) tr[seq_len(start - 1L)]
   attr(v, "vellumplot_ecdf") <- list(
     pad = any(vapply(ours, function(t) is.list(t) && !is.null(t$flatten), NA)),
-    weight = w
+    weight = w,
+    axis = va,
+    title = title
   )
   v
 }
@@ -4841,8 +4870,11 @@ NULL
 #' of tied values as one step) on a step line, and imports back as
 #' [mark_ecdf()]. Vega-Lite has no row at an axis end, so a padded ECDF
 #' (`pad = TRUE`) runs from the layer's smallest to its largest value (per
-#' panel on a free axis) rather than from panel edge to panel edge. Other
-#' stats are reported.
+#' panel on a free axis) rather than from panel edge to panel edge. The
+#' axis a density or ECDF computes takes the title the plot gives it (a
+#' scale's `name` or `labs()`), else the computed name (`"density"`,
+#' `"ecdf"`); an ECDF's reads back as the axis name. Other stats are
+#' reported.
 #'
 #' A layer's own data (a layer's `data =`) exports as that layer's `data`:
 #' its rows inline as `values`, up to the size the plot's data is written
@@ -5835,14 +5867,16 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       res,
       L,
       notes,
-      unlist(c(spec$facet$rows, spec$facet$cols))
+      unlist(c(spec$facet$rows, spec$facet$cols)),
+      title_to
     )
     res <- .vl_ecdf_transforms(
       res,
       L,
       notes,
       unlist(c(spec$facet$rows, spec$facet$cols)),
-      spec$resolve
+      spec$resolve,
+      title_to
     )
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not
@@ -7536,6 +7570,24 @@ spec_from_vegalite <- function(
       L$stat_params <- list(pad = ecdf$pad)
       if (is.character(ecdf$weight)) {
         L$encoding$weight <- list(field = ecdf$weight)
+      }
+      # its axis title, as the scale's name (a null title: a blank one)
+      if (length(ecdf$title)) {
+        name <- ecdf$title[[1]] %||% ""
+        at <- which(vapply(
+          scales,
+          function(sr) identical(sr$aesthetic, ecdf$axis),
+          NA
+        ))
+        if (!length(at)) {
+          scales[[length(scales) + 1L]] <<- list(
+            aesthetic = ecdf$axis,
+            type = "continuous",
+            name = name
+          )
+        } else if (is.null(scales[[at[1]]]$name)) {
+          scales[[at[1]]]$name <<- name
+        }
       }
     }
     if (arc) {
