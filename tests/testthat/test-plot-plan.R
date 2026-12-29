@@ -405,7 +405,11 @@ test_that("a cell's wrapped x labels are in its track model", {
   glo <- list(
     widths = c(vellum::vl_unit(10, "mm"), vellum::vl_unit(1, "null")),
     heights = c(vellum::vl_unit(1, "null"), vellum::vl_unit(10, "mm")),
-    map = list(list(panel_col = 2L, panel_row = 1L))
+    map = list(list(
+      panel_col = 2L,
+      panel_row = 1L,
+      region = list(cols = c(2L, 2L), rows = c(1L, 1L))
+    ))
   )
   wrapped <- .comp_wrap_x(list(plan), glo, c(5, 5, 5, 5), c(3, 4))[[1]]
   expect_false(is.null(wrapped$lay$xlabels_h))
