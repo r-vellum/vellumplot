@@ -2641,11 +2641,12 @@ NULL
   lo <- if (cells_top > 0.01) cells_top else -m[1]
   hi <- if (cells_bottom < end - 0.01) cells_bottom else end + m[3]
   grow <- glo$merged$grow
+  ci <- gm$cell$c + c(0L, (gm$cell$cs %||% 1L) - 1L)
   for (j in seq_along(plans)[-i]) {
     gj <- glo$map[[j]]
     pj <- plans[[j]]
     cj <- gj$cell$c + c(0L, (gj$cell$cs %||% 1L) - 1L)
-    if (gm$cell$c < cj[1] || gm$cell$c > cj[2]) {
+    if (ci[2] < cj[1] || ci[1] > cj[2]) {
       next
     }
     if (!.comp_side_legend(pj) && !(.comp_block(pj) && isTRUE(pj$drawn))) {
