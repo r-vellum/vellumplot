@@ -4,6 +4,7 @@
 #
 #   Rscript tools/layout-corpus.R render OUT [--lib DIR] [--src DIR]
 #                                 [--gallery DIR] [--only REGEX] [--ink]
+#                                 [--network]
 #   Rscript tools/layout-corpus.R diff A B [--ink]
 #
 # `render` runs the chunks of vignettes/articles/*.qmd, inst/examples/*.R,
@@ -42,6 +43,11 @@
 #                  worktree's render cannot silently leave the gallery out;
 #                  `--gallery none` (or VELLUMGALLERY=none) skips it.
 #   --only REGEX   render only the sources whose name matches.
+#   --network      also render the sources that download (`network_sources`
+#                  below: brand fonts fetched from Google with a timeout).
+#                  Left out by default: what they draw depends on what the
+#                  download gave, so they differ between two renders of one
+#                  package, and a diff would list them every time.
 #   --ink          also write `<scene>.ink`: every drawn text (its string,
 #                  the centre of its box and its font size, px, and whether
 #                  its ink leaves its clip box) and every named panel box
@@ -79,14 +85,15 @@ opt <- function(name, default = NULL) {
 usage <- function() {
   cat(
     "Usage:\n",
-    "  Rscript tools/layout-corpus.R render OUT [--lib DIR] [--src DIR] [--gallery DIR] [--only REGEX] [--ink]\n",
+    "  Rscript tools/layout-corpus.R render OUT [--lib DIR] [--src DIR] [--gallery DIR] [--only REGEX] [--ink] [--network]\n",
     "  Rscript tools/layout-corpus.R diff A B [--ink]\n",
     sep = ""
   )
   quit(status = 2)
 }
 ink_mode <- "--ink" %in% args
-args <- args[args != "--ink"]
+network <- "--network" %in% args
+args <- args[!args %in% c("--ink", "--network")]
 
 if (length(args) < 2L) {
   usage()
@@ -218,6 +225,17 @@ ink_pair <- function(a, b) {
   list(a = lone_a, b = lone_b, pairs = pairs)
 }
 
+# Panels that share a name (and instance) in one scene, told apart by their
+# place: in reading order (top to bottom, then left to right), the second
+# of a name is "<name>~2", the third "<name>~3", so each is compared with
+# its counterpart rather than all with the first.
+ink_panel_keys <- function(pn) {
+  pn <- pn[order(pn$name, pn$y0, pn$x0), , drop = FALSE]
+  k <- stats::ave(seq_along(pn$name), pn$name, FUN = seq_along)
+  pn$name <- ifelse(k > 1L, paste0(pn$name, "~", k), pn$name)
+  pn
+}
+
 # A one-line summary of how the ink of `fb` differs from `fa`, or
 # character() when it does not (beyond `ink_tol`).
 ink_summary <- function(fa, fb) {
@@ -276,8 +294,8 @@ ink_summary <- function(fa, fb) {
       )
     }
   }
-  pa <- a$panel
-  pb <- b$panel
+  pa <- ink_panel_keys(a$panel)
+  pb <- ink_panel_keys(b$panel)
   gone <- setdiff(pa$name, pb$name)
   new <- setdiff(pb$name, pa$name)
   if (length(gone)) {
@@ -562,6 +580,20 @@ if (!skip_gallery) {
   }
 } else {
   cat("--gallery none: the vellumgallery pages are not rendered\n")
+}
+# Sources whose scenes depend on a download (see --network).
+network_sources <- c("gal_brand-themes")
+if (!network) {
+  skipped <- intersect(names(sources), network_sources)
+  if (length(skipped)) {
+    cat(
+      "left out (they download; --network renders them): ",
+      paste(skipped, collapse = ", "),
+      "\n",
+      sep = ""
+    )
+  }
+  sources <- sources[!names(sources) %in% network_sources]
 }
 if (!is.null(only)) {
   sources <- sources[grepl(only, names(sources))]

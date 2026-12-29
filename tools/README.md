@@ -134,7 +134,10 @@ renders without it; the pages run in a temporary copy of its `gallery/`
 directory, so the figures they save never touch the checkout) and
 `--only REGEX` (just the sources whose name matches, for example
 `--only '^art_facets'`). A full render (about 830 scenes) takes
-about six minutes.
+about six minutes. Sources that download leave the render by default
+(`network_sources` in the script: the gallery's brand-themes page fetches
+Google fonts with a timeout, so what it draws, and how many scenes, varies
+from one render to the next); `--network` renders them too.
 
 A render ends by listing every error: each source that stopped at top
 level (`<source>: [<expression>] ERROR ...`, also in its `.log`) and each
@@ -172,7 +175,9 @@ Besides the tree mode's report, it lists the scenes whose ink differs, one
 line each: the texts removed and added (a text whose size changed is both),
 the texts moved by more than 0.5 px and by how much, the texts that became
 clipped or stopped being clipped, and the panel boxes added, removed or
-moved by more than 0.5 px. The last line counts them (`..., 3 scenes' ink
+moved by more than 0.5 px. Panel boxes that share a name and instance in
+one scene are compared by place (the second in reading order with the
+second). The last line counts them (`..., 3 scenes' ink
 differs`). A legend dropped from a viewport the tree still names, a title
 moved down, or tick labels clipped by a narrower panel leave the tree as it
 was; the ink mode names the scene and what moved, so a review need not
