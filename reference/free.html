@@ -7,15 +7,13 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Free a composition cell from the alignment of its neighbours — free"><meta name="description" content="In a composition the panels of neighbouring cells line up: their axis and
 title tracks are shared, so a cell with long tick labels moves the panel
-of every cell beside it. free() takes a cell out of that alignment: it is
-laid out on its whole cell area (axis tracks included) as a plot on its
-own, and its neighbours stay aligned with each other. This is patchwork's
-free()."><meta property="og:description" content="In a composition the panels of neighbouring cells line up: their axis and
+of every cell beside it, and its axis titles sit at the outer edge of
+those shared tracks. free() loosens that for one cell, as patchwork's
+free() does."><meta property="og:description" content="In a composition the panels of neighbouring cells line up: their axis and
 title tracks are shared, so a cell with long tick labels moves the panel
-of every cell beside it. free() takes a cell out of that alignment: it is
-laid out on its whole cell area (axis tracks included) as a plot on its
-own, and its neighbours stay aligned with each other. This is patchwork's
-free()."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+of every cell beside it, and its axis titles sit at the outer edge of
+those shared tracks. free() loosens that for one cell, as patchwork's
+free() does."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -77,10 +75,9 @@ free()."><meta property="og:image" content="https://r-vellum.github.io/vellumplo
     <div class="ref-description section level2">
     <p>In a composition the panels of neighbouring cells line up: their axis and
 title tracks are shared, so a cell with long tick labels moves the panel
-of every cell beside it. <code>free()</code> takes a cell out of that alignment: it is
-laid out on its whole cell area (axis tracks included) as a plot on its
-own, and its neighbours stay aligned with each other. This is patchwork's
-<code>free()</code>.</p>
+of every cell beside it, and its axis titles sit at the outer edge of
+those shared tracks. <code>free()</code> loosens that for one cell, as patchwork's
+<code>free()</code> does.</p>
     </div>
 
     <div class="section level2">
@@ -99,10 +96,26 @@ freed composition is laid out on its cell as one block. A spacer
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>What to free. Only <code>"panel"</code> (the default) is supported:
-the cell's panel no longer aligns with its neighbours'. patchwork's
-<code>"label"</code> (axis titles beside the cell's own tick labels) and <code>"space"</code>
-(axes that take no room) are not supported yet.</p></dd>
+<dd><p>What to free:</p><ul><li><p><code>"panel"</code> (the default): the cell's panel no longer aligns with its
+neighbours'. It is laid out on its whole cell area (axis tracks
+included) as a plot on its own, and its neighbours stay aligned with
+each other.</p></li>
+<li><p><code>"label"</code>: the panel stays aligned, but the axis title on each freed
+side sits next to the cell's own tick labels, not at the outer edge
+of the tracks its neighbours' wider labels take.</p></li>
+<li><p><code>"space"</code>: the panel stays aligned, but the axis (tick labels and
+title) on each freed side takes no room in the tracks it shares with
+its neighbours: they are sized by the other cells, and the axis
+reaches past them into the room beside them. Nothing keeps it clear
+of what lies there: it can draw over the neighbouring cell's panel,
+or, on a cell at the edge of the grid, past the figure margin and off
+the page.</p></li>
+</ul><p><code>"label"</code> and <code>"space"</code> act on the cell's outermost axis on each side.
+A cell laid out on its own block of the grid is not changed by them,
+for example a polar, map or fixed-aspect plot, a plot without layers, a
+faceted plot whose panel grid does not line up with its neighbours', a
+marginal plot beside a secondary axis on its side, a nested
+composition, or a cell of a composition with a <code>design</code>.</p></dd>
 
 
 <dt id="arg-side">side<a class="anchor" aria-label="anchor" href="#arg-side"></a></dt>
@@ -115,8 +128,10 @@ freeing some sides only is not supported yet.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A freed cell, for <code><a href="concat.html">concat()</a></code>, <code><a href="concat.html">hconcat()</a></code>, <code><a href="concat.html">vconcat()</a></code> or
-<code><a href="concat.html">wrap_plots()</a></code>. Drawn on its own it is <code>x</code>. Freeing a side <code>x</code> already
-frees replaces that side's setting, with a warning, as in patchwork.</p>
+<code><a href="concat.html">wrap_plots()</a></code>. Drawn on its own it is <code>x</code>. The settings are kept per
+side: freeing other sides of a freed cell adds them, and freeing a side
+<code>x</code> already frees replaces that side's setting, with a warning, as in
+patchwork.</p>
     </div>
 
     <div class="section level2">
@@ -131,6 +146,9 @@ frees replaces that side's setting, with a warning, as in patchwork.</p>
 <span class="r-in"><span><span class="co"># ... unless b is freed</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="concat.html">vconcat</a></span><span class="op">(</span><span class="va">a</span>, <span class="fu">free</span><span class="op">(</span><span class="va">b</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="free-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># a's y title next to its own labels, the panels still aligned</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="concat.html">vconcat</a></span><span class="op">(</span><span class="fu">free</span><span class="op">(</span><span class="va">a</span>, <span class="st">"label"</span>, <span class="st">"l"</span><span class="op">)</span>, <span class="va">b</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="free-3.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
