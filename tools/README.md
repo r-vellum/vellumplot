@@ -153,6 +153,33 @@ renders of the same version give an empty diff, so every listed scene is a
 real change. The SVG comparison is font-dependent like the matrix's ink
 hashes: compare two renders made on the same machine.
 
+The corpus has two modes. The **tree mode** (the default, above) says
+*which* scenes changed: a changed SVG lists the scene even when its tree is
+the same, but says nothing about what moved. The **ink mode** says *what*
+changed in the drawing. Render both sides with `--ink`, which also writes a
+`<scene>.ink` per scene (every drawn text: its string, the centre of its
+box and its font size in px, and whether its ink leaves its clip box; every
+named panel box of `vl_scene_model()`: the panels, axes, strips and
+legends, in px), and diff with `--ink`:
+
+```sh
+Rscript tools/layout-corpus.R render /path/corpus-main   --lib /path/lib-main   --ink
+Rscript tools/layout-corpus.R render /path/corpus-branch --lib /path/lib-branch --ink
+Rscript tools/layout-corpus.R diff /path/corpus-main /path/corpus-branch --ink
+```
+
+Besides the tree mode's report, it lists the scenes whose ink differs, one
+line each: the texts removed and added (a text whose size changed is both),
+the texts moved by more than 0.5 px and by how much, the texts that became
+clipped or stopped being clipped, and the panel boxes added, removed or
+moved by more than 0.5 px. The last line counts them (`..., 3 scenes' ink
+differs`). A legend dropped from a viewport the tree still names, a title
+moved down, or tick labels clipped by a narrower panel leave the tree as it
+was; the ink mode names the scene and what moved, so a review need not
+render main and the branch by hand. The `--ink` render takes about a tenth
+longer. Like the SVG, the positions follow the fonts: compare renders made
+on the same machine.
+
 ### 3. The mutations: `tools/layout-mutations.R`
 
 `tools/layout-mutations.txt` lists refactor slips the net must catch (a
