@@ -3,8 +3,8 @@
 # viewport-name tree, and diff two such renders.
 #
 #   Rscript tools/layout-corpus.R render OUT [--lib DIR] [--src DIR]
-#                                 [--gallery DIR] [--only REGEX]
-#   Rscript tools/layout-corpus.R diff A B
+#                                 [--gallery DIR] [--only REGEX] [--ink]
+#   Rscript tools/layout-corpus.R diff A B [--ink]
 #
 # `render` runs the chunks of vignettes/articles/*.qmd, inst/examples/*.R,
 # the examples of man/*.Rd and the vellumgallery gallery/*.qmd, and writes for
@@ -39,11 +39,20 @@
 #                  worktree's render cannot silently leave the gallery out;
 #                  `--gallery none` (or VELLUMGALLERY=none) skips it.
 #   --only REGEX   render only the sources whose name matches.
+#   --ink          also write `<scene>.ink`: every drawn text (its string,
+#                  the centre of its box and its font size, px, and whether
+#                  its ink leaves its clip box) and every named panel box
+#                  (px, from vl_scene_model()).
 #
 # `diff` lists every scene that was added, removed, or changed (SVG bytes,
-# tree, or source log) and prints the tree differences. It exits with status
-# 1 when anything changed, 0 when the two renders are identical, and 2 when a
-# directory is missing.
+# tree, or source log) and prints the tree differences. With `--ink` (both
+# renders made with `--ink`) it also lists the scenes whose ink differs, each
+# with a summary: texts added or removed, texts moved by more than 0.5 px,
+# texts newly clipped, panel boxes added, removed or moved by more than
+# 0.5 px. The tree can stay the same while the ink changes (a legend drawn
+# off its viewport, a title moved, a label clipped); the ink mode says where.
+# `diff` exits with status 1 when anything changed, 0 when the two renders
+# are identical, and 2 when a directory or an ink file is missing.
 #
 # Scene names are `<source>-<k>`, where source is art_<article>,
 # ex_<example>, rd_<topic> or gal_<page>, and k counts the scenes the source
@@ -64,17 +73,232 @@ opt <- function(name, default = NULL) {
 usage <- function() {
   cat(
     "Usage:\n",
-    "  Rscript tools/layout-corpus.R render OUT [--lib DIR] [--src DIR] [--gallery DIR] [--only REGEX]\n",
-    "  Rscript tools/layout-corpus.R diff A B\n",
+    "  Rscript tools/layout-corpus.R render OUT [--lib DIR] [--src DIR] [--gallery DIR] [--only REGEX] [--ink]\n",
+    "  Rscript tools/layout-corpus.R diff A B [--ink]\n",
     sep = ""
   )
   quit(status = 2)
 }
+ink_mode <- "--ink" %in% args
+args <- args[args != "--ink"]
 
 if (length(args) < 2L) {
   usage()
 }
 source(file.path(here, "tests", "testthat", "helper-layout-matrix.R"))
+
+# --- ink ---------------------------------------------------------------------
+
+# Moves up to this many px are not reported: below it, the summary would list
+# the sub-pixel jitter of a text measured with other kerning.
+ink_tol <- 0.5
+
+# The ink read-out of `scene`: one line per drawn text (`text`, centre x and
+# y of its box, font size, 1 if its ink leaves its clip box, the string) and
+# per named panel box (`panel`, name#instance, x0, y0, x1, y1), all px,
+# tab-separated and sorted. Read from vellum's resolved nodes (an internal
+# of vellum, as the layout-solve test helpers read it) and vl_scene_model().
+ink_lines <- function(scene) {
+  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(scene)
+  tx <- nodes[!is.na(nodes$label) & nzchar(nodes$label), , drop = FALSE]
+  num <- function(x) trimws(formatC(round(x, 2), format = "f", digits = 2))
+  clipped <- tx$ink_x0 < tx$clip_x0 - ink_tol |
+    tx$ink_y0 < tx$clip_y0 - ink_tol |
+    tx$ink_x1 > tx$clip_x1 + ink_tol |
+    tx$ink_y1 > tx$clip_y1 + ink_tol
+  label <- gsub("\t", " ", gsub("\n", "\\n", tx$label, fixed = TRUE))
+  texts <- paste(
+    "text",
+    num((tx$x0 + tx$x1) / 2),
+    num((tx$y0 + tx$y1) / 2),
+    num(tx$font_px),
+    as.integer(clipped %in% TRUE),
+    label,
+    sep = "\t"
+  )
+  pan <- vellum::vl_scene_model(scene)$panels
+  pname <- ifelse(
+    pan$instance > 1L,
+    paste0(pan$name, "#", pan$instance),
+    pan$name
+  )
+  panels <- paste(
+    "panel",
+    pname,
+    num(pan$x0),
+    num(pan$y0),
+    num(pan$x1),
+    num(pan$y1),
+    sep = "\t"
+  )
+  # (paste() makes one line of empty fields from no rows)
+  c(if (nrow(tx)) sort(texts), if (nrow(pan)) sort(panels))
+}
+
+# The texts and panels of an ink file, and its error lines (a scene whose
+# ink could not be read).
+ink_read <- function(f) {
+  lines <- readLines(f, warn = FALSE)
+  x <- strsplit(lines, "\t", fixed = TRUE)
+  kind <- vapply(x, function(r) r[[1]], "")
+  tx <- x[kind == "text"]
+  pn <- x[kind == "panel"]
+  col <- function(rows, k) vapply(rows, function(r) r[[k]], "")
+  list(
+    text = data.frame(
+      x = suppressWarnings(as.numeric(col(tx, 2))),
+      y = suppressWarnings(as.numeric(col(tx, 3))),
+      size = col(tx, 4),
+      clip = col(tx, 5) == "1",
+      label = vapply(tx, function(r) paste(r[-(1:5)], collapse = " "), ""),
+      stringsAsFactors = FALSE
+    ),
+    panel = data.frame(
+      name = col(pn, 2),
+      x0 = suppressWarnings(as.numeric(col(pn, 3))),
+      y0 = suppressWarnings(as.numeric(col(pn, 4))),
+      x1 = suppressWarnings(as.numeric(col(pn, 5))),
+      y1 = suppressWarnings(as.numeric(col(pn, 6))),
+      stringsAsFactors = FALSE
+    ),
+    error = lines[!kind %in% c("text", "panel")]
+  )
+}
+
+# The size of the differences between read-outs `a` and `b` (matrices of
+# one shape): a position NA (or NaN) in both is the same, in one only as
+# far apart as can be.
+ink_dist <- function(a, b) {
+  d <- abs(a - b)
+  d[is.na(d)] <- Inf
+  d[is.na(a) & is.na(b)] <- 0
+  d
+}
+
+# Pair the texts of two renders that share a string and a size, nearest
+# first; returns the unpaired rows of each and the pairs (row in `a`, row
+# in `b`, distance: the larger of the x and y moves).
+ink_pair <- function(a, b) {
+  key_a <- paste(a$label, a$size)
+  key_b <- paste(b$label, b$size)
+  pairs <- list()
+  lone_a <- integer()
+  lone_b <- integer()
+  for (k in union(key_a, key_b)) {
+    ia <- which(key_a == k)
+    ib <- which(key_b == k)
+    if (length(ia) && length(ib)) {
+      grid <- function(v, w) {
+        list(
+          a = matrix(v[ia], length(ia), length(ib)),
+          b = matrix(w[ib], length(ia), length(ib), byrow = TRUE)
+        )
+      }
+      gx <- grid(a$x, b$x)
+      gy <- grid(a$y, b$y)
+      d <- pmax(ink_dist(gx$a, gx$b), ink_dist(gy$a, gy$b))
+      while (length(d) && all(dim(d) > 0)) {
+        w <- which(d == min(d), arr.ind = TRUE)[1, ]
+        pairs[[length(pairs) + 1L]] <- c(ia[w[1]], ib[w[2]], d[w[1], w[2]])
+        ia <- ia[-w[1]]
+        ib <- ib[-w[2]]
+        d <- d[-w[1], -w[2], drop = FALSE]
+      }
+    }
+    lone_a <- c(lone_a, ia)
+    lone_b <- c(lone_b, ib)
+  }
+  pairs <- if (length(pairs)) do.call(rbind, pairs) else matrix(0, 0, 3)
+  list(a = lone_a, b = lone_b, pairs = pairs)
+}
+
+# A one-line summary of how the ink of `fb` differs from `fa`, or
+# character() when it does not (beyond `ink_tol`).
+ink_summary <- function(fa, fb) {
+  a <- ink_read(fa)
+  b <- ink_read(fb)
+  if (!identical(a$error, b$error)) {
+    return(paste(
+      "ink read-out errors:",
+      paste(c(a$error, "->", b$error), collapse = " ")
+    ))
+  }
+  show <- function(x) {
+    x <- ifelse(nchar(x) > 30, paste0(substr(x, 1, 29), "~"), x)
+    paste0('"', x, '"')
+  }
+  some <- function(x) {
+    paste0(
+      paste(show(utils::head(x, 4)), collapse = ", "),
+      if (length(x) > 4) paste0(", +", length(x) - 4) else ""
+    )
+  }
+  out <- character()
+  p <- ink_pair(a$text, b$text)
+  if (length(p$a)) {
+    out <- c(out, paste0("texts removed ", some(a$text$label[p$a])))
+  }
+  if (length(p$b)) {
+    out <- c(out, paste0("texts added ", some(b$text$label[p$b])))
+  }
+  moved <- p$pairs[p$pairs[, 3] > ink_tol, , drop = FALSE]
+  if (nrow(moved)) {
+    out <- c(
+      out,
+      sprintf(
+        "%d texts moved (up to %.1f px) %s",
+        nrow(moved),
+        max(moved[, 3]),
+        some(a$text$label[moved[, 1]])
+      )
+    )
+  }
+  clip <- p$pairs[
+    a$text$clip[p$pairs[, 1]] != b$text$clip[p$pairs[, 2]],
+    ,
+    drop = FALSE
+  ]
+  if (nrow(clip)) {
+    now <- b$text$clip[clip[, 2]]
+    if (any(now)) {
+      out <- c(out, paste0("texts clipped ", some(b$text$label[clip[now, 2]])))
+    }
+    if (any(!now)) {
+      out <- c(
+        out,
+        paste0("texts no longer clipped ", some(b$text$label[clip[!now, 2]]))
+      )
+    }
+  }
+  pa <- a$panel
+  pb <- b$panel
+  gone <- setdiff(pa$name, pb$name)
+  new <- setdiff(pb$name, pa$name)
+  if (length(gone)) {
+    out <- c(out, paste("panels removed", paste(gone, collapse = ", ")))
+  }
+  if (length(new)) {
+    out <- c(out, paste("panels added", paste(new, collapse = ", ")))
+  }
+  both <- intersect(pa$name, pb$name)
+  edges <- c("x0", "y0", "x1", "y1")
+  ea <- as.matrix(pa[match(both, pa$name), edges])
+  eb <- as.matrix(pb[match(both, pb$name), edges])
+  d <- ink_dist(ea, eb)
+  mv <- both[apply(d, 1, max) > ink_tol]
+  if (length(mv)) {
+    out <- c(
+      out,
+      sprintf(
+        "%d panel boxes moved (up to %.1f px) %s",
+        length(mv),
+        max(d),
+        paste(utils::head(mv, 4), collapse = ", ")
+      )
+    )
+  }
+  if (length(out)) paste(out, collapse = "; ") else character()
+}
 
 # --- diff --------------------------------------------------------------------
 
@@ -121,15 +345,49 @@ corpus_diff <- function(a, b) {
     cat(utils::head(out[-(1:2)], 60), sep = "\n")
   }
   n <- length(added) + length(removed) + length(changed)
+  ink_n <- 0L
+  if (ink_mode) {
+    ia <- list.files(a, "\\.ink$")
+    ib <- list.files(b, "\\.ink$")
+    if (!length(ia) || !length(ib)) {
+      cat("no ink files: render both with --ink\n")
+      quit(status = 2)
+    }
+    # every scene with a render on both sides has an ink file on both
+    want <- paste0(intersect(scenes(fa), scenes(fb)), ".ink")
+    want <- want[
+      file.exists(file.path(a, sub("ink$", "svg", want))) &
+        file.exists(file.path(b, sub("ink$", "svg", want)))
+    ]
+    miss <- c(setdiff(want, ia), setdiff(want, ib))
+    if (length(miss)) {
+      cat("ink files missing:", utils::head(miss, 10), "\n")
+      quit(status = 2)
+    }
+    ink <- character()
+    for (f in want) {
+      s <- ink_summary(file.path(a, f), file.path(b, f))
+      if (length(s)) {
+        ink[[sub("\\.ink$", "", f)]] <- s
+      }
+    }
+    ink_n <- length(ink)
+    if (ink_n) {
+      cat("\nink differs (", ink_n, "):\n", sep = "")
+      cat(paste0("  ", names(ink), ": ", ink), sep = "\n")
+    }
+  }
   cat(
     "\n",
     length(scenes(c(fa, fb))),
     " scenes compared, ",
     length(unique(scene(c(added, removed, changed)))),
-    " scenes or source logs differ\n",
+    " scenes or source logs differ",
+    if (ink_mode) paste0(", ", ink_n, " scenes' ink differs"),
+    "\n",
     sep = ""
   )
-  quit(status = if (n) 1L else 0L)
+  quit(status = if (n || ink_n) 1L else 0L)
 }
 
 if (args[[1]] == "diff") {
@@ -377,6 +635,16 @@ snap_one <- function(obj, scene) {
       c(hdr, lm_svg_structure(s), model),
       file.path(out, paste0(nm, ".tree"))
     )
+    if (ink_mode) {
+      writeLines(
+        tryCatch(
+          ink_lines(scenes[[j]]),
+          error = function(e) paste("INK ERROR:", clean(conditionMessage(e)))
+        ),
+        file.path(out, paste0(nm, ".ink")),
+        useBytes = TRUE
+      )
+    }
   }
 }
 
