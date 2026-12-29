@@ -955,6 +955,9 @@ NULL
   rt <- dp$rt
   vshared <- dp$vshared
   hshared <- dp$hshared
+  # (how far a composition cell freed with `free(type = "label")` moves
+  # each title towards its panels, mm, `.comp_title_nudge()`)
+  nudge <- lay$title_nudge %||% c(l = 0, r = 0, b = 0, t = 0)
   # (a title the layout solve left out, `lay$dropped_tracks`, is not drawn)
   if (!dp$polar && !.track_dropped(lay$dropped_tracks, "axis-y-title")) {
     scene <- .draw_y_title(
@@ -964,7 +967,8 @@ NULL
       vshared$name,
       rt,
       rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1,
-      wrap_mm = lay$ytitle_wrap_mm %||% NA_real_
+      wrap_mm = lay$ytitle_wrap_mm %||% NA_real_,
+      nudge = c(nudge[["l"]], 0)
     )
   }
   if (!dp$polar && !.track_dropped(lay$dropped_tracks, "axis-x-title")) {
@@ -975,7 +979,8 @@ NULL
       hshared$name,
       rt,
       colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1,
-      wrap_mm = lay$xtitle_wrap_mm %||% NA_real_
+      wrap_mm = lay$xtitle_wrap_mm %||% NA_real_,
+      nudge = c(0, nudge[["b"]])
     )
   }
   if (!dp$polar) {
@@ -987,7 +992,8 @@ NULL
         vshared$sec$name,
         rt,
         rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1,
-        wrap_mm = lay$y2title_wrap_mm %||% NA_real_
+        wrap_mm = lay$y2title_wrap_mm %||% NA_real_,
+        nudge = c(-nudge[["r"]], 0)
       )
     }
     if (!is.null(hshared$sec) && !is.na(lay$x2title_row)) {
@@ -997,7 +1003,8 @@ NULL
         lay$panel_col[1],
         hshared$sec$name,
         rt,
-        colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1
+        colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1,
+        nudge = c(0, -nudge[["t"]])
       )
     }
   }

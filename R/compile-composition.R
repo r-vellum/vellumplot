@@ -407,12 +407,15 @@ NULL
     }
     # (to build it again for the box it is drawn on: a block's,
     # `.comp_block_draw()`, or a nested composition's, `.comp_nested_refit()`)
+    # (and its `free()` settings, side -> type, which the merge and the
+    # drawn axis titles read, `.comp_free_space()`, `.comp_title_nudge()`)
     pl$cell <- list(
       plot = comp@plots[[i]],
       scope = scope$plots[[i]],
       ctx = ctx,
       page = pages[[i]],
-      keys = keys
+      keys = keys,
+      free = if (i <= length(comp@free)) comp@free[[i]]
     )
     pl
   })
@@ -918,6 +921,10 @@ NULL
     tk[order(tk$index), , drop = FALSE]
   })
   keys <- lapply(tks, function(tk) paste(tk$id, tk$k, sep = "#"))
+  # (a cell's axis on a side it frees with `type = "space"` takes no room)
+  space <- lapply(seq_along(plans), function(j) {
+    .comp_free_space(plans[[j]], tks[[j]])
+  })
   skeleton <- paste0(.COMP_SKELETON[[dir]], "#1")
   order_keys <- .ordered_union(c(list(skeleton), keys), dir)
   n <- length(order_keys)
@@ -936,7 +943,7 @@ NULL
       at <- pos[t]
       if (tk$null[t] > 0) {
         null_w[at] <- max(null_w[at], tk$null[t])
-      } else {
+      } else if (!space[[j]][t]) {
         units[[at]] <- .umax(list(units[[at]], own[tk$index[t]]))
       }
     }
@@ -955,6 +962,37 @@ NULL
     k = as.integer(sub("^.*#", "", order_keys)),
     map = map
   )
+}
+
+# The axis tracks on each side of a plot, from its panel outwards, that
+# `free()` frees (`type = "label"` moves the title next to the labels,
+# `"space"` takes them out of the merge): its outermost tick labels and
+# its axis title.
+.FREE_AXIS <- list(
+  l = list(labels = "axis-y-labels", title = "axis-y-title", outer = "first"),
+  r = list(labels = "axis-y2-labels", title = "axis-y2-title", outer = "last"),
+  b = list(labels = "axis-x-labels", title = "axis-x-title", outer = "last"),
+  t = list(labels = "axis-x2-labels", title = "axis-x2-title", outer = "first")
+)
+
+# Which rows of track table `tk` (one direction of aligned cell plan
+# `pl`'s track model) are its axis tracks on the sides it frees with
+# `type = "space"` (`free()`): its outermost tick labels and its axis
+# title there, which the merge sizes without it, as patchwork does, so its
+# axis reaches past its tracks into the room beside them.
+.comp_free_space <- function(pl, tk) {
+  st <- pl$cell$free
+  out <- logical(nrow(tk))
+  for (sd in names(st)[st == "space"]) {
+    ax <- .FREE_AXIS[[sd]]
+    lab <- tk$id == ax$labels
+    if (any(lab)) {
+      k <- if (ax$outer == "first") min(tk$k[lab]) else max(tk$k[lab])
+      out <- out | (lab & tk$k == k)
+    }
+    out <- out | tk$id == ax$title
+  }
+  out
 }
 
 # The tracks every row (`row`) and column (`col`) of an aligned
@@ -1429,9 +1467,11 @@ NULL
       rbind,
       lapply(seq_along(blocks), function(b) {
         bl <- blocks[[b]]
+        # (an axis a cell frees with `type = "space"` asks for no room)
         tks <- lapply(plans[of(b)], function(pl) {
           tk <- pl$tracks
-          tk[tk$dir == dir, , drop = FALSE]
+          tk <- tk[tk$dir == dir, , drop = FALSE]
+          tk[!.comp_free_space(pl, tk), , drop = FALSE]
         })
         tk <- do.call(rbind, tks)
         key <- paste(tk$id, tk$k, sep = "#")
@@ -1561,6 +1601,98 @@ NULL
   # its panel and marginal)
   lay$legend_span <- range(lay$panel_row, lay$marg_top_row, na.rm = TRUE)
   lay
+}
+
+# How far (mm, towards the panels) aligned cell plan `pl`, placed in the
+# solved grid `glo` as `placed` (`.comp_placed_lay()`), moves its axis
+# title on each side it frees with `type = "label"` or `"space"`
+# (`free()`), named `l`, `r`, `b`, `t`: the title then sits as far from
+# its panels as on the cell's own layout, next to its own tick labels,
+# not at the outer edge of the tracks its neighbours' labels widen (or,
+# for `"space"`, past the tracks its labels took no room in). Zero on the
+# other sides. `null_mm` is the mm of one `null` unit of the grid
+# (w / h); a track between panel and title with no fixed size counts as
+# its share of it.
+.comp_title_nudge <- function(pl, placed, glo, null_mm = NULL) {
+  out <- c(l = 0, r = 0, b = 0, t = 0)
+  st <- pl$cell$free
+  sides <- names(st)[st %in% c("label", "space")]
+  if (!length(sides)) {
+    return(out)
+  }
+  lay <- pl$lay
+  own_w <- .unit_parts(lay$widths)
+  own_h <- .unit_parts(.lay_heights(lay))
+  grid_w <- .unit_parts(glo$widths)
+  grid_h <- .unit_parts(glo$heights)
+  size <- function(p, at, one) {
+    if (!length(at)) {
+      return(0)
+    }
+    one <- if (is.null(one) || !is.finite(one)) 0 else one
+    sum(ifelse(p$weight[at] > 0, p$weight[at] * one, p$mm[at]), na.rm = TRUE)
+  }
+  # (the tracks strictly between `a` and `b`, either order)
+  between <- function(a, b) {
+    if (is.na(a) || is.na(b) || abs(a - b) < 2L) {
+      return(integer())
+    }
+    seq(min(a, b) + 1L, max(a, b) - 1L)
+  }
+  # the move towards the panel of a title in track `title` beside panel
+  # track `panel` (own indices) placed at `ptitle` / `ppanel` (grid ones)
+  move <- function(own, grid, title, panel, ptitle, ppanel, one) {
+    if (is.na(title) || is.na(ptitle)) {
+      return(0)
+    }
+    size(grid, between(ptitle, ppanel), one) -
+      size(own, between(title, panel), 0) +
+      (size(grid, ptitle, one) - size(own, title, 0)) / 2
+  }
+  w1 <- null_mm[[1]] %||% NA_real_
+  h1 <- null_mm[[2]] %||% NA_real_
+  for (sd in sides) {
+    out[[sd]] <- switch(
+      sd,
+      l = move(
+        own_w,
+        grid_w,
+        lay$ytitle_col,
+        lay$panel_col[1],
+        placed$ytitle_col,
+        placed$panel_col[1],
+        w1
+      ),
+      r = move(
+        own_w,
+        grid_w,
+        lay$y2title_col,
+        lay$panel_col[lay$C],
+        placed$y2title_col,
+        placed$panel_col[placed$C],
+        w1
+      ),
+      b = move(
+        own_h,
+        grid_h,
+        lay$xtitle_row,
+        lay$panel_row[lay$R],
+        placed$xtitle_row,
+        placed$panel_row[placed$R],
+        h1
+      ),
+      t = move(
+        own_h,
+        grid_h,
+        lay$x2title_row,
+        lay$panel_row[1],
+        placed$x2title_row,
+        placed$panel_row[1],
+        h1
+      )
+    )
+  }
+  out
 }
 
 # The most (mm) a guide laid out across a composition's collected legend
@@ -1987,6 +2119,7 @@ NULL
     )
     placed$legend_side_fit <- side_fit(i, placed)
     placed$legend_side_shift <- side_shift(i, placed)
+    placed$title_nudge <- .comp_title_nudge(pl, placed, glo, one$mm)
     scene <- .draw_planned(scene, pl, placed = placed)
     # (and its insets over it, when it is a plot with insets)
     scene <- .comp_draw_overlays(scene, overlays, plans, glo, one$mm, TRUE, i)

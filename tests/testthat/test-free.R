@@ -49,8 +49,8 @@ test_that("a freed cell drawn on its own is its plot", {
 test_that("free() checks its plot, type and sides", {
   a <- fr_plot()
   expect_error(free(1), "plot or a composition")
-  expect_error(free(a, "label"), "not supported yet")
-  expect_error(free(a, "space"), "not supported yet")
+  expect_identical(free(a, "label")@settings[["l"]], "label")
+  expect_identical(free(a, "space", "b")@settings, c(b = "space"))
   expect_error(free(a, "bogus"), "must be one of")
   expect_error(free(a, side = "x"), "letters t, r, b and l")
   expect_error(free(a, side = c("t", "b")), "letters t, r, b and l")
@@ -60,8 +60,129 @@ test_that("free() checks its plot, type and sides", {
   lr <- free(free(a, side = "tb"), side = "lr")
   expect_setequal(names(lr@settings), c("t", "r", "b", "l"))
   expect_identical(.comp_cell_modes(hconcat(a, lr)), c("aligned", "opaque"))
-  # a side freed twice is overwritten, with a warning
+  # a side freed twice is overwritten, with a warning, whatever the types
   expect_warning(free(free(a), side = "t"), "Overwriting free settings for t")
+  expect_warning(
+    st <- free(free(a, "label", "l"), "space", "lb")@settings,
+    "Overwriting free settings for l"
+  )
+  expect_identical(st[c("l", "b")], c(l = "space", b = "space"))
+  # disjoint sides of different types combine; a panel freed on some
+  # sides only still cannot be placed
+  mixed <- free(free(a, "label", "lr"), "space", "tb")
+  expect_setequal(names(mixed@settings), c("t", "r", "b", "l"))
+  expect_identical(.comp_cell_modes(hconcat(a, mixed)), c("aligned", "aligned"))
+  expect_error(
+    hconcat(a, free(free(a, "label", "lr"), "panel", "tb")),
+    "some sides only"
+  )
+})
+
+# The drawn text labelled `label` in scene `s` (its page box, px).
+fr_text <- function(s, label) {
+  tx <- drawn_text(s)
+  tx[tx$label == label, , drop = FALSE]
+}
+
+test_that("a cell freed with type label draws its axis title beside its own tick labels", {
+  a <- fr_plot()
+  b <- vplot(mtcars) |>
+    mark_point(x = hp, y = disp * 1000) |>
+    labs(y = "displacement")
+  aligned <- vellum::as_vellum_scene(vconcat(a, b, width = 5, height = 5))
+  freed <- vellum::as_vellum_scene(
+    vconcat(free(a, "label", "l"), b, width = 5, height = 5)
+  )
+  # the panels stay aligned
+  pn <- scene_panels(freed)
+  expect_equal(
+    pn$x0[pn$name == "cell-1-panel-1-1"],
+    pn$x0[pn$name == "cell-2-panel-1-1"]
+  )
+  expect_equal(scene_panels(aligned)$x0, pn$x0)
+  # aligned, a's title sits at the outer edge of the track b's wide
+  # labels widen; freed, it sits as close to a's labels as b's title to
+  # b's
+  gap <- function(s, title, label) {
+    min(fr_text(s, label)$x0) - fr_text(s, title)$x1
+  }
+  expect_gt(
+    gap(aligned, "mpg", "10"),
+    gap(aligned, "displacement", "100000") + 5
+  )
+  expect_equal(
+    gap(freed, "mpg", "10"),
+    gap(freed, "displacement", "100000"),
+    tolerance = 0.5
+  )
+  # the other cell's title does not move
+  expect_equal(
+    fr_text(freed, "displacement")$x0,
+    fr_text(aligned, "displacement")$x0
+  )
+})
+
+test_that("a cell freed with type label on the bottom draws its x title beside its labels", {
+  a <- fr_plot() |> labs(x = "weight")
+  b <- vplot(mtcars) |>
+    mark_point(x = hp, y = disp) |>
+    theme(axis.text.x = element_text(angle = 90))
+  aligned <- vellum::as_vellum_scene(hconcat(a, b, width = 6, height = 4))
+  freed <- vellum::as_vellum_scene(
+    hconcat(free(a, "label", "b"), b, width = 6, height = 4)
+  )
+  pn <- scene_panels(freed)
+  expect_equal(
+    pn$y1[pn$name == "cell-1-panel-1-1"],
+    pn$y1[pn$name == "cell-2-panel-1-1"]
+  )
+  gap <- function(s) fr_text(s, "weight")$y0 - max(fr_text(s, "3")$y1)
+  expect_gt(gap(aligned), gap(freed) + 5)
+  expect_gt(gap(freed), 0)
+})
+
+test_that("an axis freed with type space takes no room in its neighbours' tracks", {
+  a <- fr_plot()
+  b <- vplot(mtcars) |>
+    mark_point(x = hp, y = disp * 1000) |>
+    labs(y = "displacement")
+  left <- function(x) {
+    pn <- scene_panels(vellum::as_vellum_scene(x))
+    pn$x0[grepl("-panel-1-1$", pn$name)]
+  }
+  # b's wide labels set both panels' edge; freed, a's narrower ones do,
+  # and the panels stay aligned
+  aligned <- left(vconcat(a, b, width = 5, height = 5))
+  spaced <- left(vconcat(a, free(b, "space", "l"), width = 5, height = 5))
+  expect_equal(spaced[1], spaced[2])
+  expect_lt(spaced[1], aligned[1] - 5)
+  expect_equal(spaced[1], left(vconcat(a, a, width = 5, height = 5))[1])
+  # b's labels keep their place beside its panel, reaching past the track
+  s <- vellum::as_vellum_scene(
+    vconcat(a, free(b, "space", "l"), width = 5, height = 5)
+  )
+  lab <- fr_text(s, "400000")
+  expect_equal(
+    lab$x1,
+    fr_text(vellum::as_vellum_scene(b), "400000")$x1 -
+      scene_panels(vellum::as_vellum_scene(b))$x0[2] +
+      spaced[2],
+    tolerance = 1
+  )
+})
+
+test_that("free(type = \"label\") or \"space\" leaves blocks and designs as they are", {
+  a <- fr_plot()
+  fixed <- a |> coord_fixed()
+  svg <- function(x) vellum::vl_scene_svg(vellum::as_vellum_scene(x))
+  expect_identical(
+    svg(hconcat(a, free(fixed, "label"))),
+    svg(hconcat(a, fixed))
+  )
+  expect_identical(
+    svg(concat(a, free(a, "space"), design = "AB")),
+    svg(concat(a, a, design = "AB"))
+  )
 })
 
 test_that("free() leaves a spacer as it is", {
