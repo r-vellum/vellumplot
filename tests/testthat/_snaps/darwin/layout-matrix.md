@@ -62,7 +62,7 @@
     Output
       container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough height for the panels: left out the cell x tick labels (with their ticks), cell legends, inset title, inset x-axis title, and inset x tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the cell x tick labels (with their ticks), cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), and inset y-axis title.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller, or the inset taller, to keep them.
       cell-1-plot
@@ -87,7 +87,6 @@
               cell-1-inset-1-panel-area
                 cell-1-inset-1-panel-1-1 {layer-1-bar-g25}
                 cell-1-inset-1-axis-y-1
-                cell-1-inset-1-axis-title-y
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-1-panel-1-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
@@ -101,7 +100,6 @@
       text cell-1-strip-row-1: north
       text cell-1-strip-row-2: south
       text cell-1-panel-area: A
-      text cell-1-inset-1-axis-title-y: count
       key cell-1:p1-1:l1 (4)
       key cell-1:p1-2:l1 (4)
       key cell-1:p1-3:l1 (4)
@@ -1618,7 +1616,7 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=none legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=mid titles=none interact=selection anim=none
-      warning: Not enough height for the panels: left out the inset title, inset x-axis title, and inset x tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the inset title, inset x-axis title, inset x tick labels (with their ticks), and inset y-axis title.
       ! The panels still have almost no room.
       i Make the inset taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
@@ -1641,7 +1639,6 @@
           cell-1-inset-1-panel-area
             cell-1-inset-1-panel-1-1 {layer-1-bar-g3}
             cell-1-inset-1-axis-y-1
-            cell-1-inset-1-axis-title-y
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-1-inset-1-panel-1-1
       text cell-1-axis-title-y: wt
       text cell-1-axis-title-x: mpg
@@ -1649,7 +1646,6 @@
       text cell-2-axis-title-y: hp
       text cell-2-axis-title-x: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
-      text cell-1-inset-1-axis-title-y: count
       key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
       key legend:color (6)
@@ -2525,7 +2521,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=wrap legend=nested_collect sec=x coord=fixed marginal=none inset=plot xlab=short page=short titles=tags interact=keys anim=none
-      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell y tick labels (with their ticks), cell y-axis titles, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell y-axis titles, cell y tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       comp-1-legend
@@ -2538,7 +2534,6 @@
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-1-3
-          cell-1-axis-title-y
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -2564,7 +2559,6 @@
       text cell-1-strip-1-1: 3
       text cell-1-strip-1-2: 4
       text cell-1-strip-1-3: 5
-      text cell-1-axis-title-y: mpg
       text comp-3-legend: cyl_f | 4 | 6 | 8
       text cell-4-axis-title-y: hp
       text <root>: A | B
@@ -3378,7 +3372,7 @@
     Output
       case 01 d611739dca8a1df6434c1fa9f032ef62
       case 02 09ecf55a59364fa25d6032fee00e63f9
-      case 03 da3082c83163c85242ef264e2c5c3e0b
+      case 03 ceb6b7db40215d21e450413a04b972b4
       case 04 a02ccd7cdeac9ed3f6968c7a4c7c3ec8
       case 05 e4b1da546e1bd2ea503969c45ce396ec
       case 06 cad7a1999a3941b3ea23f2451d5c2b60
@@ -3406,7 +3400,7 @@
       case 28 c0690e0f9a88142aae004c1cea807398
       case 29 5d7713f1a37aebd32c3232e91b42d39e
       case 30 0877d05a0946e2f486a0d6cd803ed44b
-      case 31 6160c2367c14ceb487db319d79704d4d
+      case 31 e4d39774d6ff63e8957d01e6fb83a487
       case 32 5beb33eccdf5f3ede57f0a7f201b0302
       case 33 70c3873524d853b9ff19eb9b84b76ac3
       case 34 1a5c7456c896fc62c24ab2103872d06c
@@ -3427,7 +3421,7 @@
       case 49 28625057ddfd1c8b87d29064ed342450
       case 50 d235b6e4f649f9023d750ca9cc7c33e7
       case 51 3d1e2e499653e5d482f8076371c93c37
-      case 52 0cfd887ca478a29b2f2a17342c8c45cc
+      case 52 69eb9cff0489c18f72d6b561bd7e635d
       case 53 e7c05b330cd807ce3402437abd6643a6
       case 54 444691eedcf9bb625436d3b3912f853e b94b7db7d15cc017d715a3aec1dde2fa
       case 55 57c30eee23343363710b66876abb7b98
