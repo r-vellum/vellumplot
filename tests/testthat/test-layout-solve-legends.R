@@ -175,20 +175,29 @@ test_that("a nested composition beside a collected legend stays aligned with the
     "px0"
   )
   expect_equal(px0[[1]], px0[[3]], tolerance = 0.01)
-  # side by side: the nested composition next to the legend keeps the panel
-  # width of the plot cell
+  # side by side: a design places the nested composition and the plot
+  # cell as the same cells in a row do
   des <- list(area(1, 1), area(1, 2))
-  for (x in list(
-    concat(cars_by_cyl(), vconcat(cars_by_cyl(), cars_by_cyl()), design = des),
-    concat(vconcat(cars_by_cyl(), cars_by_cyl()), cars_by_cyl(), design = des)
-  )) {
+  panels_of <- function(x) {
     x@width <- 6
     x@height <- 3.5
     pan <- scene_panels(layout_scene(x))
     pan <- pan[grepl("panel-1-1$", pan$name), ]
-    w <- pan$px1 - pan$px0
-    expect_equal(max(w) - min(w), 0, tolerance = 0.01)
+    pan[order(pan$name), c("px0", "px1", "py0", "py1")]
   }
+  nest <- function() vconcat(cars_by_cyl(), cars_by_cyl())
+  expect_equal(
+    panels_of(concat(cars_by_cyl(), nest(), design = des)),
+    panels_of(hconcat(cars_by_cyl(), nest())),
+    tolerance = 0.01,
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    panels_of(concat(nest(), cars_by_cyl(), design = des)),
+    panels_of(hconcat(nest(), cars_by_cyl())),
+    tolerance = 0.01,
+    ignore_attr = TRUE
+  )
 })
 
 # A lone legend guide that wraps its keys, justified legend rows, a collected legend in an

@@ -854,12 +854,14 @@ NULL
 # up their own kinds before `kind` (`.plot_cell_short()`): their blocks'
 # sizes in `dir` (mm), named by cell. A polar cell whose panel is too small
 # for its angle labels (`.comp_block_polar_drop()`) is short too, at size
-# 0, so only a step that keeps its labels grows it. Empty when the grid has
-# no opaque cell or its size is unknown.
-.comp_blocks_short <- function(lay, page, dir, kind) {
+# 0, so only a step that keeps its labels grows it. A nested composition
+# is short when its own grid is (`.comp_nested_short()`), its plans kept in
+# the environment `cache` between calls. Empty when the grid has no opaque
+# cell or its size is unknown.
+.comp_blocks_short <- function(lay, page, dir, kind, cache = new.env()) {
   blocks <- which(vapply(
     lay$plans,
-    function(pl) .comp_block(pl) && !is.null(pl$build),
+    function(pl) .comp_block(pl) && (!is.null(pl$build) || !is.null(pl$nested)),
     NA
   ))
   if (!length(blocks)) {
@@ -873,7 +875,11 @@ NULL
   for (i in blocks) {
     pl <- lay$plans[[i]]
     box <- .comp_block_box(lay$glo, i, one, lay$m)
-    if (
+    if (!is.null(pl$nested)) {
+      if (.comp_nested_short(pl, box, dir, kind, cache, as.character(i))) {
+        out[[as.character(i)]] <- box$mm[[if (dir == "row") 2L else 1L]]
+      }
+    } else if (
       .plot_cell_short(
         pl$build,
         pmax(box$mm, 0) / 25.4,
@@ -888,6 +894,62 @@ NULL
     }
   }
   out
+}
+
+# Is nested composition plan `pl` (`.comp_nested_plan()`) still too short
+# in direction `dir` on its block's box `box` (`.comp_block_box()`) once
+# its grid gave up its own kinds before drop `kind`: its figure's bands and
+# collected legend and its cells' kinds (`.comp_drop_steps()`), freed in
+# its track model (`.comp_track_model()`) as `.plot_cell_short()` frees a
+# plot's, with the blocks inside it asked the same? So its figure's
+# bands and its cells' rows count in the drops of the composition holding
+# it as a plot cell's do. The block trims its margins, so its grid fills
+# the box. Its plans, which only estimate the room their tracks take, are
+# made once and kept in `cache` under `key`.
+.comp_nested_short <- function(pl, box, dir, kind, cache, key) {
+  if (is.null(box$mm)) {
+    return(FALSE)
+  }
+  page <- pmax(box$mm, 0) / 25.4
+  ov <- .comp_overlays(pl$nested, pl$scope)
+  comp <- ov$comp
+  place <- pl$place
+  up <- isTRUE(place$up)
+  cp <- cache[[key]]
+  if (is.null(cp)) {
+    cp <- place$plans %||%
+      .comp_plans(comp, ov$scope, pl$ctx, page = page, place = place)
+    cache[[key]] <- cp
+  }
+  rtn <- .resolve_theme(.comp_figure_theme(comp))
+  collect <- identical(comp@guides, "collect") && !ov$single
+  figguides <- if (collect && !up) cp$guides else list()
+  glo <- .composition_grid(
+    cp$plans,
+    comp,
+    rtn,
+    figguides,
+    box$mm[2],
+    box$mm[1]
+  )
+  tk <- .comp_track_model(glo, cp$plans, comp)
+  before <- names(.DROP_TABLE)[seq_len(match(kind, names(.DROP_TABLE)) - 1L)]
+  st <- list(comp = comp, plans = cp$plans, figguides = figguides)
+  steps <- Filter(
+    function(s) sub("^fig_", "", s$kind) %in% before,
+    .comp_drop_steps(st, rtn)
+  )
+  room <- c(w = box$mm[1], h = box$mm[2])
+  panel <- c(col = "panel-col", row = "panel-row")
+  for (s in .solve_drops(tk, room, steps, panel)) {
+    tk$mm[s$select(tk)] <- 0
+  }
+  ext <- if (dir == "row") "h" else "w"
+  if (.panel_short(.panel_extent(tk, room, panel)[[ext]])) {
+    return(TRUE)
+  }
+  lay <- list(glo = glo, plans = cp$plans, m = c(0, 0, 0, 0))
+  length(.comp_blocks_short(lay, page, dir, kind, new.env())) > 0L
 }
 
 # Does polar cell plan `pl`, laid out on its block's box `box`
@@ -3302,6 +3364,9 @@ NULL
     lay0 <- layout(st)
   }
   thinned <- NULL
+  # (the plans of the nested compositions in blocks, made once for the
+  # solve's questions to them, `.comp_nested_short()`)
+  nested_plans <- new.env()
   solved <- .solve_overrun(
     lay0,
     st,
@@ -3327,7 +3392,7 @@ NULL
     # for the figure's and the aligned cells' rows while it is short on its
     # block once it gave up its own
     blocks = function(lay, dir, kind) {
-      .comp_blocks_short(lay, page, dir, kind)
+      .comp_blocks_short(lay, page, dir, kind, nested_plans)
     },
     # a kind whose labels thin away in every cell that draws them
     # (the solve asks last of the layout it returns, so the cells thinned

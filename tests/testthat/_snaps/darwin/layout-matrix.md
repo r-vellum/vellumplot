@@ -1737,7 +1737,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=bottom sec=none coord=polar marginal=none inset=plot xlab=short page=mid titles=titles interact=none anim=none
-      warning: Not enough room for the panels: left out the cell legends, cell angle and radius labels, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the figure caption, figure subtitle, figure title, cell legends, cell angle and radius labels, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       cell-1-plot
@@ -1762,7 +1762,8 @@
         cell-4-panel-area
           cell-4-panel-1-1 {layer-1-point-g5}
       pan: cell-1-inset-1-panel-1-1
-      text <root>: A title | A subtitle | A caption
+      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 30
+      text cell-3-panel-1-1: 100 | 200 | 300 | 400 | 3.0 | 4.5
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 (no meta)
       model cell-1-inset-1-plot-background (no meta)
@@ -3393,7 +3394,7 @@
       case 31 02ea22d7b2750912c2a91eec8986e64c
       case 32 5beb33eccdf5f3ede57f0a7f201b0302
       case 33 64ef6c71f072f8e4a2ef1378a84347c8
-      case 34 dab0c7fea24e7bc0a9b37eb70f447263
+      case 34 1a5c7456c896fc62c24ab2103872d06c
       case 35 e9559227aae00214671e32e5d9eaa4a8
       case 36 fb7184d1e6680e35949c4b5d1c3509ee c0cc8efd079ea6a894eda0f91d5bac58
       case 37 cc0806737d42beaa51420bb699b0cdc6
