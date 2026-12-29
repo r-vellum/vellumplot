@@ -458,8 +458,11 @@ back as
 [`mark_ecdf()`](https://r-vellum.github.io/vellumplot/reference/mark_ecdf.md).
 Vega-Lite has no row at an axis end, so a padded ECDF (`pad = TRUE`)
 runs from the layer's smallest to its largest value (per panel on a free
-axis) rather than from panel edge to panel edge. Other stats are
-reported.
+axis) rather than from panel edge to panel edge. The axis a density or
+ECDF computes takes the title the plot gives it (a scale's `name` or
+[`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md)),
+else the computed name (`"density"`, `"ecdf"`); an ECDF's reads back as
+the axis name. Other stats are reported.
 
 A layer's own data (a layer's `data =`) exports as that layer's `data`:
 its rows inline as `values`, up to the size the plot's data is written

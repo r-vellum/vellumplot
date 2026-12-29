@@ -471,8 +471,11 @@ values, or a running sum of its <code>weight</code>, over the group's total, a r
 of tied values as one step) on a step line, and imports back as
 <code><a href="mark_ecdf.html">mark_ecdf()</a></code>. Vega-Lite has no row at an axis end, so a padded ECDF
 (<code>pad = TRUE</code>) runs from the layer's smallest to its largest value (per
-panel on a free axis) rather than from panel edge to panel edge. Other
-stats are reported.</p>
+panel on a free axis) rather than from panel edge to panel edge. The
+axis a density or ECDF computes takes the title the plot gives it (a
+scale's <code>name</code> or <code><a href="labs.html">labs()</a></code>), else the computed name (<code>"density"</code>,
+<code>"ecdf"</code>); an ECDF's reads back as the axis name. Other stats are
+reported.</p>
 <p>A layer's own data (a layer's <code>data =</code>) exports as that layer's <code>data</code>:
 its rows inline as <code>values</code>, up to the size the plot's data is written
 inline at, else by name (<code>"layer2"</code>), as the plot's data is. A faceted
