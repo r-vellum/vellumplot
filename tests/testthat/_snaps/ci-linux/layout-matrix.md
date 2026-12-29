@@ -497,9 +497,10 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=none legend=collect sec=none coord=polar marginal=none inset=panel xlab=short page=short titles=tags interact=tooltip anim=none
-      warning: Not enough room for the panels: left out the figure legend, cell angle and radius labels, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, inset y tick labels (with their ticks), and cell angle and radius labels.
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
+      i Make the inset larger, or the plot (or its composition cell) larger, to keep them.
+      legend
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -514,10 +515,13 @@
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g3}
       pan: cell-1-inset-1-panel-1-1
+      text legend: cyl_f | 4 | 6 | 8
       text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 30
       text <root>: A | B
       key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
+      key legend:color (3)
+      model legend (no meta)
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 (no meta)
       model cell-1-inset-1-plot-background (no meta)
@@ -528,7 +532,9 @@
       model cell-2-panel-1-1 (no meta)
       meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
       meta cell-2:p1-1:l1: tooltip=32 legend=32 join=32
+      meta legend:color: legend_for=3 tooltip=3
       lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
+      lint legends: legend(3)
 
 # case 10: container=indep facet=wrap legend=bottom sec=both coord=cartesian marginal=none inset=none xlab=long page=normal titles=titles interact=keys anim=none
 
@@ -2496,9 +2502,10 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=wrap legend=nested_collect sec=x coord=fixed marginal=none inset=plot xlab=short page=short titles=tags interact=keys anim=none
-      warning: Not enough room for the panels: left out the figure legend, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell y-axis titles, cell y tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell y-axis titles, cell y tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
+      comp-1-legend
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -2517,6 +2524,7 @@
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g5}
+      comp-3-legend
       cell-3-plot
         cell-3-plot-background
         cell-3-panel-area
@@ -2528,15 +2536,19 @@
           cell-4-axis-y-2
           cell-4-axis-title-y
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      text comp-1-legend: cyl_f | 4 | 6 | 8
       text cell-1-strip-1-1: 3
       text cell-1-strip-1-2: 4
       text cell-1-strip-1-3: 5
+      text comp-3-legend: cyl_f | 4 | 6 | 8
       text cell-4-axis-title-y: hp
       text <root>: A | B
       key cell-1 (32)
       key cell-2 (32)
       key cell-3 (32)
       key cell-4 (32)
+      key legend:color (6)
+      model comp-1-legend (no meta)
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
@@ -2558,6 +2570,7 @@
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model comp-3-legend (no meta)
       model cell-3-plot-background (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
@@ -2571,7 +2584,9 @@
       meta cell-2: legend=32 join=32
       meta cell-3: legend=32 join=32
       meta cell-4: legend=32 join=32
+      meta legend:color: legend_for=6 tooltip=6
       lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint legends: comp-1-legend(3) comp-3-legend(3)
 
 # case 53: container=nested facet=grid legend=nested_collect sec=y coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
 
