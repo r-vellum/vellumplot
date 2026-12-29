@@ -4170,7 +4170,10 @@ NULL
   }
   # Infinite positions land on the (final) panel edge.
   if (!isTRUE(sc$discrete)) {
-    sc <- .scale_set(sc, map = .inf_to_edge(sc$map, sc$domain))
+    sc <- .scale_set(
+      sc,
+      map = .inf_to_edge(sc$map, sc$domain, sc$data_range)
+    )
   }
   if (hidden) {
     sc <- .scale_set(sc, breaks = numeric(0), labels = character(0))
@@ -4767,11 +4770,22 @@ NULL
 # reverse transform, mirrored). Only infinite *data* moves: a finite value a
 # transform cannot represent (0 on a log axis) stays non-finite, so the marks
 # and density estimates that drop it still do. `domain` is the final native
-# domain.
-.inf_to_edge <- function(map, domain) {
+# domain; `data_range` the data's range in data units, which shows the
+# direction of a transform whose ends are both finite.
+.inf_to_edge <- function(map, domain, data_range = NULL) {
   force(map)
   lo <- min(domain)
   hi <- max(domain)
+  dir <- NULL
+  direction <- function() {
+    if (is.null(dir)) {
+      dir <<- .inf_map_direction(map)
+      if (is.na(dir)) {
+        dir <<- .map_direction_over(map, data_range)
+      }
+    }
+    dir
+  }
   function(x) {
     out <- map(x)
     # a date, date-time, time of day (`hms`) or other `difftime` is not
@@ -4782,20 +4796,44 @@ NULL
     inf <- is.numeric(xv) & !is.na(xv) & is.infinite(xv)
     if (any(inf) && is.numeric(out)) {
       # A transform with no value at one end (log or sqrt of -Inf) maps that
-      # infinity to NaN: it goes to the edge the transform runs towards,
-      # which `map(c(-Inf, Inf))` shows at the other end.
-      lost <- inf & is.na(out)
-      if (any(lost)) {
-        dir <- .inf_map_direction(map)
-        if (!is.na(dir)) {
-          out[lost] <- sign(xv[lost]) * dir * Inf
-        }
+      # infinity to NaN, and one with no infinite end (the reciprocal, whose
+      # ends both map to 0) to a finite value: either goes to the edge the
+      # transform runs towards, which `map(c(-Inf, Inf))` shows at the other
+      # end, or else the data's range does.
+      lost <- inf & (is.na(out) | is.finite(out))
+      if (any(lost) && !is.na(direction())) {
+        out[lost] <- sign(xv[lost]) * direction() * Inf
       }
-      out[inf & !is.na(out) & out > 0] <- hi
-      out[inf & !is.na(out) & out < 0] <- lo
+      # (both sides are chosen before either moves: on an axis of negative
+      # values the high edge is itself below 0)
+      up <- inf & !is.na(out) & out > 0
+      down <- inf & !is.na(out) & out < 0
+      out[up] <- hi
+      out[down] <- lo
     }
     out
   }
+}
+
+# The direction a position map runs over the data range `rng` (data units):
+# 1 when it increases from the range's low end to its high end, -1 when it
+# decreases, NA when that is not known. A range of one value is read around
+# that value.
+.map_direction_over <- function(map, rng) {
+  rng <- suppressWarnings(as.numeric(rng))
+  if (length(rng) < 1L || anyNA(rng) || !all(is.finite(rng))) {
+    return(NA_real_)
+  }
+  rng <- range(rng)
+  if (rng[1] == rng[2]) {
+    rng <- rng + c(-1, 1) * max(abs(rng[1]), 1) * 1e-6
+  }
+  ends <- tryCatch(suppressWarnings(map(rng)), error = function(e) NULL)
+  if (!is.numeric(ends) || length(ends) != 2L || !all(is.finite(ends))) {
+    return(NA_real_)
+  }
+  d <- sign(ends[2] - ends[1])
+  if (d == 0) NA_real_ else d
 }
 
 # Whether the position map `map` runs up (1) or down (-1) as its data value
