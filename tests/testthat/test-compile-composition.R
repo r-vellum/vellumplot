@@ -242,9 +242,9 @@ test_that("a collected legend comes from the plans the cells draw from", {
       ))
     )
   }
-  # a faceted block whose plan collects its per-panel legends on its narrow
-  # block draws them as one legend of its own, as a lone plot does on that
-  # box; the plain cell's legend is the figure's
+  # a faceted block (freed) whose plan collects its per-panel legends on
+  # its narrow block draws them as one legend of its own, as a lone plot
+  # does on that box; the plain cell's legend is the figure's
   df <- data.frame(
     x = 1:12,
     y = c(3, 1, 2, 5, 4, 6, 9, 7, 8, 2, 4, 6),
@@ -257,7 +257,7 @@ test_that("a collected legend comes from the plans the cells draw from", {
     resolve_scale(color = "independent")
   q <- cp_plot("hp", "qsec", color = fcyl)
   comp <- concat(
-    fp,
+    free(fp),
     q,
     design = list(area(1, 1), area(1, 2)),
     guides = "collect",
@@ -730,11 +730,17 @@ test_that("faceted cells align when their panel grids line up", {
   # a column of cells with as many panel columns, a row with as many rows
   expect_true(.comp_alignable(vconcat(a, b)))
   expect_true(.comp_alignable(hconcat(a, plain)))
-  # with different counts the cell with more panels takes a block
-  expect_identical(.comp_cell_modes(vconcat(a, plain)), c("opaque", "aligned"))
+  # with different counts the cell with more panels collapses them into
+  # one panel area in that direction, and stays aligned
+  collapse <- function(comp) .comp_cell_collapse(comp, .comp_cell_modes(comp))
+  expect_identical(.comp_cell_modes(vconcat(a, plain)), c("aligned", "aligned"))
   expect_identical(
-    .comp_cell_modes(hconcat(a, cb_plot() |> facet_grid(gear ~ .))),
-    c("aligned", "opaque")
+    collapse(vconcat(a, plain)),
+    list(c(col = TRUE, row = FALSE), c(col = FALSE, row = FALSE))
+  )
+  expect_identical(
+    collapse(hconcat(a, cb_plot() |> facet_grid(gear ~ .))),
+    list(c(col = FALSE, row = FALSE), c(col = FALSE, row = TRUE))
   )
   # aspect-locked cells are blocks of the grid, which the others align around
   fixed <- hconcat(plain, plain |> coord_fixed())
@@ -1529,27 +1535,6 @@ test_that("a ragged wrap_plots() grid aligns its rows and columns", {
   expect_equal(p[[5]]$x1, p[[2]]$x1, tolerance = 1e-6)
 })
 
-test_that("a faceted cell whose panel rows differ takes a block and the others stay aligned", {
-  a <- cb_plot()
-  b <- cb_plot("hp", "disp") |> labs(x = "a longer x-axis title")
-  f3 <- cb_plot() |> facet_wrap(~cyl, ncol = 1)
-  comp <- hconcat(a, b, f3, width = 9, height = 4)
-  expect_identical(.comp_cell_modes(comp), c("aligned", "aligned", "opaque"))
-  pan <- cb_panels(comp)
-  pa <- cb_row(pan, "cell-1-panel-1-1")
-  pb <- cb_row(pan, "cell-2-panel-1-1")
-  expect_equal(pa$y0, pb$y0, tolerance = 1e-6)
-  expect_equal(pa$y1, pb$y1, tolerance = 1e-6)
-  # the faceted cell draws its three panels on its block, right of the
-  # others and stacked
-  f <- pan[grepl("^cell-3-panel-", pan$name), ]
-  expect_identical(nrow(f), 3L)
-  expect_true(all(f$x0 >= pb$x1))
-  expect_true(all(diff(f$y0[order(f$name)]) > 0))
-  # in a tie the cell with fewer panel rows stays aligned
-  expect_identical(.comp_cell_modes(hconcat(f3, a)), c("opaque", "aligned"))
-})
-
 test_that("a block's background stays beneath an aligned neighbour's end tick labels", {
   two <- data.frame(
     d = as.Date("2000-01-01") + 0:59,
@@ -1561,7 +1546,7 @@ test_that("a block's background stays beneath an aligned neighbour's end tick la
     mark_line(x = d, y = v, color = h) |>
     facet_wrap(~h, ncol = 1)
   for (w in c(5.5, 6.5, 7.5)) {
-    comp <- hconcat(a, f, width = w, height = 3)
+    comp <- hconcat(a, free(f), width = w, height = 3)
     expect_identical(.comp_cell_modes(comp), c("aligned", "opaque"))
     nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(
       layout_scene(comp)
@@ -1597,9 +1582,14 @@ test_that("a cell left out of the alignment aligns again once nothing it clashes
   # their columns leave them out; the plain cell then clashes with nothing
   # and aligns with the plain cell below it
   comp <- concat(fg, fg, p, p, p, p, ncol = 3, width = 9, height = 5)
+  expect_identical(.comp_cell_modes(comp), rep("aligned", 6))
+  # (the faceted cells collapse their panels both ways)
   expect_identical(
-    .comp_cell_modes(comp),
-    c("opaque", "opaque", "aligned", "aligned", "aligned", "aligned")
+    .comp_cell_collapse(comp, .comp_cell_modes(comp)),
+    c(
+      rep(list(c(col = TRUE, row = TRUE)), 2),
+      rep(list(c(col = FALSE, row = FALSE)), 4)
+    )
   )
   pan <- cb_panels(comp)
   p3 <- cb_row(pan, "cell-3-panel-1-1")

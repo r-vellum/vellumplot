@@ -18,14 +18,15 @@ NULL
 # the composition decided from the plans the cells draw from.
 #
 # A cell that cannot share its neighbours' tracks (polar, sf, fixed aspect,
-# a panel grid that does not line up, a nested composition) is a block of
-# the grid (`.comp_cell_modes()`): it takes its row's and column's whole
-# area and is laid out there as a plot (or composition) on its own box, and
-# a spacer is an empty block. A design (`concat(design =)`) places its
+# a nested composition) is a block of the grid (`.comp_cell_modes()`): it
+# takes its row's and column's whole area and is laid out there as a plot
+# (or composition) on its own box, and a spacer is an empty block. A design (`concat(design =)`) places its
 # cells on the same grid: a plot whose area spans several rows or columns
 # aligns too, its panel covering the panel tracks of every row and column
 # it spans (`.comp_cell_tracks()`), and a cell whose area overlaps
-# another's is a block over its whole area. A cell that is a
+# another's is a block over its whole area. A faceted cell whose panel
+# grid does not line up with its neighbours' lines its whole panel area up
+# with theirs the same way (`.comp_cell_collapse()`). A cell that is a
 # plot with insets (`inset()`) aligns its plot, and its insets are drawn
 # over the solved grid (`.comp_overlays()`). Only a plot with insets and
 # nothing else (`.comp_plot_path()`) is drawn as that plot instead.
@@ -48,11 +49,13 @@ NULL
 #   and lays out those sides itself, `.comp_cell_tracks()`), or freed so
 #   on some sides with marginal plots (`add_marginal()`), whose flexible
 #   tracks beside its panel would then lie in its own tracks;
-# - its panel grid does not line up with its neighbours' (`.comp_grid_odd()`);
 # - it is a marginal cell whose row or column puts a secondary axis on its
 #   marginal's side (`.comp_marginal_sec_clash()`);
 # - its design area overlaps another's, or spans several rows or columns
 #   and the cell is freed or has marginal plots (`.comp_area_apart()`).
+# A faceted cell whose panel grid does not line up with its neighbours'
+# (`.comp_grid_odd()`) stays aligned, its panels collapsed into one panel
+# area in the directions they do not line up (`.comp_cell_collapse()`).
 .comp_cell_modes <- function(comp) {
   modes <- vapply(
     seq_along(comp@plots),
@@ -74,7 +77,6 @@ NULL
     character(1)
   )
   modes[modes == "aligned" & .comp_area_apart(comp)] <- "opaque"
-  modes[.comp_grid_odd(comp, modes)] <- "opaque"
   al <- which(modes == "aligned")
   modes[al[.comp_marginal_sec_clash(comp, al)]] <- "opaque"
   modes
@@ -151,19 +153,28 @@ NULL
 # a faceted cell aligns then, its panel tracks merged with its neighbours'
 # like any other. With different counts a panel would span part of
 # another's tracks, so in each composition row (and column) the count most
-# of its aligned cells have stays aligned, a tie going to the smallest
-# count (a faceted plot keeps its own panel grid on a block, where a plain
-# one beside it would align with nothing), and the cells with another
-# count are opaque blocks. Leaving a cell out of a row can change its
+# of its aligned cells have stays aligned panel by panel, a tie going to
+# the smallest count (a faceted plot's panels collapse into one panel area,
+# where a plain one beside it would align with nothing), and the cells with
+# another count are left out (`.comp_cell_collapse()`). Leaving a cell out of a row can change its
 # column's count, so the rule runs until no cell moves. A cell left out
 # whose kept row-mates and column-mates all have its counts (or that has
 # none left) then aligns again, one at a time, until none does. A cell whose
 # design area spans several rows (columns) shares no panel row (column)
 # with its neighbours, its panel covering theirs (`.comp_cell_tracks()`),
 # so it counts in neither rule that way. Returns a logical vector over the
-# cells.
+# cells, with attribute `collapse`: per direction (rows `"row"`, panel rows
+# across a composition row, and `"col"`) and cell, whether a cell left out
+# has another count there than the cells kept beside it.
 .comp_grid_odd <- function(comp, modes) {
   odd <- logical(length(modes))
+  collapse <- matrix(
+    FALSE,
+    2L,
+    length(modes),
+    dimnames = list(c("row", "col"), NULL)
+  )
+  attr(odd, "collapse") <- collapse
   al <- which(modes == "aligned")
   if (length(al) < 2L) {
     return(odd)
@@ -228,8 +239,33 @@ NULL
     }
     if (!back) break
   }
+  # (the directions a cell left out clashes with the cells kept beside it)
+  for (j in which(!keep)) {
+    for (d in 1:2) {
+      mates <- which(keep & !span[d, ] & cell[d, ] == cell[d, j])
+      collapse[d, al[j]] <- !span[d, j] && any(dims[d, mates] != dims[d, j])
+    }
+  }
   odd[al[!keep]] <- TRUE
+  attr(odd, "collapse") <- collapse
   odd
+}
+
+# Per cell of composition `comp`, aligned by their `modes`
+# (`.comp_cell_modes()`), the directions (`col`, `row`) in which its
+# panels collapse into one panel area: those in which its panel grid does
+# not line up with the panel grids of the cells beside it
+# (`.comp_grid_odd()`). In such a direction it merges only its first panel
+# track and its tracks before its first panel and after its last
+# (`.comp_cell_tracks()`), as a spanning cell does, so its whole panel
+# area lines up with its neighbours' panels, its first strip merged as a
+# track above or beside them; its strips, axes and spacing between its
+# panels stay inside that area. All FALSE for the other cells.
+.comp_cell_collapse <- function(comp, modes) {
+  co <- attr(.comp_grid_odd(comp, modes), "collapse")
+  lapply(seq_along(modes), function(i) {
+    c(col = co[["col", i]], row = co[["row", i]])
+  })
 }
 
 # Is the composition placed on the shared aligned grid? Every composition
@@ -520,6 +556,8 @@ NULL
   up <- isTRUE(place$up)
   fit_pages <- .comp_fit_pages(comp, box_mm, rt0, place = place)
   modes <- .comp_cell_modes(comp)
+  # (the directions a faceted cell's panels collapse in)
+  collapse <- .comp_cell_collapse(comp, modes)
   # (a nested plot with insets, `.comp_plot_path()`, is a block of its
   # plot, its insets drawn with it, `.comp_block_draw()`: its plot is
   # built here and gives its legends up as an opaque cell's do, unless
@@ -639,6 +677,9 @@ NULL
     # `.comp_block_draw()`, or a nested composition's, `.comp_nested_refit()`)
     # (and its `free()` settings, side -> type, which the merge and the
     # drawn axis titles read, `.comp_free_space()`, `.comp_title_nudge()`)
+    if (identical(modes[[i]], "aligned")) {
+      pl$collapse <- collapse[[i]]
+    }
     pl$cell <- list(
       plot = plot_of(i),
       scope = scope_of(i),
@@ -904,14 +945,17 @@ NULL
 # `.comp_cell_panel_mm()` takes them from. A cell that frees its panel on
 # some sides (`.comp_own_sides()`) lays out its tracks on those sides
 # itself: it merges none of them, so its panel area reaches to its area's
-# edge there with them inside it, as across a spanning cell's panels.
+# edge there with them inside it, as across a spanning cell's panels. A
+# faceted cell whose panels collapse in direction `dir`
+# (`pl$collapse`, `.comp_cell_collapse()`) merges as a spanning cell does.
 .comp_cell_tracks <- function(pl, e, dir, k) {
   first <- if (dir == "col") e$c else e$r
   n <- if (dir == "col") e$cs else e$rs
   own_side <- .comp_own_sides(pl)[
     if (dir == "col") c("l", "r") else c("t", "b")
   ]
-  if ((n <= 1L && !any(own_side)) || .comp_block(pl)) {
+  folded <- isTRUE(pl$collapse[[dir]])
+  if ((n <= 1L && !any(own_side) && !folded) || .comp_block(pl)) {
     return(pl)
   }
   tk <- pl$tracks
@@ -922,6 +966,15 @@ NULL
   keep <- own$index == lo |
     (k == first & own$index < lo & !own_side[[1]]) |
     (k == first + n - 1L & own$index > hi & !own_side[[2]])
+  # (its tracks after its last panel merge as the first of their role, as
+  # a neighbour with one panel numbers them: the x labels under the last
+  # panel of a cell with free scales are its third, but merge with the
+  # first of a plain plot beside it)
+  after <- keep & own$index > hi
+  for (id in unique(own$id[after])) {
+    at_id <- after & own$id == id
+    own$k[at_id] <- own$k[at_id] - min(own$k[at_id]) + 1L
+  }
   pl$tracks <- rbind(
     tk[tk$dir != dir, , drop = FALSE],
     own[keep, , drop = FALSE]
@@ -1851,16 +1904,17 @@ NULL
   }
   # The sides cell `i` lays out itself (`.comp_own_sides()`).
   own_sides <- function(i) .comp_own_sides(plans[[i]])
-  # Whether cell `i`'s panel area spans several columns (rows) of the grid,
-  # its tracks between its panels inside it (`.comp_cell_tracks()`), or
-  # reaches its area's edge on a side it lays out itself, its tracks there
-  # inside it too.
+  # Whether cell `i`'s panel area spans several columns (rows) of the grid
+  # or collapses its panels into one (`pl$collapse`), its tracks between
+  # its panels inside it (`.comp_cell_tracks()`), or reaches its area's
+  # edge on a side it lays out itself, its tracks there inside it too.
   collapsed <- function(i) {
     e <- cell[[i]]
     own <- own_sides(i)
+    folded <- plans[[i]]$collapse
     c(
-      col = e$cs > 1L || own[["l"]] || own[["r"]],
-      row = e$rs > 1L || own[["t"]] || own[["b"]]
+      col = e$cs > 1L || own[["l"]] || own[["r"]] || isTRUE(folded[["col"]]),
+      row = e$rs > 1L || own[["t"]] || own[["b"]] || isTRUE(folded[["row"]])
     ) &
       !.comp_block(plans[[i]])
   }

@@ -40,7 +40,6 @@ the page.
 \code{"label"} and \code{"space"} act on the cell's outermost axis on each side.
 A cell laid out on its own block of the grid is not changed by them,
 for example a polar, map or fixed-aspect plot, a plot without layers, a
-faceted plot whose panel grid does not line up with its neighbours', a
 marginal plot beside a secondary axis on its side, a marginal plot
 freed with \code{type = "panel"} on some sides, or a nested composition. A
 plot whose \code{design} area spans several rows or columns takes such a

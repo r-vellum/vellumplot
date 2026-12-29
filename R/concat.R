@@ -78,12 +78,15 @@ PlotComposition <- S7::new_class(
 #' `PlotComposition`s in `...` to nest a sub-grid. Annotate the whole figure with
 #' [compose_annotation()].
 #'
-#' Faceted plots align when their panel grids line up: the plots in a row of
-#' the grid have as many panel rows, and those in a column as many panel
-#' columns. A faceted plot that does not, a polar, map or fixed-aspect plot,
-#' a nested composition and a plot whose `design` area spans several rows or
-#' columns (or overlaps another) are laid out on their whole cell area
-#' instead, their aspect kept, while the other plots stay aligned. An
+#' Faceted plots align panel by panel when their panel grids line up: the
+#' plots in a row of the grid have as many panel rows, and those in a column
+#' as many panel columns. A faceted plot that does not lines its whole panel
+#' area up with the panels beside it, as patchwork does. A plot whose
+#' `design` area spans several rows or columns lines its panel up with those
+#' of the rows and columns it spans. A polar, map or fixed-aspect plot, a
+#' nested composition and a plot whose `design` area overlaps another are
+#' laid out on their whole cell area instead, their aspect kept, while the
+#' other plots stay aligned. An
 #' [inset()] over a composition of several plots keeps their panels
 #' aligned: it is drawn over the whole figure.
 #'
@@ -737,8 +740,8 @@ compose_annotation <- function(
 # Compile a composition to a vellum scene. `.draw_composition()`
 # (R/compile-composition.R) shares one track grid across sub-plots so panel
 # edges line up and legends collect; cells that cannot share their
-# neighbours' tracks (aspect-locked, a panel grid that does not line up, a
-# nested composition, a design area overlapping another) and spacers take
+# neighbours' tracks (aspect-locked, a nested composition, a design area
+# overlapping another) and spacers take
 # blocks of that grid. A plot with insets and nothing else
 # (`.comp_alignable()`) is drawn as that plot (`.draw_inset_plot()`).
 # --- composition cell ids ----------------------------------------------------

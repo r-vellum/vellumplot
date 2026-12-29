@@ -9,14 +9,14 @@ test_that("a simple grid of single-panel plots is alignable", {
   a <- p_xy(wt, mpg)
   b <- p_xy(hp, mpg)
   expect_true(vellumplot:::.comp_alignable(hconcat(a, b)))
-  # a faceted cell whose panel rows differ and a nested composition take
-  # blocks of the grid; a design's spanning area is a block too
+  # a faceted cell whose panel rows differ stays aligned, its panels
+  # collapsed into one panel area; a nested composition takes a block
   fac <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, ncol = 2)
   expect_identical(
     vellumplot:::.comp_cell_modes(hconcat(a, fac)),
-    c("aligned", "opaque")
+    c("aligned", "aligned")
   )
   expect_identical(
     vellumplot:::.comp_cell_modes(hconcat(a, vconcat(a, b))),
@@ -479,9 +479,9 @@ test_that("a nested composition next to a figure band drops its margin there", {
   }
   # a plot cell there: the band's margin row alone separates it
   ref <- edges(p1, p1)
-  # an aligned nested composition, and a design with a faceted cell
+  # an aligned nested composition, and a design with a freed faceted cell
   aligned <- concat(p1, p1, ncol = 2)
-  indep <- concat(p1, p1 |> facet_wrap(~am, ncol = 1), design = "AB")
+  indep <- concat(p1, free(p1 |> facet_wrap(~am, ncol = 1)), design = "AB")
   expect_equal(edges(aligned, aligned), ref, tolerance = 1.5 / 600)
   expect_equal(edges(indep, indep), ref, tolerance = 1.5 / 600)
   # with a title of its own, the nested composition drops its outer margin
@@ -517,7 +517,7 @@ test_that("end tick labels overhang into a figure band alike in every layout", {
   # cell by cell, as a plot cell there
   ref <- top(concat(p1, p3, ncol = 1))
   aligned <- concat(p1, p1, ncol = 2)
-  indep <- concat(p1, p1 |> facet_wrap(~am, ncol = 1), ncol = 2)
+  indep <- concat(p1, free(p1 |> facet_wrap(~am, ncol = 1)), ncol = 2)
   expect_equal(top(concat(aligned, p3, ncol = 1)), ref, tolerance = 0.5 / 50)
   expect_equal(top(concat(indep, p3, ncol = 1)), ref, tolerance = 0.5 / 50)
 })

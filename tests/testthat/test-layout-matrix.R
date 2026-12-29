@@ -1329,3 +1329,57 @@ test_that("a plot spanning design rows or columns lines its panel up with theirs
   expect_near(box(s, 2)[["t"]], box(s, 1)[["t"]], 0.1)
   expect_near(box(s, 2)[["b"]], box(s, 3)[["b"]], 0.1)
 })
+
+test_that("a faceted cell whose panel grid differs from its neighbour's lines its panel area up with the neighbour's", {
+  skip_on_cran()
+  # each cell's panels as drawn (their backgrounds: the model's box of an
+  # edge facet panel reaches past it), first to last
+  box <- function(s, k) {
+    pn <- scene_panels(s)
+    pn <- pn[
+      grepl(sprintf("^cell-%d-panel-[0-9]+-[0-9]+$", k), pn$name),
+      ,
+      drop = FALSE
+    ]
+    expect_gt(nrow(pn), 0L)
+    nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    r <- nodes[nodes$kind == "rect" & nodes$has_fill, , drop = FALSE]
+    bg <- do.call(
+      rbind,
+      lapply(seq_len(nrow(pn)), function(j) {
+        hit <- r[
+          r$x0 >= pn$x0[j] - 0.01 &
+            r$x1 <= pn$x1[j] + 0.01 &
+            r$y0 >= pn$y0[j] - 0.01 &
+            r$y1 <= pn$y1[j] + 0.01,
+          ,
+          drop = FALSE
+        ]
+        hit[which.max((hit$x1 - hit$x0) * (hit$y1 - hit$y0)), ]
+      })
+    )
+    c(l = min(bg$x0), r = max(bg$x1), t = min(bg$y0), b = max(bg$y1))
+  }
+  checked <- 0L
+  for (i in seq_along(lm_all)) {
+    case <- lm_all[[i]]
+    if (!case$container %in% c("fallback", "facet_mismatch")) {
+      next
+    }
+    if (case$coord %in% c("polar", "sf", "fixed")) {
+      next
+    }
+    comp <- lm_build(case)
+    if (!all(.comp_cell_modes(comp) == "aligned")) {
+      next
+    }
+    pg <- lm_page(case)
+    s <- layout_scene(S7::set_props(comp, width = pg[1], height = pg[2]))
+    sides <- if (case$container == "fallback") c("t", "b") else c("l", "r")
+    expect_near(box(s, 2)[sides], box(s, 1)[sides], 0.1, info = lm_ids[[i]])
+    checked <- checked + 1L
+  }
+  # (the facet_mismatch case and the fallback cases with a plain first
+  # cell, on any page)
+  expect_gt(checked, 3L)
+})
