@@ -109,7 +109,10 @@ It renders every documented scene (the articles' chunks, `inst/examples`,
 the Rd examples including the `\dontrun{}` ones that are safe offline, and
 the vellumgallery pages) to SVG plus the matrix's structure read-out, then
 diffs two renders. A scene is every plot a source shows, prints, saves or
-assigns, counted once. Install the two versions into separate libraries
+assigns, counted once: anything `as_vellum_scene()` draws, or an
+animation. A selection or a spec diagnosis is not a scene, and neither is a
+plot without layers that is only assigned (`gp <- vgraph(g)`, a base the
+next plots add layers to). Install the two versions into separate libraries
 and render the same documents with each:
 
 ```sh
@@ -130,8 +133,16 @@ so a worktree cannot silently leave the gallery out, and `--gallery none`
 renders without it; the pages run in a temporary copy of its `gallery/`
 directory, so the figures they save never touch the checkout) and
 `--only REGEX` (just the sources whose name matches, for example
-`--only '^art_facets'`). A full render (about 780 scenes) takes
-about four minutes.
+`--only '^art_facets'`). A full render (about 830 scenes) takes
+about six minutes.
+
+A render ends by listing every error: each source that stopped at top
+level (`<source>: [<expression>] ERROR ...`, also in its `.log`) and each
+scene that failed to render (`<scene>: RENDER ERROR ...`). It then exits
+with status 1, so a document that breaks cannot silently drop its scenes
+from the comparison. On main it lists none. A gallery page that evaluates
+an `eval: false` chunk through `knitr::knit_code$get()` gets the chunk's
+code, as it does when knitted.
 
 `diff` lists the scenes that were added, removed or changed (SVG bytes,
 viewport tree with the warnings and messages the scene's render raised,

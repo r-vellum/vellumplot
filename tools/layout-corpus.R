@@ -15,7 +15,10 @@
 # warnings and messages the render raised). Each source also gets a `<source>.log` with
 # its errors and warnings. A scene is every plot a source shows, prints,
 # saves, or assigns (the last value of each name per top-level expression),
-# counted once.
+# counted once: an object as_vellum_scene() draws (a plot, composition,
+# table or free() cell) or an animation, but not a plot without layers that
+# is only assigned (a base later plots add layers to). A document that reads
+# a chunk's code through `knitr::knit_code$get()` finds it, as when knitted.
 #
 # Examples and Rd examples run in a fresh temporary directory; articles in
 # their own directory, where `dir.create()` is a no-op so nothing is written
@@ -39,6 +42,9 @@
 #                  worktree's render cannot silently leave the gallery out;
 #                  `--gallery none` (or VELLUMGALLERY=none) skips it.
 #   --only REGEX   render only the sources whose name matches.
+#
+# A render ends by listing the sources that stopped with an error at top
+# level and the scenes that failed to render, and then exits with status 1.
 #
 # `diff` lists every scene that was added, removed, or changed (SVG bytes,
 # tree, or source log) and prints the tree differences. It exits with status
@@ -228,10 +234,25 @@ have_sf <- requireNamespace("sf", quietly = TRUE)
 have_net <- requireNamespace("igraph", quietly = TRUE)
 have_bundle <- have_net && requireNamespace("edgebundle", quietly = TRUE)
 
-# Collect the sources as R scripts: name -> list(file, wd).
+# Collect the sources as R scripts: name -> list(file, wd, chunks).
 sources <- list()
-add_source <- function(name, file, wd) {
-  sources[[name]] <<- list(file = file, wd = wd)
+add_source <- function(name, file, wd, chunks = NULL) {
+  sources[[name]] <<- list(file = file, wd = wd, chunks = chunks)
+}
+# knitr::purl() document `q` to `o`, returning the code of its chunks by
+# label: a page may evaluate a chunk it shows with `eval: false` through
+# `knitr::knit_code$get(label)`, which knitr fills only while it processes
+# the document.
+purl_chunks <- function(q, o) {
+  code <- list()
+  old <- knitr::knit_hooks$get("document")
+  on.exit(knitr::knit_hooks$set(document = old))
+  knitr::knit_hooks$set(document = function(x) {
+    code <<- knitr::knit_code$get()
+    x
+  })
+  suppressMessages(knitr::purl(q, output = o, documentation = 0, quiet = TRUE))
+  code
 }
 ex <- list.files(file.path(src, "inst", "examples"), "\\.R$", full.names = TRUE)
 for (f in ex[!grepl("19-datashader", ex)]) {
@@ -241,8 +262,7 @@ art_dir <- file.path(src, "vignettes", "articles")
 for (q in list.files(art_dir, "\\.qmd$", full.names = TRUE)) {
   name <- paste0("art_", sub("\\.qmd$", "", basename(q)))
   o <- file.path(work, paste0(name, ".R"))
-  suppressMessages(knitr::purl(q, output = o, documentation = 0, quiet = TRUE))
-  add_source(name, o, art_dir)
+  add_source(name, o, art_dir, purl_chunks(q, o))
 }
 for (r in sort(list.files(
   file.path(src, "man"),
@@ -280,13 +300,7 @@ if (!skip_gallery) {
   for (q in list.files(gallery, "\\.qmd$", full.names = TRUE)) {
     name <- paste0("gal_", sub("\\.qmd$", "", basename(q)))
     o <- file.path(work, paste0(name, ".R"))
-    suppressMessages(knitr::purl(
-      q,
-      output = o,
-      documentation = 0,
-      quiet = TRUE
-    ))
-    add_source(name, o, gallery_copy)
+    add_source(name, o, gallery_copy, purl_chunks(q, o))
   }
 } else {
   cat("--gallery none: the vellumgallery pages are not rendered\n")
@@ -297,7 +311,22 @@ if (!is.null(only)) {
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
-is_vp <- function(v) any(grepl("^vellumplot", class(v)))
+# A scene: a vellumplot object that as_vellum_scene() draws, or an
+# animation. Other vellumplot objects (a selection, a spec diagnosis) are
+# not scenes, and printing one prints it.
+is_vp <- function(v) {
+  if (!any(grepl("^vellumplot", class(v)))) {
+    return(FALSE)
+  }
+  is_anim(v) ||
+    !is.null(tryCatch(
+      S7::method(vellum::as_vellum_scene, object = v),
+      error = function(e) NULL
+    ))
+}
+# A plot without layers, assigned to add layers to later
+# (`gp <- vgraph(g)`), is not a scene of its own.
+is_base <- function(v) inherits(v, "vellumplot::PlotSpec") && !length(v@layers)
 is_anim <- function(v) inherits(v, "vellumplot::vellum_animation")
 clean <- function(x) {
   x <- cli::ansi_strip(x)
@@ -354,10 +383,9 @@ snap_one <- function(obj, scene) {
     if (length(msgs)) paste("message:", clean(unique(msgs)))
   )
   if (inherits(svgs, "corpus_error")) {
-    writeLines(
-      c(hdr, paste("RENDER ERROR:", clean(unclass(svgs)))),
-      file.path(out, paste0(scene, ".tree"))
-    )
+    msg <- paste("RENDER ERROR:", clean(unclass(svgs)))
+    writeLines(c(hdr, msg), file.path(out, paste0(scene, ".tree")))
+    errors <<- c(errors, paste0(scene, ": ", msg))
     return(invisible())
   }
   for (j in seq_along(svgs)) {
@@ -368,6 +396,9 @@ snap_one <- function(obj, scene) {
       lm_model_structure(scenes[[j]]),
       error = function(e) paste("MODEL ERROR:", clean(conditionMessage(e)))
     )
+    if (any(startsWith(model, "MODEL ERROR:"))) {
+      errors <<- c(errors, paste0(nm, ": ", model[1]))
+    }
     writeLines(
       lm_svg_normalise(s),
       file.path(out, paste0(nm, ".svg")),
@@ -380,6 +411,9 @@ snap_one <- function(obj, scene) {
   }
 }
 
+# The errors of the render: "<source>: <error>" for a source that stopped
+# at top level, "<scene>: <error>" for a scene that failed to render.
+errors <- character()
 t_all <- Sys.time()
 for (name in names(sources)) {
   t0 <- Sys.time()
@@ -461,6 +495,7 @@ for (name in names(sources)) {
   last <- list()
   set.seed(20261118)
   owd <- setwd(wd)
+  knitr::knit_code$set(s$chunks)
   for (i in seq_along(exprs)) {
     e <- exprs[[i]]
     if (grepl("source\\(\"_helper", paste(deparse(e), collapse = ""))) {
@@ -494,14 +529,17 @@ for (name in names(sources)) {
     # plots assigned in this expression (in a block or loop too)
     for (nm in ls(env)) {
       val <- get(nm, envir = env)
-      if (is_vp(val) && !identical(val, last[[nm]])) {
+      if (is_vp(val) && !is_base(val) && !identical(val, last[[nm]])) {
         last[[nm]] <- val
         snap(val)
       }
     }
   }
   setwd(owd)
+  knitr::knit_code$restore()
   writeLines(log, file.path(out, paste0(name, ".log")))
+  stopped <- grep("^(PARSE ERROR|\\[[0-9]+\\] ERROR)", log, value = TRUE)
+  errors <- c(errors, if (length(stopped)) paste0(name, ": ", stopped))
   cat(sprintf(
     "%-45s %3d scenes %6.1fs\n",
     name,
@@ -515,3 +553,10 @@ cat(sprintf(
   length(list.files(out, "\\.tree$")),
   as.numeric(Sys.time() - t_all, units = "secs")
 ))
+# A document that stops, or a scene that fails, would leave its scenes out
+# of the comparison without a word: name them, and fail.
+if (length(errors)) {
+  cat("\n", length(errors), " errors in the render:\n", sep = "")
+  cat(paste0("  ", errors), sep = "\n")
+  quit(status = 1)
+}
