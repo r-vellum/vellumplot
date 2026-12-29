@@ -945,9 +945,10 @@ NULL
 # `.comp_cell_panel_mm()` takes them from. A cell that frees its panel on
 # some sides (`.comp_own_sides()`) lays out its tracks on those sides
 # itself: it merges none of them, so its panel area reaches to its area's
-# edge there with them inside it, as across a spanning cell's panels. A
-# faceted cell whose panels collapse in direction `dir`
-# (`pl$collapse`, `.comp_cell_collapse()`) merges as a spanning cell does.
+# edge there with them inside it; its panels and the tracks between them
+# merge as they are when its area is one column (row) wide. A faceted cell
+# whose panels collapse in direction `dir` (`pl$collapse`,
+# `.comp_cell_collapse()`) merges as a spanning cell does.
 .comp_cell_tracks <- function(pl, e, dir, k) {
   first <- if (dir == "col") e$c else e$r
   n <- if (dir == "col") e$cs else e$rs
@@ -963,14 +964,24 @@ NULL
   at <- if (dir == "col") pl$lay$panel_col else pl$lay$panel_row
   lo <- min(at)
   hi <- max(at)
-  keep <- own$index == lo |
+  # (an area of one column or row merges its panels and the tracks
+  # between them as they are, so its panels keep their share of the
+  # grid's weight and fixed room; a spanning area, or panels that
+  # collapse, merge their first panel track only)
+  inner <- if (n <= 1L && !folded) {
+    own$index >= lo & own$index <= hi
+  } else {
+    own$index == lo
+  }
+  keep <- inner |
     (k == first & own$index < lo & !own_side[[1]]) |
     (k == first + n - 1L & own$index > hi & !own_side[[2]])
   # (its tracks after its last panel merge as the first of their role, as
   # a neighbour with one panel numbers them: the x labels under the last
   # panel of a cell with free scales are its third, but merge with the
-  # first of a plain plot beside it)
-  after <- keep & own$index > hi
+  # first of a plain plot beside it; panels merged as they are keep their
+  # numbers)
+  after <- keep & own$index > hi & !(n <= 1L && !folded)
   for (id in unique(own$id[after])) {
     at_id <- after & own$id == id
     own$k[at_id] <- own$k[at_id] - min(own$k[at_id]) + 1L
@@ -980,6 +991,27 @@ NULL
     own[keep, , drop = FALSE]
   )
   pl
+}
+
+# The left and right edges (mm from its area's left) of the panels of
+# aligned cell plan `pl`, placed in the grid as `gm` (its map entry), whose
+# area's columns measure `blk` (mm): its region's, less its own tracks on a
+# side it lays out itself (`.comp_own_sides()`), where its panels are drawn
+# inside the region.
+.comp_cell_panel_x <- function(gm, pl, blk) {
+  rg <- gm$region
+  at <- rg$cols - gm$first_col + 1L
+  edge <- c(sum(blk[seq_len(at[1] - 1L)]), sum(blk[seq_len(at[2])]))
+  w <- .unit_parts(pl$lay$widths)$mm
+  if (isTRUE(rg$own[["l"]])) {
+    edge[1] <- edge[1] +
+      sum(w[seq_len(min(pl$lay$panel_col) - 1L)], na.rm = TRUE)
+  }
+  if (isTRUE(rg$own[["r"]])) {
+    edge[2] <- edge[2] -
+      sum(w[-seq_len(max(pl$lay$panel_col))], na.rm = TRUE)
+  }
+  edge
 }
 
 # The sides (t, r, b, l, a logical vector) aligned cell plan `pl` lays out
@@ -3476,9 +3508,17 @@ NULL
     gm <- glo$map[[i]]
     blk <- col_mm[gm$first_col:gm$last_col]
     blk[is.na(blk)] <- 0
+    span <- c(gm$panel_col, gm$panel_col_last) - gm$first_col + 1L
+    # (panels reaching into the area on a side the cell lays out itself:
+    # the room either side of where they are drawn)
+    if (any(gm$region$own[c("l", "r")])) {
+      px <- .comp_cell_panel_x(gm, pl, blk)
+      blk <- c(px[1], px[2] - px[1], sum(blk) - px[2])
+      span <- c(2L, 2L)
+    }
     room <- .centred_room_mm(
       vellum::vl_unit(blk, "mm"),
-      c(gm$panel_col, gm$panel_col_last) - gm$first_col + 1L,
+      span,
       sum(blk),
       .legend_row_just(pl$rt)
     )
@@ -3568,7 +3608,11 @@ NULL
       blk[is.na(blk)] <- 0
       s1 <- gm$panel_col - gm$first_col + 1L
       s2 <- gm$panel_col_last - gm$first_col + 1L
-      centre <- (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
+      centre <- if (any(gm$region$own[c("l", "r")])) {
+        mean(.comp_cell_panel_x(gm, pl, blk))
+      } else {
+        (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
+      }
       xf <- .xtitle_fit(xname, xel, 2 * max(min(centre, sum(blk) - centre), 0))
       if (xf$overrun || is.finite(xf$wrap)) {
         h <- if (xf$overrun) Inf else xf$h
