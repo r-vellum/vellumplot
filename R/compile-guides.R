@@ -1375,7 +1375,8 @@ NULL
   sec = FALSE,
   span = 1,
   scope = .plot_scope(),
-  wrap_mm = NA_real_
+  wrap_mm = NA_real_,
+  nudge = c(0, 0)
 ) {
   is_y <- identical(axis, "y")
   # (a secondary title is `axis.title.x.top` or `axis.title.y.right`, its
@@ -1424,7 +1425,7 @@ NULL
   # it off the centre of its track)
   scene <- vellum::vl_draw(
     scene,
-    .axis_title_grob(name, el, rot, wrap_mm, shift = .margin_shift(el))
+    .axis_title_grob(name, el, rot, wrap_mm, shift = .margin_shift(el) + nudge)
   )
   vellum::vl_pop(scene)
 }
@@ -1437,7 +1438,8 @@ NULL
   rt,
   rowspan = 1,
   scope = .plot_scope(),
-  wrap_mm = NA_real_
+  wrap_mm = NA_real_,
+  nudge = c(0, 0)
 ) {
   .draw_axis_title(
     scene,
@@ -1448,7 +1450,8 @@ NULL
     "y",
     span = rowspan,
     scope = scope,
-    wrap_mm = wrap_mm
+    wrap_mm = wrap_mm,
+    nudge = nudge
   )
 }
 
@@ -1460,7 +1463,8 @@ NULL
   rt,
   colspan = 1,
   scope = .plot_scope(),
-  wrap_mm = NA_real_
+  wrap_mm = NA_real_,
+  nudge = c(0, 0)
 ) {
   .draw_axis_title(
     scene,
@@ -1471,7 +1475,8 @@ NULL
     "x",
     span = colspan,
     scope = scope,
-    wrap_mm = wrap_mm
+    wrap_mm = wrap_mm,
+    nudge = nudge
   )
 }
 
@@ -1538,7 +1543,8 @@ NULL
   rt,
   rowspan = 1,
   scope = .plot_scope(),
-  wrap_mm = NA_real_
+  wrap_mm = NA_real_,
+  nudge = c(0, 0)
 ) {
   .draw_axis_title(
     scene,
@@ -1550,7 +1556,8 @@ NULL
     sec = TRUE,
     span = rowspan,
     scope = scope,
-    wrap_mm = wrap_mm
+    wrap_mm = wrap_mm,
+    nudge = nudge
   )
 }
 
@@ -1561,7 +1568,8 @@ NULL
   name,
   rt,
   colspan = 1,
-  scope = .plot_scope()
+  scope = .plot_scope(),
+  nudge = c(0, 0)
 ) {
   .draw_axis_title(
     scene,
@@ -1572,7 +1580,8 @@ NULL
     "x",
     sec = TRUE,
     span = colspan,
-    scope = scope
+    scope = scope,
+    nudge = nudge
   )
 }
 
