@@ -1289,3 +1289,52 @@ test_that("the overrun record turns what the layout measured into short directio
     c("axis-y-title" = "row", "axis-y2-title" = "row")
   )
 })
+
+test_that("a plot never keeps an item while one the drop order keeps longer goes", {
+  cyl <- transform(mtcars, cyl = factor(cyl))
+  scenes <- list(
+    right = function(w, h) {
+      vplot(cyl, width = w, height = h) |>
+        mark_point(x = wt, y = mpg, color = cyl) |>
+        labs(title = "A title", subtitle = "sub", caption = "cap") |>
+        labs(x = "weight", y = "Miles per gallon")
+    },
+    bottom = function(w, h) {
+      vplot(cyl, width = w, height = h) |>
+        mark_point(x = wt, y = mpg, color = cyl) |>
+        labs(title = "A title", caption = "cap", x = "weight") |>
+        theme(legend.position = "bottom")
+    }
+  )
+  dropped <- 0L
+  for (nm in names(scenes)) {
+    for (w in c(0.9, 1.6, 4)) {
+      for (h in c(0.8, 1.1, 1.6)) {
+        p <- scenes[[nm]](w, h)
+        plan <- suppressWarnings(solved_plan(p))
+        dropped <- dropped + length(plan$dropped)
+        st <- list(
+          spec = p,
+          built = .build_panels(p),
+          rt = plot_theme(p),
+          guides = plan$guides %||% list()
+        )
+        # the kinds this plot can drop, in order, per direction (legends,
+        # which go last, and give-back kinds aside)
+        can <- vapply(.plot_drop_steps(st, FALSE, FALSE), `[[`, "", "kind")
+        for (dir in c("row", "col")) {
+          k <- can[vapply(.DROP_TABLE[can], `[[`, "", "dir") == dir]
+          k <- setdiff(k, c("legend_rows", "legend_cols", "x_sec_labels"))
+          gone <- k %in% plan$dropped
+          # what goes is a prefix of the order
+          expect_false(
+            any(diff(gone) > 0),
+            info = paste(nm, w, h, dir)
+          )
+        }
+      }
+    }
+  }
+  # (the sizes are small enough that rows go)
+  expect_gt(dropped, 0L)
+})
