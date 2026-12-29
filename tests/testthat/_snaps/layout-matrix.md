@@ -2038,3 +2038,28 @@
       lint scales: cell-1 color(8); cell-2 color(8); cell-3 color(8)
       lint legends: legend(8+8+8)
 
+# case 104: container=rotated_labels_mid facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=rotated_labels_mid facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-bar-g1}
+          axis-y-1
+          axis-x-3
+          axis-title-y
+          axis-title-x
+      pan: panel-1-1
+      text axis-title-y: v
+      text axis-title-x: Category
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: discrete identity aes=x levels=[Pneu mono ultra a volcano sis, Pneu mono ultra b volcano sis, Pneu mono ultra c volcano sis, Pneu mono ultra d volcano sis, Pneu mono ultra e volcano sis, Pneu mono ultra f volcano sis, Pneu mono ultra g volcano sis, Pneu mono ultra h volcano sis] data=[1, 8] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
+      lint scales: none
+

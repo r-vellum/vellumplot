@@ -75,7 +75,10 @@ lm_extra_comps <- c(
   "thin_neighbour",
   "rotated_labels",
   "legend_rows",
-  "legend_rows_indep"
+  "legend_rows_indep",
+  "thin_unbreakable",
+  "rotated_labels_mid",
+  "polar_collect"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -241,8 +244,8 @@ lm_extra <- lapply(
     # fitting the rows it spans, between the figure's title and caption
     # (with and without a design); an aligned column whose rows take
     # unequal heights, on a page short enough to drop (the solve reads the
-    # smallest panel); long labels kept on one line in side-by-side cells,
-    # which thin inside the room beside their cell
+    # smallest panel); long labels in side-by-side cells, close enough
+    # to collide, which wrap to their ticks
     list(container = "legend_columns", page = "h3"),
     list(container = "legend_columns_indep", page = "h3"),
     list(container = "weighted_rows", titles = "titles", page = "h2.8"),
@@ -253,7 +256,16 @@ lm_extra <- lapply(
     # design)
     list(container = "rotated_labels"),
     list(container = "legend_rows"),
-    list(container = "legend_rows_indep")
+    list(container = "legend_rows_indep"),
+    # long numbers in side-by-side cells, which cannot wrap and thin
+    # inside the room beside their cell (the room on a cell's left is its
+    # own y axis and half the gap); long x labels turned 90 degrees and
+    # anchored at their middle, which still hang below the panel; two
+    # polar cells (blocks of the grid) collecting their legend on a wide,
+    # short page with room for it
+    list(container = "thin_unbreakable", page = "h3"),
+    list(container = "rotated_labels_mid"),
+    list(container = "polar_collect", page = "8x0.9")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -264,10 +276,14 @@ lm_case_label <- function(case) {
 
 # Page sizes in inches. "mid" drops part of a plot's drop list (a titled
 # plot gives up its caption and subtitle, not its title); "short" drops
-# most of it. An extra case may name its own height, "h0.95".
+# most of it. An extra case may name its own height, "h0.95", or its own
+# width and height, "8x0.9".
 lm_page <- function(case) {
   if (startsWith(case$page, "h")) {
     return(c(6, as.numeric(substring(case$page, 2))))
+  }
+  if (grepl("^[0-9.]+x[0-9.]+$", case$page)) {
+    return(as.numeric(strsplit(case$page, "x", fixed = TRUE)[[1]]))
   }
   switch(
     case$page,
@@ -492,7 +508,8 @@ lm_build <- function(case) {
 }
 
 # The extra containers for legend columns and rows, weighted rows, thinned
-# neighbours and rotated labels (see `lm_extra`), or NULL for another.
+# neighbours, rotated labels and collecting polar cells (see `lm_extra`), or
+# NULL for another.
 lm_extra_container <- function(case) {
   keys <- function(i, n = 5) {
     d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
@@ -509,6 +526,13 @@ lm_extra_container <- function(case) {
   kw <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
   bars <- vplot(data.frame(k = factor(kw, levels = kw), v = 1:8)) |>
     mark_bar(x = k, y = v)
+  # numbers have no space to break at and no word to hyphenate
+  codes <- paste0("1000000000000000000", 1:8)
+  code_bars <- vplot(data.frame(k = factor(codes, levels = codes), v = 1:8)) |>
+    mark_bar(x = k, y = v)
+  polar <- vplot(lm_data()) |>
+    mark_point(x = wt, y = mpg, color = cyl_f) |>
+    coord_polar()
   switch(
     case$container,
     legend_columns = titled(hconcat(
@@ -533,6 +557,11 @@ lm_extra_container <- function(case) {
     rotated_labels = bars |>
       theme(axis.text.x = element_text(angle = 90, hjust = 1)) |>
       labs(x = "Category"),
+    thin_unbreakable = hconcat(code_bars, code_bars, code_bars),
+    rotated_labels_mid = bars |>
+      theme(axis.text.x = element_text(angle = 90, hjust = 0.5)) |>
+      labs(x = "Category"),
+    polar_collect = hconcat(polar, polar, guides = "collect"),
     legend_rows = hconcat(
       keys(1, 8),
       keys(2, 8),
@@ -886,8 +915,15 @@ lm_lint <- function(scene) {
 }
 
 # The snapshot variant for overrun-sensitive cases: the CI runner's system,
-# or a local macOS run; NULL (skip) anywhere else.
+# or a local macOS run; NULL (skip) anywhere else. VELLUMPLOT_LM_SHARED_ONLY
+# set skips them, and the ink, everywhere: what is left is what the
+# CI runner checks with any fonts (tools/layout-mutations.R --shared-only).
+lm_shared_only <- function() nzchar(Sys.getenv("VELLUMPLOT_LM_SHARED_ONLY"))
+
 lm_variant <- function() {
+  if (lm_shared_only()) {
+    return(NULL)
+  }
   os <- switch(
     Sys.info()[["sysname"]],
     Darwin = "darwin",
@@ -1061,6 +1097,7 @@ test_that("ink: an SVG hash per case (macOS only)", {
     identical(Sys.info()[["sysname"]], "Darwin"),
     "SVG hashes depend on the system fonts; they are pinned on macOS only"
   )
+  skip_if(lm_shared_only(), "only the font-independent checks run")
   skip_if_not_installed("sf")
   hashes <- vapply(
     seq_along(lm_all),
@@ -1074,4 +1111,108 @@ test_that("ink: an SVG hash per case (macOS only)", {
     character(1)
   )
   expect_snapshot(cat(paste(lm_ids, hashes), sep = "\n"), variant = "darwin")
+})
+
+# Relations between drawn boxes that hold with any fonts, so the CI runner
+# checks them too: the ink hashes and the per-system snapshots catch these
+# slips on one system only.
+
+# The scene of an extra case, drawn on its page.
+lm_extra_scene <- function(container, page = "normal") {
+  case <- utils::modifyList(lm_base, list(container = container, page = page))
+  pg <- lm_page(case)
+  layout_scene(S7::set_props(lm_build(case), width = pg[1], height = pg[2]))
+}
+
+test_that("x labels thinned in an aligned cell keep clear of the cell on their left", {
+  skip_on_cran()
+  s <- lm_extra_scene("thin_unbreakable", "h3")
+  pn <- scene_panels(s)
+  pn <- pn[grepl("^cell-[0-9]+-panel-", pn$name), , drop = FALSE]
+  pn <- pn[order(pn$x0), , drop = FALSE]
+  expect_identical(nrow(pn), 3L)
+  tx <- drawn_text(s)
+  # the x tick labels, each in the cell whose panel holds its centre
+  tx <- tx[startsWith(tx$label, "1000000000000000000"), , drop = FALSE]
+  expect_gt(nrow(tx), 0L)
+  # (the labels thin: eight of them could not fit three narrow panels)
+  expect_lt(nrow(tx), 3L * 8L)
+  mid <- (tx$x0 + tx$x1) / 2
+  cell <- findInterval(mid, pn$x0)
+  expect_true(all(cell >= 1L))
+  for (k in 2:3) {
+    left <- tx$x0[cell == k]
+    expect_true(all(left >= pn$x1[[k - 1L]]), info = paste("cell", k))
+  }
+})
+
+test_that("rotated x labels anchored at their middle hang below the panel", {
+  skip_on_cran()
+  s <- lm_extra_scene("rotated_labels_mid")
+  pn <- scene_panel(s, "panel-1-1")
+  tx <- drawn_text(s)
+  lab <- tx[startsWith(tx$label, "Pneu mono"), , drop = FALSE]
+  title <- tx[tx$label == "Category", , drop = FALSE]
+  expect_identical(nrow(lab), 8L)
+  expect_identical(nrow(title), 1L)
+  # turned, each label is taller than wide
+  expect_true(all(lab$y1 - lab$y0 > lab$x1 - lab$x0))
+  expect_true(all(lab$y0 >= pn$y1))
+  expect_true(all(lab$y1 <= title$y0))
+})
+
+test_that("a row strip turned a quarter is as wide as a column strip is tall", {
+  skip_on_cran()
+  d <- data.frame(
+    x = 1:4,
+    y = 1:4,
+    g = c("a long row strip label", "another long row label"),
+    h = c("one column", "two")
+  )
+  for (family in c("", "mono")) {
+    p <- vplot(d) |>
+      mark_point(x = x, y = y) |>
+      facet_grid(g ~ h) |>
+      theme(text = element_text(family = family))
+    pn <- scene_panels(layout_scene(S7::set_props(p, width = 6, height = 4)))
+    col <- pn[startsWith(pn$name, "strip-col-"), , drop = FALSE]
+    row <- pn[startsWith(pn$name, "strip-row-"), , drop = FALSE]
+    expect_identical(nrow(col), 2L)
+    expect_identical(nrow(row), 2L)
+    expect_near(row$x1 - row$x0, col$y1[[1]] - col$y0[[1]], within = 0.1)
+  }
+})
+
+test_that("a collected legend too tall for its rows wraps into columns on the page", {
+  skip_on_cran()
+  s <- lm_extra_scene("legend_columns", "h3")
+  expect_identical(off_page(s, 6, 3), character())
+  tx <- drawn_text(s)
+  keys <- tx[grepl("^[abc][1-5]$", tx$label), , drop = FALSE]
+  expect_identical(nrow(keys), 15L)
+  expect_gt(length(unique(round(keys$x0))), 1L)
+})
+
+test_that("a collected legend below the cells wraps into rows across the page", {
+  skip_on_cran()
+  s <- lm_extra_scene("legend_rows")
+  expect_identical(off_page(s, 6, 4), character())
+  tx <- drawn_text(s)
+  keys <- tx[grepl("^[abc][1-8]$", tx$label), , drop = FALSE]
+  expect_identical(nrow(keys), 24L)
+  expect_gt(length(unique(round(keys$y0))), 1L)
+})
+
+test_that("two polar cells on a short, wide page keep their collected legend", {
+  skip_on_cran()
+  s <- lm_extra_scene("polar_collect", "8x0.9")
+  pn <- scene_panels(s)
+  legend <- pn[pn$name == "legend", , drop = FALSE]
+  cells <- pn[grepl("^cell-[0-9]+-plot-background$", pn$name), , drop = FALSE]
+  expect_identical(nrow(legend), 1L)
+  expect_identical(nrow(cells), 2L)
+  expect_true(legend$x0 >= max(cells$x1))
+  tx <- drawn_text(s)
+  expect_true(all(c("cyl_f", "6", "8") %in% tx$label))
+  expect_identical(off_page(s, 8, 0.9), character())
 })

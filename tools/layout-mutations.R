@@ -2,15 +2,22 @@
 # Layout mutations: check that the layout safety net catches typical
 # refactor slips.
 #
-#   Rscript tools/layout-mutations.R [--only M01,M07] [--corpus BASE --lib LIB]
+#   Rscript tools/layout-mutations.R [--only M01,M07] [--shared-only]
+#                                    [--corpus BASE --lib LIB]
 #
 # Each mutation in tools/layout-mutations.txt is a perl substitution on R/
 # files. For each one this copies the package to a temporary directory,
 # applies the patch (and fails loudly if it no longer applies), runs
-# test-layout-matrix.R there, and reports how many structure snapshots and
-# whether the macOS ink snapshot fail. The checkout is never touched.
+# test-layout-matrix.R there, and reports how many structure snapshots
+# (`structure`) and other matrix tests (`relation`: relations between
+# drawn boxes that hold with any fonts) fail, and whether the macOS ink
+# snapshot fails. The checkout is never touched.
 #
 #   --only IDS     run just these mutations (comma-separated).
+#   --shared-only  run the matrix as the CI runner checks it with fonts of
+#                  its own: no per-system snapshot and no ink
+#                  (VELLUMPLOT_LM_SHARED_ONLY). A slip caught then is caught
+#                  on Linux CI whatever its fonts.
 #   --corpus BASE  also install each mutant into a temporary library and
 #                  diff its corpus render (tools/layout-corpus.R) against
 #                  BASE, a render of the unmutated package made on this
@@ -20,10 +27,10 @@
 #   --gallery DIR  passed on to the corpus render (see layout-corpus.R).
 #
 # Run it on macOS outside CI to see the ink column; elsewhere it shows "-".
-# Every slip should fail at least one structure snapshot; a slip that only
-# changes a layout constant (M17) should fail the ink or the corpus, and one
-# in a track model that no output shows yet (R03) the plan's and the
-# compositions' unit tests (`unit`, test-plot-plan.R, test-compile-composition.R).
+# Every slip should fail at least one structure snapshot or relation test; a
+# slip that only changes a layout constant (M17) should fail the ink or the
+# corpus, and one in a track model that no output shows yet (R03) the plan's
+# and the compositions' unit tests (`unit`, test-plot-plan.R, test-compile-composition.R).
 
 args <- commandArgs(trailingOnly = TRUE)
 script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])
@@ -36,6 +43,7 @@ only <- opt("only")
 corpus_base <- opt("corpus")
 deplib <- opt("lib")
 gallery <- opt("gallery")
+shared_only <- "--shared-only" %in% args
 
 lines <- readLines(file.path(here, "tools", "layout-mutations.txt"))
 lines <- lines[nzchar(lines) & !startsWith(lines, "#")]
@@ -65,7 +73,12 @@ run_r <- function(code, ...) {
     f,
     stdout = TRUE,
     stderr = TRUE,
-    env = c(paste0("R_LIBS=", libpath), "CI=", ...)
+    env = c(
+      paste0("R_LIBS=", libpath),
+      "CI=",
+      paste0("VELLUMPLOT_LM_SHARED_ONLY=", if (shared_only) "true" else ""),
+      ...
+    )
   ))
 }
 
@@ -111,9 +124,10 @@ test_code <- function(dir) {
     bad <- r$failed > 0 | r$error
     mx <- grepl("layout-matrix", r$file)
     ink <- mx & grepl("^ink", r$test)
-    cat(sprintf("RESULT %%d %%s %%d %%d\\n", sum(bad & mx & !ink),
+    case <- mx & grepl("^case [0-9]+:", r$test)
+    cat(sprintf("RESULT %%d %%s %%d %%d %%d\\n", sum(bad & case),
       if (!any(ink & !r$skipped)) "-" else if (any(bad & ink)) "FAIL" else "pass", sum(r$skipped),
-      sum(bad & !mx)))',
+      sum(bad & !mx), sum(bad & mx & !case & !ink)))',
     deparse(dir)
   )
 }
@@ -130,6 +144,7 @@ for (i in seq_len(nrow(muts))) {
         id = m$id,
         desc = m$desc,
         structure = NA,
+        relation = NA,
         ink = "n/a",
         unit = NA,
         corpus = "n/a"
@@ -198,14 +213,16 @@ for (i in seq_len(nrow(muts))) {
     id = m$id,
     desc = m$desc,
     structure = as.integer(r[2]),
+    relation = as.integer(r[6]),
     ink = r[3],
     unit = as.integer(r[5]),
     corpus = corpus
   )
   cat(sprintf(
-    "%s structure=%d ink=%s unit=%d corpus=%s  %s\n",
+    "%s structure=%d relation=%d ink=%s unit=%d corpus=%s  %s\n",
     m$id,
     row$structure,
+    row$relation,
     row$ink,
     row$unit,
     row$corpus,
@@ -223,6 +240,7 @@ unit_only <- c("R03")
 missed <- out$id[
   !is.na(out$structure) &
     out$structure == 0 &
+    out$relation == 0 &
     out$ink != "FAIL" &
     !(out$unit > 0 & out$id %in% unit_only) &
     !(out$corpus != "-" & out$corpus != "0")
