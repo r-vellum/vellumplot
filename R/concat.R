@@ -1010,6 +1010,67 @@ compose_annotation <- function(
   })
 }
 
+# The box (inches) each aligned cell of composition `comp` lays itself out
+# on for its date-break fit, read from the aligned grid of its `plans`
+# (with the collected legend `figguides`) on the box `box_mm` (mm) inside
+# the figure's margin, trimmed as placement `place` says: its own fixed
+# tracks and plot margin, plus the mm the grid gives its panel tracks.
+# The grid shares the panel tracks out by `widths` / `heights` once every
+# cell's axis tracks are taken (the merge giving each cell its row's and
+# column's widest), so a cell beside one with a wide axis gets less panel
+# than its share of the whole box would leave it. A provisional grid:
+# before the solve wraps, spaces and drops. The panel mm themselves (w / h
+# per cell) are its attribute `panel`. NULL entries for the cells that
+# are not aligned, and all of them when the grid leaves no room.
+.comp_grid_fit_pages <- function(comp, plans, rt0, figguides, box_mm, place) {
+  out <- vector("list", length(plans))
+  own <- c(comp@width, comp@height)
+  if (isTRUE(all.equal(unname(box_mm), own * 25.4))) {
+    box_mm <- .px_page(own, comp@dpi) * 25.4
+  }
+  m <- .comp_apply_band_trim(
+    rep_len(rt0[["plot.margin"]] %||% 0, 4L),
+    place$trim
+  )
+  glo <- .composition_grid(
+    plans,
+    comp,
+    rt0,
+    figguides,
+    box_mm[2] - m[1] - m[3],
+    box_mm[1] - m[2] - m[4]
+  )
+  one <- .comp_null_mm(glo, m, box_mm / 25.4)
+  if (!all(is.finite(one)) || any(one <= 0)) {
+    return(out)
+  }
+  panels <- vector("list", length(plans))
+  gw <- .unit_parts(glo$widths)
+  gh <- .unit_parts(glo$heights)
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    if (.comp_block(pl) || is.null(pl$lay)) {
+      next
+    }
+    gm <- glo$map[[i]]
+    cols <- gm$panel_col:gm$panel_col_last
+    rows <- gm$panel_row:gm$panel_row_last
+    panel <- c(sum(gw$weight[cols]) * one[[1]], sum(gh$weight[rows]) * one[[2]])
+    fixed <- function(u) {
+      p <- .unit_parts(u)
+      sum(p$mm[p$weight == 0], na.rm = TRUE)
+    }
+    pm <- rep_len(pl$rt[["plot.margin"]] %||% 0, 4L)
+    out[[i]] <- (panel +
+      c(fixed(pl$lay$widths), fixed(.lay_heights(pl$lay))) +
+      c(pm[2] + pm[4], pm[1] + pm[3])) /
+      25.4
+    panels[[i]] <- panel
+  }
+  attr(out, "panel") <- panels
+  out
+}
+
 # The rows a composition's figure bands take for the date-break fit of its
 # cells (`.comp_fit_pages()`), measured on the box `box_mm` (mm, w / h)
 # inside the figure's margin `m` (t, r, b, l mm): `top` (a margin row, the
@@ -1094,14 +1155,19 @@ compose_annotation <- function(
 # box less the figure's bands and collected legend, and the guides
 # collected from it), when its fit read its terms (`.axis_fit_panel_mm()`)
 # and they changed; else `build` as it is. So only a cell with fitted date
-# breaks pays the second build.
+# breaks pays the second build, which repeats none of the first's warnings
+# and messages (`.comp_rebuild_quietly()`).
 .comp_refit <- function(build, p, scope, ctx, page, fit) {
   if (is.null(build) || !isTRUE(build$ctx$fit_read$yes)) {
     return(build)
   }
   fit$collected <- .fit_keys(fit$collected)
   old <- build$ctx$layout$fit
-  same_page <- isTRUE(all.equal(unname(old$page), unname(fit$page)))
+  same_page <- isTRUE(all.equal(unname(old$page), unname(fit$page))) &&
+    isTRUE(all.equal(
+      unname(old$shift %||% c(0, 0)),
+      unname(fit$shift %||% c(0, 0))
+    ))
   # (the first build left out the guides pooled before it: those it does
   # not draw itself change nothing)
   same_keys <- identical(
@@ -1111,7 +1177,77 @@ compose_annotation <- function(
   if (same_page && same_keys) {
     return(build)
   }
-  .plan_build(p, scope %||% .scope_root(), ctx, page = page, fit = fit)
+  .comp_rebuild_quietly(
+    .plan_build(p, scope %||% .scope_root(), ctx, page = page, fit = fit)
+  )
+}
+
+# Below this panel size (mm) a cell is fitted again on its new box
+# itself, not with a shift from the first (`.comp_fit_terms()`).
+.FIT_SHIFT_MIN_MM <- 6
+
+# The fit terms (`.plot_ctx()`) build `build`, whose date breaks were
+# fitted on one box, is built again on for the box `page` (inches), with
+# the guides `keys` collected from it; NULL when it picks the same breaks
+# there and keeps its build. Each fitted axis picks its breaks again with
+# every panel length longer by the difference of the two boxes
+# (`.fit_record()`), its panel layouts already measured on the first box
+# (`.ctx_fit_panel()`), which costs far less than building the cell
+# again; a difference under half a millimetre keeps the build without
+# asking. `panel` (mm, w / h) is the panel the box `page` gives, when
+# known: where it or the first box's is very small, the cell is built
+# again on `page` without asking. Where the breaks change, the cell is built again on the first
+# box with that difference as its fit shift, so its fit finds the panel
+# layouts the question measured. A build without a record, or whose
+# collected guides change (the room its legend takes changes too), is
+# built again on `page` itself.
+.comp_fit_terms <- function(build, page, keys, panel = NULL) {
+  old <- build$ctx$layout$fit
+  picks <- build$ctx$fit_read$picks
+  anew <- list(page = page, collected = keys)
+  if (!length(picks) || !.known_page(old$page) || !.known_page(page)) {
+    return(anew)
+  }
+  same_keys <- identical(
+    .fit_keys(intersect(old$collected, .build_guide_keys(build))),
+    .fit_keys(keys)
+  )
+  if (!same_keys) {
+    return(anew)
+  }
+  shift <- old$shift %||% c(0, 0)
+  d <- (unname(page) - unname(old$page)) * 25.4 - shift
+  if (all(abs(d) < 0.5)) {
+    return(NULL)
+  }
+  # (a panel under `.FIT_SHIFT_MIN_MM` on either box: the fit's layout of
+  # one that small leaves tracks out, which a shift would count again)
+  if (!is.null(panel) && any(pmin(panel, panel - d) < .FIT_SHIFT_MIN_MM)) {
+    return(anew)
+  }
+  prev <- .ctx_bind(build$ctx)
+  on.exit(.ctx_bind(prev), add = TRUE)
+  for (p in picks) {
+    again <- p$again(d)
+    if (
+      !identical(as.numeric(again$breaks), as.numeric(p$breaks)) ||
+        !identical(as.character(again$labels), as.character(p$labels))
+    ) {
+      return(list(page = old$page, collected = keys, shift = shift + d))
+    }
+  }
+  NULL
+}
+
+# The value of `expr`, a cell built again for other fit terms
+# (`.comp_refit()`), without the warnings and messages its build raises:
+# the first build of the same data and layers raised them already.
+.comp_rebuild_quietly <- function(expr) {
+  withCallingHandlers(
+    expr,
+    warning = function(w) invokeRestart("muffleWarning"),
+    message = function(m) invokeRestart("muffleMessage")
+  )
 }
 
 # Guide keys `keys` as the date-break fit terms hold them: sorted and

@@ -1326,7 +1326,19 @@ NULL
 # by which `.pretty_time_breaks()` weighs it against a sparser set.
 # NULL (no thinning) for polar and other non-cartesian coordinates, blank
 # axis text, or an axis without labels (`guides(x = "none")`).
-.axis_label_fit <- function(spec, aes, ctx = NULL) {
+# Every panel length it lays out is taken `shift` mm (w / h, the one along
+# the axis) longer, by default the plot context's fit shift (`.plot_ctx()`); its attribute `shifted(d)` is the same test with the
+# lengths `d` mm longer again, which `.fit_record()` keeps to pick the
+# breaks again for another box without building the plot again. The
+# labels' sizes it measures are kept in `sizes` (an environment, by
+# label), which the shifted test shares.
+.axis_label_fit <- function(
+  spec,
+  aes,
+  ctx = NULL,
+  shift = .ctx_plot()$layout$fit$shift %||% c(0, 0),
+  sizes = new.env(parent = emptyenv())
+) {
   # (an animation's builds that only pool their states' layers draw no
   # axis, `.ctx_anim_pooling()`)
   if (isTRUE(.ctx_anim()$pooling)) {
@@ -1364,16 +1376,27 @@ NULL
   # breaks calls the fit)
   fit_ctx <- NULL
   spacing <- NULL
-  function(breaks, labels, domain) {
+  fit <- function(breaks, labels, domain) {
     if (is.null(fit_ctx)) {
       fit_ctx <<- list(if (is.function(ctx)) ctx() else ctx)
       spacing <<- .axis_fit_pair_spacing(spec, rt, aes, horiz, rot, g)
     }
     fits_at <- function(len_mm) {
-      .labels_fit(breaks, labels, domain, len_mm, el, rot, horiz, n_dodge)
+      .labels_fit(
+        breaks,
+        labels,
+        domain,
+        len_mm,
+        el,
+        rot,
+        horiz,
+        n_dodge,
+        sizes
+      )
     }
     len_of <- function(...) {
-      .axis_fit_panel_mm(spec, rt, horiz, fit_ctx[[1]], domain, ...)
+      .axis_fit_panel_mm(spec, rt, horiz, fit_ctx[[1]], domain, ...) +
+        shift[[if (horiz) 1L else 2L]]
     }
     # (the drawer's own test of the end pair, on a panel `len_mm` long: the
     # labels it keeps, or NULL for all)
@@ -1428,6 +1451,33 @@ NULL
     }
     if (pair_clear(len)) TRUE else within(len)
   }
+  # (with the context the fit already built, when it ran)
+  attr(fit, "shifted") <- function(d) {
+    .axis_label_fit(spec, aes, fit_ctx[[1]] %||% ctx, shift + d, sizes)
+  }
+  fit
+}
+
+# Keep, in the plot context's fit record, the date breaks `auto` picked for
+# position aesthetic `aes` by fit `fit` (`.axis_label_fit()`) and how to
+# pick them again with every panel length `d` mm (w / h) longer:
+# `again(d)` calls `.pretty_time_breaks()` through `pick(fit)` with the
+# shifted fit. A composition reads it to tell whether a cell fitted to one
+# box picks other breaks on another (`.comp_fit_terms()`).
+.fit_record <- function(aes, auto, fit, pick) {
+  rec <- .ctx_plot()$fit_read
+  shifted <- attr(fit, "shifted")
+  if (is.null(rec) || is.null(shifted)) {
+    return(invisible())
+  }
+  picks <- rec$picks %||% list()
+  picks[[aes]] <- list(
+    breaks = auto$breaks,
+    labels = auto$labels,
+    again = function(d) pick(shifted(d))
+  )
+  rec$picks <- picks
+  invisible()
 }
 
 # The panel spacing (mm) across which the last tick label of one panel
@@ -1474,7 +1524,8 @@ NULL
   el,
   rot,
   horiz,
-  n_dodge = 1L
+  n_dodge = 1L,
+  sizes = NULL
 ) {
   n <- length(breaks)
   if (n - n_dodge < 1L) {
@@ -1486,11 +1537,19 @@ NULL
   wh <- vapply(
     labels,
     function(l) {
+      key <- as.character(l)
+      if (!is.null(sizes) && !is.null(sizes[[key]])) {
+        return(sizes[[key]])
+      }
       tg <- .el_txt(l, el, features = .TNUM)
-      c(
+      out <- c(
         vellum::vl_convert(vellum::vl_grob_width(tg), "mm"),
         vellum::vl_convert(vellum::vl_grob_height(tg), "mm")
       )
+      if (!is.null(sizes)) {
+        sizes[[key]] <- out
+      }
+      out
     },
     numeric(2),
     USE.NAMES = FALSE
@@ -1734,6 +1793,11 @@ NULL
       ))
     } else {
       auto <- .pretty_time_breaks(brng, raw, domain, dlabels, fit)
+      if (!is.null(fit)) {
+        .fit_record(aesthetic, auto, fit, function(f) {
+          .pretty_time_breaks(brng, raw, domain, dlabels, f)
+        })
+      }
       auto$breaks
     }
     keep <- .in_range_tol(as.numeric(braw), brng)

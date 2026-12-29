@@ -443,6 +443,160 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
   expect_gt(changed, 0L)
 })
 
+test_that("date breaks in aligned cells fit the panel share the grid gives them under widths", {
+  wide <- vplot(two_months) |>
+    mark_line(x = d, y = v * 1e6) |>
+    labs(y = "a long\ny title")
+  narrow <- vplot(two_months) |> mark_line(x = d, y = v)
+  labels_for <- function(q, len) {
+    local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
+    as.character(
+      suppressWarnings(vellumplot:::.build_panels(q))$scales$x$labels
+    )
+  }
+  # each case: the composition at width `w` and the plots of its cells
+  cases <- list(
+    wide_first = list(
+      function(w) {
+        hconcat(wide, narrow, widths = c(1, 3), width = w, height = 3)
+      },
+      list(wide, narrow)
+    ),
+    wide_last = list(
+      function(w) {
+        hconcat(narrow, wide, widths = c(1, 3), width = w, height = 3)
+      },
+      list(narrow, wide)
+    ),
+    design = list(
+      function(w) {
+        concat(
+          wide,
+          narrow,
+          design = "AB",
+          widths = c(1, 3),
+          width = w,
+          height = 3
+        )
+      },
+      list(wide, narrow)
+    )
+  )
+  for (case in names(cases)) {
+    cs <- cases[[case]]
+    checked <- 0L
+    for (w in seq(4, 8, by = 0.5)) {
+      s <- suppressWarnings(vellum::as_vellum_scene(cs[[1]](w)))
+      pn_ <- vellum::vl_scene_model(s)$panels
+      tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+      tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+      mid <- (tx$x0 + tx$x1) / 2
+      for (k in 1:2) {
+        pp <- pn_[pn_$name == sprintf("cell-%d-panel-1-1", k), ]
+        drawn <- tx$label[
+          tx$y0 >= pp$y1 &
+            tx$y0 <= pp$y1 + 10 &
+            mid >= pp$x0 - 20 &
+            mid <= pp$x1 + 20
+        ]
+        wmm <- (pp$x1 - pp$x0) / 96 * 25.4
+        want <- labels_for(cs[[2]][[k]], wmm)
+        info <- paste(case, w, "in, cell", k)
+        # (the end labels of a candidate take an end-tick spacer that the
+        # drawn labels may not: a width whose breaks change within 2 mm is
+        # left out, so a font's metrics cannot tip it, as is one too
+        # narrow for any candidate, where the drawer's thinning decides)
+        if (
+          !identical(
+            labels_for(cs[[2]][[k]], wmm - 2),
+            labels_for(cs[[2]][[k]], wmm + 2)
+          ) ||
+            identical(want, labels_for(cs[[2]][[k]], 0.1))
+        ) {
+          next
+        }
+        checked <- checked + 1L
+        # the drawn breaks are those the panel's drawn width gives
+        expect_identical(drawn, want, info = info)
+      }
+    }
+    expect_gt(checked, 0L, label = paste(case, "widths checked"))
+  }
+})
+
+test_that("a cell whose date breaks hold on its grid panel is built once", {
+  narrow <- vplot(two_months) |> mark_line(x = d, y = v)
+  wide <- vplot(two_months) |>
+    mark_line(x = d, y = v * 1e6) |>
+    labs(y = "a long\ny title")
+  builds_of <- function(comp) {
+    n <- 0L
+    build <- .plan_build
+    local_mocked_bindings(.plan_build = function(...) {
+      n <<- n + 1L
+      build(...)
+    })
+    suppressWarnings(vellum::as_vellum_scene(comp))
+    n
+  }
+  # (two cells alike: the grid gives each the panel it was fitted to)
+  expect_identical(
+    builds_of(hconcat(narrow, narrow, width = 6, height = 3)),
+    2L
+  )
+  # a cell fitted to another panel than the grid gives it is built again
+  # where its breaks change there, on the box it was first fitted to
+  terms <- .comp_fit_terms
+  shifted <- list()
+  local_mocked_bindings(.comp_fit_terms = function(...) {
+    out <- terms(...)
+    if (!is.null(out$shift)) {
+      shifted[[length(shifted) + 1L]] <<- out$shift
+    }
+    out
+  })
+  expect_gt(builds_of(hconcat(wide, narrow, width = 6, height = 3)), 2L)
+  expect_gt(length(shifted), 0L)
+})
+
+test_that("a cell built again for other fit terms warns once", {
+  d <- data.frame(
+    t = as.Date("2000-01-01") + 0:59,
+    v = c(NA, sin(2:60 / 5)),
+    g = "a group"
+  )
+  p <- vplot(d) |> mark_line(x = t, y = v)
+  wide <- vplot(d) |> mark_line(x = t, y = v * 1e6, color = g)
+  removed <- function(comp) {
+    got <- character()
+    withCallingHandlers(
+      vellum::as_vellum_scene(comp),
+      warning = function(w) {
+        got <<- c(got, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    length(grep("^Removed", got))
+  }
+  # an aligned cell built again for its grid panel, a block built again
+  # for its block, and a freed cell built again once the legend is
+  # collected: each cell warns once, as its first build did
+  expect_identical(removed(hconcat(p, wide, width = 5, height = 3)), 2L)
+  expect_identical(
+    removed(hconcat(
+      p,
+      wide |> coord_fixed(ratio = 1e-7),
+      width = 5,
+      height = 3
+    )),
+    2L
+  )
+  expect_identical(
+    removed(hconcat(p, free(wide), width = 5, height = 3, guides = "collect")),
+    2L
+  )
+})
+
 test_that("date breaks for facet columns draw no fewer labels than the densest set that fits a panel", {
   # The breaks and labels the fit picks for plot `p`, and whether it found
   # them to fit whole; `pair = FALSE` picks them without the end pair of
