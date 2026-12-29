@@ -1066,7 +1066,7 @@ Three differences:
   only is an error. patchwork aligns the other sides of a freed
   composition too. A plot with marginal plots (`add_marginal()`) freed on
   some sides takes its own block, as if freed on all four. On the side
-  facing a freed one (the right of a plot freed on the left), the plot's
+  opposite a freed one (the right of a plot freed on the left), the plot's
   panel edge stays aligned but an axis title there sits next to its own
   tick labels, as with `type = "label"`; patchwork keeps it at the outer
   edge of the shared tracks.

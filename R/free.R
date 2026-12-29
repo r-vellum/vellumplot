@@ -61,13 +61,16 @@ FreeCell <- S7::new_class(
 #' @param side The sides to free, any of `"t"`, `"r"`, `"b"` and `"l"` in
 #'   one string. Sides freed over several `free()` calls combine, and a
 #'   cell may free some sides with one type and others with another. A
-#'   composition freed with `type = "panel"` must be freed on all four sides
-#'   (`"trbl"`, the default): freeing some of its sides only is an error.
+#'   composition (a plot with insets included) freed with `type = "panel"`
+#'   must be freed on all four sides (`"trbl"`, the default): freeing some
+#'   of its sides only is an error.
 #' @return A freed cell, for [concat()], [hconcat()], [vconcat()] or
 #'   [wrap_plots()]. Drawn on its own it is `x`. The settings are kept per
 #'   side: freeing other sides of a freed cell adds them, and freeing a side
 #'   `x` already frees replaces that side's setting, with a warning, as in
-#'   patchwork.
+#'   patchwork. `free()` acts on the cells of a composition only: a freed
+#'   plot an inset is placed on (`inset(free(x), p)`) or placed as an inset
+#'   is drawn as `x`.
 #' @examples
 #' a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 #' b <- vplot(mtcars) |>
@@ -140,7 +143,7 @@ free <- function(x, type = c("panel", "label", "space"), side = "trbl") {
   if (partial && S7::S7_inherits(cell@plot, PlotComposition)) {
     cli::cli_abort(
       c(
-        "Argument {i} is a composition freed on side{?s} {.val {panel}} only.",
+        "Argument {i} is a composition (or a plot with insets) freed on side{?s} {.val {panel}} only.",
         "x" = paste(
           "{.code free(type = \"panel\")} on some sides only applies to",
           "plots; a composition freed on some sides is not supported",

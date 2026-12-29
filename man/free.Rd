@@ -50,15 +50,18 @@ block when it is freed with \code{"label"} or \code{"space"}; freed with
 \item{side}{The sides to free, any of \code{"t"}, \code{"r"}, \code{"b"} and \code{"l"} in
 one string. Sides freed over several \code{free()} calls combine, and a
 cell may free some sides with one type and others with another. A
-composition freed with \code{type = "panel"} must be freed on all four sides
-(\code{"trbl"}, the default): freeing some of its sides only is an error.}
+composition (a plot with insets included) freed with \code{type = "panel"}
+must be freed on all four sides (\code{"trbl"}, the default): freeing some
+of its sides only is an error.}
 }
 \value{
 A freed cell, for \code{\link[=concat]{concat()}}, \code{\link[=hconcat]{hconcat()}}, \code{\link[=vconcat]{vconcat()}} or
 \code{\link[=wrap_plots]{wrap_plots()}}. Drawn on its own it is \code{x}. The settings are kept per
 side: freeing other sides of a freed cell adds them, and freeing a side
 \code{x} already frees replaces that side's setting, with a warning, as in
-patchwork.
+patchwork. \code{free()} acts on the cells of a composition only: a freed
+plot an inset is placed on (\code{inset(free(x), p)}) or placed as an inset
+is drawn as \code{x}.
 }
 \description{
 In a composition the panels of neighbouring cells line up: their axis and

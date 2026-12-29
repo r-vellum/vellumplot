@@ -284,7 +284,10 @@ lm_extra <- lapply(
     # with rotated x labels, on a squeezed page
     list(container = "free_side", side = "l"),
     list(container = "free_side", side = "tb"),
-    list(container = "free_side", side = "l_label_b", page = "h2.2")
+    list(container = "free_side", side = "l_label_b", page = "h2.2"),
+    # a faceted plot freed on the right beside a faceted plot with as
+    # many panel rows
+    list(container = "free_side", side = "r", facet = "wrap")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -743,6 +746,11 @@ lm_container <- function(case, p) {
         l_label_b = hconcat(
           theme(plain, axis.text.x = element_text(angle = 90)),
           free(free(q, "label", "b"), "panel", "l"),
+          guides = collect
+        ),
+        r = hconcat(
+          plain,
+          free(facet_wrap(q, ~gear), side = "r"),
           guides = collect
         )
       )
