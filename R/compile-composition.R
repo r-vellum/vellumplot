@@ -549,29 +549,35 @@ NULL
     }
   }
   guides <- if (collect) .pool_guides(outside) else list()
+  keys_of <- function(i) if (collect) vapply(outside[[i]], .guide_key, "")
   # (only a cell whose date breaks were fitted is built again, and a
   # block of an aligned parent only for its block)
   fitted <- vapply(builds, function(b) isTRUE(b$ctx$fit_read$yes), NA)
+  # (an aligned cell's panel is fitted again below to the share the grid
+  # gives it, the collected legend in place, when the composition places
+  # its legend and its box is known)
+  on_grid <- !up && !is.null(box_mm)
+  aligned <- modes == "aligned" & !nested & !inset_plot
   if (length(guides) && any(fitted) && !isTRUE(place$block)) {
-    if (!up && !is.null(box_mm)) {
+    if (on_grid) {
       fit_pages <- .comp_fit_pages(comp, box_mm, rt0, unname(guides), place)
     }
     builds <- lapply(seq_along(builds), function(i) {
+      if (on_grid && aligned[[i]]) {
+        return(builds[[i]])
+      }
       .comp_refit(
         builds[[i]],
         plot_of(i),
         scope_of(i),
         ctx,
         pages[[i]],
-        list(
-          page = fit_pages[[i]],
-          collected = vapply(outside[[i]], .guide_key, "")
-        )
+        list(page = fit_pages[[i]], collected = keys_of(i))
       )
     })
   }
-  plans <- lapply(seq_along(builds), function(i) {
-    keys <- if (collect) vapply(outside[[i]], .guide_key, "")
+  plan_of <- function(i) {
+    keys <- keys_of(i)
     if (nested[[i]]) {
       return(.comp_nested_plan(
         comp@plots[[i]],
@@ -607,7 +613,38 @@ NULL
       free = if (i <= length(comp@free)) comp@free[[i]]
     )
     pl
-  })
+  }
+  plans <- lapply(seq_along(builds), plan_of)
+  # An aligned cell whose date breaks were fitted is built again for the
+  # panel the grid gives it (`.comp_grid_fit_pages()`): the merge shares
+  # the panel tracks out by `widths` / `heights` once every cell's axis
+  # tracks are taken, not the cells' whole boxes.
+  refit <- which(fitted & aligned)
+  if (on_grid && length(refit) && !isTRUE(place$block)) {
+    figguides <- if (collect) guides else list()
+    grid_pages <- .comp_grid_fit_pages(
+      comp,
+      plans,
+      rt0,
+      figguides,
+      box_mm,
+      place
+    )
+    for (i in refit) {
+      build <- .comp_refit(
+        builds[[i]],
+        plot_of(i),
+        scope_of(i),
+        ctx,
+        pages[[i]],
+        list(page = grid_pages[[i]] %||% fit_pages[[i]], collected = keys_of(i))
+      )
+      if (!identical(build, builds[[i]])) {
+        builds[[i]] <- build
+        plans[[i]] <- plan_of(i)
+      }
+    }
+  }
   list(plans = plans, guides = guides)
 }
 

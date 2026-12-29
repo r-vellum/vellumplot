@@ -443,6 +443,87 @@ test_that("date breaks in a composition's cells fit the panel its bands and coll
   expect_gt(changed, 0L)
 })
 
+test_that("date breaks in aligned cells fit the panel share the grid gives them under widths", {
+  wide <- vplot(two_months) |>
+    mark_line(x = d, y = v * 1e6) |>
+    labs(y = "a long\ny title")
+  narrow <- vplot(two_months) |> mark_line(x = d, y = v)
+  labels_for <- function(q, len) {
+    local_mocked_bindings(.axis_fit_panel_mm = function(...) len)
+    as.character(
+      suppressWarnings(vellumplot:::.build_panels(q))$scales$x$labels
+    )
+  }
+  # each case: the composition at width `w` and the plots of its cells
+  cases <- list(
+    wide_first = list(
+      function(w) {
+        hconcat(wide, narrow, widths = c(1, 3), width = w, height = 3)
+      },
+      list(wide, narrow)
+    ),
+    wide_last = list(
+      function(w) {
+        hconcat(narrow, wide, widths = c(1, 3), width = w, height = 3)
+      },
+      list(narrow, wide)
+    ),
+    design = list(
+      function(w) {
+        concat(
+          wide,
+          narrow,
+          design = "AB",
+          widths = c(1, 3),
+          width = w,
+          height = 3
+        )
+      },
+      list(wide, narrow)
+    )
+  )
+  for (case in names(cases)) {
+    cs <- cases[[case]]
+    checked <- 0L
+    for (w in seq(4, 8, by = 0.5)) {
+      s <- suppressWarnings(vellum::as_vellum_scene(cs[[1]](w)))
+      pn_ <- vellum::vl_scene_model(s)$panels
+      tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+      tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+      mid <- (tx$x0 + tx$x1) / 2
+      for (k in 1:2) {
+        pp <- pn_[pn_$name == sprintf("cell-%d-panel-1-1", k), ]
+        drawn <- tx$label[
+          tx$y0 >= pp$y1 &
+            tx$y0 <= pp$y1 + 10 &
+            mid >= pp$x0 - 20 &
+            mid <= pp$x1 + 20
+        ]
+        wmm <- (pp$x1 - pp$x0) / 96 * 25.4
+        want <- labels_for(cs[[2]][[k]], wmm)
+        info <- paste(case, w, "in, cell", k)
+        # (the end labels of a candidate take an end-tick spacer that the
+        # drawn labels may not: a width whose breaks change within 2 mm is
+        # left out, so a font's metrics cannot tip it, as is one too
+        # narrow for any candidate, where the drawer's thinning decides)
+        if (
+          !identical(
+            labels_for(cs[[2]][[k]], wmm - 2),
+            labels_for(cs[[2]][[k]], wmm + 2)
+          ) ||
+            identical(want, labels_for(cs[[2]][[k]], 0.1))
+        ) {
+          next
+        }
+        checked <- checked + 1L
+        # the drawn breaks are those the panel's drawn width gives
+        expect_identical(drawn, want, info = info)
+      }
+    }
+    expect_gt(checked, 0L, label = paste(case, "widths checked"))
+  }
+})
+
 test_that("date breaks for facet columns draw no fewer labels than the densest set that fits a panel", {
   # The breaks and labels the fit picks for plot `p`, and whether it found
   # them to fit whole; `pair = FALSE` picks them without the end pair of

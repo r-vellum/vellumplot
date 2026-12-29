@@ -1010,6 +1010,63 @@ compose_annotation <- function(
   })
 }
 
+# The box (inches) each aligned cell of composition `comp` lays itself out
+# on for its date-break fit, read from the aligned grid of its `plans`
+# (with the collected legend `figguides`) on the box `box_mm` (mm) inside
+# the figure's margin, trimmed as placement `place` says: its own fixed
+# tracks and plot margin, plus the mm the grid gives its panel tracks.
+# The grid shares the panel tracks out by `widths` / `heights` once every
+# cell's axis tracks are taken (the merge giving each cell its row's and
+# column's widest), so a cell beside one with a wide axis gets less panel
+# than its share of the whole box would leave it. A provisional grid:
+# before the solve wraps, spaces and drops. NULL entries for the cells
+# that are not aligned, and all of them when the grid leaves no room.
+.comp_grid_fit_pages <- function(comp, plans, rt0, figguides, box_mm, place) {
+  out <- vector("list", length(plans))
+  own <- c(comp@width, comp@height)
+  if (isTRUE(all.equal(unname(box_mm), own * 25.4))) {
+    box_mm <- .px_page(own, comp@dpi) * 25.4
+  }
+  m <- .comp_apply_band_trim(
+    rep_len(rt0[["plot.margin"]] %||% 0, 4L),
+    place$trim
+  )
+  glo <- .composition_grid(
+    plans,
+    comp,
+    rt0,
+    figguides,
+    box_mm[2] - m[1] - m[3],
+    box_mm[1] - m[2] - m[4]
+  )
+  one <- .comp_null_mm(glo, m, box_mm / 25.4)
+  if (!all(is.finite(one)) || any(one <= 0)) {
+    return(out)
+  }
+  gw <- .unit_parts(glo$widths)
+  gh <- .unit_parts(glo$heights)
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    if (.comp_block(pl) || is.null(pl$lay)) {
+      next
+    }
+    gm <- glo$map[[i]]
+    cols <- gm$panel_col:gm$panel_col_last
+    rows <- gm$panel_row:gm$panel_row_last
+    panel <- c(sum(gw$weight[cols]) * one[[1]], sum(gh$weight[rows]) * one[[2]])
+    fixed <- function(u) {
+      p <- .unit_parts(u)
+      sum(p$mm[p$weight == 0], na.rm = TRUE)
+    }
+    pm <- rep_len(pl$rt[["plot.margin"]] %||% 0, 4L)
+    out[[i]] <- (panel +
+      c(fixed(pl$lay$widths), fixed(.lay_heights(pl$lay))) +
+      c(pm[2] + pm[4], pm[1] + pm[3])) /
+      25.4
+  }
+  out
+}
+
 # The rows a composition's figure bands take for the date-break fit of its
 # cells (`.comp_fit_pages()`), measured on the box `box_mm` (mm, w / h)
 # inside the figure's margin `m` (t, r, b, l mm): `top` (a margin row, the
