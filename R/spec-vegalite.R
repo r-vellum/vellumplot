@@ -3915,18 +3915,21 @@ NULL
 
 # An ECDF (`mark_ecdf()`, an exported step line over one position) as the
 # transforms that compute it, per group (the layer's discrete channels and
-# the facets): the rows with a value, sorted, and a `cume_dist` window, which
-# gives a run of tied values the proportion after the run, as vellumplot's
-# step does; a weighted ECDF sums its weights up to and including each row's
-# peers and divides by its group's total. The proportion is the other
-# position (`ecdf`). Vega-Lite has no row at an axis end, so a padded step
-# (`pad = TRUE`) is carried out to the smallest and largest value of the
-# layer (per panel on a free axis), at 0 and 1: vellumplot carries it to the
-# panel edges. A line joins its points in the order of the value and then of
-# the proportion, so the padding row at a value the data holds comes first.
-# An ECDF along y rises along x as a step taken vertically first
-# (Vega-Lite's "step-before"). A value that is not a number, or a field
-# name the computed ones would clash with, is reported as a dropped stat.
+# the facets): the rows with a value, sorted, and a window that counts the
+# rows (a weighted ECDF: sums the weights) up to and including each row and
+# its peers, the rows tied with it, over the group's count (total weight). A
+# run of tied values so takes the proportion after the run, as vellumplot's
+# step does. A missing weight counts as 0, as in vellumplot: Vega's sums skip
+# it. A group whose weights sum to 0, which vellumplot skips, draws nothing.
+# The proportion is the other position (`ecdf`). Vega-Lite has no row at an
+# axis end, so a padded step (`pad = TRUE`) is carried out to the smallest
+# and largest value of the layer (per panel on a free axis), at 0 and 1:
+# vellumplot carries it to the panel edges. A line joins its points in the
+# order of the value and then of the proportion, so the padding row at a
+# value the data holds comes first. An ECDF along y rises along x as a step
+# taken vertically first (Vega-Lite's "step-before"). A value that is not a
+# number, or a field name the computed ones would clash with, is reported as
+# a dropped stat.
 .vl_ecdf_transforms <- function(res, L, notes, facets = NULL, resolve = NULL) {
   if (!identical(L[["stat"]], "ecdf")) {
     return(res)
@@ -3988,10 +3991,12 @@ NULL
   tr <- list(list(filter = list(field = field, valid = TRUE)))
   total <- list(op = "count", as = nm("total"))
   upto <- list(op = "count", as = nm("upto"))
+  # a group whose weights sum to 0 has no proportions
+  skip_empty <- NULL
   if (is.character(w)) {
-    tr <- c(tr, list(list(filter = list(field = w, valid = TRUE))))
     total <- list(op = "sum", field = w, as = nm("total"))
     upto <- list(op = "sum", field = w, as = nm("upto"))
+    skip_empty <- list(list(filter = paste0(dat(nm("total")), " > 0")))
   }
   tr <- c(
     tr,
@@ -3999,10 +4004,12 @@ NULL
       c(
         list(joinaggregate = list(total, list(op = "count", as = nm("n")))),
         grp(by)
-      ),
-      # the default frame holds every row up to this one and its peers, the
-      # rows tied with it (Vega's `cume_dist` misses the peers of a group's
-      # first row)
+      )
+    ),
+    skip_empty,
+    list(
+      # the default frame holds every row up to this one and its peers
+      # (Vega's `cume_dist` would miss the peers of a group's first row)
       c(
         list(
           window = list(upto, list(op = "row_number", as = nm("row"))),
@@ -4303,7 +4310,7 @@ NULL
   }
   total <- tr[[j]]$joinaggregate[[1]]
   w <- if (identical(total$op, "sum")) total$field
-  start <- j - 1L - !is.null(w)
+  start <- j - 1L
   filt <- if (start >= 1L) tr[[start]]$filter
   field <- if (is.list(filt) && isTRUE(filt$valid)) filt$field
   enc <- v$encoding
