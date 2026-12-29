@@ -443,13 +443,26 @@ test_that("a faceted plot freed with type panel on some sides keeps its panels e
   expect_near(size(pn, 2, "w"), size(pn, 1, "w")[1], 0.01)
   expect_near(size(pn, 2, "h"), size(pn, 1, "h")[1], 0.01)
   # freed on the bottom under the same plot: its panels stay equal to each
-  # other, as wide as the ones above, and keep their height
-  pn <- fr_cells_all(vellum::as_vellum_scene(
+  # other and as wide as the ones above, and its panel area and its own x
+  # axis below it together take the height the plot above gives its panel
+  # area alone (both rows share the grid's panel weight alike)
+  s <- vellum::as_vellum_scene(
     vconcat(f3col, free(f3col, side = "b"), width = 5, height = 7)
-  ))
+  )
+  pn <- fr_cells_all(s)
   expect_near(size(pn, 2, "h"), size(pn, 2, "h")[1], 0.01)
   expect_near(size(pn, 2, "w"), size(pn, 1, "w")[1], 0.01)
-  expect_gt(min(size(pn, 2, "h")), 0.8 * min(size(pn, 1, "h")))
+  area <- function(k) {
+    p <- pn[grepl(sprintf("^cell-%d-", k), pn$name), , drop = FALSE]
+    c(t = min(p$y0), b = max(p$y1))
+  }
+  tx <- drawn_text(s)
+  title2 <- max(tx$y1[tx$label == "hp"])
+  with_axis <- title2 - area(2)[["t"]]
+  above <- area(1)[["b"]] - area(1)[["t"]]
+  # (the title's box ends at most its bottom margin short of its track)
+  expect_lte(with_axis, above + 0.5)
+  expect_gt(with_axis, above - 6)
 })
 
 test_that("a freed plot's x title and bottom legend stay on the page", {
