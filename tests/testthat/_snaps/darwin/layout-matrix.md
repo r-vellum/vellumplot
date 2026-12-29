@@ -1628,28 +1628,28 @@
       cell-1-axis-title-x
       cell-1-legend-inside-anchor
         cell-1-legend
-      cell-1-inset-1
-        cell-1-inset-1-plot
-          cell-1-inset-1-plot-background
-          cell-1-inset-1-panel-area
-            cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
-            cell-1-inset-1-axis-y-1
-            cell-1-inset-1-axis-title-y
-      cell-2-panel-1-1 {layer-1-point-g3}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-8
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-2-legend-inside-anchor
         cell-2-legend
-      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
+      cell-1-inset-1
+        cell-1-inset-1-plot
+          cell-1-inset-1-plot-background
+          cell-1-inset-1-panel-area
+            cell-1-inset-1-panel-1-1 {layer-1-bar-g3}
+            cell-1-inset-1-axis-y-1
+            cell-1-inset-1-axis-title-y
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-1-inset-1-panel-1-1
       text cell-1-axis-title-y: wt
       text cell-1-axis-title-x: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
-      text cell-1-inset-1-axis-title-y: count
       text cell-2-axis-title-y: hp
       text cell-2-axis-title-x: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
       key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
       key legend:color (6)
@@ -1659,22 +1659,22 @@
       model cell-1-axis-y-4 (no meta)
       model cell-1-axis-x-3 (no meta)
       model cell-1-legend (no meta)
-      model cell-1-inset-1-plot-background (no meta)
-      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
-        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
-      model cell-1-inset-1-axis-y-1 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
       model cell-2-axis-y-4 (no meta)
       model cell-2-axis-x-8 (no meta)
       model cell-2-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-1-inset-1-axis-y-1 (no meta)
       meta cell-1:p1-1:l1: legend=32 cond=32 join=32
       meta cell-2:p1-1:l1: legend=32 cond=32 join=32
       meta legend:color: legend_for=6 tooltip=6
       cond: cell-1:pick:color, cell-2:pick:color
-      lint scales: cell-1 color(3); cell-1-inset-1 none; cell-2 color(3)
+      lint scales: cell-1 color(3); cell-2 color(3); cell-1-inset-1 none
 
 # case 32: container=nested facet=none legend=none sec=x coord=fixed marginal=none inset=none xlab=short page=short titles=none interact=selection anim=none
 
@@ -2311,47 +2311,47 @@
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-1-inset-1
-        cell-1-inset-1-plot
-          cell-1-inset-1-plot-background
-          cell-1-inset-1-panel-area
-            cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
-            cell-1-inset-1-axis-y-2
-            cell-1-inset-1-axis-x-3
-            cell-1-inset-1-axis-title-y
-            cell-1-inset-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g3}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-6
       cell-2-axis-x-10
       cell-2-axis-title-y
       cell-2-axis-title-x
-      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
+      cell-1-inset-1
+        cell-1-inset-1-plot
+          cell-1-inset-1-plot-background
+          cell-1-inset-1-panel-area
+            cell-1-inset-1-panel-1-1 {layer-1-bar-g3}
+            cell-1-inset-1-axis-y-2
+            cell-1-inset-1-axis-x-3
+            cell-1-inset-1-axis-title-y
+            cell-1-inset-1-axis-title-x
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-1-inset-1-panel-1-1
       text legend: cyl_f | 4 | 6 | 8
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
       text cell-1-inset-1-axis-title-y: count
       text cell-1-inset-1-axis-title-x: mpg
       text cell-1-inset-1-panel-area: Inset
-      text cell-2-axis-title-y: qsec
-      text cell-2-axis-title-x: hp
       model legend (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
       model cell-1-axis-y-6 (no meta)
       model cell-1-axis-x-3 (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-6 (no meta)
+      model cell-2-axis-x-10 (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
         y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
       model cell-1-inset-1-axis-y-2 (no meta)
       model cell-1-inset-1-axis-x-3 (no meta)
-      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
-        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-axis-y-6 (no meta)
-      model cell-2-axis-x-10 (no meta)
-      lint scales: cell-1 color(3); cell-1-inset-1 none; cell-2 color(3)
+      lint scales: cell-1 color(3); cell-2 color(3); cell-1-inset-1 none
       lint legends: legend(3)
 
 # case 47: container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=long page=normal titles=titles interact=none anim=none
@@ -2371,17 +2371,17 @@
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-1-inset-1
-        cell-1-inset-1-plot
-          cell-1-inset-1-plot-background
-          cell-1-inset-1-panel-area
-            cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
-            cell-1-inset-1-axis-y-1
-      cell-2-panel-1-1 {layer-1-point-g3}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-14
       cell-2-axis-x-3
       cell-2-axis-title-y
       cell-2-axis-title-x
+      cell-1-inset-1
+        cell-1-inset-1-plot
+          cell-1-inset-1-plot-background
+          cell-1-inset-1-panel-area
+            cell-1-inset-1-panel-1-1 {layer-1-bar-g3}
+            cell-1-inset-1-axis-y-1
       comp-3-legend
       cell-3-panel-1-1 {layer-1-point-g4}
       cell-3-axis-y-4
@@ -2393,7 +2393,7 @@
       cell-4-axis-x-3
       cell-4-axis-title-y
       cell-4-axis-title-x
-      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-1-inset-1-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text <root>: A title | A subtitle | A caption
       text comp-1-legend: cyl_f | 4 | 6 | 8
       text cell-1-axis-title-y: mpg
@@ -2411,16 +2411,16 @@
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
       model cell-1-axis-y-6 (no meta)
       model cell-1-axis-x-3 (no meta)
-      model cell-1-inset-1-plot-background (no meta)
-      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
-        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
-      model cell-1-inset-1-axis-y-1 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-2-axis-y-14 (no meta)
       model cell-2-axis-x-3 (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-1-inset-1-axis-y-1 (no meta)
       model comp-3-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
@@ -2432,7 +2432,7 @@
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
       model cell-4-axis-y-12 (no meta)
       model cell-4-axis-x-3 (no meta)
-      lint scales: cell-1 color(3); cell-1-inset-1 none; cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint scales: cell-1 color(3); cell-2 color(3); cell-1-inset-1 none; cell-3 color(3); cell-4 color(3)
       lint legends: comp-1-legend(3) comp-3-legend(3)
 
 # case 49: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=none interact=none anim=none
@@ -3406,9 +3406,9 @@
       case 28 c0690e0f9a88142aae004c1cea807398
       case 29 5d7713f1a37aebd32c3232e91b42d39e
       case 30 0877d05a0946e2f486a0d6cd803ed44b
-      case 31 02ea22d7b2750912c2a91eec8986e64c
+      case 31 6160c2367c14ceb487db319d79704d4d
       case 32 5beb33eccdf5f3ede57f0a7f201b0302
-      case 33 64ef6c71f072f8e4a2ef1378a84347c8
+      case 33 70c3873524d853b9ff19eb9b84b76ac3
       case 34 1a5c7456c896fc62c24ab2103872d06c
       case 35 e9559227aae00214671e32e5d9eaa4a8
       case 36 fb7184d1e6680e35949c4b5d1c3509ee c0cc8efd079ea6a894eda0f91d5bac58
@@ -3421,8 +3421,8 @@
       case 43 de8d500d0cb5a22b68dca4d7f082b38f
       case 44 9120810fda214de0bbfca5dcf4e212b7
       case 45 46c8a1628efc6b42b79b9a94ddca487f
-      case 46 674206066b3368b0bb73885c5b895a69
-      case 47 719e043041046388d2c72d77641fd596
+      case 46 1148ed02fea070b3d8b70848ea8bcecc
+      case 47 7dc88352834b4e2686f66dfe38047e49
       case 48 13843883b7597a04f0bc5481439017e3
       case 49 28625057ddfd1c8b87d29064ed342450
       case 50 d235b6e4f649f9023d750ca9cc7c33e7

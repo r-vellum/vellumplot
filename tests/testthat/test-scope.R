@@ -213,18 +213,19 @@ test_that("inset panels are named and celled by their scope", {
   sc <- suppressWarnings(vellum::as_vellum_scene(x))
   pn <- vellum::vl_scene_model(sc)$panels
   pn <- pn[grepl("panel-", pn$name), ]
+  # (in draw order: the insets over the cells once every cell is drawn)
   expect_identical(
     pn$name,
     c(
       "cell-1-panel-1-1",
-      "cell-1-inset-1-panel-1-1",
       "cell-2-panel-1-1",
+      "cell-1-inset-1-panel-1-1",
       "cell-2-inset-1-panel-1-1"
     )
   )
   expect_identical(
     vapply(pn$meta, function(m) m$cell %||% NA_character_, ""),
-    c("cell-1", "cell-1:inset-1", "cell-2", "cell-2:inset-1")
+    c("cell-1", "cell-2", "cell-1:inset-1", "cell-2:inset-1")
   )
   # provenance names the inset's panel the same way
   pr <- attr(sc, "vellumplot_provenance")

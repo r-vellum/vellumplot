@@ -140,3 +140,27 @@ test_that("an inset behind a cell's plot keeps the cell laid out on its own", {
     match("cell-2-plot-background", nm)
   )
 })
+
+test_that("an inset over a cell draws after every cell of the composition", {
+  pa <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pb <- vplot(mtcars) |> mark_point(x = wt, y = disp)
+  pc <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
+  # (an inset reaching to its block's edge, where the cell drawn after it
+  # lets its end tick labels overhang into the gap)
+  cell <- inset(
+    pa,
+    pc,
+    align_to = "full",
+    left = 0.6,
+    right = 1,
+    bottom = 0,
+    top = 0.4
+  )
+  for (comp in list(hconcat(cell, pb), vconcat(cell, pb), hconcat(pb, cell))) {
+    nm <- vellum::vl_node_names(vellum::as_vellum_scene(comp))
+    ins <- match("cell-1-inset-1", sub("^cell-2-inset", "cell-1-inset", nm))
+    expect_false(is.na(ins))
+    cells <- grep("^cell-[12]-(?!inset)", nm, perl = TRUE)
+    expect_gt(ins, max(cells))
+  }
+})
