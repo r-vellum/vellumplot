@@ -2269,7 +2269,8 @@ NULL
 # lines it takes, and `word`, its longest word, `.ytitle_extent()`), how
 # tall the panels it spans are (`room`, mm on the page) and how long a title
 # centred on them can be and keep its ink on the page (`reach`: the room
-# and twice the nearer of the heights above and below the panels), or
+# and twice the nearer of the heights above and below it, its own margins
+# included), or
 # NULL when that is not known (no page or no title drawn; polar panels have
 # none).
 .ytitle_need <- function(
@@ -2318,6 +2319,7 @@ NULL
   # (its own top and bottom margins keep the text off the ends of the rows;
   # a secondary title mirrors only its left and right ones)
   room <- room - .margin_v(el)
+  tm <- .el_margin(el)
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
   # (an aspect-locked grid shorter than the page sits centred on it, the
   # slack shared above and below)
@@ -2337,7 +2339,8 @@ NULL
     room = room,
     lines = ext$lines,
     word = ext$word,
-    reach = room + 2 * min(above, below)
+    # (centred between its own margins: they count towards the page)
+    reach = room + 2 * min(above + tm[1], below + tm[3])
   )
 }
 

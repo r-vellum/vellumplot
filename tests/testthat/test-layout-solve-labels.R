@@ -195,6 +195,15 @@ test_that("a y title with a word longer than the panels is left out rather than 
   # one that runs past the panels but stays on the page is kept
   s <- short_plot(4, 1.3, "mpg")
   expect_true("mpg" %in% drawn_text(s)$label)
+  # the title's own margins are room it may reach into
+  s <- layout_scene(
+    vplot(mtcars, width = 4, height = 1.4) |>
+      mark_point(x = wt, y = mpg) |>
+      labs(y = "mmmmmQ") |>
+      theme(axis.title.y = element_text(margin = c(8, 2, 0, 0)))
+  )
+  expect_true(ink_on_page(s, 4, 1.4))
+  expect_true("mmmmmQ" %in% drawn_text(s)$label)
   # on a taller plot the title fits its panels and stays
   s <- short_plot(4, 3, "Miles\nper\ngallon")
   expect_true(ink_on_page(s, 4, 3))
