@@ -781,18 +781,9 @@ NULL
 # `.comp_overlays()`) layered `on_top` or behind, each over its span of the
 # solved grid `glo` (`.comp_overlay_span()`) pushed as the current layout,
 # sized from the grid with one `null` unit `null_mm` mm (w / h; the inset's
-# own page when unknown), for the cells `cells` only. They draw in their
-# cell's plot context.
-.comp_draw_overlays <- function(
-  scene,
-  overlays,
-  plans,
-  glo,
-  null_mm,
-  on_top,
-  cells = seq_along(overlays)
-) {
-  for (i in intersect(cells, which(!vapply(overlays, is.null, NA)))) {
+# own page when unknown). They draw in their cell's plot context.
+.comp_draw_overlays <- function(scene, overlays, plans, glo, null_mm, on_top) {
+  for (i in which(!vapply(overlays, is.null, NA))) {
     ov <- overlays[[i]]
     for (k in seq_along(ov$insets)) {
       ins <- ov$insets[[k]]
@@ -2358,7 +2349,6 @@ NULL
     pl <- plans[[i]]
     if (.comp_block(pl) && isTRUE(pl$drawn)) {
       scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m)
-      scene <- .comp_draw_overlays(scene, overlays, plans, glo, one$mm, TRUE, i)
     }
   }
   for (i in seq_along(plans)) {
@@ -2377,9 +2367,11 @@ NULL
     placed$legend_side_shift <- side_shift(i, placed)
     placed$title_nudge <- .comp_title_nudge(pl, placed, glo, one$mm)
     scene <- .draw_planned(scene, pl, placed = placed)
-    # (and its insets over it, when it is a plot with insets)
-    scene <- .comp_draw_overlays(scene, overlays, plans, glo, one$mm, TRUE, i)
   }
+  # The insets over the cells that are plots with insets, once every cell
+  # is drawn: an inset reaching to its block's edge is not painted over by
+  # the end tick labels a neighbour drawn later lets overhang into the gap.
+  scene <- .comp_draw_overlays(scene, overlays, plans, glo, one$mm, TRUE)
   for (i in which(!is.na(glo$tags))) {
     scene <- .draw_tag_corner(scene, glo$map[[i]], glo$tags[i], rt0)
   }
