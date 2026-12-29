@@ -171,6 +171,56 @@ test_that("a y title longer than the panels wraps or is left out", {
   expect_true(is.na(solved_plan(ok)$lay$ytitle_wrap_mm))
 })
 
+test_that("a y title with a word longer than the panels is left out rather than run off the page", {
+  # wrapped to the panels' height, a word longer than that keeps its line
+  # and runs past both ends of the panels: on a short plot, off the page
+  short_plot <- function(w, h, title) {
+    p <- vplot(mtcars, width = w, height = h) |>
+      mark_point(x = wt, y = mpg) |>
+      labs(y = title, caption = "A caption")
+    layout_scene(p)
+  }
+  ink_on_page <- function(s, w, h) {
+    tx <- drawn_text(s)
+    all(tx$x0 >= 0 & tx$y0 >= 0 & tx$x1 <= w * 96 & tx$y1 <= h * 96)
+  }
+  for (title in c("Miles\nper\ngallon", "Miles per gallon")) {
+    expect_true(ink_on_page(short_plot(4, 1, title), 4, 1))
+  }
+  # a word far longer than the panels and the rows around them goes, said so
+  s <- short_plot(4, 1, "Supercalifragilistic")
+  expect_true(ink_on_page(s, 4, 1))
+  expect_false("Supercalifragilistic" %in% drawn_text(s)$label)
+  expect_match(scene_warnings(s), "left out .*y-axis title", all = FALSE)
+  # one that runs past the panels but stays on the page is kept
+  s <- short_plot(4, 1.3, "mpg")
+  expect_true("mpg" %in% drawn_text(s)$label)
+  # the title's own margins are room it may reach into
+  s <- layout_scene(
+    vplot(mtcars, width = 4, height = 1.4) |>
+      mark_point(x = wt, y = mpg) |>
+      labs(y = "mmmmmQ") |>
+      theme(axis.title.y = element_text(margin = c(8, 2, 0, 0)))
+  )
+  expect_true(ink_on_page(s, 4, 1.4))
+  expect_true("mmmmmQ" %in% drawn_text(s)$label)
+  # on a taller plot the title fits its panels and stays
+  s <- short_plot(4, 3, "Miles\nper\ngallon")
+  expect_true(ink_on_page(s, 4, 3))
+  yt <- drawn_text(s)
+  yt <- yt[grepl("gallon", yt$label), ]
+  expect_equal(nrow(yt), 1L)
+  pn <- scene_panel(s, "panel-1-1")
+  expect_gte(yt$y0, pn$py0 - 0.5)
+  expect_lte(yt$y1, pn$py1 + 0.5)
+  expect_length(scene_warnings(s), 0L)
+  # a title whose words fit its wrap still wraps
+  p <- cars_by_cyl() |> labs(y = "miles per gallon of fuel")
+  p@width <- 3.72
+  p@height <- 1.92
+  expect_true(is.finite(solved_plan(p)$lay$ytitle_wrap_mm))
+})
+
 test_that("an aspect-locked panel that would collapse frees rows or warns", {
   # the extent of an aspect-locked panel follows the binding direction
   tk <- data.frame(

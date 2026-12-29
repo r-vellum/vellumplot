@@ -4170,7 +4170,10 @@ NULL
   }
   # Infinite positions land on the (final) panel edge.
   if (!isTRUE(sc$discrete)) {
-    sc <- .scale_set(sc, map = .inf_to_edge(sc$map, sc$domain))
+    sc <- .scale_set(
+      sc,
+      map = .inf_to_edge(sc$map, sc$domain, .pool_numbers(values))
+    )
   }
   if (hidden) {
     sc <- .scale_set(sc, breaks = numeric(0), labels = character(0))
@@ -4763,15 +4766,30 @@ NULL
 }
 
 # A continuous position map that puts an infinite data position on the panel
-# edge, as ggplot2 does: `x = Inf` is the right edge, `-Inf` the left (under a
-# reverse transform, mirrored). Only infinite *data* moves: a finite value a
-# transform cannot represent (0 on a log axis) stays non-finite, so the marks
-# and density estimates that drop it still do. `domain` is the final native
-# domain.
-.inf_to_edge <- function(map, domain) {
+# edge: `x = Inf` is the right edge, `-Inf` the left (under a reverse
+# transform, mirrored), as ggplot2 does where the transform maps the
+# infinity to one. Where it does not (log of -Inf, exp of -Inf, either end
+# of the reciprocal) the infinity goes to the edge the transform runs
+# towards, where ggplot2 draws at the transform's finite value (0) instead.
+# Only infinite *data* moves: a finite value a transform cannot represent (0
+# on a log axis) stays non-finite, so the marks and density estimates that
+# drop it still do. `domain` is the final native domain; `data` the axis's
+# finite data values (data units), around which the direction of a
+# transform with no infinite end is read.
+.inf_to_edge <- function(map, domain, data = NULL) {
   force(map)
   lo <- min(domain)
   hi <- max(domain)
+  dir <- NULL
+  direction <- function() {
+    if (is.null(dir)) {
+      dir <<- .inf_map_direction(map)
+      if (is.na(dir)) {
+        dir <<- .map_direction_at(map, data)
+      }
+    }
+    dir
+  }
   function(x) {
     out <- map(x)
     # a date, date-time, time of day (`hms`) or other `difftime` is not
@@ -4782,20 +4800,59 @@ NULL
     inf <- is.numeric(xv) & !is.na(xv) & is.infinite(xv)
     if (any(inf) && is.numeric(out)) {
       # A transform with no value at one end (log or sqrt of -Inf) maps that
-      # infinity to NaN: it goes to the edge the transform runs towards,
-      # which `map(c(-Inf, Inf))` shows at the other end.
-      lost <- inf & is.na(out)
-      if (any(lost)) {
-        dir <- .inf_map_direction(map)
-        if (!is.na(dir)) {
-          out[lost] <- sign(xv[lost]) * dir * Inf
-        }
+      # infinity to NaN, and one with no infinite end (the reciprocal, whose
+      # ends both map to 0) to a finite value: either goes to the edge the
+      # transform runs towards, which `map(c(-Inf, Inf))` shows at the other
+      # end, or else the data's range does.
+      lost <- inf & (is.na(out) | is.finite(out))
+      if (any(lost) && !is.na(direction())) {
+        out[lost] <- sign(xv[lost]) * direction() * Inf
       }
-      out[inf & !is.na(out) & out > 0] <- hi
-      out[inf & !is.na(out) & out < 0] <- lo
+      # (both sides are chosen before either moves: on an axis of negative
+      # values the high edge is itself below 0)
+      up <- inf & !is.na(out) & out > 0
+      down <- inf & !is.na(out) & out < 0
+      out[up] <- hi
+      out[down] <- lo
     }
     out
   }
+}
+
+# The direction a position map runs at the data values `data` (data
+# units): 1 where it increases, -1 where it decreases, NA when that is not
+# known. It is read over a small step around the value nearest the data's
+# median that the map sends to finite positions, so a transform with a pole
+# (the reciprocal at 0) is read on the data's side of it.
+.map_direction_at <- function(map, data) {
+  data <- suppressWarnings(as.numeric(data))
+  data <- unique(data[is.finite(data)])
+  if (!length(data)) {
+    return(NA_real_)
+  }
+  mid <- stats::median(data)
+  for (at in utils::head(data[order(abs(data - mid))], 5L)) {
+    step <- max(abs(at), 1) * 1e-6
+    ends <- tryCatch(
+      suppressWarnings(as.numeric(map(at + c(-step, 0, step)))),
+      error = function(e) NULL
+    )
+    if (length(ends) == 3L && all(is.finite(ends)) && ends[3] != ends[1]) {
+      return(sign(ends[3] - ends[1]))
+    }
+  }
+  NA_real_
+}
+
+# The finite numbers among a position's pooled values `values` (a list of
+# vectors, `.axis_pool()`): plain numbers only.
+.pool_numbers <- function(values) {
+  out <- unlist(
+    lapply(values, function(v) if (is.numeric(v) && !is.object(v)) v),
+    use.names = FALSE
+  )
+  out <- suppressWarnings(as.numeric(out))
+  out[is.finite(out)]
 }
 
 # Whether the position map `map` runs up (1) or down (-1) as its data value
