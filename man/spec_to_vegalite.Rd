@@ -398,7 +398,14 @@ summary by a named function (\code{fun = "mean"}, \code{"median"}, \code{"min"},
 \code{"sum"}, \code{"var"}, \code{"sd"}) as an aggregate of the value axis, its mean and
 standard error (\code{fun.data = "mean_se"}) on an error bar as the
 \code{"stderr"} extent. This holds for a stat drawn by another mark
-(\code{mark_line(stat = "density")}) too. Other stats are reported.
+(\code{mark_line(stat = "density")}) too. \code{\link[=mark_ecdf]{mark_ecdf()}} exports as the
+transforms that compute it per group (a running count of the sorted
+values, or a running sum of its \code{weight}, over the group's total, a run
+of tied values as one step) on a step line, and imports back as
+\code{\link[=mark_ecdf]{mark_ecdf()}}. Vega-Lite has no row at an axis end, so a padded ECDF
+(\code{pad = TRUE}) runs from the layer's smallest to its largest value (per
+panel on a free axis) rather than from panel edge to panel edge. Other
+stats are reported.
 
 A layer's own data (a layer's \verb{data =}) exports as that layer's \code{data}:
 its rows inline as \code{values}, up to the size the plot's data is written
