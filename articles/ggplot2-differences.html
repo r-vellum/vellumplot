@@ -122,12 +122,13 @@
 <p>With <code>x = c(1, 2, 10)</code> and <code>y = c(1, 2, NA)</code>, vellumplot drops the third row and the x axis covers 1 to 2. ggplot2 trains the x axis on all three rows before dropping the row, so its axis runs to 10 with nothing drawn there.</p>
 <p>Why: the axis covers what is drawn. A row that is not drawn does not stretch it.</p>
 <p>For the ggplot2 result, set <code>limits = range(x)</code> on the scale.</p>
-</section><section class="level3"><h3 id="inf-sits-on-the-panel-edge-on-a-log-or-sqrt-axis">
-<code>-Inf</code> sits on the panel edge on a log or sqrt axis<a class="anchor" aria-label="anchor" href="#inf-sits-on-the-panel-edge-on-a-log-or-sqrt-axis"></a>
+</section><section class="level3"><h3 id="inf-and-inf-sit-on-the-panel-edge-on-a-log-sqrt-exp-or-reciprocal-axis">
+<code>-Inf</code> and <code>Inf</code> sit on the panel edge on a log, sqrt, exp or reciprocal axis<a class="anchor" aria-label="anchor" href="#inf-and-inf-sit-on-the-panel-edge-on-a-log-sqrt-exp-or-reciprocal-axis"></a>
 </h3>
 <p><code>annotate("rect", xmin = -Inf, xmax = 5, ymin = 1, ymax = 2)</code> under <code><a href="../reference/scale_x_continuous.html">scale_x_log10()</a></code> (or <code><a href="../reference/scale_x_continuous.html">scale_x_sqrt()</a></code>) draws the rectangle from the left edge of the panel, as <code>-Inf</code> does on a linear axis. ggplot2 transforms <code>-Inf</code> to <code>NaN</code> there, warns “NaNs produced” and drops the rectangle’s left edge.</p>
-<p>Why: <code>-Inf</code> names the low end of the axis whatever its transform, and an ECDF’s padding row, which ggplot2 adds after the transform, needs the same reading to start its step at the edge.</p>
-<p>For the ggplot2 result, leave such rows out on a log or sqrt axis.</p>
+<p>The same holds for a transform that maps an infinity to a finite value: <code>x = -Inf</code> under <code>scale_x_continuous(trans = "exp")</code>, and either infinity under <code>trans = "reciprocal"</code>, sit on the panel edge the transform runs towards (on positive or negative data the reciprocal decreases, so <code>Inf</code> is the left edge). ggplot2 draws them at the transform’s value there, 0.</p>
+<p>Why: <code>-Inf</code> and <code>Inf</code> name the ends of the axis whatever its transform, and an ECDF’s padding rows, which ggplot2 adds after the transform, need the same reading to start and end the step at the edges.</p>
+<p>For the ggplot2 result, give the finite value (0 for the reciprocal) instead of the infinity, or leave such rows out on a log or sqrt axis.</p>
 </section><section class="level3"><h3 id="oob-scalesoob_squish-moves-values-not-bar-edges">
 <code>oob = scales::oob_squish</code> moves values, not bar edges<a class="anchor" aria-label="anchor" href="#oob-scalesoob_squish-moves-values-not-bar-edges"></a>
 </h3>
