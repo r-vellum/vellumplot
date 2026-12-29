@@ -1341,9 +1341,10 @@ NULL
 # 0, so only a step that keeps its labels grows it. A nested composition
 # is short when its own grid is (`.comp_nested_short()`), its plans kept in
 # the environment `cache` between calls. An aligned cell that lays out
-# some sides of direction `dir` itself (`.comp_own_sides()`) is short too
-# while its panels, which share its region with its own tracks there, get
-# less than `.PANEL_MIN_MM`: the track model does not see those tracks, so
+# some sides of direction `dir` itself (`.comp_own_sides()`), or whose
+# panels collapse into one panel area in `dir` (`pl$collapse`), is short
+# too while its panels, which share its region with its own tracks there
+# (or its strips and axes between them), get less than `.PANEL_MIN_MM`: the track model does not see those tracks, so
 # the steps that grow its panels (its own tracks' kinds among them) are
 # taken for it as for a block. Empty when the grid has no such cell or its
 # size is unknown.
@@ -1356,7 +1357,9 @@ NULL
   sides <- if (dir == "row") c("t", "b") else c("l", "r")
   own <- which(vapply(
     lay$plans,
-    function(pl) any(.comp_own_sides(pl)[sides]),
+    function(pl) {
+      any(.comp_own_sides(pl)[sides]) || isTRUE(pl$collapse[[dir]])
+    },
     NA
   ))
   if (!length(blocks) && !length(own)) {
