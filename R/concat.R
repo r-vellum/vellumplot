@@ -1019,8 +1019,9 @@ compose_annotation <- function(
 # cell's axis tracks are taken (the merge giving each cell its row's and
 # column's widest), so a cell beside one with a wide axis gets less panel
 # than its share of the whole box would leave it. A provisional grid:
-# before the solve wraps, spaces and drops. NULL entries for the cells
-# that are not aligned, and all of them when the grid leaves no room.
+# before the solve wraps, spaces and drops. The panel mm themselves (w / h
+# per cell) are its attribute `panel`. NULL entries for the cells that
+# are not aligned, and all of them when the grid leaves no room.
 .comp_grid_fit_pages <- function(comp, plans, rt0, figguides, box_mm, place) {
   out <- vector("list", length(plans))
   own <- c(comp@width, comp@height)
@@ -1043,6 +1044,7 @@ compose_annotation <- function(
   if (!all(is.finite(one)) || any(one <= 0)) {
     return(out)
   }
+  panels <- vector("list", length(plans))
   gw <- .unit_parts(glo$widths)
   gh <- .unit_parts(glo$heights)
   for (i in seq_along(plans)) {
@@ -1063,7 +1065,9 @@ compose_annotation <- function(
       c(fixed(pl$lay$widths), fixed(.lay_heights(pl$lay))) +
       c(pm[2] + pm[4], pm[1] + pm[3])) /
       25.4
+    panels[[i]] <- panel
   }
+  attr(out, "panel") <- panels
   out
 }
 
@@ -1178,6 +1182,10 @@ compose_annotation <- function(
   )
 }
 
+# Below this panel size (mm) a cell is fitted again on its new box
+# itself, not with a shift from the first (`.comp_fit_terms()`).
+.FIT_SHIFT_MIN_MM <- 6
+
 # The fit terms (`.plot_ctx()`) build `build`, whose date breaks were
 # fitted on one box, is built again on for the box `page` (inches), with
 # the guides `keys` collected from it; NULL when it picks the same breaks
@@ -1186,12 +1194,14 @@ compose_annotation <- function(
 # (`.fit_record()`), its panel layouts already measured on the first box
 # (`.ctx_fit_panel()`), which costs far less than building the cell
 # again; a difference under half a millimetre keeps the build without
-# asking. Where the breaks change, the cell is built again on the first
+# asking. `panel` (mm, w / h) is the panel the box `page` gives, when
+# known: where it or the first box's is very small, the cell is built
+# again on `page` without asking. Where the breaks change, the cell is built again on the first
 # box with that difference as its fit shift, so its fit finds the panel
 # layouts the question measured. A build without a record, or whose
 # collected guides change (the room its legend takes changes too), is
 # built again on `page` itself.
-.comp_fit_terms <- function(build, page, keys) {
+.comp_fit_terms <- function(build, page, keys, panel = NULL) {
   old <- build$ctx$layout$fit
   picks <- build$ctx$fit_read$picks
   anew <- list(page = page, collected = keys)
@@ -1209,6 +1219,11 @@ compose_annotation <- function(
   d <- (unname(page) - unname(old$page)) * 25.4 - shift
   if (all(abs(d) < 0.5)) {
     return(NULL)
+  }
+  # (a panel under `.FIT_SHIFT_MIN_MM` on either box: the fit's layout of
+  # one that small leaves tracks out, which a shift would count again)
+  if (!is.null(panel) && any(pmin(panel, panel - d) < .FIT_SHIFT_MIN_MM)) {
+    return(anew)
   }
   prev <- .ctx_bind(build$ctx)
   on.exit(.ctx_bind(prev), add = TRUE)

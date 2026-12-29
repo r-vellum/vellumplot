@@ -635,7 +635,8 @@ NULL
       terms <- .comp_fit_terms(
         builds[[i]],
         grid_pages[[i]] %||% fit_pages[[i]],
-        keys_of(i)
+        keys_of(i),
+        attr(grid_pages, "panel")[[i]]
       )
       if (is.null(terms)) {
         next
