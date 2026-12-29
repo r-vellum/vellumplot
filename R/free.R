@@ -45,8 +45,9 @@ FreeCell <- S7::new_class(
 #'   A cell laid out on its own block of the grid is not changed by them,
 #'   for example a polar, map or fixed-aspect plot, a plot without layers, a
 #'   faceted plot whose panel grid does not line up with its neighbours', a
-#'   marginal plot beside a secondary axis on its side, a nested
-#'   composition, or a `design` area spanning several rows or columns.
+#'   marginal plot beside a secondary axis on its side, or a nested
+#'   composition. A plot whose `design` area spans several rows or columns
+#'   takes such a block when it is freed in any way.
 #' @param side The sides to free, any of `"t"`, `"r"`, `"b"` and `"l"` in
 #'   one string. A cell freed with `type = "panel"` must be freed on all four
 #'   sides (`"trbl"`, the default), possibly over several `free()` calls;

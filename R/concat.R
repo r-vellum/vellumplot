@@ -738,8 +738,8 @@ compose_annotation <- function(
 # (R/compile-composition.R) shares one track grid across sub-plots so panel
 # edges line up and legends collect; cells that cannot share their
 # neighbours' tracks (aspect-locked, a panel grid that does not line up, a
-# nested composition, a design area spanning several rows or columns) and
-# spacers take blocks of that grid. A plot with insets and nothing else
+# nested composition, a design area overlapping another) and spacers take
+# blocks of that grid. A plot with insets and nothing else
 # (`.comp_alignable()`) is drawn as that plot (`.draw_inset_plot()`).
 # --- composition cell ids ----------------------------------------------------
 # Every leaf plot of a composition is a *cell*, numbered depth-first ("cell-1",

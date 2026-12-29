@@ -75,7 +75,8 @@ lm_extra_comps <- c(
   "thin_neighbour",
   "rotated_labels",
   "legend_rows",
-  "legend_rows_indep"
+  "legend_rows_indep",
+  "span"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -253,7 +254,17 @@ lm_extra <- lapply(
     # design)
     list(container = "rotated_labels"),
     list(container = "legend_rows"),
-    list(container = "legend_rows_indep")
+    list(container = "legend_rows_indep"),
+    # design areas spanning several rows or columns, aligned with them: a
+    # plot with a legend and a caption spanning a row's columns (faceted
+    # too, with free y scales and long x labels that wrap to its panels),
+    # a column's rows, or both, on a normal and a squeezed page
+    list(container = "span", span = "ab_cc"),
+    list(container = "span", span = "ab_ac"),
+    list(container = "span", span = "ab_cc", facet = "wrap", xlab = "long"),
+    list(container = "span", span = "aab_ccb"),
+    list(container = "span", span = "ab_cc", page = "h2.2"),
+    list(container = "span", span = "ab_ac", page = "h2.2")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -639,6 +650,44 @@ lm_container <- function(case, p) {
       guides = collect
     ),
     vtable_in_comp = vconcat(p, lm_table(), guides = collect),
+    # (the spanning cell is cell 1's plot with a caption; the others draw
+    # no legend)
+    span = {
+      sp <- labs(p, caption = "A caption")
+      if (case$facet == "wrap") {
+        sp <- facet_wrap(sp, ~gear, scales = "free_y")
+      }
+      plain <- function(x, y) {
+        theme(
+          lm_plot(case, x = x, y = y, cell = FALSE),
+          legend.position = "none"
+        )
+      }
+      switch(
+        case$span,
+        ab_cc = concat(
+          plain("hp", "qsec"),
+          plain("disp", "drat"),
+          sp,
+          design = "AB\nCC",
+          guides = collect
+        ),
+        ab_ac = concat(
+          sp,
+          plain("hp", "qsec"),
+          plain("disp", "drat"),
+          design = "AB\nAC",
+          guides = collect
+        ),
+        aab_ccb = concat(
+          sp,
+          labs(plain("hp", "qsec"), x = "a two-line\nx title"),
+          plain("disp", "drat"),
+          design = "AAB\nCCB",
+          guides = collect
+        )
+      )
+    },
     facet_mismatch = vconcat(p, q, guides = collect),
     nested_compile = hconcat(
       p,
@@ -1026,7 +1075,7 @@ test_that("no cell's legend draws over another cell's text or panels", {
   expect_identical(clashes, NULL)
 })
 
-test_that("a cell's legend taller than its row stays off a block spanning the row below", {
+test_that("a cell's legend taller than its row stays off a plot spanning the row below", {
   skip_on_cran()
   skip_if_not_installed("xml2")
   d <- data.frame(x = 1:12, y = 1:12, k = factor(paste0("key", 1:12)))
