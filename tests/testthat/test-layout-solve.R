@@ -777,7 +777,8 @@ test_that("labels too tall to wrap stay on one line, not sliver panels", {
 
 test_that("a nested independent composition is laid out on its cell", {
   b <- long_bars()
-  p <- hconcat(vconcat(b, b |> facet_wrap(~ v > 4)), b)
+  # (the faceted cell, freed, is a block of the nested grid)
+  p <- hconcat(vconcat(b, free(b |> facet_wrap(~ v > 4))), b)
   # the nested cells are laid out on their own box, not on their plot's
   # 4 x 3 in page, so their wrapped labels do not squeeze the panels away;
   # the narrow nested cells leave out their x tick labels instead
@@ -785,7 +786,7 @@ test_that("a nested independent composition is laid out on its cell", {
   expect_length(h, 4L)
   expect_true(all(h > 20))
   # a nested figure too short for its cells' rows drops them
-  q <- hconcat(vconcat(b, b |> facet_wrap(~ v > 4)), b)
+  q <- hconcat(vconcat(b, free(b |> facet_wrap(~ v > 4))), b)
   q@height <- 1.6
   w <- character()
   withCallingHandlers(

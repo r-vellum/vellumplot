@@ -32,6 +32,39 @@ drawn_text <- function(s) {
 
 scene_panels <- function(s) vellum::vl_scene_model(s)$panels
 
+# The panel boxes (px) of every panel of scene `s` as drawn, by name: each
+# panel's background, the largest filled rect inside its box in the scene
+# model (the model's box of an edge facet panel, or of a small aligned
+# cell's, reaches past it), or that box where the panel draws none.
+drawn_panels <- function(s) {
+  pn <- scene_panels(s)
+  pn <- pn[grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
+  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  r <- nodes[nodes$kind == "rect" & nodes$has_fill, , drop = FALSE]
+  for (j in seq_len(nrow(pn))) {
+    hit <- r[
+      r$x0 >= pn$x0[j] - 0.01 &
+        r$x1 <= pn$x1[j] + 0.01 &
+        r$y0 >= pn$y0[j] - 0.01 &
+        r$y1 <= pn$y1[j] + 0.01,
+      ,
+      drop = FALSE
+    ]
+    if (nrow(hit)) {
+      hit <- hit[which.max((hit$x1 - hit$x0) * (hit$y1 - hit$y0)), ]
+      pn[j, c("x0", "x1", "y0", "y1")] <- hit[, c("x0", "x1", "y0", "y1")]
+    }
+  }
+  pn[order(pn$name), , drop = FALSE]
+}
+
+# The edges (px) of the drawn panels `pn` (`drawn_panels()`) of composition
+# cell `k`, first panel to last.
+drawn_cell <- function(pn, k) {
+  p <- pn[startsWith(pn$name, sprintf("cell-%d-panel-", k)), , drop = FALSE]
+  c(l = min(p$x0), r = max(p$x1), t = min(p$y0), b = max(p$y1))
+}
+
 scene_panel <- function(s, name) {
   pn <- scene_panels(s)
   pn[pn$name == name, , drop = FALSE]

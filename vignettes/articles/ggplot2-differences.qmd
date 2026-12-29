@@ -1090,7 +1090,7 @@ composition itself, `theme(comp, plot.title.position = "panel")`, aligns
 those bands with the panels of an aligned composition: the title starts at
 the first cell's panel, the caption ends at the last cell's, and they wrap
 to the width between. A block at either end of the grid (a polar, map,
-fixed-aspect, mismatched-facet or nested cell) counts with its whole cell
+fixed-aspect or nested cell) counts with its whole cell
 area, its axes included. patchwork spans them across the whole figure in
 every case.
 
@@ -1098,26 +1098,29 @@ Why: a plot's title aligns with its panels by default, so the setting
 gives a composition the same choice; a block's panel is placed only after
 the bands are measured.
 
-### A faceted cell whose panel grid does not line up, or a nested composition, takes its whole cell area too
+### A faceted cell whose panel grid does not line up gives up its rows on a small page
 
 Faceted cells align panel by panel when the cells of a composition row
 have as many panel rows, and those of a column as many panel columns. A
-cell whose count differs from the rest of its row (or column) becomes a
-block, laid out as a plot on its whole cell area, and the other cells stay
-aligned. The count most of the row's cells have wins; in a tie the smaller
-count wins, so in `hconcat(p, p |> facet_wrap(~cyl, ncol = 1))` the plain
-plot stays aligned and the faceted one is the block. patchwork instead
-lines the faceted plot's whole panel area up with its neighbours' panels.
+cell whose count differs from the rest of its row (or column) lines its
+whole panel area up with its neighbours' panels in that direction, as
+patchwork does: in `hconcat(p, q, p |> facet_wrap(~cyl, ncol = 1))` the
+faceted plot's first panel starts at the others' panel top and its last
+panel ends at their panel bottom, its inner strips, axes and spacing
+inside that area. The count most of the row's cells have keeps aligning
+panel by panel; in a tie the smaller count does, so in
+`hconcat(p, p |> facet_wrap(~cyl, ncol = 1))` the faceted plot is the one
+whose panels collapse into one area.
 
-A block gets its composition column's (or row's) share of the panel
-tracks only, not the room its neighbours' axis tracks take, and fits its
-own axes inside it, as patchwork's `free()` does. Beside a plot with a long
-y-axis title the faceted block's panels therefore come out narrower than
-on separate boxes: `hconcat(p, q)` at 3 in, with a long y title on `p` and
-`q` faceted, draws the panels 73 and 29 px wide (49 and 46 px on separate
-boxes), and the block keeps one of its three x tick labels.
+On a page too small for it, the collapsed cell gives up its rows in the
+drop order with every other cell, but its inner strips and axes stay: its
+panels squeeze between them, as a lone plot's do, and where even those
+outgrow its panel area they shrink to fit it rather than run past its
+neighbours' panels. patchwork drops nothing.
 
-A nested composition is a block as well: it is laid out on its cell area
+### A nested composition takes its whole cell area
+
+A nested composition is a block: it is laid out on its cell area
 as it would be on a page, its legends collected into the outer
 composition's when both collect. patchwork lines up the panels of a nested
 patchwork with the outer ones.

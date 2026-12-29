@@ -108,12 +108,15 @@ panel edges even when axis labels differ), and identical legends are
 \code{PlotComposition}s in \code{...} to nest a sub-grid. Annotate the whole figure with
 \code{\link[=compose_annotation]{compose_annotation()}}.
 
-Faceted plots align when their panel grids line up: the plots in a row of
-the grid have as many panel rows, and those in a column as many panel
-columns. A faceted plot that does not, a polar, map or fixed-aspect plot,
-a nested composition and a plot whose \code{design} area spans several rows or
-columns (or overlaps another) are laid out on their whole cell area
-instead, their aspect kept, while the other plots stay aligned. An
+Faceted plots align panel by panel when their panel grids line up: the
+plots in a row of the grid have as many panel rows, and those in a column
+as many panel columns. A faceted plot that does not lines its whole panel
+area up with the panels beside it, as patchwork does. A plot whose
+\code{design} area spans several rows or columns lines its panel up with those
+of the rows and columns it spans. A polar, map or fixed-aspect plot, a
+nested composition and a plot whose \code{design} area overlaps another are
+laid out on their whole cell area instead, their aspect kept, while the
+other plots stay aligned. An
 \code{\link[=inset]{inset()}} over a composition of several plots keeps their panels
 aligned: it is drawn over the whole figure.
 }

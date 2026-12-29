@@ -53,6 +53,12 @@
 #   spans) on any system, and their ink. D01 moves no panel edge, only the
 #   labels a faceted spanning cell wraps to its panels: the ink of the
 #   faceted "span" case catches it, on macOS only.
+# D03: a faceted cell whose panel grid differs from its neighbours' merging
+#   its panels one by one instead of collapsing them into one panel area:
+#   its neighbour's panel then lines up with its first panel only. The
+#   relation test of the matrix's "fallback" and "facet_mismatch" cases (the
+#   faceted cell's panel area lines up with its neighbour's) catches it on
+#   any system, and their structure and ink.
 # V01, V02: long rotated x labels anchored at a fraction of their tall row,
 #   and a top / bottom legend never wrapping into rows. V01 shows only for
 #   rotated x labels anchored below their top (`hjust` under 1): the matrix
@@ -111,3 +117,4 @@ V01|rotated x labels anchored at a fraction of their row|R/compile-guides.R|s/  
 V02|top / bottom legend never wraps into rows|R/compile-layout.R|s/  if \(!is\.finite\(avail_w\) \|\| n == 1L\) \{\n    return\(list\(seq_len\(n\)\)\)/  if (TRUE) {\n    return(list(seq_len(n)))/
 D01|a spanning cell's panels take its whole region, the tracks between them too|R/compile-composition.R|s/    panels <- region\[\[k\]\] - rg\$inner_mm\[\[d\]\]\n/    panels <- region[[k]]\n/
 D02|a spanning cell drawn without the margin that puts its panel on its region|R/compile-composition.R|s/  margin <- \.comp_region_margin\(glo, i, pl, one\$grid\)\n/  margin <- c(0, 0, 0, 0)\n/
+D03|a faceted cell whose panel grid differs merges its panels one by one|R/compile-composition.R|s/    c\(col = co\[\["col", i\]\], row = co\[\["row", i\]\]\)/    c(col = FALSE, row = FALSE)/

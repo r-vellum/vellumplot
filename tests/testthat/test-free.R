@@ -264,28 +264,6 @@ test_that("a freed plot is its plot where cells are not aligned", {
   )
 })
 
-# The panel boxes (px) of every panel of scene `s`, as drawn (each panel's
-# background: the model's box of some panels reaches past it).
-fr_cells_all <- function(s) {
-  pn <- scene_panels(s)
-  pn <- pn[grepl("^cell-[0-9]+-panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
-  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
-  r <- nodes[nodes$kind == "rect" & nodes$has_fill, , drop = FALSE]
-  for (j in seq_len(nrow(pn))) {
-    hit <- r[
-      r$x0 >= pn$x0[j] - 0.01 &
-        r$x1 <= pn$x1[j] + 0.01 &
-        r$y0 >= pn$y0[j] - 0.01 &
-        r$y1 <= pn$y1[j] + 0.01,
-      ,
-      drop = FALSE
-    ]
-    hit <- hit[which.max((hit$x1 - hit$x0) * (hit$y1 - hit$y0)), ]
-    pn[j, c("x0", "x1", "y0", "y1")] <- hit[, c("x0", "x1", "y0", "y1")]
-  }
-  pn[order(pn$name), ]
-}
-
 # The panel boxes (px) of the first panel of each cell of scene `s`, by
 # cell number.
 fr_cells <- function(s) {
@@ -426,7 +404,7 @@ test_that("a faceted plot freed with type panel on some sides keeps its panels e
   }
   # freed on the left beside a plain plot: its panels stay equal to each
   # other and level with the plain plot's
-  pn <- fr_cells_all(vellum::as_vellum_scene(
+  pn <- drawn_panels(vellum::as_vellum_scene(
     hconcat(free(f2, side = "l"), a, width = 9, height = 4)
   ))
   expect_near(size(pn, 1, "w"), size(pn, 1, "w")[1], 0.01)
@@ -437,7 +415,7 @@ test_that("a faceted plot freed with type panel on some sides keeps its panels e
   )
   # freed on the right beside the same plot: all six panels as wide and as
   # tall, its right edge at the page's own
-  pn <- fr_cells_all(vellum::as_vellum_scene(
+  pn <- drawn_panels(vellum::as_vellum_scene(
     hconcat(f3, free(f3, side = "r"), width = 9, height = 4)
   ))
   expect_near(size(pn, 2, "w"), size(pn, 1, "w")[1], 0.01)
@@ -449,7 +427,7 @@ test_that("a faceted plot freed with type panel on some sides keeps its panels e
   s <- vellum::as_vellum_scene(
     vconcat(f3col, free(f3col, side = "b"), width = 5, height = 7)
   )
-  pn <- fr_cells_all(s)
+  pn <- drawn_panels(s)
   expect_near(size(pn, 2, "h"), size(pn, 2, "h")[1], 0.01)
   expect_near(size(pn, 2, "w"), size(pn, 1, "w")[1], 0.01)
   area <- function(k) {
