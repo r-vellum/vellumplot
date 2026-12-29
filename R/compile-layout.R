@@ -2319,8 +2319,17 @@ NULL
   # a secondary title mirrors only its left and right ones)
   room <- room - .margin_v(el)
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
-  above <- sum(row_mm[seq_len(min(rows) - 1L)], na.rm = TRUE) + pm[1]
-  below <- sum(row_mm[-seq_len(max(rows))], na.rm = TRUE) + pm[3]
+  # (an aspect-locked grid shorter than the page sits centred on it, the
+  # slack shared above and below)
+  slack <- max(
+    page_height * 25.4 - pm[1] - pm[3] - sum(row_mm),
+    0,
+    na.rm = TRUE
+  )
+  above <- sum(row_mm[seq_len(min(rows) - 1L)], na.rm = TRUE) +
+    pm[1] +
+    slack / 2
+  below <- sum(row_mm[-seq_len(max(rows))], na.rm = TRUE) + pm[3] + slack / 2
   wrap <- (if (sec) lay$y2title_wrap_mm else lay$ytitle_wrap_mm) %||% NA_real_
   ext <- .ytitle_extent(name, el, wrap)
   list(
