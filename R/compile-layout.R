@@ -2022,8 +2022,9 @@ NULL
 # lone plot's title band wraps to its width: the layout is placed again with
 # the title wrapped (`ytitle_wrap_mm`, which the drawer wraps to), and once
 # more when that changed the height (`.solve_ytitle_wraps()`). A title still
-# longer (one word longer than the panels), or one that would take more than
-# `.YTITLE_WRAP_MAX_LINES` lines, is recorded as not fitting (`lay$fit`),
+# longer, one with a word so much longer than the panels that it would run
+# off the page, or one that would take more than `.YTITLE_WRAP_MAX_LINES`
+# lines, is recorded as not fitting (`lay$fit`),
 # which the track model turns into its overrun (`.overrun_record()`): the
 # layout solve leaves it out and says so (`.plan_solve()`). An aligned
 # composition decides its cells' wraps on its grid by the same rule
@@ -2171,11 +2172,24 @@ NULL
 # wrapped to `wrap_mm` (NA: one line): `len` (mm, as drawn) and the lines it
 # takes (the wrapped width over one line's). The one measure of a lone
 # plot's (`.ytitle_need()`) and of an aligned composition cell's title
-# (`.comp_wrap_titles()`).
+# (`.comp_wrap_titles()`). A wrapped title's box is as long as its wrap,
+# but a plain word longer than that keeps its line and runs past both ends
+# of the box: `word` is the longest word of a wrapped plain title (mm, 0
+# otherwise), how far its ink reaches along the axis.
 .ytitle_extent <- function(name, el, wrap_mm = NA_real_) {
   len <- .measure_mm("ytitle", list(name, el, wrap_mm), function() {
     vellum::vl_grob_height(.axis_title_grob(name, el, 90, wrap_mm))
   })
+  word <- 0
+  if (
+    is.finite(wrap_mm) &&
+      is.character(name) &&
+      length(name) == 1L &&
+      !is.na(name) &&
+      !grepl(paste0("(*UTF8)", .CJK_RE), name, perl = TRUE)
+  ) {
+    word <- .widest_word_mm(name, el)
+  }
   lines <- 1
   if (is.finite(wrap_mm)) {
     across <- function(w) {
@@ -2185,16 +2199,20 @@ NULL
     }
     lines <- round(across(wrap_mm) / across(NA_real_))
   }
-  list(len = len, lines = lines)
+  list(len = len, lines = lines, word = word)
 }
 
 # Does a y-axis title of extent `ext` (`.ytitle_extent()`) fit along `room`
 # mm? "fits": within the room on at most `.YTITLE_WRAP_MAX_LINES` lines;
-# "over": within the room but on more lines, which no narrower wrap mends;
-# "wrap": longer than the room, so wrapping to it may fit.
-.ytitle_verdict <- function(ext, room) {
+# "over": within the room but on more lines, or with a word that runs past
+# `reach` (mm: how long a title centred on the room can be and stay on the
+# page), which no narrower wrap mends; "wrap": longer than the room, so
+# wrapping to it may fit.
+.ytitle_verdict <- function(ext, room, reach = Inf) {
   fits <- ext$len <= room + 0.01
-  if (fits && ext$lines <= .YTITLE_WRAP_MAX_LINES) {
+  if (fits && isTRUE((ext$word %||% 0) > reach + 0.01)) {
+    "over"
+  } else if (fits && ext$lines <= .YTITLE_WRAP_MAX_LINES) {
     "fits"
   } else if (fits) {
     "over"
@@ -2248,9 +2266,13 @@ NULL
 
 # How long the y-axis title of a laid-out plot `lay` is (`len`, mm along the
 # axis, as drawn: wrapped to `lay$ytitle_wrap_mm` when set; `lines`, the
-# lines it takes, `.ytitle_extent()`) and how tall the
-# panels it spans are (`room`, mm on the page), or NULL when that is not
-# known (no page or no title drawn; polar panels have none).
+# lines it takes, and `word`, its longest word, `.ytitle_extent()`), how
+# tall the panels it spans are (`room`, mm on the page) and how long a title
+# centred on them can be and keep its ink on the page (`reach`: the room
+# and twice the nearer of the heights above and below it, its own margins
+# included), or
+# NULL when that is not known (no page or no title drawn; polar panels have
+# none).
 .ytitle_need <- function(
   lay,
   built,
@@ -2292,13 +2314,34 @@ NULL
     return(list(len = Inf, room = 0))
   }
   rows <- lay$panel_row[1]:lay$panel_row[lay$R]
-  room <- sum(ifelse(hp$weight[rows] > 0, hp$weight[rows] * one, hp$mm[rows]))
+  row_mm <- ifelse(hp$weight > 0, hp$weight * one, hp$mm)
+  room <- sum(row_mm[rows])
   # (its own top and bottom margins keep the text off the ends of the rows;
   # a secondary title mirrors only its left and right ones)
   room <- room - .margin_v(el)
+  tm <- .el_margin(el)
+  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+  # (an aspect-locked grid shorter than the page sits centred on it, the
+  # slack shared above and below)
+  slack <- max(
+    page_height * 25.4 - pm[1] - pm[3] - sum(row_mm),
+    0,
+    na.rm = TRUE
+  )
+  above <- sum(row_mm[seq_len(min(rows) - 1L)], na.rm = TRUE) +
+    pm[1] +
+    slack / 2
+  below <- sum(row_mm[-seq_len(max(rows))], na.rm = TRUE) + pm[3] + slack / 2
   wrap <- (if (sec) lay$y2title_wrap_mm else lay$ytitle_wrap_mm) %||% NA_real_
   ext <- .ytitle_extent(name, el, wrap)
-  list(len = ext$len, room = room, lines = ext$lines)
+  list(
+    len = ext$len,
+    room = room,
+    lines = ext$lines,
+    word = ext$word,
+    # (centred between its own margins: they count towards the page)
+    reach = room + 2 * min(above + tm[1], below + tm[3])
+  )
 }
 
 # The text grob of an axis title, turned `rot` degrees and, when `wrap_mm`

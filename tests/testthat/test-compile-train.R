@@ -1225,6 +1225,82 @@ test_that("an infinite position a log or sqrt axis cannot map sits on the panel 
   expect_equal(sc$x$map(c(-Inf, Inf)), range(sc$x$domain))
 })
 
+test_that("an infinite position on an axis of negative values sits on its own edge", {
+  # the high edge of an all-negative axis is below 0, and Inf stays there
+  sc <- build_panels(
+    vplot(data.frame(v = -(1:3))) |> mark_point(x = v, y = v)
+  )$scales
+  expect_equal(sc$x$map(c(-Inf, Inf)), range(sc$x$domain))
+  expect_equal(sc$y$map(c(-Inf, Inf)), range(sc$y$domain))
+  sc <- build_panels(
+    vplot(data.frame(v = -(1:3))) |>
+      mark_point(x = v, y = v) |>
+      scale_x_reverse()
+  )$scales
+  # (a reversed axis keeps its domain in data units: Inf is at its largest)
+  expect_equal(sc$x$map(c(-Inf, Inf)), range(sc$x$domain))
+})
+
+test_that("an infinite position on a reciprocal axis sits on the panel edge its direction gives", {
+  # the reciprocal maps both infinities to 0: a decreasing axis on positive
+  # data puts Inf on the left edge and -Inf on the right, as ggplot2's
+  # stat_ecdf() pads its step to the ends of the transformed axis
+  rec <- scales::transform_reciprocal()
+  d <- data.frame(v = c(0.5, 1, 2, 4))
+  sc <- build_panels(
+    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+  )$scales
+  expect_equal(sc$x$map(c(Inf, -Inf)), range(sc$x$domain))
+  # a single value reads the direction around it, whatever the padding
+  # around it reaches: the step starts at 0 on the left and ends at 1 on the
+  # right, as ggplot2 draws it
+  for (v in c(2, 3, 10)) {
+    b <- build_panels(
+      vplot(data.frame(v = v)) |>
+        mark_ecdf(x = v) |>
+        scale_x_continuous(trans = rec)
+    )
+    expect_equal(b$scales$x$map(c(Inf, -Inf)), range(b$scales$x$domain))
+    val <- b$panels[[1]]$resolved[[1]]$values
+    at <- b$scales$x$map(val$x)
+    expect_equal(val$y[which.min(at)], 0)
+    expect_equal(val$y[which.max(at)], 1)
+  }
+  # on negative data the reciprocal decreases too
+  sc <- build_panels(
+    vplot(data.frame(v = -c(0.5, 1, 2))) |>
+      mark_ecdf(x = v) |>
+      scale_x_continuous(trans = rec)
+  )$scales
+  expect_equal(sc$x$map(c(Inf, -Inf)), range(sc$x$domain))
+  # the drawn step runs from the left panel edge to the right one, at 0 on
+  # the left and 1 on the right
+  s <- vellum::as_vellum_scene(
+    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+  )
+  n <- vellum:::.resolved_nodes(s)
+  n <- n[n$kind == "lines", , drop = FALSE]
+  pan <- vellum::vl_scene_model(s)$panels
+  pan <- pan[grepl("^panel-", pan$name), , drop = FALSE]
+  expect_equal(min(n$x0), min(pan$px0), tolerance = 1e-6)
+  expect_equal(max(n$x1), max(pan$px1), tolerance = 1e-6)
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::layer_data(
+    ggplot2::ggplot(d, ggplot2::aes(v)) +
+      ggplot2::stat_ecdf() +
+      ggplot2::scale_x_continuous(transform = "reciprocal")
+  )
+  # ggplot2 pads in transformed units: y = 0 at -Inf (the left edge), y = 1
+  # at Inf (the right edge); vellumplot's data-unit padding lands there too
+  p <- vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+  b <- build_panels(p)
+  v <- b$panels[[1]]$resolved[[1]]$values
+  at <- b$scales$x$map(v$x)
+  dom <- range(b$scales$x$domain)
+  expect_equal(v$y[at == dom[1]], g$y[g$x == -Inf])
+  expect_equal(v$y[at == dom[2]], g$y[g$x == Inf])
+})
+
 test_that("an all-missing continuous aesthetic draws no legend", {
   d <- data.frame(x = 1:3, y = 1:3, z = NA_real_)
   # (no row has a size, so none draws, with a warning)

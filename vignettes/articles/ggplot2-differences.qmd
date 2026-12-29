@@ -54,18 +54,25 @@ it.
 
 For the ggplot2 result, set `limits = range(x)` on the scale.
 
-### `-Inf` sits on the panel edge on a log or sqrt axis
+### `-Inf` and `Inf` sit on the panel edge on a log, sqrt, exp or reciprocal axis
 
 `annotate("rect", xmin = -Inf, xmax = 5, ymin = 1, ymax = 2)` under
 `scale_x_log10()` (or `scale_x_sqrt()`) draws the rectangle from the left
 edge of the panel, as `-Inf` does on a linear axis. ggplot2 transforms `-Inf`
 to `NaN` there, warns "NaNs produced" and drops the rectangle's left edge.
 
-Why: `-Inf` names the low end of the axis whatever its transform, and an
-ECDF's padding row, which ggplot2 adds after the transform, needs the same
-reading to start its step at the edge.
+The same holds for a transform that maps an infinity to a finite value:
+`x = -Inf` under `scale_x_continuous(trans = "exp")`, and either infinity
+under `trans = "reciprocal"`, sit on the panel edge the transform runs
+towards (on positive or negative data the reciprocal decreases, so `Inf` is
+the left edge). ggplot2 draws them at the transform's value there, 0.
 
-For the ggplot2 result, leave such rows out on a log or sqrt axis.
+Why: `-Inf` and `Inf` name the ends of the axis whatever its transform, and
+an ECDF's padding rows, which ggplot2 adds after the transform, need the
+same reading to start and end the step at the edges.
+
+For the ggplot2 result, give the finite value (0 for the reciprocal) instead
+of the infinity, or leave such rows out on a log or sqrt axis.
 
 ### `oob = scales::oob_squish` moves values, not bar edges
 
