@@ -1098,7 +1098,7 @@ Why: a plot's title aligns with its panels by default, so the setting
 gives a composition the same choice; a block's panel is placed only after
 the bands are measured.
 
-### A faceted cell whose panel grid does not line up aligns its first strip, not its strip top
+### A faceted cell whose panel grid does not line up gives up its rows on a small page
 
 Faceted cells align panel by panel when the cells of a composition row
 have as many panel rows, and those of a column as many panel columns. A
@@ -1110,17 +1110,13 @@ panel ends at their panel bottom, its inner strips, axes and spacing
 inside that area. The count most of the row's cells have keeps aligning
 panel by panel; in a tie the smaller count does, so in
 `hconcat(p, p |> facet_wrap(~cyl, ncol = 1))` the faceted plot is the one
-whose panels collapse into one area. Two differences:
+whose panels collapse into one area.
 
-- The faceted cell's strip above (or beside) its first panel is a track
-  of the grid, as matching facets' strips are, so its first panel's top
-  lines up with its neighbours' panel tops. patchwork puts the strip
-  inside the aligned area, lining up the strip's top with the other
-  panels' tops instead.
-- On a page too small for it, the collapsed cell gives up its rows in the
-  drop order with every other cell, but its inner strips and axes stay:
-  its panels squeeze between them, as a lone plot's do. patchwork drops
-  nothing.
+On a page too small for it, the collapsed cell gives up its rows in the
+drop order with every other cell, but its inner strips and axes stay: its
+panels squeeze between them, as a lone plot's do, and where even those
+outgrow its panel area they shrink to fit it rather than run past its
+neighbours' panels. patchwork drops nothing.
 
 ### A nested composition takes its whole cell area
 

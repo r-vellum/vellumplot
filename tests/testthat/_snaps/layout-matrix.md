@@ -2318,3 +2318,135 @@
       model cell-2-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
 
+# case 116: container=facet_unkept facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=facet_unkept facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+      cell-1-panel-1-1 {layer-1-point-g1}
+      cell-1-panel-1-2 {layer-1-point-g2}
+      cell-1-panel-2-1 {layer-1-point-g3}
+      cell-1-panel-2-2 {layer-1-point-g4}
+      cell-1-axis-y-3
+      cell-1-axis-y-5
+      cell-1-axis-x-4
+      cell-1-axis-x-6
+      cell-1-strip-col-1
+      cell-1-strip-col-2
+      cell-1-strip-row-1
+      cell-1-strip-row-2
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-2-panel-1-1 {layer-1-point-g5}
+      cell-2-panel-1-2 {layer-1-point-g6}
+      cell-2-panel-2-1 {layer-1-point-g7}
+      cell-2-panel-2-2 {layer-1-point-g8}
+      cell-2-panel-3-1 {layer-1-point-g9}
+      cell-2-panel-3-2 {layer-1-point-g10}
+      cell-2-axis-y-3
+      cell-2-axis-y-5
+      cell-2-axis-y-7
+      cell-2-axis-x-4
+      cell-2-axis-x-6
+      cell-2-strip-col-1
+      cell-2-strip-col-2
+      cell-2-strip-row-1
+      cell-2-strip-row-2
+      cell-2-strip-row-3
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      cell-2-legend
+      cell-3-panel-1-1 {layer-1-point-g11}
+      cell-3-axis-y-13
+      cell-3-axis-x-3
+      cell-3-axis-title-y
+      cell-3-axis-title-x
+      cell-4-panel-1-1 {layer-1-point-g12}
+      cell-4-axis-y-13
+      cell-4-axis-x-9
+      cell-4-axis-title-y
+      cell-4-axis-title-x
+      cell-4-legend
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-2-1, cell-1-panel-2-2, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1, cell-2-panel-2-2, cell-2-panel-3-1, cell-2-panel-3-2, cell-3-panel-1-1, cell-4-panel-1-1
+      text cell-1-strip-col-1: 0
+      text cell-1-strip-col-2: 1
+      text cell-1-strip-row-1: 0
+      text cell-1-strip-row-2: 1
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-2-strip-col-1: 0
+      text cell-2-strip-col-2: 1
+      text cell-2-strip-row-1: 4
+      text cell-2-strip-row-2: 6
+      text cell-2-strip-row-3: 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      text cell-3-axis-title-y: mpg
+      text cell-3-axis-title-x: wt
+      text cell-4-axis-title-y: qsec
+      text cell-4-axis-title-x: hp
+      text cell-4-legend: cyl_f | 4 | 6 | 8
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-3 (no meta)
+      model cell-1-axis-y-5 (no meta)
+      model cell-1-axis-x-4 (no meta)
+      model cell-1-axis-x-6 (no meta)
+      model cell-1-strip-col-1 (no meta)
+      model cell-1-strip-col-2 (no meta)
+      model cell-1-strip-row-1 (no meta)
+      model cell-1-strip-row-2 (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-2-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-3-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-3-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-3 (no meta)
+      model cell-2-axis-y-5 (no meta)
+      model cell-2-axis-y-7 (no meta)
+      model cell-2-axis-x-4 (no meta)
+      model cell-2-axis-x-6 (no meta)
+      model cell-2-strip-col-1 (no meta)
+      model cell-2-strip-col-2 (no meta)
+      model cell-2-strip-row-1 (no meta)
+      model cell-2-strip-row-2 (no meta)
+      model cell-2-strip-row-3 (no meta)
+      model cell-2-legend (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-3-axis-y-13 (no meta)
+      model cell-3-axis-x-3 (no meta)
+      model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-4-axis-y-13 (no meta)
+      model cell-4-axis-x-9 (no meta)
+      model cell-4-legend (no meta)
+      lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+

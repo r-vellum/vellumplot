@@ -80,7 +80,8 @@ lm_extra_comps <- c(
   "rotated_labels_mid",
   "polar_collect",
   "span",
-  "free_side"
+  "free_side",
+  "facet_unkept"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -287,7 +288,11 @@ lm_extra <- lapply(
     list(container = "free_side", side = "l_label_b", page = "h2.2"),
     # a faceted plot freed on the right beside a faceted plot with as
     # many panel rows
-    list(container = "free_side", side = "r", facet = "wrap")
+    list(container = "free_side", side = "r", facet = "wrap"),
+    # two faceted grids side by side, with two and three panel rows, over
+    # two plain plots: neither lines its panel columns up with the plot
+    # below, so each collapses its panel rows against the other
+    list(container = "facet_unkept")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -756,6 +761,17 @@ lm_container <- function(case, p) {
       )
     },
     facet_mismatch = vconcat(p, q, guides = collect),
+    facet_unkept = {
+      plain <- theme(p, legend.position = "none")
+      concat(
+        facet_grid(plain, vs ~ am),
+        facet_grid(q, cyl ~ am),
+        plain,
+        q,
+        ncol = 2,
+        guides = collect
+      )
+    },
     nested_compile = hconcat(
       p,
       scale_x_continuous(
@@ -1343,38 +1359,11 @@ test_that("a plot spanning design rows or columns lines its panel up with theirs
 
 test_that("a faceted cell whose panel grid differs from its neighbour's lines its panel area up with the neighbour's", {
   skip_on_cran()
-  # each cell's panels as drawn (their backgrounds: the model's box of an
-  # edge facet panel reaches past it), first to last
-  box <- function(s, k) {
-    pn <- scene_panels(s)
-    pn <- pn[
-      grepl(sprintf("^cell-%d-panel-[0-9]+-[0-9]+$", k), pn$name),
-      ,
-      drop = FALSE
-    ]
-    expect_gt(nrow(pn), 0L)
-    nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
-    r <- nodes[nodes$kind == "rect" & nodes$has_fill, , drop = FALSE]
-    bg <- do.call(
-      rbind,
-      lapply(seq_len(nrow(pn)), function(j) {
-        hit <- r[
-          r$x0 >= pn$x0[j] - 0.01 &
-            r$x1 <= pn$x1[j] + 0.01 &
-            r$y0 >= pn$y0[j] - 0.01 &
-            r$y1 <= pn$y1[j] + 0.01,
-          ,
-          drop = FALSE
-        ]
-        hit[which.max((hit$x1 - hit$x0) * (hit$y1 - hit$y0)), ]
-      })
-    )
-    c(l = min(bg$x0), r = max(bg$x1), t = min(bg$y0), b = max(bg$y1))
-  }
+  box <- function(s, k) drawn_cell(drawn_panels(s), k)
   checked <- 0L
   for (i in seq_along(lm_all)) {
     case <- lm_all[[i]]
-    if (!case$container %in% c("fallback", "facet_mismatch")) {
+    if (!case$container %in% c("fallback", "facet_mismatch", "facet_unkept")) {
       next
     }
     if (case$coord %in% c("polar", "sf", "fixed")) {
@@ -1386,11 +1375,15 @@ test_that("a faceted cell whose panel grid differs from its neighbour's lines it
     }
     pg <- lm_page(case)
     s <- layout_scene(S7::set_props(comp, width = pg[1], height = pg[2]))
-    sides <- if (case$container == "fallback") c("t", "b") else c("l", "r")
+    sides <- if (case$container == "facet_mismatch") {
+      c("l", "r")
+    } else {
+      c("t", "b")
+    }
     expect_near(box(s, 2)[sides], box(s, 1)[sides], 0.1, info = lm_ids[[i]])
     checked <- checked + 1L
   }
-  # (the facet_mismatch case and the fallback cases with a plain first
-  # cell, on any page)
-  expect_gt(checked, 3L)
+  # (the facet_mismatch and facet_unkept cases and the fallback cases with
+  # a plain first cell, on any page)
+  expect_gt(checked, 4L)
 })
