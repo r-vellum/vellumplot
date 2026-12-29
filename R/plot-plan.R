@@ -96,12 +96,9 @@ NULL
 #' least size. The drawers read the role indices of `lay`, not `tracks`.
 #'
 #' **Composition cells.** Every composition cell is planned by
-#' `.plan_plot()` and drawn by `.draw_planned()`. An independent
-#' composition first decides its figure bands (`.comp_indep_drop_bands()`:
-#' a band goes when a cell's solve, on its box with the band, would still
-#' leave its panels too short once it gave up its own earlier kinds), then
-#' solves each cell's plan on its cell's box and draws it in its own
-#' sub-grid. An aligned composition plans its cells with `solve = FALSE`:
+#' `.plan_plot()` and drawn by `.draw_planned()`. A block of a composition
+#' is solved on its area's box, as a plot on its page. A composition plans
+#' its aligned cells with `solve = FALSE`:
 #' laid out on no box (their natural track sizes, nothing dropped), then
 #' merged by track id into the composition's grid
 #' (`.composition_grid()`, R/compile-composition.R); the composition solves
@@ -156,9 +153,9 @@ NULL
 # The first half of a plan: the plot's draw context, its coordinate set-up
 # and z order, the checks, the panel build and its guides. Everything
 # `.plan_solve()` lays out, and nothing that depends on the box. A
-# composition solves one build more than once (`.comp_collect_independent()`
-# decides its collected legend from a solve, then the cell is solved without
-# it), so the panels are built once. `page` is the box (inches, w / h) the
+# composition solves one build more than once (a block is probed on its
+# box before it is drawn, `.comp_blocks_short()`), so the panels are built
+# once. `page` is the box (inches, w / h) the
 # plot is drawn into when it is not its own page, as far as it is known
 # before the layout: the date-break fit estimates the panel length on it,
 # or on the fit terms `fit` when given (`.plot_ctx()`: a composition
@@ -309,20 +306,20 @@ NULL
 # plot is drawn into (`page`, inches; NULL for the plot's own page), less the
 # guides its composition `collected`, with the `insets` of a one-plot
 # composition placed (see `.plan_plot()`). `margin` (t, r, b, l mm) replaces
-# the theme's plot margin: an independent composition drops a cell's margin
-# next to its figure bands (`.comp_trim_band_margins()`). `solve = FALSE`
+# the theme's plot margin: a block of a composition has none of its own
+# (`.comp_block_margin()`). `solve = FALSE`
 # lays an aligned composition cell out on no box: its natural track sizes,
 # which the composition merges into its grid and solves (wraps, thins,
 # drops) there. `provisional = TRUE` stops after the legends are placed (the
 # per-panel legends collected when they squeeze the panels), with no
-# message, no rows dropped and no panel size set: what a composition decides
-# its collected legend from (`.comp_collect_independent()`). `placed` is a
+# message, no rows dropped and no panel size set: what a composition asks
+# of a block (`.comp_blocks_short()`). `placed` is a
 # plan already solved on a larger box (an aspect-locked inset's, before it
 # shrinks to its shape): the layout is placed again on `page` with
 # that plan's rows, legends and wrap decisions, dropping nothing more and
 # telling nothing again. `wrap_x = FALSE` keeps the long x labels on one line
 # (the layout solve's first step on a box too short, which a composition
-# asks of a cell's provisional plan, `.comp_indep_drop_bands()`). A
+# asks of a block's provisional plan, `.plot_cell_short()`). A
 # provisional plan changes nothing in the plot context, so one asked for
 # again on the same terms (a composition asks it once for each figure band
 # it tries to keep) is taken from the plot context (`.ctx_solve()`).

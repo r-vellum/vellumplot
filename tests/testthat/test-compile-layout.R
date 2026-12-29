@@ -473,15 +473,13 @@ test_that("a composition tag no longer overlaps its panel", {
   expect_true(all(pan$py0 > plain$py0 + 5))
 })
 
-test_that("a non-aligned composition draws its tags too", {
-  # (a design takes the independent layout)
+test_that("a design composition draws its tags too", {
   faceted <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, ncol = 1)
   bar <- vplot(mtcars) |> mark_bar(x = factor(gear))
   comp <- concat(faceted, bar, plot_spacer(), bar, design = "AB\nCD") |>
     compose_annotation(tag_levels = "a", tag_suffix = ")")
-  expect_false(vellumplot:::.comp_alignable(comp))
   sc <- vellum::as_vellum_scene(comp)
   svg <- vellum::vl_scene_svg(sc)
   # one tag per drawn cell, the spacer skipped

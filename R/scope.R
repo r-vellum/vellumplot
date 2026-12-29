@@ -10,7 +10,7 @@ NULL
 #' turns it into every name; `.scope_unit()` gives the matching key prefix and
 #' panel `cell` meta. The caller that places a plot builds its scope and passes
 #' it down: `.draw_plot()`, `.plan_plot()`,
-#' `.draw_composition()` and `.compile_composition_independent()` all take it
+#' `.draw_composition()` and `.draw_inset_plot()` all take it
 #' as an argument. Nothing is handed over through a global.
 #'
 #' A scope is a list of class `vellumplot_scope`:

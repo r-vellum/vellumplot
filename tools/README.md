@@ -14,9 +14,9 @@ The layout code these nets guard: every plot is planned once (`R/plot-plan.R`:
 drawn from the plan (`.draw_planned()`). The layout decisions are made in one
 place, `R/layout-solve.R`, in one documented order (x-label wrap, end-tick
 spacers, overrun drops in the order of `.DROP_TABLE`, tick thinning), for a
-lone plot, an inset, a plot drawn as a mark, a table sparkline, an independent
-composition's cells and figure bands, and an aligned composition's merged grid
-(`R/compile-composition.R`, `.comp_solve()`). Scopes (`R/scope.R`) name what
+lone plot, an inset, a plot drawn as a mark, a table sparkline, and a
+composition's merged grid (`R/compile-composition.R`, `.comp_solve()`), designs
+included. Scopes (`R/scope.R`) name what
 is drawn; the compile and plot contexts (`R/context.R`) carry what one compile
 shares.
 
@@ -31,7 +31,7 @@ A generated pairwise design over twelve factors gives 62 cases:
 
 * composition: single plot, hconcat and vconcat (always on the aligned
   grid), fallback (an hconcat the aligned grid refuses: a faceted cell),
-  independent (`design =`), nested, vtable, and a plot drawn as a mark
+  design (`design =`, the case named "indep"), nested, vtable, and a plot drawn as a mark
 * facets, legend position and collection, secondary axes, coord
   (cartesian, flip, polar, fixed, sf with a graticule), marginals, insets,
   long labels, page size (normal, mid, short, narrow), titles and tags,
@@ -41,16 +41,16 @@ A generated pairwise design over twelve factors gives 62 cases:
 secondary axis on a map among them), pages that drop part of the drop list (so
 its order shows), a binding x-label wrap cap, a nested composition of aligned
 cells with secondary x axes and long labels, a collected legend the
-composition's theme puts at the bottom (aligned and independent), a keyed
+composition's theme puts at the bottom (with and without a design), a keyed
 inset on cell 2, a keyed plot drawn as a mark in each cell of an aligned
 composition, an inset sharing a condition tag with the cells, a cell whose
 scale labeller compiles another plot (a nested compile), and a lone plot that
 keeps its title, subtitle and caption; four cases of the one layout solve: a
 collected legend that wraps into columns between a figure's title and caption
-(aligned and independent), an aligned column with unequal row heights on a
+(with and without a design), an aligned column with unequal row heights on a
 short page, and long labels that thin beside neighbouring cells; and three
 cases: long x labels turned 90 degrees, and a collected legend below the
-cells wrapped into rows (aligned and independent). The pairwise cases that
+cells wrapped into rows (with and without a design). The pairwise cases that
 pair a secondary axis with `coord_sf()` draw the map without one (a map
 rejects it) and say so in their snapshot; seven extra cases put back the
 secondary-axis pairs only they covered. Each case is rendered once and gets

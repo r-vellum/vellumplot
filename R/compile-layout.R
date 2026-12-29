@@ -628,7 +628,7 @@ NULL
 # the panel columns or the whole plot (`position`; NULL for the tag, which
 # sits in the corner) and whether it wraps to its band's width (`wraps`; the
 # tag is a short corner mark kept on one line). The one band spec of a lone
-# plot, an aligned composition and an independent one: they measure
+# plot and a composition: they measure
 # (`.track_h_band()`) and draw (`.draw_band_kind()`) every band from it.
 .BANDS <- list(
   tag = list(el = "plot.tag", hjust = 0, position = NULL, wraps = FALSE),
@@ -1216,9 +1216,8 @@ NULL
 # Does a legend that packing into key columns widened from `w1` to `wn` mm
 # take more than `.LEGEND_SPLIT_MAX_SHARE` of the width `total_mm` it
 # shares with the panels beside it (the panels and the packed legend)? The
-# one rule of a lone plot (`.legend_overruns()`), an aligned composition
-# cell (`.comp_wrap_titles()`) and an independent composition's collected
-# legend.
+# one rule of a lone plot (`.legend_overruns()`) and a composition cell
+# (`.comp_wrap_titles()`).
 .legend_split_too_wide <- function(wn, w1, total_mm) {
   isTRUE(wn > w1 + 0.01 && wn > .LEGEND_SPLIT_MAX_SHARE * total_mm + 0.01)
 }
@@ -1229,9 +1228,8 @@ NULL
 # (`.legend_too_wide_across()`, the "wide" attribute), or packing it into
 # key columns widened it from `w1` to `wn` mm past its share
 # (`.legend_split_too_wide()`). The one rule of a lone plot
-# (`.legend_overruns()`), an aligned composition's cells
-# (`.comp_wrap_titles()`) and collected legend, and an independent
-# composition's collected legend.
+# (`.legend_overruns()`) and a composition's cells
+# (`.comp_wrap_titles()`) and collected legend.
 .legend_side_too_wide <- function(g, rt, wn, w1, total_mm) {
   wide <- .legend_too_wide_across(g, rt, total_mm)
   out <- wide || .legend_split_too_wide(wn, w1, total_mm)
@@ -4864,8 +4862,8 @@ NULL
   x2wrap_mm = NA_real_
 ) {
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
-  # an independent composition's cell next to a figure band, its margin
-  # trimmed there, may overhang into the band (`.comp_trim_band_margins()`)
+  # a block of a composition, laid out with no margin of its own, may
+  # overhang into the room past its area (`.comp_block_margin()`)
   pm <- pm + rep_len(attr(rt[["plot.margin"]], "overhang") %||% 0, 4L)
   # coord_trans draws its axes from break/domain-warped copies of the scales
   # (no flip under it): place the end breaks where those draw them

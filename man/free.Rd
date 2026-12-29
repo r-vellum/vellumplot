@@ -34,7 +34,7 @@ A cell laid out on its own block of the grid is not changed by them,
 for example a polar, map or fixed-aspect plot, a plot without layers, a
 faceted plot whose panel grid does not line up with its neighbours', a
 marginal plot beside a secondary axis on its side, a nested
-composition, or a cell of a composition with a \code{design}.}
+composition, or a \code{design} area spanning several rows or columns.}
 
 \item{side}{The sides to free, any of \code{"t"}, \code{"r"}, \code{"b"} and \code{"l"} in
 one string. A cell freed with \code{type = "panel"} must be freed on all four

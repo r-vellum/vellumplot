@@ -437,7 +437,7 @@ test_that("an aligned composition drops in the drop table's order, figure bands 
   )
 })
 
-test_that("an independent composition drops its figure bands first", {
+test_that("a design composition drops its figure caption first", {
   pt <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(title = "Cell title", caption = "Cell caption")
@@ -454,12 +454,14 @@ test_that("an independent composition drops its figure bands first", {
     compose_annotation(title = "Fig title", caption = "Fig caption")
   w <- ls_warning(vellum::as_vellum_scene(comp))
   expect_length(w, 1L)
-  # (the figure's bands first; whether the cells give up rows too depends
-  # on the fonts)
+  # (the figure's caption first, its title before the cells' titles;
+  # whether the cells give up their captions too depends on the fonts)
   expect_match(
     w,
-    "^Not enough height for the panels: left out the figure caption(,| and) figure title"
+    "^Not enough height for the panels: left out the figure caption"
   )
+  expect_match(w, "figure\\s+title")
+  expect_no_match(w, "cell\\s+titles")
 })
 
 test_that("thinned x labels keep inside the room beside their panel", {
@@ -1063,7 +1065,7 @@ test_that("a sparkline keeps axis styling its user asked for", {
 
 # --- drops and warnings -------------------------------------------------------
 
-test_that("nested composition cells count in an independent figure's band drops", {
+test_that("nested composition cells count in their parent's band drops", {
   d <- transform(mtcars, cyl_f = factor(cyl))
   pt <- function() vplot(d) |> mark_point(x = wt, y = mpg, color = cyl_f)
   for (p in list(
@@ -1078,9 +1080,14 @@ test_that("nested composition cells count in an independent figure's band drops"
   )) {
     p <- p |> compose_annotation(title = "FIGT", subtitle = "FIGS")
     s <- layout_scene(p)
-    # the figure bands go before the cells' own rows
-    expect_match(scene_warnings(s), "figure subtitle and figure\\s+title")
-    expect_false(any(c("FIGT", "FIGS") %in% drawn_text(s)$label))
+    # the figure's subtitle goes before the nested cells' axis titles,
+    # which they keep
+    w <- scene_warnings(s)
+    expect_match(w, "left out the figure subtitle")
+    expect_no_match(w, "axis titles")
+    txt <- drawn_text(s)$label
+    expect_false("FIGS" %in% txt)
+    expect_identical(sum(txt == "wt"), 4L)
   }
 })
 

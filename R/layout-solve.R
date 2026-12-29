@@ -44,17 +44,15 @@ NULL
 #' spacers because a spacer takes room the panels need.
 #'
 #' **Who solves through it.** A plot (`.plan_solve()`, R/plot-plan.R): a
-#' lone plot, an independent composition's cell, an inset, a plot drawn as
-#' a mark and a table's sparkline, each on its own box. An aligned
+#' lone plot, a block of a composition, an inset, a plot drawn as
+#' a mark and a table's sparkline, each on its own box. A
 #' composition (`.comp_solve()`, R/compile-composition.R) solves its merged
 #' grid: the same order, its drop steps (`.comp_drop_steps()`) taking for
 #' each kind of the table the figure's own band first and then the kind
 #' from every cell, its thinning per cell with the room beside the cell
-#' (`.comp_tick_keep()`, `.panel_keeps()`). An independent composition
-#' decides its figure bands against its cells' solves
-#' (`.comp_indep_drop_bands()`, R/concat.R), so the figure bands go before
-#' the cells' kinds as in an aligned one, and its collected legend wraps
-#' into columns on the height it has.
+#' (`.comp_tick_keep()`, `.panel_keeps()`), and asks of each block, which
+#' its track model does not see into, whether a step frees it room
+#' (`.comp_blocks_short()`).
 #'
 #' The drop step tells the user once (`.overrun_report()`), naming the box
 #' the plot is drawn into (`.overrun_box()`: a plot or composition cell, an

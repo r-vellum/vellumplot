@@ -192,14 +192,15 @@ test_that("composition accumulates provenance across sub-plots", {
   )
 })
 
-test_that("cells laid out on their own name their panels per cell", {
+test_that("a block names its panels per cell", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  # (a design takes the independent layout)
+  # (the faceted cell, whose panel grid differs, is a block; the plain
+  # one aligns and records its cell)
   prov <- plot_provenance(concat(a, a |> facet_grid(am ~ vs), design = "AB"))
   expect_setequal(
     unique(vapply(prov, `[[`, character(1), "panel")),
     c(
-      "cell-1-panel-1-1",
+      "cell-1",
       "cell-2-panel-1-1",
       "cell-2-panel-1-2",
       "cell-2-panel-2-1",

@@ -32,7 +32,7 @@ NULL
 #   kind     chr   "mark" (the core layer) or "effect" (a decorative underlay copy)
 #   panel    chr   facet panel key ("panel-r-c"), or NA for a single panel; in
 #                  a composition the cell's: "cell-<k>" (aligned) or
-#                  "cell-<k>-panel-r-c" (cell by cell)
+#                  "cell-<k>-panel-r-c" (a block)
 #   channels list  aesthetic -> list(scale=, type=, domain=): the SCALE-REF half
 #   rows     int   original input-data row indices this grob draws: the ROW-KEY half
 #   source   chr   the table `rows` index: "plot" (the plot data) or "layer:<i>"

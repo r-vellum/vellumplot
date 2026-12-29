@@ -225,17 +225,13 @@ test_that("a cell freed with type label on the right and top draws its titles be
   expect_gt(tgap(freed, "top", "cell-1-panel-1-1"), 5)
 })
 
-test_that("free(type = \"label\") or \"space\" leaves blocks and designs as they are", {
+test_that("free(type = \"label\") or \"space\" leaves a block as it is", {
   a <- fr_plot()
   fixed <- a |> coord_fixed()
   svg <- function(x) vellum::vl_scene_svg(vellum::as_vellum_scene(x))
   expect_identical(
     svg(hconcat(a, free(fixed, "label"))),
     svg(hconcat(a, fixed))
-  )
-  expect_identical(
-    svg(concat(a, free(a, "space"), design = "AB")),
-    svg(concat(a, a, design = "AB"))
   )
 })
 

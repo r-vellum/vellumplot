@@ -10,7 +10,7 @@ test_that("a simple grid of single-panel plots is alignable", {
   b <- p_xy(hp, mpg)
   expect_true(vellumplot:::.comp_alignable(hconcat(a, b)))
   # a faceted cell whose panel rows differ and a nested composition take
-  # blocks of the grid; a design falls back to the independent path
+  # blocks of the grid; a design's spanning area is a block too
   fac <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, ncol = 2)
@@ -22,7 +22,12 @@ test_that("a simple grid of single-panel plots is alignable", {
     vellumplot:::.comp_cell_modes(hconcat(a, vconcat(a, b))),
     c("aligned", "opaque")
   )
-  expect_false(vellumplot:::.comp_alignable(concat(a, b, design = "AB")))
+  # a design aligns its cells too
+  expect_true(vellumplot:::.comp_alignable(concat(a, b, design = "AB")))
+  expect_identical(
+    vellumplot:::.comp_cell_modes(concat(a, b, design = "AB")),
+    c("aligned", "aligned")
+  )
 })
 
 test_that("panels sit on shared null tracks (so they align)", {
@@ -180,7 +185,7 @@ test_that("the full feature set renders without error", {
   render_ok(concat(a, b, c, design = "AA\nBC")) # spanning
   render_ok(concat(a, plot_spacer(), plot_spacer(), b, ncol = 2)) # spacers
   render_ok(inset(a, c)) # inset
-  render_ok(hconcat(a, vconcat(b, d))) # nesting (independent fallback)
+  render_ok(hconcat(a, vconcat(b, d))) # nesting (a block)
   render_ok(wrap_plots(list(a, b, d), ncol = 3))
 })
 
@@ -271,8 +276,7 @@ test_that("an aligned composition draws each sub-plot's title, subtitle and capt
   expect_true(all(c("Figure", "Alpha title", "Beta title") %in% txt2))
 })
 
-# Compositions laid out cell by cell (the independent path) and the
-# hconcat() / vconcat() sizing arguments.
+# Design compositions and the hconcat() / vconcat() sizing arguments.
 
 n_text <- function(svg, txt) {
   lengths(regmatches(
@@ -342,7 +346,7 @@ test_that("widths and heights must be positive weights, one or one per track", {
   expect_identical(vconcat(a, a, heights = c(3, 1))@heights, c(3, 1))
 })
 
-test_that("a non-aligned composition draws its title, subtitle and caption", {
+test_that("a design composition draws its title, subtitle and caption", {
   p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
   faceted <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
@@ -355,7 +359,6 @@ test_that("a non-aligned composition draws its title, subtitle and caption", {
       caption = "FIGCAP",
       tag_levels = "A"
     )
-  expect_false(vellumplot:::.comp_alignable(comp))
   svg <- scene_svg_of(comp)
   for (txt in c("FIGTITLE", "FIGSUB", "FIGCAP", "A", "B")) {
     expect_identical(n_text(svg, txt), 1L, label = txt)
@@ -384,20 +387,18 @@ test_that("a composition holding a nested one draws both titles", {
   svg <- scene_svg_of(outer)
   expect_identical(n_text(svg, "OUTER"), 1L)
   expect_identical(n_text(svg, "INNER"), 1L)
-  # a non-alignable nested composition draws its own title too
+  # a nested design composition draws its own caption too
   fac <- p1 |> facet_wrap(~am)
   inner2 <- concat(fac, p3, design = "AB") |>
     compose_annotation(caption = "INCAP")
-  expect_false(vellumplot:::.comp_alignable(inner2))
   svg2 <- scene_svg_of(concat(inner2, p3, ncol = 1))
   expect_identical(n_text(svg2, "INCAP"), 1L)
 })
 
-test_that("a non-aligned composition collects identical legends", {
+test_that("a design composition collects identical legends", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   fac <- pc |> facet_wrap(~am, ncol = 1)
   comp <- concat(fac, pc, design = "AB")
-  expect_false(vellumplot:::.comp_alignable(comp))
   expect_identical(n_text(scene_svg_of(comp), "factor(cyl)"), 1L)
   keep <- concat(fac, pc, design = "AB", guides = "keep")
   expect_identical(n_text(scene_svg_of(keep), "factor(cyl)"), 2L)
@@ -425,20 +426,6 @@ test_that("legends inside a panel or beside each facet panel stay put", {
   # the per-panel legends stay beside their panels, one per facet panel
   expect_identical(n_text(svg, "factor(gear)"), 2L)
   expect_identical(n_text(svg, "factor(cyl)"), 1L)
-  col <- vellumplot:::.comp_collect_independent(
-    comp,
-    vellumplot:::.resolve_theme(vellumplot:::.theme_default()),
-    ctx = NULL
-  )
-  expect_length(col$figguides, 1L)
-  # the faceted cell gives up nothing; the plain one its colour legend.
-  # Both keep the build their legends were decided from, which they draw.
-  expect_null(vellumplot:::.place_cell(col$place, 1L)$collected)
-  expect_length(vellumplot:::.place_cell(col$place, 2L)$collected, 1L)
-  expect_s3_class(
-    vellumplot:::.place_cell(col$place, 1L)$build,
-    "vellumplot_plot_build"
-  )
 })
 
 test_that("a cell with inside and outside legends gives up only the outside ones", {
@@ -478,25 +465,6 @@ test_that("the collected legend keys its swatches for interactive cells", {
   expect_length(swatches(hconcat(plain |> facet_wrap(~am), plain)), 0L)
 })
 
-test_that("a figure band takes the cells' margin on its side", {
-  # (breaks clear of the panel's top edge, whose tick label would overhang it)
-  p1 <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_y_continuous(breaks = c(15, 20, 25, 30))
-  gap <- function(design) {
-    base <- concat(p1, p1, ncol = 2, design = design)
-    comp <- base |> compose_annotation(title = "Title", caption = "cap")
-    b <- panels_of(base)
-    t <- panels_of(comp)
-    c(top = t$py0[1] - b$py0[1], bottom = b$py1[1] - t$py1[1])
-  }
-  aligned <- gap(NULL)
-  indep <- gap("AB")
-  expect_false(vellumplot:::.comp_alignable(concat(p1, p1, design = "AB")))
-  # the bands cost the same room in both layouts (to within a pixel)
-  expect_equal(indep, aligned, tolerance = 1.5 / 50)
-})
-
 test_that("a nested composition next to a figure band drops its margin there", {
   # (breaks clear of the panel's top edge, whose tick label would overhang it)
   p1 <- vplot(mtcars) |>
@@ -511,11 +479,9 @@ test_that("a nested composition next to a figure band drops its margin there", {
   }
   # a plot cell there: the band's margin row alone separates it
   ref <- edges(p1, p1)
-  # an aligned nested composition, and one laid out cell by cell
+  # an aligned nested composition, and a design with a faceted cell
   aligned <- concat(p1, p1, ncol = 2)
   indep <- concat(p1, p1 |> facet_wrap(~am, ncol = 1), design = "AB")
-  expect_true(vellumplot:::.comp_alignable(aligned))
-  expect_false(vellumplot:::.comp_alignable(indep))
   expect_equal(edges(aligned, aligned), ref, tolerance = 1.5 / 600)
   expect_equal(edges(indep, indep), ref, tolerance = 1.5 / 600)
   # with a title of its own, the nested composition drops its outer margin
@@ -559,7 +525,10 @@ test_that("end tick labels overhang into a figure band alike in every layout", {
 test_that("aligned compositions leave fixed-aspect cells unstretched", {
   sets <- list(A = 1:10, B = 5:15)
   v <- vvenn(sets)
-  expect_false(vellumplot:::.comp_alignable(hconcat(v, v)))
+  expect_identical(
+    vellumplot:::.comp_cell_modes(hconcat(v, v)),
+    c("opaque", "opaque")
+  )
   pan <- panels_of(hconcat(v, v, height = 3))
   w <- pan$px1 - pan$px0
   h <- pan$py1 - pan$py0
@@ -585,60 +554,14 @@ test_that("a single-plot composition keeps its legend in its cell", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   mini <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
   comp <- inset(pc, mini, left = 0.5, bottom = 0.5, right = 1, top = 1)
-  col <- vellumplot:::.comp_collect_independent(
-    comp,
-    vellumplot:::.resolve_theme(vellumplot:::.theme_default()),
-    ctx = NULL
-  )
-  expect_length(col$figguides, 0L)
-  expect_length(Filter(Negate(is.null), col$place$cells), 0L)
-})
-
-test_that("the collected legend sits as far from the cells in both layouts", {
-  # (breaks clear of the panel's top edge, whose tick label would overhang it)
-  p1 <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_y_continuous(breaks = c(15, 20, 25, 30))
-  pc <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
-    scale_y_continuous(breaks = c(15, 20, 25, 30))
-  pc2 <- pc |> facet_wrap(~am)
-  # the gap between cell 1's panel (the same plot in both layouts) and the
-  # nearest legend element on `side`. Below, the x axis sits between them,
-  # so compare the bottom cell's panel edge (the same plot, on the same page)
-  gap <- function(x, side) {
-    s <- vellum::vl_scene_model(vellum::as_vellum_scene(
-      x |> theme(legend.position = side)
-    ))
-    pn <- s$panels[grepl("panel", s$panels$name), ]
-    p <- pn[startsWith(pn$name, "cell-1"), ]
-    e <- s$elements
-    switch(
-      side,
-      top = min(p$py0) - max(e$y1[e$y1 <= min(pn$py0) + 1e-6]),
-      left = min(p$px0) - max(e$x1[e$x1 <= min(pn$px0) + 1e-6]),
-      right = min(e$x0[e$x0 >= max(pn$px1) - 1e-6]) - max(p$px1),
-      bottom = -max(pn$py1[startsWith(pn$name, "cell-2")])
-    )
-  }
-  for (side in c("top", "bottom", "left", "right")) {
-    # below, p1 is the bottom cell, next to the legend
-    aligned <- if (side == "bottom") {
-      concat(pc, p1, ncol = 1)
-    } else {
-      concat(p1, pc, ncol = 1)
-    }
-    indep <- if (side == "bottom") {
-      concat(pc2, p1, design = "A\nB")
-    } else {
-      concat(p1, pc2, design = "A\nB")
-    }
-    expect_false(vellumplot:::.comp_alignable(indep))
-    # text metrics, and so the two gaps, can differ by a few 1e-5 mm between
-    # systemfonts and textshaping versions; 1e-3 mm is far below anything
-    # visible
-    expect_lt(abs(gap(indep, side) - gap(aligned, side)), 1e-3)
-  }
+  nm <- vellum::vl_node_names(vellum::as_vellum_scene(comp))
+  expect_true("cell-1-legend" %in% nm)
+  expect_false("legend" %in% nm)
+  # and so does one with a title of its own
+  titled <- comp |> compose_annotation(title = "T")
+  nm <- vellum::vl_node_names(vellum::as_vellum_scene(titled))
+  expect_true("cell-1-legend" %in% nm)
+  expect_false("legend" %in% nm)
 })
 
 test_that("two legends of one series share their swatch keys", {
@@ -761,10 +684,6 @@ test_that("a nested single-plot inset gives its legend up", {
     ))[["gear"]],
     1L
   )
-  up <- vellumplot:::.comp_collect_up(inset(pc, ps), ctx = NULL)
-  expect_true(up$place$up)
-  expect_length(up$guides, 1L)
-  expect_gt(length(vellumplot:::.place_cell(up$place, 1L)$collected), 0L)
   # an outer composition keeping its guides leaves it its legend
   expect_equal(
     titles(vconcat(
@@ -778,26 +697,10 @@ test_that("a nested single-plot inset gives its legend up", {
 
 test_that("a collected nested composition is planned once", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
-  # aligned: the plans made to pool its legend are kept for drawing it
+  # the plans made to pool its legend are kept for drawing it
   up <- vellumplot:::.comp_collect_up(hconcat(pc, pc), ctx = NULL)
   expect_true(up$place$up)
   expect_length(up$place$plans, 2L)
-  # independent: its cells are placed once; drawing it collects nothing more
-  comp <- concat(pc, pc |> facet_wrap(~am, ncol = 1), design = "AB")
-  up <- vellumplot:::.comp_collect_up(comp, ctx = NULL)
-  expect_true(all(vapply(
-    seq_along(comp@plots),
-    function(i) length(vellumplot:::.place_cell(up$place, i)$collected) > 0L,
-    NA
-  )))
-  again <- vellumplot:::.comp_collect_independent(
-    comp,
-    list(),
-    place = up$place,
-    ctx = NULL
-  )
-  expect_identical(again$place, up$place)
-  expect_length(again$figguides, 0L)
 })
 
 # inset(align_to =) sets what an inset's fractions are of: "panel" (the

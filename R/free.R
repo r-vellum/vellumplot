@@ -46,7 +46,7 @@ FreeCell <- S7::new_class(
 #'   for example a polar, map or fixed-aspect plot, a plot without layers, a
 #'   faceted plot whose panel grid does not line up with its neighbours', a
 #'   marginal plot beside a secondary axis on its side, a nested
-#'   composition, or a cell of a composition with a `design`.
+#'   composition, or a `design` area spanning several rows or columns.
 #' @param side The sides to free, any of `"t"`, `"r"`, `"b"` and `"l"` in
 #'   one string. A cell freed with `type = "panel"` must be freed on all four
 #'   sides (`"trbl"`, the default), possibly over several `free()` calls;

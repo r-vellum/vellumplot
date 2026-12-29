@@ -394,7 +394,7 @@ test_that("frame and legend viewports are scoped by cell and inset", {
   frame <- c("plot", "plot-background", "panel-area")
   # a lone plot keeps its names
   expect_true(all(c(frame, "legend") %in% nn(p)))
-  # the cell-by-cell layout, an inset and a marginal plot
+  # a design with an inset on a marginal plot, which aligns beside a block
   # (an inset wide enough to keep its legend)
   ni <- nn(concat(
     inset(p |> add_marginal(), q, left = 0.2, bottom = 0.4),
@@ -406,9 +406,7 @@ test_that("frame and legend viewports are scoped by cell and inset", {
   expect_false(any(c(frame, "legend") %in% ni))
   expect_true(all(
     c(
-      paste0("cell-1-", frame),
       paste0("cell-1-inset-1-", frame),
-      paste0("cell-2-", frame),
       "cell-1-legend",
       "cell-1-inset-1-legend",
       "cell-2-legend",

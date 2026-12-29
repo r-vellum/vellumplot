@@ -148,7 +148,7 @@ test_that("the merged track model keeps the cells' solver inputs", {
   expect_equal(row$natural_mm[row$id == "axis-x-labels"], max(nat))
 })
 
-test_that("aligned and independent cells draw through one drawer", {
+test_that("aligned cells and blocks draw through one drawer", {
   drawn <- character()
   real <- .draw_planned
   local_mocked_bindings(
@@ -162,7 +162,7 @@ test_that("aligned and independent cells draw through one drawer", {
   as_vellum_scene(hconcat(a, a))
   expect_identical(drawn, c("cell-1", "cell-2"))
   drawn <- character()
-  # a faceted cell takes the independent layout: still the one drawer
+  # a faceted cell whose panel grid differs is a block: still the one drawer
   as_vellum_scene(hconcat(a, f))
   expect_identical(drawn, c("cell-1", "cell-2"))
   expect_false(exists(".draw_subplot_aligned", asNamespace("vellumplot")))
@@ -242,8 +242,9 @@ test_that("a collected legend comes from the plans the cells draw from", {
       ))
     )
   }
-  # independent: per-panel legends a narrow cell's plan collects into its
-  # own legend are pooled into the figure's, not drawn in the cell
+  # a faceted block whose plan collects its per-panel legends on its narrow
+  # block draws them as one legend of its own, as a lone plot does on that
+  # box; the plain cell's legend is the figure's
   df <- data.frame(
     x = 1:12,
     y = c(3, 1, 2, 5, 4, 6, 9, 7, 8, 2, 4, 6),
@@ -263,25 +264,14 @@ test_that("a collected legend comes from the plans the cells draw from", {
     widths = c(1, 2)
   )
   comp@width <- 4.44
-  # (the collected legend wraps into two columns, and the narrower
-  # cell leaves out its y title)
+  expect_identical(.comp_cell_modes(comp), c("opaque", "aligned"))
+  # (on some fonts the narrow block leaves out its y labels)
   expect_message(
-    expect_warning(pan <- cp_panels(comp), "left out the cell y-axis titles"),
+    pan <- suppressWarnings(cp_panels(comp)),
     "Collecting the per-panel legends"
   )
   expect_true("legend" %in% pan$name)
-  expect_false(any(grepl("^cell-1-legend", pan$name)))
-  # on a wider figure the cell's box squeezes the per-panel legends only once
-  # the collected legend takes its share: the cell is solved again on that
-  # box, and its legend still joins the figure's
-  comp@widths <- c(1, 1)
-  comp@width <- 7.44
-  expect_message(
-    pan <- cp_panels(comp),
-    "Collecting the per-panel legends"
-  )
-  expect_true("legend" %in% pan$name)
-  expect_false(any(grepl("^cell-1-legend", pan$name)))
+  expect_true("cell-1-legend" %in% pan$name)
   # a single panel's per-panel legend joins the collected legend too
   nm <- vellum::vl_node_names(vellum::as_vellum_scene(hconcat(
     cp_plot(color = fcyl) |> guides(color = guide_legend(position = "panel")),
@@ -650,7 +640,7 @@ test_that("insets are linted under their own name, plots drawn as marks not", {
   expect_equal(nrow(plot_lint(host, rules = "single_level_scale")), 0L)
 })
 
-test_that("nested, independent and inset compositions report their cells", {
+test_that("nested, design and inset compositions report their cells", {
   one <- cb_plot(color = one)
   lt <- plot_lint(
     hconcat(cb_plot(), vconcat(cb_plot(), one)),
@@ -680,7 +670,7 @@ test_that("legend_overflow judges the collected legend as a whole", {
     nrow(plot_lint(hconcat(a, b, guides = "keep"), rules = "legend_overflow")),
     0L
   )
-  # an independent composition's collected legend too
+  # a design composition's collected legend too
   lt <- plot_lint(
     concat(a, b, design = list(area(1, 1), area(1, 2)), guides = "collect"),
     rules = "legend_overflow"
@@ -922,15 +912,14 @@ test_that("a manual palette next to the default palette gives two legends", {
   comp <- hconcat(gk_manual, gk_default, guides = "collect")
   expect_true(vellumplot:::.comp_alignable(comp))
   expect_identical(gk_n(comp, "factor(cyl)"), 2L)
-  # laid out cell by cell too
-  indep <- concat(
+  # beside a block too
+  blocked <- concat(
     gk_manual |> facet_wrap(~am, ncol = 1),
     gk_default,
     guides = "collect",
     design = "AB"
   )
-  expect_false(vellumplot:::.comp_alignable(indep))
-  expect_identical(gk_n(indep, "factor(cyl)"), 2L)
+  expect_identical(gk_n(blocked, "factor(cyl)"), 2L)
 })
 
 test_that("a point colour legend next to a bar fill legend gives two legends", {
@@ -988,9 +977,8 @@ test_that("the guide key ignores closures but not palettes or glyphs", {
   expect_false(identical(key(gk_default), key(gk_bar)))
 })
 
-test_that("a cell-by-cell layout collects two different legends", {
-  # Before, two distinct collected legends in an independent layout failed to
-  # combine their (named) sizes.
+test_that("a composition with a faceted cell collects two different legends", {
+  # two distinct collected legends combine their (named) sizes
   comp <- hconcat(
     gk_default |> facet_wrap(~am),
     vplot(mtcars) |> mark_point(x = wt, y = hp, color = factor(gear)),
@@ -1315,10 +1303,9 @@ test_that("a too-short aligned composition keeps secondary y axes", {
   expect_true(any(grepl("^cell-1-axis-y2-", nm)))
 })
 
-# An sf sub-plot is aspect-locked and needs projection + graticule that the
-# aligned composition path never runs, so it forces the composition onto the
-# independent layout (each sub-plot drawn via .draw_plot, which projects sf
-# correctly).
+# An sf sub-plot is aspect-locked and needs projection + graticule, so it
+# is a block of the grid, laid out on its box as a lone plot (which projects
+# sf correctly).
 
 test_that("an inset over several cells leaves their panels aligned", {
   pa <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1642,7 +1629,7 @@ test_that("a nested composition is a block beside an aligned plot", {
   tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
   tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
   expect_identical(sum(tx$label == "fcyl"), 1L)
-  # tagged as the independent layout tags it
+  # tagged as the same composition given as a design
   indep <- concat(pc, inner, design = "AB", width = 9, height = 4) |>
     compose_annotation(tag_levels = "A")
   ti <- utils::getFromNamespace(".resolved_nodes", "vellum")(
@@ -1652,11 +1639,53 @@ test_that("a nested composition is a block beside an aligned plot", {
   expect_identical(tags(tx), tags(ti))
 })
 
-test_that("cells of a composition with blocks only keep the independent layout", {
+test_that("a composition of blocks only is laid out on the grid", {
   polar <- vplot(cb_mt) |> mark_bar(x = fcyl) |> coord_polar()
-  comp <- hconcat(polar, plot_spacer(), polar)
+  comp <- hconcat(polar, plot_spacer(), polar, width = 9, height = 3)
   expect_identical(.comp_cell_modes(comp), c("opaque", "empty", "opaque"))
-  expect_false(.comp_alignable(comp))
+  expect_true(.comp_alignable(comp))
+  # each polar block keeps its panel inside its third of the page
+  pan <- vellum::vl_scene_model(vellum::as_vellum_scene(comp))$panels
+  pan <- pan[grepl("-panel-1-1$", pan$name), ]
+  expect_identical(nrow(pan), 2L)
+  expect_lte(max(pan$x1[1]), 9 * 96 / 3 + 0.01)
+  expect_gte(min(pan$x0[2]), 2 * 9 * 96 / 3 - 0.01)
+})
+
+test_that("a composition of blocks only keeps a collected legend its panels leave room for", {
+  mt <- transform(mtcars, cyl_f = factor(cyl))
+  pp <- vplot(mt) |>
+    mark_point(x = wt, y = mpg, color = cyl_f) |>
+    coord_polar()
+  x <- hconcat(pp, pp, guides = "collect")
+  x@width <- 8
+  x@height <- 0.9
+  w <- character()
+  s <- withCallingHandlers(
+    vellum::as_vellum_scene(x),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_no_match(paste(w, collapse = "\n"), "figure\\s+legend")
+  tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  expect_true("cyl_f" %in% tx$label[tx$kind == "text"])
+  # the legend beside the blocks leaves them the panels they have without it
+  panels <- function(s) {
+    pan <- vellum::vl_scene_model(s)$panels
+    pan <- pan[grepl("-panel-1-1$", pan$name), ]
+    pan$y1 - pan$y0
+  }
+  bare <- hconcat(pp, pp, guides = "collect") |>
+    theme(legend.position = "none")
+  bare@width <- 8
+  bare@height <- 0.9
+  expect_equal(
+    panels(s),
+    panels(suppressWarnings(vellum::as_vellum_scene(bare))),
+    tolerance = 0.5
+  )
 })
 
 test_that("a cell wraps its x-axis title to the room a lone plot's has", {
