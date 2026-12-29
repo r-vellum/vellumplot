@@ -1014,6 +1014,24 @@ it is kept from one page width on. Judged after it wraps into rows to
 fit the page, it took about two thirds of every width and was kept and
 left out by turns as the page widened.
 
+### A legend above or below the panels wraps to the page
+
+ggplot2 lays the keys of a legend above or below the panels out in rows
+of five (`nrow = ceiling(n / 5)`), filled column by column, centred on
+the panels whatever the page’s width, so on a narrow page it runs off
+both sides. vellumplot puts as many keys in a row as the plot’s width
+holds, fills the rows left to right, and moves the legend along its row,
+away from the centre of the panels, only as far as it takes to stay on
+the page.
+[`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+takes no `nrow`, `ncol` or `byrow`. This holds for a lone plot and for a
+composition cell laid out on a block; an aligned composition cell keeps
+the width the grid gives its legend, centred on its panel columns
+(`.centred_room_mm()`), so its neighbours stay clear.
+
+Why: a legend that runs off the page loses keys, and one key per row
+under narrow panels makes a tall legend that takes the panels’ height.
+
 ### Row strip labels read up
 
 The row strips of
