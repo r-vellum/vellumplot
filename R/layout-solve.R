@@ -485,6 +485,10 @@ NULL
     }
     NULL
   }
+  # (the state before the drop loop, and the loop's changes to it in
+  # order: the unwraps and the drops, which the restore pass replays)
+  base <- state
+  ops <- list()
   repeat {
     tk <- tracks(lay)
     room <- room_of(lay)
@@ -506,6 +510,12 @@ NULL
     if (short[["row"]]) {
       st <- unwrap(state, lay)
       if (!is.null(st)) {
+        ops[[length(ops) + 1L]] <- list(
+          apply = local({
+            at <- lay
+            function(st) unwrap(st, at) %||% st
+          })
+        )
         state <- st
         lay <- layout(state)
         next
@@ -517,6 +527,21 @@ NULL
       list()
     }
     skipped <- union(skipped, attr(take, "skipped"))
+    # (a drop taken for the panels' room records the room it freed; one
+    # taken for a block is not given back)
+    for (s in take) {
+      ops[[length(ops) + 1L]] <- list(
+        apply = s$apply,
+        step = s,
+        free = sum(
+          tk$mm[s$select(tk) & tk$dir == s$dir & tk$null == 0],
+          na.rm = TRUE
+        )
+      )
+    }
+    for (s in by_block) {
+      ops[[length(ops) + 1L]] <- list(apply = s$apply, step = s, free = NA)
+    }
     take <- c(take, by_block)
     if (!length(take)) {
       break
@@ -524,15 +549,58 @@ NULL
     for (s in take) {
       state <- s$apply(state)
     }
-    dropped <- c(dropped, vapply(take, `[[`, "", "label"))
-    kinds <- c(kinds, vapply(take, function(s) s$kind %||% s$label, ""))
-    dirs <- union(dirs, vapply(take, `[[`, "", "dir"))
     lay <- if (length(take) == 1L && !is.null(take[[1]]$next_lay)) {
       take[[1]]$next_lay
     } else {
       layout(state)
     }
   }
+  # a drop the loop took before a later one freed enough room is given
+  # back while the layout still fits without it
+  if (!any(short)) {
+    r <- .restore_drops(
+      lay,
+      state,
+      base,
+      ops,
+      layout,
+      # (by the arithmetic over the current track model first: the room
+      # the drop freed when it was taken, taken again)
+      room_back = function(lay, op) {
+        if (!is.finite(op$free)) {
+          return(FALSE)
+        }
+        r <- room_of(lay)
+        side <- if (op$step$dir == "row") "h" else "w"
+        r[[side]] <- r[[side]] - op$free
+        ext <- .panel_extent(tracks(lay), r, panel)
+        !.panel_short(ext[["h"]]) && !.panel_short(ext[["w"]])
+      },
+      fits = function(cand, now, step) {
+        ext <- .panel_extent(tracks(cand), room_of(cand), panel)
+        if (.panel_short(ext[["h"]]) || .panel_short(ext[["w"]])) {
+          return(FALSE)
+        }
+        if (!is.function(blocks)) {
+          return(TRUE)
+        }
+        kind <- sub("^fig_", "", step$kind %||% "")
+        .blocks_no_shorter(
+          blocks(cand, step$dir, kind),
+          blocks(now, step$dir, kind)
+        )
+      },
+      emptied = function(lay, gone) setdiff(emptied(lay), gone),
+      gone = c(kinds, .op_kinds(ops))
+    )
+    lay <- r$lay
+    state <- r$state
+    ops <- r$ops
+  }
+  taken <- Filter(function(o) !is.null(o$step), ops)
+  dropped <- c(dropped, vapply(taken, function(o) o$step$label, ""))
+  kinds <- c(kinds, .op_kinds(taken))
+  dirs <- union(dirs, vapply(taken, function(o) o$step$dir, ""))
   # tick labels thinned away altogether leave an empty track: give it back
   # (an emptied kind may name the direction it ran short in, `dirs`
   # attribute: a y-axis title too long for the panels' height)
@@ -557,6 +625,90 @@ NULL
     # the directions an aspect-locked panel skipped its drops in
     skipped = if (any(short)) skipped else character()
   )
+}
+
+# The drop kinds of the drop steps among `ops` (`.solve_overrun()`'s
+# record of its drop loop; a step's `kind`, else its label).
+.op_kinds <- function(ops) {
+  steps <- Filter(Negate(is.null), lapply(ops, `[[`, "step"))
+  vapply(steps, function(s) s$kind %||% s$label, "")
+}
+
+# Does no block of `cand` (`.solve_overrun()`'s `blocks()`: the sizes of
+# the blocks still short, named by block) come out shorter than in `now`,
+# nor short where it was not?
+.blocks_no_shorter <- function(cand, now) {
+  all(vapply(
+    names(cand),
+    function(b) b %in% names(now) && cand[[b]] >= now[[b]] - 1e-6,
+    NA
+  ))
+}
+
+# The restore pass of the drop step (`.solve_overrun()`). The drop loop
+# takes drops in order and never revisits them, so a drop taken early can
+# turn out not to be needed once a later one frees more room than the
+# arithmetic saw (a legend beside the panels that goes widens them, so
+# wrapped strips and x labels take fewer lines). Each drop, the latest
+# first, is tried back once: the state is replayed from `base` (the state
+# before the loop) through the loop's changes `ops` (each with its
+# `apply(state)`, and for a drop its `step`) without that drop and those
+# already given back, laid out again (`layout(state)`), and kept when
+# `fits(cand, lay, step)` says the new layout's panels are not short and
+# its blocks no shorter than on the layout `lay` it would replace, and when
+# it thins away no tick labels (`emptied(lay, gone)`, less the kinds `gone`
+# already) that the current layout keeps. A drop is laid out again only
+# when `room_back(lay, op)` finds by the arithmetic over the current track
+# model that the room it freed when taken can be spared (a drop taken for a
+# block, whose `free` is NA, never is). So the pass lays out at most one
+# layout per drop, most often none, and never drops more than the loop did.
+# Returns the final `lay`, `state` and `ops` (without the drops given back).
+.restore_drops <- function(
+  lay,
+  state,
+  base,
+  ops,
+  layout,
+  room_back,
+  fits,
+  emptied,
+  gone
+) {
+  at <- which(vapply(ops, function(o) !is.null(o$step), NA))
+  if (!length(at)) {
+    return(list(lay = lay, state = state, ops = ops))
+  }
+  lost <- NULL
+  back <- integer()
+  for (j in rev(at)) {
+    step <- ops[[j]]$step
+    if (!room_back(lay, ops[[j]])) {
+      next
+    }
+    cand <- base
+    for (o in ops[-c(back, j)]) {
+      cand <- if (!is.null(cand)) o$apply(cand)
+    }
+    if (is.null(cand)) {
+      next
+    }
+    cand_lay <- layout(cand)
+    if (!fits(cand_lay, lay, step)) {
+      next
+    }
+    lost <- lost %||% emptied(lay, gone)
+    kind <- step$kind %||% step$label
+    left <- setdiff(gone, kind)
+    if (length(setdiff(emptied(cand_lay, left), lost))) {
+      next
+    }
+    back <- c(back, j)
+    gone <- left
+    lay <- cand_lay
+    state <- cand
+    lost <- NULL
+  }
+  list(lay = lay, state = state, ops = if (length(back)) ops[-back] else ops)
 }
 
 # The kinds of the drop table that `e` names (with an optional `dirs`

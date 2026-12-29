@@ -182,6 +182,71 @@ test_that("the overrun solve tries unwrapping, then the steps, in order", {
   expect_identical(calls, c("apply-a", "apply-b", "apply-c"))
 })
 
+test_that("the overrun solve gives back a drop that a later one made unneeded", {
+  # rows "a" (5 mm) and "b" (10 mm) go before the legend "L" (15 mm across);
+  # row "w" (a wrapped strip) takes 20 mm beside the legend and 5 mm without
+  # it, which the arithmetic cannot know
+  steps <- function(st) {
+    kinds <- setdiff(c("a", "b", "L"), st$gone)
+    lapply(kinds, function(k) {
+      list(
+        kind = k,
+        dir = if (k == "L") "col" else "row",
+        label = k,
+        select = function(tk) tk$id == k,
+        apply = function(st) {
+          st$gone <- c(st$gone, k)
+          st
+        }
+      )
+    })
+  }
+  tracks <- function(lay) {
+    mm <- c(a = 5, b = 10, w = if ("L" %in% lay$gone) 5 else 20, L = 15)
+    mm[names(mm) %in% lay$gone] <- 0
+    data.frame(
+      id = c("a", "b", "w", "panel-row", "L", "panel-col"),
+      dir = c("row", "row", "row", "row", "col", "col"),
+      index = c(1:4, 1:2),
+      mm = c(mm[c("a", "b", "w")], NA, mm[["L"]], NA),
+      null = c(0, 0, 0, 1, 0, 1)
+    )
+  }
+  solve <- function(emptied = function(lay) character()) {
+    laid <- 0L
+    res <- .solve_overrun(
+      list(gone = character()),
+      list(gone = character()),
+      layout = function(st) {
+        laid <<- laid + 1L
+        list(gone = st$gone)
+      },
+      tracks = tracks,
+      room = c(w = 18, h = 30),
+      unwrap = function(st, lay) NULL,
+      steps = steps,
+      emptied = emptied
+    )
+    res$laid <- laid
+    res
+  }
+  # 30 mm less 35 of rows and 18 less 15 across: the loop takes all three;
+  # without the legend the strip takes 5 mm, so "b" and then "a" fit again
+  res <- solve()
+  expect_identical(res$dropped, "L")
+  expect_identical(res$kinds, "L")
+  expect_identical(res$dirs, "col")
+  expect_identical(res$lay, list(gone = "L"))
+  expect_false(res$still)
+  # one layout for the loop, one per drop given back; the legend, which the
+  # arithmetic shows cannot come back, lays out nothing
+  expect_identical(res$laid, 3L)
+  # a drop whose return would thin tick labels away stays out
+  res <- solve(function(lay) if ("b" %in% lay$gone) character() else "x")
+  expect_identical(res$dropped, c("b", "L"))
+  expect_identical(res$lay, list(gone = c("b", "L")))
+})
+
 test_that("a short block the track model cannot see into takes its direction's steps one at a time", {
   steps <- function(st) {
     lapply(setdiff(c("a", "b", "c"), st$gone), function(k) {
@@ -307,19 +372,29 @@ test_that("a short plot drops its bottom legend last", {
   p <- vplot(mtcars, width = 3.72, height = 0.72) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     theme(legend.position = "bottom")
-  w <- ls_warning(plan <- solved_plan(p))
+  w <- gsub("\\s+", " ", ls_warning(plan <- solved_plan(p)))
   expect_identical(utils::tail(plan$dropped, 1), "legend_rows")
-  expect_true(all(c("x_title", "x_labels") %in% plan$dropped))
-  expect_match(w, "x tick labels (with their ticks), and legend", fixed = TRUE)
+  expect_true("x_title" %in% plan$dropped)
+  # the warning names what is left out in the end, and nothing else (the
+  # x tick labels, left out before the legend, come back once it is gone)
+  for (k in c("x_title", "x_labels", "legend_rows")) {
+    expect_identical(
+      grepl(.overrun_label(k), w, fixed = TRUE),
+      k %in% plan$dropped,
+      info = k
+    )
+  }
   expect_length(plan$lay$legend_groups$bottom, 0L)
 })
 
-test_that("a narrow plot drops its y rows, then its legend", {
+test_that("a narrow plot drops its legend and keeps the y rows that fit without it", {
   p <- vplot(mtcars, width = 0.92, height = 2.72) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     labs(y = "Miles per gallon")
   w <- ls_warning(plan <- solved_plan(p))
-  expect_identical(plan$dropped[1], "y_title")
+  # the y-axis title and tick labels go first, then the legend; without the
+  # legend they fit again and come back
+  expect_identical(plan$dropped, "legend_cols")
   expect_match(w, "^Not enough width for the panels")
   expect_match(w, "Make the plot \\(or its composition cell\\) wider")
   # the page less the default plot margins
@@ -329,9 +404,12 @@ test_that("a narrow plot drops its y rows, then its legend", {
     c(w = 0.92 * 25.4 - margin_mm, h = 2.72 * 25.4 - margin_mm)
   )
   expect_gte(ext[["w"]], .PANEL_MIN_MM)
-  # under coord_flip() they are the vertical axis's
+  # under coord_flip() the y rows are the vertical axis's
+  q <- vplot(mtcars, width = 0.6, height = 2.72) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(y = "Miles per gallon")
   expect_match(
-    ls_warning(solved_plan(p |> coord_flip())),
+    ls_warning(solved_plan(q |> coord_flip())),
     "vertical axis title"
   )
 })
@@ -812,8 +890,16 @@ test_that("a too-short plot drops optional rows until its panel fits", {
   p <- vplot(mtcars, width = 4, height = 1) |>
     mark_point(x = wt, y = mpg) |>
     labs(title = "A title", subtitle = "sub", caption = "cap", x = "weight")
-  expect_warning(txt <- scene_text(p), "left out the caption")
-  expect_false("cap" %in% txt)
+  w <- gsub("\\s+", " ", ls_warning(txt <- scene_text(p)))
+  expect_match(w, "Not enough height for the panels: left out the")
+  # what the warning names is not drawn, and every band it does not name is
+  named <- c(
+    cap = grepl("caption", w),
+    sub = grepl("subtitle", w),
+    `A title` = grepl("(^|[^b])title", w)
+  )
+  expect_true(any(named))
+  expect_identical(names(named) %in% txt, !unname(named))
   # the rows go in order: the caption first, the tick labels last
   st <- list(
     spec = p,
@@ -897,8 +983,12 @@ test_that("a too-short aligned composition drops rows too", {
   p <- hconcat(a, a) |>
     compose_annotation(title = "Figure", caption = "fig cap")
   p@height <- 1.1
-  expect_warning(txt <- scene_text(p), "figure caption, cell captions")
+  w <- gsub("\\s+", " ", ls_warning(txt <- scene_text(p)))
+  expect_match(w, "left out the figure caption")
   expect_false("fig cap" %in% txt)
+  # the cell captions, which go before the figure title, are drawn when the
+  # warning does not name them
+  expect_identical("cell cap" %in% txt, !grepl("cell captions", w))
   # a figure that fits keeps them
   p@height <- 4
   expect_no_warning(txt <- scene_text(p))
@@ -978,15 +1068,11 @@ test_that("panels keep a minimum height, and taller plots drop fewer rows", {
     labs(title = "A title", subtitle = "sub", caption = "cap", x = "weight")
   n_dropped <- function(h) {
     p@height <- h
-    w <- warnings_of(scene_text(p))
-    if (!length(w)) {
-      return(0L)
-    }
-    sum(vapply(
-      c("caption", "subtitle", "title", "x-axis title", "x tick labels"),
-      function(k) grepl(k, w, fixed = TRUE),
-      NA
-    ))
+    plan <- suppressWarnings(solved_plan(p))
+    sum(
+      c("caption", "subtitle", "title", "x_title", "x_labels") %in%
+        plan$dropped
+    )
   }
   hs <- seq(0.7, 2, by = 0.05)
   n <- vapply(hs, n_dropped, integer(1))
