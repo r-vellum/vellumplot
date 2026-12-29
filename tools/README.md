@@ -134,7 +134,10 @@ renders without it; the pages run in a temporary copy of its `gallery/`
 directory, so the figures they save never touch the checkout) and
 `--only REGEX` (just the sources whose name matches, for example
 `--only '^art_facets'`). A full render (about 830 scenes) takes
-about six minutes.
+about six minutes. Sources that download leave the render by default
+(`network_sources` in the script: the gallery's brand-themes page fetches
+Google fonts with a timeout, so what it draws, and how many scenes, varies
+from one render to the next); `--network` renders them too.
 
 A render ends by listing every error: each source that stopped at top
 level (`<source>: [<expression>] ERROR ...`, also in its `.log`) and each
@@ -172,7 +175,9 @@ Besides the tree mode's report, it lists the scenes whose ink differs, one
 line each: the texts removed and added (a text whose size changed is both),
 the texts moved by more than 0.5 px and by how much, the texts that became
 clipped or stopped being clipped, and the panel boxes added, removed or
-moved by more than 0.5 px. The last line counts them (`..., 3 scenes' ink
+moved by more than 0.5 px. Panel boxes that share a name and instance in
+one scene are compared by place (the second in reading order with the
+second). The last line counts them (`..., 3 scenes' ink
 differs`). A legend dropped from a viewport the tree still names, a title
 moved down, or tick labels clipped by a narrower panel leave the tree as it
 was; the ink mode names the scene and what moved, so a review need not
@@ -185,19 +190,27 @@ on the same machine.
 `tools/layout-mutations.txt` lists refactor slips the net must catch (a
 dropped panel meta, a swapped drop order, a lost key scope, ...). The script
 applies each to a temporary copy of the package, runs the matrix there, and
-prints a table of failing structure snapshots and the ink result; the
-checkout is not touched. Run it on macOS, outside CI:
+prints a table of failing structure snapshots, failing relation tests (the
+matrix's other tests: relations between drawn boxes that hold with any
+fonts) and the ink result; the checkout is not touched. Run it on macOS,
+outside CI:
 
 ```sh
 Rscript tools/layout-mutations.R --lib /path/lib          # all, ~25 min
 Rscript tools/layout-mutations.R --lib /path/lib --only M07,M08
+Rscript tools/layout-mutations.R --lib /path/lib --shared-only
 Rscript tools/layout-mutations.R --lib /path/lib --only M17 \
   --corpus /path/corpus-main --gallery /path/vellumgallery
 ```
 
-`--lib` is the library with vellum and the other dependencies. `--corpus`
+`--lib` is the library with vellum and the other dependencies.
+`--shared-only` runs the matrix as the Linux CI runner checks it whatever
+its fonts: the per-system snapshots and the ink skip
+(`VELLUMPLOT_LM_SHARED_ONLY`), so a slip caught then fails on CI too.
+`--corpus`
 also installs each mutant and diffs its corpus render against a render of
-the unmutated package. Every slip must fail a structure snapshot, except a
+the unmutated package. Every slip must fail a structure snapshot or a
+relation test, except a
 pure layout constant (M17), which must fail the ink or the corpus, and a
 slip in a track model that no output shows (R03), which must fail the unit tests of the plot plan and of the
 compositions' merged track models the script also runs

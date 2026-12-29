@@ -3367,7 +3367,78 @@
       model cell-3-axis-x-13 (no meta)
       lint scales: cell-1 none; cell-2 none; cell-3 none
 
-# case 107: container=span facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h2.2 titles=none interact=none anim=none span=ab_cc
+# case 103: container=thin_unbreakable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h3 titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=thin_unbreakable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h3 titles=none interact=none anim=none
+      cell-1-panel-1-1 {layer-1-bar-g1}
+      cell-1-axis-y-4
+      cell-1-axis-x-3
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-2-panel-1-1 {layer-1-bar-g2}
+      cell-2-axis-y-4
+      cell-2-axis-x-8
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      cell-3-panel-1-1 {layer-1-bar-g3}
+      cell-3-axis-y-4
+      cell-3-axis-x-13
+      cell-3-axis-title-y
+      cell-3-axis-title-x
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1
+      text cell-1-axis-title-y: v
+      text cell-1-axis-title-x: k
+      text cell-2-axis-title-y: v
+      text cell-2-axis-title-x: k
+      text cell-3-axis-title-y: v
+      text cell-3-axis-title-x: k
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: discrete identity aes=x levels=[10000000000000000001, 10000000000000000002, 10000000000000000003, 10000000000000000004, 10000000000000000005, 10000000000000000006, 10000000000000000007, 10000000000000000008] data=[1, 8] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: discrete identity aes=x levels=[10000000000000000001, 10000000000000000002, 10000000000000000003, 10000000000000000004, 10000000000000000005, 10000000000000000006, 10000000000000000007, 10000000000000000008] data=[1, 8] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-axis-y-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: discrete identity aes=x levels=[10000000000000000001, 10000000000000000002, 10000000000000000003, 10000000000000000004, 10000000000000000005, 10000000000000000006, 10000000000000000007, 10000000000000000008] data=[1, 8] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-3-axis-y-4 (no meta)
+      model cell-3-axis-x-13 (no meta)
+      lint scales: cell-1 none; cell-2 none; cell-3 none
+
+# case 105: container=polar_collect facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=8x0.9 titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=polar_collect facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=8x0.9 titles=none interact=none anim=none
+      legend
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1}
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g2}
+      text legend: cyl_f | 4 | 6 | 8
+      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 30
+      text cell-2-panel-1-1: 2 | 3 | 4 | 5 | 15 | 30
+      model legend (no meta)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 (no meta)
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 (no meta)
+      lint scales: cell-1 color(3); cell-2 color(3)
+      lint legends: legend(3)
+
+# case 110: container=span facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h2.2 titles=none interact=none anim=none span=ab_cc
 
     Code
       cat(lines, sep = "\n")
@@ -3416,7 +3487,7 @@
       model cell-3-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3)
 
-# case 108: container=span facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h2.2 titles=none interact=none anim=none span=ab_ac
+# case 111: container=span facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h2.2 titles=none interact=none anim=none span=ab_ac
 
     Code
       cat(lines, sep = "\n")
@@ -3572,10 +3643,13 @@
       case 100 52539330b3df68216fdf6c15e44573ea
       case 101 51a3d75a51abe1291ac66463bb99d69e
       case 102 51a3d75a51abe1291ac66463bb99d69e
-      case 103 606f33ef562700e932f1d725ede39995
-      case 104 189f83b19fb2df088317a44870367c1c
-      case 105 f7a6fef7926d4ae59d620989ec189d2d
-      case 106 0b617b6a2c77740b6a7b966dbbe41cf0
-      case 107 f1e705cc41d974c9ddd14eb2fff40603
-      case 108 06b6ff46b57dffb94e60f1a3dee58d9e
+      case 103 5a9c6ba66885b7ca9cf37336b104001c
+      case 104 75c23d025d488817a3f9fad734e2c4f1
+      case 105 9b2891de56c31dff5b358e2c6ed3a394
+      case 106 606f33ef562700e932f1d725ede39995
+      case 107 189f83b19fb2df088317a44870367c1c
+      case 108 f7a6fef7926d4ae59d620989ec189d2d
+      case 109 0b617b6a2c77740b6a7b966dbbe41cf0
+      case 110 f1e705cc41d974c9ddd14eb2fff40603
+      case 111 06b6ff46b57dffb94e60f1a3dee58d9e
 

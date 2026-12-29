@@ -1,7 +1,11 @@
 # Refactor slips the layout safety net must catch (tools/layout-mutations.R).
 # One per line: ID|description|files (space-separated)|perl -0 substitution.
 # A slip that changes only a layout constant (M17) shows in the macOS ink
-# hash and the corpus, not in the font-free structure. When a refactor moves
+# hash and the corpus, not in the font-free structure. A slip that moves a
+# box without changing the structure needs a relation test of the matrix
+# (a relation between drawn boxes that holds with any fonts) to be caught
+# on Linux CI, where the ink is not checked: `--shared-only` runs only what
+# the CI runner checks whatever its fonts. When a refactor moves
 # the code a mutation patches, its pattern moves to the new code and keeps
 # modelling the same slip. The ID prefix groups the slips:
 #
@@ -17,7 +21,9 @@
 #   before it); N03 is caught by the matrix case "nested_compile".
 # R01-R04: slips of the plot plan (R/plot-plan.R): a track measured but not
 #   drawn (caught by the matrix case of a lone plot keeping its title
-#   bands), a strip track sized for the wrong side, a secondary-axis track
+#   bands), a strip track sized for the wrong side (R02: caught by the
+#   relation test of a turned row strip as wide as a column strip is tall,
+#   and a unit test), a secondary-axis track
 #   missing from the track model (which the aligned grid reads), and the
 #   facet spacing added once instead of per gap.
 # S01-S06: slips of the merged grid: a merged track sized by the first cell,
@@ -33,20 +39,27 @@
 #   (T05), the drop arithmetic reading the largest panel instead of
 #   the smallest (T07), the aligned collected legend wrapped to no height
 #   (T08), and aligned-cell thinning ignoring the room on the cell's left
-#   (T09). The matrix cases of a wrapped collected legend and unequal row
-#   heights on a short page catch T07 and T08. Nothing catches T09 at
-#   present: the matrix case of thinning beside neighbouring cells
-#   ("thin_neighbour") wraps its labels instead of thinning them, and no
-#   corpus scene thins an aligned cell's x labels.
+#   (T09). The matrix case of unequal row heights on a short page catches
+#   T07; the relation test of a collected legend wrapping into columns on
+#   the page catches T08. The matrix case of long numbers in side-by-side
+#   cells ("thin_unbreakable"), which cannot wrap and thin, catches T09 in
+#   its per-system snapshot, and its relation test (labels keep clear of
+#   the cell on their left) on any system.
 # D01, D02: slips of a design area spanning several rows or columns: its
 #   panels taking its whole region with the tracks between them (D01), and
 #   its own tracks drawn without the margin that puts its panel on the
-#   region (D02). The matrix's "span" cases catch both.
+#   region (D02). D02 fails the relation test of the matrix's "span" cases
+#   (a spanning panel lines up with the panels of the rows and columns it
+#   spans) on any system, and their ink. D01 moves no panel edge, only the
+#   labels a faceted spanning cell wraps to its panels: the ink of the
+#   faceted "span" case catches it, on macOS only.
 # V01, V02: long rotated x labels anchored at a fraction of their tall row,
-#   and a top / bottom legend never wrapping into rows. V02 is caught by the
-#   ink of its matrix case. V01 shows only for rotated x labels anchored
-#   below their top (`hjust` under 1), which no matrix case or corpus scene
-#   draws, so nothing catches it at present.
+#   and a top / bottom legend never wrapping into rows. V01 shows only for
+#   rotated x labels anchored below their top (`hjust` under 1): the matrix
+#   case "rotated_labels_mid" (`hjust = 0.5`) catches it in the ink and its
+#   relation test (labels hang below the panel) on any system. The relation
+#   test of a collected legend wrapping into rows across the page catches
+#   V02.
 M01|aligned cells lose panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt_bg\),/meta = if (is.null(dp\$panel_key)) .panel_meta(hsc, vsc, .scope_unit(dp\$scope), rt_bg),/
 M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt_bg\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
