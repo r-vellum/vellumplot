@@ -79,7 +79,8 @@ lm_extra_comps <- c(
   "thin_unbreakable",
   "rotated_labels_mid",
   "polar_collect",
-  "span"
+  "span",
+  "free_side"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -276,7 +277,14 @@ lm_extra <- lapply(
     list(container = "span", span = "ab_cc", facet = "wrap", xlab = "long"),
     list(container = "span", span = "aab_ccb"),
     list(container = "span", span = "ab_cc", page = "h2.2"),
-    list(container = "span", span = "ab_ac", page = "h2.2")
+    list(container = "span", span = "ab_ac", page = "h2.2"),
+    # a plot freed with `type = "panel"` on some sides: on the left under a
+    # plot with a two-line y title, on the top and bottom beside a titled
+    # plot, and on the left with its x title freed as a label beside a plot
+    # with rotated x labels, on a squeezed page
+    list(container = "free_side", side = "l"),
+    list(container = "free_side", side = "tb"),
+    list(container = "free_side", side = "l_label_b", page = "h2.2")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -713,6 +721,28 @@ lm_container <- function(case, p) {
           labs(plain("hp", "qsec"), x = "a two-line\nx title"),
           plain("disp", "drat"),
           design = "AAB\nCCB",
+          guides = collect
+        )
+      )
+    },
+    # (the freed cell is the second, with the legend; the first draws none)
+    free_side = {
+      plain <- theme(p, legend.position = "none")
+      switch(
+        case$side,
+        l = vconcat(
+          labs(plain, y = "a two-line\ny title"),
+          free(q, side = "l"),
+          guides = collect
+        ),
+        tb = hconcat(
+          labs(plain, title = "A cell title", x = "a two-line\nx title"),
+          free(q, side = "tb"),
+          guides = collect
+        ),
+        l_label_b = hconcat(
+          theme(plain, axis.text.x = element_text(angle = 90)),
+          free(free(q, "label", "b"), "panel", "l"),
           guides = collect
         )
       )

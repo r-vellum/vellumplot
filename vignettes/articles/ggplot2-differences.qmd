@@ -1036,12 +1036,17 @@ Why: a single cell that cannot share its neighbours' tracks used to put
 the whole composition on separate boxes, so the panels of the other cells
 no longer lined up.
 
-### `free(type = "panel")` frees all four sides only
+### `free(type = "panel")` on some sides only applies to plots
 
 `free()` loosens a cell's alignment, as patchwork's does. With
-`type = "panel"` the cell is laid out on its whole cell area, axis tracks
-included, and its neighbours stay aligned with each other; a freed
-composition is one block. `type = "label"` keeps the panel aligned and
+`type = "panel"` on all four sides the cell is laid out on its whole cell
+area, axis tracks included, and its neighbours stay aligned with each
+other; a freed composition is one block. A plot freed on some sides only
+keeps its panel edges aligned on the others, and on each freed side its
+panel reaches to the edge of its cell area less its own axis, titles and
+legend there, as in patchwork: `vconcat(a, free(b, side = "l"))` lines up
+the right edges of the two panels and leaves `b`'s left edge next to its
+own y axis. `type = "label"` keeps the panel aligned and
 draws the axis title on each freed side next to the cell's own tick
 labels; `type = "space"` keeps the panel aligned and lets the axis on each
 freed side take no room in the tracks it shares, so it reaches past them.
@@ -1049,9 +1054,15 @@ The settings are kept per side: freeing other sides adds them, and freeing
 a side twice overwrites it with a warning, as in patchwork.
 Three differences:
 
-- `type = "panel"` must free all four sides (`"trbl"`, possibly over
-  several calls); freeing some sides only is an error. patchwork aligns
-  the other sides.
+- A composition freed with `type = "panel"` must be freed on all four
+  sides (`"trbl"`, possibly over several calls); freeing some of its sides
+  only is an error. patchwork aligns the other sides of a freed
+  composition too. A plot with marginal plots (`add_marginal()`) freed on
+  some sides takes its own block, as if freed on all four. On the side
+  facing a freed one (the right of a plot freed on the left), the plot's
+  panel edge stays aligned but an axis title there sits next to its own
+  tick labels, as with `type = "label"`; patchwork keeps it at the outer
+  edge of the shared tracks.
 - A freed cell keeps no `plot.margin` of its own, like every cell of a
   vellumplot composition, so it sits flush with its cell area; patchwork
   keeps the plot's margin. An axis freed with `type = "space"` therefore
