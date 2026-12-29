@@ -110,10 +110,10 @@ test_that("a cell freed with type label draws its axis title beside its own tick
     gap(aligned, "mpg", "10"),
     gap(aligned, "displacement", "100000") + 5
   )
-  expect_equal(
-    gap(freed, "mpg", "10"),
-    gap(freed, "displacement", "100000"),
-    tolerance = 0.5
+  # (to within a px: both gaps are the title margin, whatever the fonts)
+  expect_lt(
+    abs(gap(freed, "mpg", "10") - gap(freed, "displacement", "100000")),
+    1
   )
   # the other cell's title does not move
   expect_equal(
@@ -162,13 +162,67 @@ test_that("an axis freed with type space takes no room in its neighbours' tracks
     vconcat(a, free(b, "space", "l"), width = 5, height = 5)
   )
   lab <- fr_text(s, "400000")
-  expect_equal(
-    lab$x1,
-    fr_text(vellum::as_vellum_scene(b), "400000")$x1 -
-      scene_panels(vellum::as_vellum_scene(b))$x0[2] +
-      spaced[2],
-    tolerance = 1
+  lone <- vellum::as_vellum_scene(b)
+  own_gap <- scene_panels(lone)$x0[2] - fr_text(lone, "400000")$x1
+  expect_lt(abs((spaced[2] - lab$x1) - own_gap), 1)
+  # past the track its neighbour sizes: its left edge is left of a's labels
+  expect_lt(lab$x0, min(fr_text(s, "10")$x0))
+})
+
+test_that("an x axis freed with type space takes no room under its neighbour", {
+  a <- fr_plot()
+  b <- vplot(mtcars) |>
+    mark_point(x = hp, y = disp) |>
+    theme(axis.text.x = element_text(angle = 90))
+  bottom <- function(x) {
+    pn <- scene_panels(vellum::as_vellum_scene(x))
+    pn$y1[grepl("-panel-1-1$", pn$name)]
+  }
+  # b's rotated labels set both panels' bottom edge; freed, a's do
+  aligned <- bottom(hconcat(a, b, width = 6, height = 4))
+  spaced <- bottom(hconcat(a, free(b, "space", "b"), width = 6, height = 4))
+  expect_equal(spaced[1], spaced[2])
+  expect_gt(spaced[1], aligned[1] + 5)
+  expect_equal(spaced[1], bottom(hconcat(a, a, width = 6, height = 4))[1])
+})
+
+test_that("a cell freed with type label on the right and top draws its titles beside its labels", {
+  sec <- function(p) {
+    p |>
+      scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "top")) |>
+      scale_y_continuous(sec.axis = sec_axis(~ . * 2, name = "right"))
+  }
+  a <- sec(fr_plot())
+  # b's secondary labels are much wider (right) and rotated taller (top)
+  b <- vplot(mtcars) |>
+    mark_point(x = hp, y = disp) |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 1000, name = "top2")) |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 1000, name = "right2")) |>
+    theme(axis.text.x.top = element_text(angle = 90))
+  draw <- function(x) vellum::as_vellum_scene(x)
+  # right: a over b, so they share the right-hand tracks
+  aligned <- draw(vconcat(a, b, width = 5, height = 6))
+  freed <- draw(vconcat(free(a, "label", "r"), b, width = 5, height = 6))
+  rgap <- function(s, title, panel) {
+    fr_text(s, title)$x0 - scene_panels(s)$x1[scene_panels(s)$name == panel]
+  }
+  expect_gt(
+    rgap(aligned, "right", "cell-1-panel-1-1"),
+    rgap(freed, "right", "cell-1-panel-1-1") + 5
   )
+  # (the freed title stays right of the panel, past its own labels)
+  expect_gt(rgap(freed, "right", "cell-1-panel-1-1"), 5)
+  # top: a beside b, so they share the tracks above the panels
+  aligned <- draw(hconcat(a, b, width = 8, height = 4))
+  freed <- draw(hconcat(free(a, "label", "t"), b, width = 8, height = 4))
+  tgap <- function(s, title, panel) {
+    scene_panels(s)$y0[scene_panels(s)$name == panel] - fr_text(s, title)$y1
+  }
+  expect_gt(
+    tgap(aligned, "top", "cell-1-panel-1-1"),
+    tgap(freed, "top", "cell-1-panel-1-1") + 5
+  )
+  expect_gt(tgap(freed, "top", "cell-1-panel-1-1"), 5)
 })
 
 test_that("free(type = \"label\") or \"space\" leaves blocks and designs as they are", {

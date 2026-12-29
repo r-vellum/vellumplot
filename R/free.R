@@ -36,13 +36,17 @@ FreeCell <- S7::new_class(
 #'   * `"space"`: the panel stays aligned, but the axis (tick labels and
 #'     title) on each freed side takes no room in the tracks it shares with
 #'     its neighbours: they are sized by the other cells, and the axis
-#'     reaches past them into the room beside them (the gap to the next
-#'     cell, the figure margin, or past the page edge when there is none).
+#'     reaches past them into the room beside them. Nothing keeps it clear
+#'     of what lies there: it can draw over the neighbouring cell's panel,
+#'     or, on a cell at the edge of the grid, past the figure margin and off
+#'     the page.
 #'
-#'   `"label"` and `"space"` act on the cell's outermost axis on each side;
-#'   a cell laid out on its own (a polar, map or fixed-aspect plot, a nested
-#'   composition, a cell of a composition with a `design`) is not changed by
-#'   them.
+#'   `"label"` and `"space"` act on the cell's outermost axis on each side.
+#'   A cell laid out on its own block of the grid is not changed by them,
+#'   for example a polar, map or fixed-aspect plot, a plot without layers, a
+#'   faceted plot whose panel grid does not line up with its neighbours', a
+#'   marginal plot beside a secondary axis on its side, a nested
+#'   composition, or a cell of a composition with a `design`.
 #' @param side The sides to free, any of `"t"`, `"r"`, `"b"` and `"l"` in
 #'   one string. A cell freed with `type = "panel"` must be freed on all four
 #'   sides (`"trbl"`, the default), possibly over several `free()` calls;
