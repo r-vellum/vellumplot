@@ -504,6 +504,57 @@ test_that("tick labels that collide thin at every width", {
   }
 })
 
+test_that("x tick labels close enough to be thinned wrap instead", {
+  rt <- .resolve_theme(.theme_default())
+  el <- rt[["axis.text.x"]]
+  labs <- c(
+    "North East",
+    "South West",
+    "Central Region",
+    "Far North",
+    "Deep South"
+  )
+  df <- data.frame(g = factor(labs, levels = labs), v = 1:5)
+  plot_at <- function(width) {
+    vplot(df, width = width, height = 3) |>
+      mark_bar(x = g, y = v, stat = "identity")
+  }
+  sc <- solved_plan(plot_at(8))$built$scales$x
+  w <- .tick_widths_mm(labs, el)
+  gap <- .tick_gap_mm(el)
+  expect_gt(gap, 0)
+  # neighbouring ticks are `per`th of the panel apart: the widest pair
+  # touches at `touch` and keeps the drawer's gap from `clear` on
+  per <- diff(range(sc$domain))
+  touch <- max((w[-1] + w[-5]) / 2) * per
+  clear <- touch + gap * per
+  wraps_at <- logical()
+  for (mm in seq(touch - 2, clear + 2, by = 0.1)) {
+    wraps <- .any_wrap(.x_wrap_at(sc, rt, mm, Inf))
+    # what the drawer does with the labels left on one line
+    keep <- .axis_keep(sc, el, 0, mm, "x", short_mm = mm)
+    thins <- !is.null(keep) && !all(keep)
+    expect_identical(wraps, thins, info = sprintf("panel %.1f mm", mm))
+    # and labels the drawer gets on one line are not thinned
+    if (!wraps) {
+      expect_false(.x_labels_collide(sc, rt, mm))
+    }
+    wraps_at <- c(wraps_at, wraps)
+  }
+  # the sweep crosses from wrapped to one line, through the gap
+  expect_true(any(wraps_at) && !all(wraps_at))
+  # a plot whose panel sits in that band wraps its labels, unthinned
+  # (`off`: the page width less the panel width, labels on one line)
+  wide <- scene_panel(layout_scene(plot_at(8)), "panel-1-1")
+  off <- 8 * 25.4 - px_mm(wide$x1 - wide$x0)
+  for (pw in seq(touch + 0.1, clear - 0.1, length.out = 4)) {
+    lay <- solved_plan(plot_at((pw + off) / 25.4))$lay
+    keep <- lay$x_keep
+    expect_true(.any_wrap(lay$xwrap_mm), info = sprintf("panel %.1f mm", pw))
+    expect_true(is.null(keep) || all(keep))
+  }
+})
+
 test_that("kept y tick labels of a short facet_grid() do not overlap", {
   el <- .resolve_theme(.theme_default())[["axis.text.y"]]
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72

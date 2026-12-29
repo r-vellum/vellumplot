@@ -679,7 +679,8 @@ NULL
     sc,
     panel_mm,
     .tick_natural_mm(sc$labels, el),
-    function() .tick_widths_mm(sc$labels, el)
+    function() .tick_widths_mm(sc$labels, el),
+    .tick_gap_mm(el)
   ))
 }
 
