@@ -223,7 +223,9 @@ takes `widths` and
 takes `heights` as well.
 
 Control the shape with `ncol`/`nrow`, the relative sizes with
-`widths`/`heights`, and irregular layouts with a `design` string.
+`widths`/`heights`, and irregular layouts with a `design` string. A plot
+whose design area spans several rows or columns lines its panel up with
+those of the rows and columns it spans.
 [`plot_spacer()`](https://r-vellum.github.io/vellumplot/reference/plot_spacer.md)
 drops an empty cell, and
 [`wrap_plots()`](https://r-vellum.github.io/vellumplot/reference/concat.md)
@@ -280,11 +282,11 @@ concat(faceted, p3, ncol = 2, widths = c(2, 1), width = 8, height = 3.4) |>
 
 Titles and tags are drawn the same way in compositions that can’t line
 up their panels (a faceted cell whose panel grid does not line up with
-its neighbours’, a polar, map or fixed-aspect cell, a `design`, insets,
-a nested composition); spacers get no tag. Legends are collected there
-too: every legend outside a panel moves to the figure’s legend,
-identical ones drawn once, while a legend inside a panel or beside each
-facet panel stays with its panel.
+its neighbours’, a polar, map or fixed-aspect cell, overlapping `design`
+areas, insets, a nested composition); spacers get no tag. Legends are
+collected there too: every legend outside a panel moves to the figure’s
+legend, identical ones drawn once, while a legend inside a panel or
+beside each facet panel stays with its panel.
 
 Every composition carries its own annotation, so a nested composition
 can have a title and tags of its own:
