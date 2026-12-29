@@ -413,7 +413,14 @@ NULL
   tick = .axis_tick_room(rt, if (top) "x.top" else "x.bottom", sc),
   top = FALSE
 ) {
-  out <- .x_wrap_budget(sc, per_mm, natural, widths, engaged = engaged)
+  out <- .x_wrap_budget(
+    sc,
+    per_mm,
+    natural,
+    widths,
+    .tick_gap_mm(.x_text_el(rt, top)),
+    engaged = engaged
+  )
   if (!.x_wrap_fits(rt, sc$labels, out, avail_h, tick, top = top)) {
     return(NA_real_)
   }
@@ -1826,6 +1833,20 @@ NULL
 .TICK_GAP_EM <- 0.25
 .GLYPH_EM <- 0.75
 
+# The least gap (mm) the axis drawer keeps between neighbouring tick labels
+# of element `el` along axis `axis`: `.TICK_GAP_EM` of the font size for x
+# labels, none for stacked y labels. Two labels collide when their centres
+# are closer than half their extents together plus this gap. The one
+# collision measure of the thinning (`.axis_keep()`) and of the x-label wrap
+# (`.x_wrap_budget()`), so labels close enough to be thinned wrap instead
+# wherever they can.
+.tick_gap_mm <- function(el, axis = "x") {
+  if (axis != "x") {
+    return(0)
+  }
+  .TICK_GAP_EM * .el_gpar_text(el)@fontsize * 25.4 / 72
+}
+
 # The gap (mm) a wrapped x tick label keeps from its neighbours: the wrap
 # budget is the distance between neighbouring ticks less this.
 .TICK_WRAP_GAP_MM <- 1.5
@@ -1867,22 +1888,30 @@ NULL
 
 # The mm widths the x tick labels of scale `sc` wrap to on a panel `panel_mm`
 # wide: one per break (NA for a label left on one line), or a single NA when
-# none wraps. Wrapping engages only when two neighbouring labels actually
-# collide (their centres closer than half their widths together), so labels
-# that fit keep their exact single-line layout. Then every label wider than
-# its budget wraps to it (alike, so similar labels wrap alike): the distance
-# to its nearest neighbour less `.TICK_WRAP_GAP_MM`, so wrapped labels do not
-# touch, or more beside a narrower neighbour.
-# `natural_mm` is the widest label's width (labels no wider than the closest
-# breaks cannot collide, so that check is cheap), `widths()` gives every
-# label's width (`.tick_widths_mm()`), measured only when needed. Labels
-# that cannot break (numbers, single short words: no space and no word long
-# enough to hyphenate) do not wrap; a panel too small for them thins them
-# instead (`.axis_keep()`). A word wider than its budget still takes
-# a line of its own and can touch its neighbour. `engaged = TRUE` skips the
+# none wraps. Wrapping engages only when two neighbouring labels collide by
+# the axis drawer's measure (their centres closer than half their widths
+# together plus `gap`, `.tick_gap_mm()`), so labels that fit keep their
+# exact single-line layout and labels the drawer would thin wrap instead.
+# Then every label wider than its budget wraps to it (alike, so similar
+# labels wrap alike): the distance to its nearest neighbour less
+# `.TICK_WRAP_GAP_MM`, so wrapped labels do not touch, or more beside a
+# narrower neighbour. `natural_mm` is the widest label's width (labels no
+# wider than the closest breaks less the gap cannot collide, so that check
+# is cheap), `widths()` gives every label's width (`.tick_widths_mm()`),
+# measured only when needed. Labels that cannot break (numbers, single short
+# words: no space and no word long enough to hyphenate) do not wrap; a panel
+# too small for them thins them instead (`.axis_keep()`). A word wider than
+# its budget still takes a line of its own and can touch its neighbour. `engaged = TRUE` skips the
 # collision test (wrapping already engaged at another width while the end
 # spacers were solved), so the solve sees one consistent rule.
-.x_wrap_budget <- function(sc, panel_mm, natural_mm, widths, engaged = FALSE) {
+.x_wrap_budget <- function(
+  sc,
+  panel_mm,
+  natural_mm,
+  widths,
+  gap,
+  engaged = FALSE
+) {
   b <- suppressWarnings(as.numeric(sc$breaks))
   n <- length(b)
   if (
@@ -1904,11 +1933,11 @@ NULL
   idx <- ok[o]
   pos <- pos[o]
   d <- diff(pos)
-  if (!engaged && !isTRUE(natural_mm > min(d))) {
+  if (!engaged && !isTRUE(natural_mm + gap > min(d))) {
     return(NA_real_)
   }
   w <- widths()[idx]
-  hit <- d < (w[-1L] + w[-length(w)]) / 2
+  hit <- d < (w[-1L] + w[-length(w)]) / 2 + gap
   if (!engaged && !any(hit)) {
     return(NA_real_)
   }
@@ -5573,7 +5602,7 @@ NULL
   }
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
   # (side by side, x labels keep a word space; stacked y labels none)
-  min_gap <- if (axis == "x") .TICK_GAP_EM * em else 0
+  min_gap <- .tick_gap_mm(el, axis)
   glyphs <- function(h) {
     if (axis == "y" && short && rot == 0) {
       # the glyphs of the last line, not its line box with the leading
@@ -5771,7 +5800,7 @@ NULL
   kept <- if (is.null(keep)) rep(TRUE, n) else keep
   kept <- kept & is.finite(centre)
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
-  min_gap <- if (axis == "x") .TICK_GAP_EM * em else 0
+  min_gap <- .tick_gap_mm(el, axis)
   extent <- function(i) {
     l <- sc$labels[i]
     t <- function() .axis_text_grob(l, el, c("centre", "centre"), rot = 0)
