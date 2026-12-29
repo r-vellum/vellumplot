@@ -1636,12 +1636,18 @@ NULL
 # How far (mm, rightwards) a legend `w` mm wide above or below the panels
 # moves from where its justification `just` puts it on the tracks it is
 # justified on, to stay inside its row's `room` (`.legend_row_room()`). 0
-# when it fits there or is wider than the whole row.
+# when it fits there or is wider than the whole row. A centred legend
+# wider than those tracks overhangs both ends alike; a justified one starts
+# at their left end, as `.push_justified()` leaves it no slack to share out.
 .legend_row_shift <- function(room, w, just = 0.5) {
   if (is.null(room) || !is.finite(room$w) || !is.finite(w) || w > room$w) {
     return(0)
   }
-  left <- room$x0 + just * (room$span_w - w)
+  slack <- room$span_w - w
+  if (!isTRUE(all.equal(just, 0.5))) {
+    slack <- max(slack, 0)
+  }
+  left <- room$x0 + just * slack
   min(max(left, 0), room$w - w) - left
 }
 
