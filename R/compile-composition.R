@@ -798,6 +798,55 @@ NULL
   )
 }
 
+# The mm of each width (`w`) and height (`h`) track of the solved grid
+# `glo` when one `null` unit of it takes `one` mm (w / h): a flexible
+# track's share, a fixed track's size (NA where unknown), with the
+# tracks' `null` weights (`ww`, `hw`) and `one` itself, as
+# `.comp_cell_panel_mm()` reads them.
+.comp_grid_mm <- function(glo, one) {
+  wp <- .unit_parts(glo$widths)
+  hp <- .unit_parts(glo$heights)
+  list(
+    w = ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm),
+    h = ifelse(hp$weight > 0, hp$weight * one[["h"]], hp$mm),
+    ww = wp$weight,
+    hw = hp$weight,
+    one = one
+  )
+}
+
+# The size (mm, w / h) of the panels of aligned cell `i` in the solved
+# grid `glo`, whose tracks measure `mm` (`.comp_grid_mm()`), read off the
+# grid tracks its panel area covers (its `region`, `.composition_grid()`):
+# `what = "panel"` one panel (its first panel column's and row's share),
+# `"panels"` its panels together without the tracks between them (their
+# `null` shares), `"region"` its panel area from its first panel track to
+# its last, the tracks between them included. Every stage of the solve
+# that sizes a cell's panels reads them here.
+.comp_cell_panel_mm <- function(glo, i, mm, what = "panel") {
+  rg <- glo$map[[i]]$region
+  switch(
+    what,
+    panel = c(w = mm$w[rg$cols[1]], h = mm$h[rg$rows[1]]),
+    panels = c(
+      w = sum(mm$ww[rg$cols[1]:rg$cols[2]]) * mm$one[[1]],
+      h = sum(mm$hw[rg$rows[1]:rg$rows[2]]) * mm$one[[2]]
+    ),
+    region = c(
+      w = sum(mm$w[rg$cols[1]:rg$cols[2]], na.rm = TRUE),
+      h = sum(mm$h[rg$rows[1]:rg$rows[2]], na.rm = TRUE)
+    )
+  )
+}
+
+# Cell plan `pl`, whose area is `e` (`.comp_cell_area()`), with the tracks
+# of direction `dir` (`"col"` or `"row"`) it merges with the cells of
+# composition column or row `k` (`.comp_merge_tracks()`,
+# `.comp_track_model()`): all of them, its panel tracks being the grid's.
+.comp_cell_tracks <- function(pl, e, dir, k) {
+  pl
+}
+
 # The rows and columns (first and last) of the solved grid `glo` that an
 # inset over aligned cell `i` (plan `pl`) aligned to `align_to` spans, as
 # a lone plot's (`.inset_span()`) but read from the grid, so a neighbour's
@@ -808,11 +857,7 @@ NULL
 .comp_overlay_span <- function(glo, i, pl, align_to) {
   gm <- glo$map[[i]]
   if (identical(align_to, "panel")) {
-    placed <- .remap_tracks(pl$lay, gm$rmap, gm$cmap)
-    return(list(
-      rows = range(placed$panel_row),
-      cols = range(placed$panel_col)
-    ))
+    return(list(rows = gm$region$rows, cols = gm$region$cols))
   }
   r <- gm$cell$r
   grow <- glo$merged$grow[[r]]
@@ -1433,11 +1478,15 @@ NULL
   in_row <- function(r) .comp_cells_in(comp, "row", r)
   wts_w <- .size_weights(comp@widths, nc)
   wts_h <- .size_weights(comp@heights, nr)
+  # (the plans with the tracks they merge in column or row `k`)
+  merged_in <- function(ids, dir, k) {
+    lapply(ids, function(i) .comp_cell_tracks(plans[[i]], cell[[i]], dir, k))
+  }
   cols <- lapply(seq_len(nc), function(c) {
-    .comp_merge_tracks(plans[in_col(c)], "col", wts_w[c])
+    .comp_merge_tracks(merged_in(in_col(c), "col", c), "col", wts_w[c])
   })
   rows <- lapply(seq_len(nr), function(r) {
-    .comp_merge_tracks(plans[in_row(r)], "row", wts_h[r])
+    .comp_merge_tracks(merged_in(in_row(r), "row", r), "row", wts_h[r])
   })
   # The composition's own auto-tags (`tag_levels`) take a band above each row
   # of cells, as tall as the row's tallest tag measured as drawn (rotated by
@@ -1602,7 +1651,18 @@ NULL
       last_col = max(gcol[[e$c + e$cs - 1L]]),
       # and its vertical one, its tag band aside
       first_row = min(grow[[e$r]]),
-      last_row = max(grow[[e$r + e$rs - 1L]])
+      last_row = max(grow[[e$r + e$rs - 1L]]),
+      # the grid tracks its panel area covers, which the solve sizes its
+      # panels from (`.comp_cell_panel_mm()`): its first and last panel
+      # row and column, the tracks its panels sit on, and the sides it lays
+      # out itself rather than sharing the grid's tracks there (none)
+      region = list(
+        rows = rmap[lay$panel_row[c(1L, lay$R)]],
+        cols = cmap[lay$panel_col[c(1L, lay$C)]],
+        panel_rows = rmap[lay$panel_row],
+        panel_cols = cmap[lay$panel_col],
+        own = c(t = FALSE, r = FALSE, b = FALSE, l = FALSE)
+      )
     )
   })
   panel_rows <- vapply(map, `[[`, 1, "panel_row")
@@ -1764,7 +1824,13 @@ NULL
       lapply(seq_along(blocks), function(b) {
         bl <- blocks[[b]]
         # (an axis a cell frees with `type = "space"` asks for no room)
-        tks <- lapply(plans[of(b)], function(pl) {
+        tks <- lapply(of(b), function(i) {
+          pl <- .comp_cell_tracks(
+            plans[[i]],
+            .comp_cell_area(comp, i),
+            dir,
+            b
+          )
           tk <- pl$tracks
           tk <- tk[tk$dir == dir, , drop = FALSE]
           tk[!.comp_free_space(pl, tk), , drop = FALSE]
@@ -2320,22 +2386,14 @@ NULL
     as_list <- function(u) lapply(seq_along(u), function(i) u[i])
     wu <- as_list(glo$widths)
     hu <- as_list(glo$heights)
-    list(
-      wu = wu,
-      hu = hu,
-      mm = .panel_mm(wu, hu, page[1], page[2], list(plot.margin = m))
-    )
+    mm <- .panel_mm(wu, hu, page[1], page[2], list(plot.margin = m))
+    list(mm = mm, grid = .comp_grid_mm(glo, mm))
   }
   cell_panel_mm <- function(i) {
     if (is.null(one) || !all(is.finite(one$mm))) {
       return(NULL)
     }
-    gm <- glo$map[[i]]
-    out <- c(
-      w = .null_weight(one$wu[[gm$panel_col]]),
-      h = .null_weight(one$hu[[gm$panel_row]])
-    ) *
-      one$mm
+    out <- .comp_cell_panel_mm(glo, i, one$grid)
     if (isTRUE(plans[[i]]$lay$respect)) {
       out[] <- min(out)
     }
@@ -2481,7 +2539,7 @@ NULL
         return(NULL)
       }
       gm <- glo$map[[i]]
-      e <- .comp_cell(i, comp)
+      e <- .comp_cell_area(comp, i)
       rt <- .rt_dropping(pl$rt, pl$dropped_tracks)
       rt[["plot.margin"]] <- m # the figure's margin is the room at its edge
       hv <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)
@@ -2489,13 +2547,15 @@ NULL
         pl = pl,
         rt = rt,
         gm = gm,
-        wt = c(
-          w = .null_weight(wu[[gm$panel_col]]),
-          h = .null_weight(hu[[gm$panel_row]])
-        ),
+        i = i,
         xrot = .axis_rot(hv$h, rt[["axis.text.x"]]),
         yrot = .axis_rot(hv$v, rt[["axis.text.y"]]),
-        edge = c(t = e$r == 1L, r = e$c == nc, b = e$r == nr, l = e$c == 1L),
+        edge = c(
+          t = e$r == 1L,
+          r = e$c + e$cs - 1L == nc,
+          b = e$r + e$rs - 1L == nr,
+          l = e$c == 1L
+        ),
         outer = list(
           t = seq_len(gm$panel_row - 1L),
           b = seq_along(hu)[-seq_len(gm$panel_row_last)],
@@ -2504,7 +2564,12 @@ NULL
         )
       )
     })
-    list(cells = Filter(Negate(is.null), cells), wu = wu, hu = hu)
+    list(
+      cells = Filter(Negate(is.null), cells),
+      wu = wu,
+      hu = hu,
+      glo = glo
+    )
   }
   base <- cells_of(plans, glo)
   rt_page <- list(plot.margin = m)
@@ -2529,12 +2594,13 @@ NULL
       return(s) # no grid left to place: keep what was found
     }
     need <- zero
+    grid_mm <- .comp_grid_mm(at$glo, one)
     for (cl in at$cells) {
       n <- .tick_overhang_spacer(
         cl$pl$built,
         cl$pl$flip,
         cl$rt,
-        cl$wt * one,
+        .comp_cell_panel_mm(at$glo, cl$i, grid_mm),
         cl$xrot,
         cl$yrot,
         cl$pl$lay$xwrap_mm %||% NA_real_,
@@ -2586,6 +2652,7 @@ NULL
     numeric(1)
   )
   avail_h <- page[2] * 25.4 - m[1] - m[3]
+  grid_mm <- .comp_grid_mm(glo, one)
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (.comp_block(pl)) {
@@ -2595,7 +2662,7 @@ NULL
     el <- rt[["axis.text.x"]]
     hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
     gm <- glo$map[[i]]
-    w <- .null_weight(glo$widths[gm$panel_col]) * one[["w"]]
+    w <- .comp_cell_panel_mm(glo, i, grid_mm)[["w"]]
     row_h <- avail_h * hw[gm$panel_row] / sum(hw)
     # The wrap budgets for scale `sc`'s labels, NA when they keep one line
     # (they fit, or wrap too tall for the figure), measured as a single
@@ -2775,10 +2842,9 @@ NULL
   if (!any(is.finite(one))) {
     return(list(plans = plans, changed = FALSE))
   }
-  hp <- .unit_parts(glo$heights)
-  row_mm <- ifelse(hp$weight > 0, hp$weight * one[["h"]], hp$mm)
-  wp <- .unit_parts(glo$widths)
-  col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
+  grid_mm <- .comp_grid_mm(glo, one)
+  row_mm <- grid_mm$h
+  col_mm <- grid_mm$w
   # (where each row starts, mm from the grid's top)
   top_of <- c(0, cumsum(ifelse(is.na(row_mm), 0, row_mm)))
   changed <- FALSE
@@ -2794,8 +2860,7 @@ NULL
   # it is).
   side_fit <- function(i, ps) {
     pl <- plans[[i]]
-    gm <- glo$map[[i]]
-    cols_w <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
+    cols_w <- .comp_cell_panel_mm(glo, i, grid_mm, "region")[["w"]]
     groups <- .legend_groups(pl$guides, pl$rt)
     lmet <- .legend_metrics(pl$rt)
     bounds <- .comp_legend_bounds(ps, glo, i, top_of, m)
@@ -2901,8 +2966,10 @@ NULL
       next
     }
     gm <- glo$map[[i]]
-    rows_h <- sum(row_mm[gm$panel_row:gm$panel_row_last], na.rm = TRUE)
-    cols_w <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
+    region <- .comp_cell_panel_mm(glo, i, grid_mm, "region")
+    rows_h <- region[["h"]]
+    cols_w <- region[["w"]]
+    panel <- .comp_cell_panel_mm(glo, i, grid_mm)
     before <- pl$wraps %||% .comp_no_wraps()
     wraps <- before
     fit <- list()
@@ -2934,7 +3001,7 @@ NULL
       fit$strip <- .strip_wrap_fit(
         strip_labs,
         pl$rt,
-        col_mm[gm$panel_col],
+        panel[["w"]],
         .STRIP_WRAP_MAX_SHARE * cell_h / strip_rows
       )
     }
@@ -2970,7 +3037,7 @@ NULL
         # where the first stage kept it.
         xt_row <- gm$rmap[pl$lay$xtitle_row]
         xt_one <- .xtitle_height(xname, xel, NA_real_) + .margin_v(xel)
-        row1 <- row_mm[gm$panel_row] + max(row_mm[xt_row] - xt_one, 0)
+        row1 <- panel[["h"]] + max(row_mm[xt_row] - xt_one, 0)
         fit$x <- if (!isTRUE(h > row1)) {
           xf$wrap
         } else if (drop_x) {
@@ -3162,8 +3229,8 @@ NULL
   if (!is.finite(one[["w"]])) {
     return(list(plans = plans, changed = FALSE))
   }
-  wp <- .unit_parts(glo$widths)
-  col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
+  grid_mm <- .comp_grid_mm(glo, one)
+  col_mm <- grid_mm$w
   changed <- FALSE
   bands <- list(
     title = list(row = "title_row", kind = "title"),
@@ -3180,7 +3247,7 @@ NULL
     gm <- glo$map[[i]]
     w <- sum(col_mm[gm$first_col:gm$last_col], na.rm = TRUE)
     # (a band aligned with the panels wraps to their columns)
-    pw <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
+    pw <- .comp_cell_panel_mm(glo, i, grid_mm, "region")[["w"]]
     tw <- if (.band_on_panels(pl$rt, "title")) pw else w
     cw <- if (.band_on_panels(pl$rt, "caption")) pw else w
     if (
@@ -3549,6 +3616,7 @@ NULL
   if (!any(is.finite(one))) {
     return(out)
   }
+  grid_mm <- .comp_grid_mm(glo, one)
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     pleg <- pl$lay$panel_legends
@@ -3560,12 +3628,9 @@ NULL
     ) {
       next
     }
-    gm <- glo$map[[i]]
-    mm <- if (pleg$side %in% c("left", "right")) {
-      .null_weight(glo$widths[gm$panel_col]) * one[["w"]]
-    } else {
-      .null_weight(glo$heights[gm$panel_row]) * one[["h"]]
-    }
+    mm <- .comp_cell_panel_mm(glo, i, grid_mm)[[
+      if (pleg$side %in% c("left", "right")) "w" else "h"
+    ]]
     if (!isTRUE(mm < .PANEL_LEGEND_MIN_MM)) {
       next
     }
@@ -3659,7 +3724,7 @@ NULL
       cols <- unique(unlist(lapply(seq_along(lay$plans), function(i) {
         pl <- lay$plans[[i]]
         if (!.comp_block(pl)) {
-          glo$map[[i]]$cmap[pl$lay$panel_col]
+          glo$map[[i]]$region$panel_cols
         } else if (isTRUE(pl$drawn)) {
           glo$map[[i]]$first_col:glo$map[[i]]$last_col
         }
@@ -3845,6 +3910,7 @@ NULL
   hmm <- size[tk$dir == "row"]
   half_gap <- (glo$gap_mm %||% 0) / 2
   ncomp <- c(length(glo$merged$gcol), length(glo$merged$grow))
+  grid_mm <- .comp_grid_mm(glo, one)
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (.comp_block(pl) || isTRUE(pl$lay$respect)) {
@@ -3854,10 +3920,7 @@ NULL
     e <- gm$cell
     gcol <- glo$merged$gcol[[e$c]]
     grow <- glo$merged$grow[[e$r]]
-    pmm <- c(
-      w = .null_weight(glo$widths[gm$panel_col]) * one[["w"]],
-      h = .null_weight(glo$heights[gm$panel_row]) * one[["h"]]
-    )
+    pmm <- .comp_cell_panel_mm(glo, i, grid_mm)
     room <- list(
       x = c(
         if (e$c > 1L) sum(wmm[gcol[gcol < gm$panel_col]]) + half_gap else Inf,

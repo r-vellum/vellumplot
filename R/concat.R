@@ -1045,17 +1045,13 @@ compose_annotation <- function(
     return(out)
   }
   panels <- vector("list", length(plans))
-  gw <- .unit_parts(glo$widths)
-  gh <- .unit_parts(glo$heights)
+  grid_mm <- .comp_grid_mm(glo, one)
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (.comp_block(pl) || is.null(pl$lay)) {
       next
     }
-    gm <- glo$map[[i]]
-    cols <- gm$panel_col:gm$panel_col_last
-    rows <- gm$panel_row:gm$panel_row_last
-    panel <- c(sum(gw$weight[cols]) * one[[1]], sum(gh$weight[rows]) * one[[2]])
+    panel <- unname(.comp_cell_panel_mm(glo, i, grid_mm, "panels"))
     fixed <- function(u) {
       p <- .unit_parts(u)
       sum(p$mm[p$weight == 0], na.rm = TRUE)
