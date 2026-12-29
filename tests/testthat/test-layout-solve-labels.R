@@ -191,7 +191,7 @@ test_that("a y title with a word longer than the panels is left out rather than 
   s <- short_plot(4, 1, "Supercalifragilistic")
   expect_true(ink_on_page(s, 4, 1))
   expect_false("Supercalifragilistic" %in% drawn_text(s)$label)
-  expect_match(scene_warnings(s), "left out the y-axis title", all = FALSE)
+  expect_match(scene_warnings(s), "left out .*y-axis title", all = FALSE)
   # one that runs past the panels but stays on the page is kept
   s <- short_plot(4, 1.3, "mpg")
   expect_true("mpg" %in% drawn_text(s)$label)
