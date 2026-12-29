@@ -88,7 +88,7 @@ test_that("a guide laid out across its row of legends sits at the row's top", {
     guides(color = guide_colourbar(direction = "vertical"))
   tx <- drawn_text(vellum::as_vellum_scene(p))
   top <- function(lab) tx$y0[tx$label == lab]
-  expect_equal(top("hp"), top("factor(cyl)"), tolerance = 0.01)
+  expect_near(top("hp"), top("factor(cyl)"), 0.5)
   # and the row is as tall as the vertical bar's legend
   pk <- solved_plan(p, page = c(6, 4))$lay$legend_packs$bottom
   expect_equal(
@@ -102,7 +102,7 @@ test_that("a guide laid out across its column of legends sits at the column's le
   p <- dir_base |> guides(color = guide_colourbar(direction = "horizontal"))
   tx <- drawn_text(vellum::as_vellum_scene(p))
   left <- function(lab) tx$x0[tx$label == lab]
-  expect_equal(left("hp"), left("factor(cyl)"), tolerance = 0.01)
+  expect_near(left("hp"), left("factor(cyl)"), 0.5)
 })
 
 test_that("a colour bar's label.position is checked against its own direction", {

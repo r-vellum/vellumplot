@@ -34,10 +34,13 @@ fit_and_drawn_labels <- function(p, horiz) {
 }
 
 # The fit picks the breaks the drawn panel's length gives, fitting them to
-# a length within half a millimetre of it.
+# a length within 0.1 mm of it. Both lengths come from the same text
+# measurements on the same machine (the fit runs the layout solve on a
+# provisional layout), so they agree to rounding whatever the fonts; 0.1 mm
+# (0.4 px) is far less than a date label needs to come or go.
 expect_fit_drawn <- function(p, horiz, info = NULL) {
   got <- fit_and_drawn_labels(p, horiz)
-  expect_equal(got$len, got$drawn_len, tolerance = 0.5, info = info)
+  expect_near(got$len, got$drawn_len, 0.1, info = info)
   expect_identical(got$fitted, got$drawn, info = info)
 }
 

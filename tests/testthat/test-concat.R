@@ -532,7 +532,7 @@ test_that("aligned compositions leave fixed-aspect cells unstretched", {
   pan <- panels_of(hconcat(v, v, height = 3))
   w <- pan$px1 - pan$px0
   h <- pan$py1 - pan$py0
-  expect_equal(w, h, tolerance = 0.01)
+  expect_near(w, h, 0.5)
   # coord_fixed() and a theme aspect.ratio lock the aspect too
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_true(vellumplot:::.comp_alignable(hconcat(a, a)))
@@ -547,7 +547,7 @@ test_that("aligned compositions leave fixed-aspect cells unstretched", {
   )
   pan <- panels_of(hconcat(a, sq, height = 3))
   pan <- pan[pan$name == "cell-2-panel-1-1", ]
-  expect_equal(pan$px1 - pan$px0, pan$py1 - pan$py0, tolerance = 0.01)
+  expect_near(pan$px1 - pan$px0, pan$py1 - pan$py0, 0.5)
 })
 
 test_that("a single-plot composition keeps its legend in its cell", {
@@ -899,12 +899,13 @@ test_that("inset() fits a fixed-aspect plot to its box, keeping the near edges",
   dpi <- s@dpi
   W <- 6 * dpi
   H <- 4 * dpi
-  margin_px <- 5.5 / 25.4 * dpi
+  # (the inset's 5.5 pt plot margin)
+  margin_px <- 5.5 / 72.27 * dpi
   p <- inset_panel(comp)
   # the panel reaches the box's right edge less the plot margin ...
-  expect_equal(p$px1, 0.98 * W - margin_px, tolerance = 1.5)
+  expect_near(p$px1, 0.98 * W - margin_px, 0.5)
   # ... and fills the box's height, so its aspect is the locked one
-  expect_equal(p$py0, (1 - 0.98) * H + margin_px, tolerance = 1.5)
+  expect_near(p$py0, (1 - 0.98) * H + margin_px, 0.5)
   asp <- (p$px1 - p$px0) / (p$py1 - p$py0)
   dx <- diff(range(p$xscale_lo, p$xscale_hi))
   dy <- diff(range(p$yscale_lo, p$yscale_hi))
@@ -941,7 +942,7 @@ test_that("inset() fits a coord_sf() map and passes a shadow on", {
   s <- vellum::as_vellum_scene(comp)
   box <- vellum::vl_why_size(s, "cell-1-inset-1")
   # NC is wide: the box keeps its full width (0.48 * 6 in) and gets shorter
-  expect_equal(box$width_mm, 0.48 * 6 * 25.4, tolerance = 0.01)
+  expect_near(box$width_mm, 0.48 * 6 * 25.4, 0.1)
   expect_lt(box$height_mm, 0.48 * 4 * 25.4 - 5)
   expect_no_error(vellum::vl_scene_raster(s))
 })

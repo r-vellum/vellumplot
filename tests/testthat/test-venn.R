@@ -122,7 +122,7 @@ test_that("set names fit the laid-out panel: margin, titles, cells", {
   )) {
     got <- NULL
     side <- panel_side(p)
-    expect_equal(got[1], side, tolerance = 0.02)
+    expect_near(got[1], side, 0.1)
   }
   # in a composition of Venns (laid out cell by cell, since a Venn locks its
   # aspect): each cell's own panel, within its 4in x 4in cell

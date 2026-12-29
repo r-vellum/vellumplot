@@ -192,10 +192,10 @@ test_that("mark_dotplot() dots are one bin wide and touch, as geom_dotplot()", {
   r <- unique(round(c0$r, 1))
   expect_length(r, 1L)
   # neighbouring bins sit one diameter apart, so their dots touch
-  expect_equal(diff(sort(unique(c0$cx))), rep(2 * r, 2), tolerance = 0.01)
+  expect_near(diff(sort(unique(c0$cx))), rep(2 * r, 2), 0.5)
   # a stack rises one diameter per dot
   stack <- sort(c0$cy[c0$cx == min(c0$cx)], decreasing = TRUE)
-  expect_equal(diff(-stack), rep(2 * r, 2), tolerance = 0.01)
+  expect_near(diff(-stack), rep(2 * r, 2), 0.5)
   # the bin edges train x, so the outer dots are not cut off: bins centred
   # on 1, 2.5 and 4, each 1.5 wide
   b <- .build_panels(vplot(d) |> mark_dotplot(x = v, binwidth = 1.5))
@@ -254,9 +254,9 @@ test_that("mark_dotplot() stacks along x under coord_flip()", {
   )
   r <- unique(round(c0$r, 1))
   expect_length(r, 1L)
-  expect_equal(diff(sort(unique(c0$cy))), rep(2 * r, 2), tolerance = 0.01)
+  expect_near(diff(sort(unique(c0$cy))), rep(2 * r, 2), 0.5)
   stack <- sort(c0$cx[c0$cy == max(c0$cy)])
-  expect_equal(diff(stack), rep(2 * r, 2), tolerance = 0.01)
+  expect_near(diff(stack), rep(2 * r, 2), 0.5)
 })
 
 # Density-shape marks draw geometry beyond the raw data range (the
@@ -1542,7 +1542,7 @@ test_that("mark_dotplot() dots are one bin wide on an aspect-locked panel", {
     r <- unique(round(c0$r, 2))
     expect_length(r, 1L)
     gaps <- diff(sort(unique(round(c0[[along]], 2))))
-    expect_equal(gaps, rep(2 * c0$r[1], length(gaps)), tolerance = 0.01)
+    expect_near(gaps, 2 * c0$r[1], 0.5)
   }
   one_bin(base |> coord_fixed())
   one_bin(base |> theme(aspect.ratio = 0.3))
@@ -1555,7 +1555,7 @@ test_that("mark_dotplot() dots are one bin wide on an aspect-locked panel", {
   )
   expect_length(unique(round(c1$r, 2)), 1L)
   b <- c1[c1$cx > max(c1$cx[1:3]), ]
-  expect_equal(diff(sort(b$cx)), 2 * b$r[1], tolerance = 0.01)
+  expect_near(diff(sort(b$cx)), 2 * b$r[1], 0.5)
 })
 
 test_that("mark_dotplot() stacks SVG icon dots as it stacks circles", {

@@ -20,7 +20,7 @@ test_that("the title, subtitle and caption align with the panels by default", {
   pan <- scene_panel(s, "panel-1-1")
   expect_equal(text_at(s, "A title", "x0"), pan$x0, tolerance = 0.01)
   expect_equal(text_at(s, "A subtitle", "x0"), pan$x0, tolerance = 0.01)
-  expect_equal(text_at(s, "A caption", "x1"), pan$x1, tolerance = 0.01)
+  expect_near(text_at(s, "A caption", "x1"), pan$x1, 0.5)
 })
 
 test_that("plot.title.position = \"plot\" aligns the title with the plot", {
@@ -32,13 +32,9 @@ test_that("plot.title.position = \"plot\" aligns the title with the plot", {
   expect_equal(text_at(s, "A title", "x0"), margin_px, tolerance = 0.01)
   expect_equal(text_at(s, "A subtitle", "x0"), margin_px, tolerance = 0.01)
   # the caption keeps to the panels (plot.caption.position)
-  expect_equal(text_at(s, "A caption", "x1"), pan$x1, tolerance = 0.01)
+  expect_near(text_at(s, "A caption", "x1"), pan$x1, 0.5)
   s <- layout_scene(theme(p, plot.caption.position = "plot"))
-  expect_equal(
-    text_at(s, "A caption", "x1"),
-    6 * 96 - margin_px,
-    tolerance = 0.01
-  )
+  expect_near(text_at(s, "A caption", "x1"), 6 * 96 - margin_px, 0.5)
 })
 
 test_that("a title aligned with the panels wraps to their width", {
@@ -60,8 +56,8 @@ test_that("a composition cell's title aligns with the cell's panels", {
   p1 <- pn[pn$name == "cell-1-panel-1-1", ]
   p2 <- pn[pn$name == "cell-2-panel-1-1", ]
   expect_equal(text_at(s, "Cell A", "x0"), p1$x0, tolerance = 0.01)
-  expect_equal(text_at(s, "cap A", "x1"), p1$x1, tolerance = 0.01)
-  expect_equal(text_at(s, "Cell B", "x0"), p2$x0, tolerance = 0.01)
+  expect_near(text_at(s, "cap A", "x1"), p1$x1, 0.5)
+  expect_near(text_at(s, "Cell B", "x0"), p2$x0, 0.5)
 })
 
 test_that("the tag sits flush with the plot margin", {
@@ -90,11 +86,7 @@ test_that("a composition's title, caption and tags sit flush with its edges", {
   # flush right
   expect_equal(text_at(s, "Comp title", "x0"), margin_px, tolerance = 0.01)
   expect_equal(text_at(s, "Comp sub", "x0"), margin_px, tolerance = 0.01)
-  expect_equal(
-    text_at(s, "Comp cap", "x1"),
-    page_px - margin_px,
-    tolerance = 0.01
-  )
+  expect_near(text_at(s, "Comp cap", "x1"), page_px - margin_px, 0.5)
   # each tag flush with its cell's left edge: the first at the page margin,
   # both the same distance left of their cell's y axis
   pn <- scene_panels(s)
@@ -129,12 +121,12 @@ test_that("a title under a locked aspect starts at the panel's left edge", {
   for (p in locked_plots("A title")) {
     s <- layout_scene(p)
     pan <- scene_panel(s, "panel-1-1")
-    expect_equal(text_at(s, "A title", "x0"), pan$px0, tolerance = 0.01)
+    expect_near(text_at(s, "A title", "x0"), pan$px0, 0.5)
     # a centred title centres on the panel
     s <- layout_scene(theme(p, plot.title = element_text(hjust = 0.5)))
     pan <- scene_panel(s, "panel-1-1")
     mid <- (text_at(s, "A title", "x0") + text_at(s, "A title", "x1")) / 2
-    expect_equal(mid, (pan$px0 + pan$px1) / 2, tolerance = 0.01)
+    expect_near(mid, (pan$px0 + pan$px1) / 2, 0.5)
   }
 })
 
@@ -150,8 +142,8 @@ test_that("a long title under a locked aspect wraps inside the page", {
     expect_match(title$label, "\n")
     expect_length(off_page(s, 6, 4), 0L)
     # the title keeps to the panel's left edge, the caption to its right
-    expect_equal(title$x0, pan$px0, tolerance = 0.01)
-    expect_equal(caption$x1, pan$px1, tolerance = 0.01)
+    expect_near(title$x0, pan$px0, 0.5)
+    expect_near(caption$x1, pan$px1, 0.5)
   }
 })
 

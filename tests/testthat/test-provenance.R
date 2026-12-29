@@ -459,7 +459,7 @@ test_that("an unkeyed label has its own box at the element level", {
   expect_true(all(is.na(tx$key)))
   # each label sits on its own point, and the longer label is wider
   pt <- pe[pe$mark == "point", ]
-  expect_equal(tx$x, pt$x, tolerance = 1)
+  expect_near(tx$x, pt$x, 0.5)
   expect_true(all(diff(tx$w) > 0))
   # the grob row bounds its labels
   pg <- provenance_join(p)

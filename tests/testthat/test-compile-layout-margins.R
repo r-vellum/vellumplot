@@ -216,7 +216,7 @@ test_that("a title's side margin that keeps it off the legend column keeps it fu
   # mm in from the right, it clears the legend and spans the page)
   page_right <- 6 * 96 - 5.5 / 72.27 * 96
   expect_lt(title_x1(0), page_right - 30 * px)
-  expect_equal(title_x1(70), page_right - 70 * px, tolerance = 0.5)
+  expect_near(title_x1(70), page_right - 70 * px, 0.5)
 })
 
 test_that("an aligned cell's y title goes when its margins take all of its rows", {

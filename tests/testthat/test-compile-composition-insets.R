@@ -57,7 +57,7 @@ test_that("an inset on a cell keeps its box when the cell's legend is collected"
     # "panel": the cell's panel, whatever else its column holds
     p <- box_of("panel", guides)
     expect_equal(p$inset$x0, p$panel$x0, tolerance = 0.01)
-    expect_equal(p$inset$x1, p$panel$x1, tolerance = 0.01)
+    expect_near(p$inset$x1, p$panel$x1, 0.5)
     # "plot" and "full": its block of the grid, which spans the panels of
     # both cells and lies inside the page
     for (al in c("plot", "full")) {

@@ -1000,7 +1000,7 @@ test_that(".solve_overhang() shrinks the side a wrap flip held up", {
   need94 <- overhang_model(94)
   s94 <- vellumplot:::.solve_overhang(need94)
   expect_true(all(need94(s94) <= s94 + 1e-3))
-  expect_equal(sum(s94), overhang_min_total(need94, 94), tolerance = 0.1)
+  expect_near(sum(s94), overhang_min_total(need94, 94), 0.1)
 })
 
 test_that("an infinite shortfall in the offset search bisects", {

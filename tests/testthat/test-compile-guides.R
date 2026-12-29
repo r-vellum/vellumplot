@@ -434,11 +434,7 @@ test_that("labels wrap only when neighbours collide, keeping a gap", {
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   panel_mm <- vellumplot:::.lay_panel_mm(lay, c(8, 4), rt)[["w"]]
   step <- panel_mm / abs(diff(range(sc$domain)))
-  expect_equal(
-    unique(round(lay$xwrap_mm, 6)),
-    round(step - vellumplot:::.TICK_WRAP_GAP_MM, 6),
-    tolerance = 0.05
-  )
+  expect_near(lay$xwrap_mm, step - vellumplot:::.TICK_WRAP_GAP_MM, 0.01)
   # numbers cannot break, so they do not wrap
   q <- vplot(data.frame(x = c(1e6, 5e6), y = 1:2), width = 2.5, height = 2) |>
     mark_point(x = x, y = y)
@@ -482,10 +478,10 @@ test_that("secondary x axes and composition cells wrap their labels", {
   expect_length(w, 6L)
   expect_true(all(is.finite(w)))
   # the secondary row grows to its wrapped labels, like the primary one
-  expect_equal(
+  expect_near(
     vellum::vl_convert(lay$heights[lay$x2labels_row], "mm"),
     vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm"),
-    tolerance = 0.5
+    0.1
   )
   # an aligned composition's cells wrap to their own panel width
   kw <- paste0("Pneu mono ultra micro scopi ", letters[1:6], "vol cano")
