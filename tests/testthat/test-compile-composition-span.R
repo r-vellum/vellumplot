@@ -203,7 +203,30 @@ test_that("an inset aligned to a spanning plot's panel lies on its whole panel",
   expect_near(ins$x1, cc$x1, 0.5)
 })
 
-test_that("a spanning plot that keeps its aspect, or is freed, takes a block", {
+test_that("a spanning plot's tall legend stays on the page", {
+  leg <- vplot(transform(mtcars, f = factor(cyl), g = factor(gear))) |>
+    mark_point(x = wt, y = mpg, color = f, shape = g, size = hp)
+  for (h in c(4, 3, 2.5)) {
+    s <- layout_scene(concat(
+      span_b(),
+      span_b(),
+      leg,
+      design = "AB\nCC",
+      guides = "keep",
+      width = 6,
+      height = h
+    ))
+    expect_identical(off_page(s, 6, h), character(), info = h)
+    pn <- scene_panels(s)
+    l <- pn[pn$name == "cell-3-legend", , drop = FALSE]
+    if (nrow(l)) {
+      expect_gte(l$y0, -0.5)
+      expect_lte(l$y1, h * 96 + 0.5)
+    }
+  }
+})
+
+test_that("a spanning plot that keeps its aspect, is freed or has marginals takes a block", {
   polar <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_polar()
   expect_identical(
     .comp_cell_modes(concat(span_a(), span_b(), polar, design = "AB\nCC")),
@@ -218,4 +241,14 @@ test_that("a spanning plot that keeps its aspect, or is freed, takes a block", {
     )),
     c("aligned", "aligned", "opaque")
   )
+  # (a marginal's flexible track beside the panel is not the grid's to share)
+  marg <- span_a() |> add_marginal()
+  comp <- concat(marg, span_b(), span_b(), design = "AB\nAC")
+  expect_identical(.comp_cell_modes(comp), c("opaque", "aligned", "aligned"))
+  # the plots beside it still align with each other
+  s <- layout_scene(S7::set_props(comp, width = 6, height = 4))
+  b <- span_box(s, "cell-2-panel-1-1")
+  cc <- span_box(s, "cell-3-panel-1-1")
+  expect_near(b$x0, cc$x0, 0.05)
+  expect_near(b$x1, cc$x1, 0.05)
 })

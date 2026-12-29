@@ -48,7 +48,7 @@ NULL
 # - it is a marginal cell whose row or column puts a secondary axis on its
 #   marginal's side (`.comp_marginal_sec_clash()`);
 # - its design area overlaps another's, or spans several rows or columns
-#   and the cell is freed (`.comp_area_apart()`).
+#   and the cell is freed or has marginal plots (`.comp_area_apart()`).
 .comp_cell_modes <- function(comp) {
   modes <- vapply(
     seq_along(comp@plots),
@@ -79,7 +79,8 @@ NULL
 # grid's, by their `design` areas: areas that overlap another, which are
 # drawn over each other in order, and an area spanning more than one row
 # or column whose cell is freed (`free()`), whose own tracks would not stay
-# inside the grid's. Each such cell is a block over its whole area, gaps
+# inside the grid's, or has marginal plots (`add_marginal()`), whose
+# flexible tracks beside its panel the spanning panel cannot share. Each such cell is a block over its whole area, gaps
 # included. Another spanning area aligns, its panel over the panel tracks
 # of every row and column it covers, as patchwork lays a spanning plot
 # (`.comp_cell_tracks()`). Returns a logical vector over the cells (all
@@ -93,9 +94,10 @@ NULL
   span <- vapply(
     seq_len(n),
     function(i) {
+      p <- comp@plots[[i]]
       (a[[i]]$rs > 1L || a[[i]]$cs > 1L) &&
-        i <= length(comp@free) &&
-        length(comp@free[[i]]) > 0L
+        ((i <= length(comp@free) && length(comp@free[[i]]) > 0L) ||
+          (S7::S7_inherits(p, PlotSpec) && !is.null(p@marginal)))
     },
     NA
   )
@@ -1006,8 +1008,10 @@ NULL
 # region; in the other, on the grid's tracks, as every aligned cell. It is
 # drawn from its plan as the solve left it, with no background of its own.
 # `one` holds the mm of one `null` unit of the grid (`mm`) and its tracks'
-# mm (`grid`, `.comp_grid_mm()`), NULL without a page.
-.comp_region_draw <- function(scene, pl, glo, i, one) {
+# mm (`grid`, `.comp_grid_mm()`), NULL without a page. `legend(placed)`,
+# when given, says whether its legend beside its panels fits there and how
+# far it moves (`fit`, `shift`), as for the composition's other cells.
+.comp_region_draw <- function(scene, pl, glo, i, one, legend = NULL) {
   gm <- glo$map[[i]]
   rg <- gm$region
   lay <- pl$lay
@@ -1073,6 +1077,11 @@ NULL
     rows$units,
     cols$units
   )
+  if (!is.null(legend)) {
+    lg <- legend(placed)
+    placed$legend_side_fit <- lg$fit
+    placed$legend_side_shift <- lg$shift
+  }
   # (a panel's size: the grid's `null` unit in a direction it shares the
   # grid's tracks, its own panels' share of the region in the other)
   pm <- if (!is.null(one) && all(is.finite(one$mm))) {
@@ -1095,9 +1104,12 @@ NULL
 # (`.comp_grid_mm()`), on each side where its panel area spans several
 # columns or rows (`.comp_region_draw()`): the grid's tracks between its
 # area's edge and its region's less its own tracks before its first panel
-# (after its last). The grid merged those own tracks (`.comp_cell_tracks()`)
-# and is at least as large, so the margin is never negative but by a fault
-# in the merge, which a test run stops at. 0 on the other sides.
+# (after its last). 0 on the other sides. The grid merged those own tracks
+# (`.comp_cell_tracks()`) and is at least as large, so with the margin its
+# own tracks put its panels on its region exactly: anything else (a
+# negative margin, a flexible track outside its panels, panels of another
+# size than the region less its tracks between them) is a fault in the
+# merge, and stops the draw rather than misalign the cell.
 .comp_region_margin <- function(glo, i, pl, mm) {
   out <- c(0, 0, 0, 0)
   if (is.null(mm) || !all(is.finite(mm$one))) {
@@ -1109,35 +1121,71 @@ NULL
   size <- function(x, from, to) {
     if (to < from) 0 else sum(x[from:to], na.rm = TRUE)
   }
-  own <- function(units, at) {
+  bad <- character()
+  # (one direction: its own tracks `units` with panels at `at`, the grid's
+  # track sizes `g`, its area `area` and region `reg` there; the margins
+  # before and after)
+  side <- function(units, at, g, area, reg, inner, d) {
     p <- .unit_parts(units)
     n <- length(units)
-    c(
-      size(p$mm, 1L, min(at) - 1L),
-      size(p$mm, max(at) + 1L, n)
+    outer <- setdiff(seq_len(n), min(at):max(at))
+    if (any(p$weight[outer] > 0)) {
+      bad <<- c(bad, paste(d, "has a flexible track outside its panels"))
+    }
+    mg <- c(
+      size(g, area[1], reg[1] - 1L) - size(p$mm, 1L, min(at) - 1L),
+      size(g, reg[2] + 1L, area[2]) - size(p$mm, max(at) + 1L, n)
     )
+    panels <- size(g, area[1], area[2]) - sum(mg) - sum(p$mm, na.rm = TRUE)
+    want <- size(g, reg[1], reg[2]) - inner
+    if (any(mg < -0.01) || abs(panels - want) > 0.01) {
+      bad <<- c(
+        bad,
+        sprintf(
+          "%s: margins %s mm, panels %.2f mm for %.2f mm",
+          d,
+          paste(round(mg, 2), collapse = " / "),
+          panels,
+          want
+        )
+      )
+    }
+    mg
   }
   if (rg$collapsed[["col"]]) {
-    ow <- own(lay$widths, lay$panel_col)
-    out[4] <- size(mm$w, gm$first_col, rg$cols[1] - 1L) - ow[1]
-    out[2] <- size(mm$w, rg$cols[2] + 1L, gm$last_col) - ow[2]
+    mg <- side(
+      lay$widths,
+      lay$panel_col,
+      mm$w,
+      c(gm$first_col, gm$last_col),
+      rg$cols,
+      rg$inner_mm[["col"]],
+      "columns"
+    )
+    out[c(4, 2)] <- mg
   }
   if (rg$collapsed[["row"]]) {
-    oh <- own(.lay_heights(lay), lay$panel_row)
-    out[1] <- size(mm$h, gm$first_row, rg$rows[1] - 1L) - oh[1]
-    out[3] <- size(mm$h, rg$rows[2] + 1L, gm$last_row) - oh[2]
+    mg <- side(
+      .lay_heights(lay),
+      lay$panel_row,
+      mm$h,
+      c(gm$first_row, gm$last_row),
+      rg$rows,
+      rg$inner_mm[["row"]],
+      "rows"
+    )
+    out[c(1, 3)] <- mg
   }
-  if (
-    any(out < -0.01) &&
-      rlang::is_installed("testthat") &&
-      testthat::is_testing()
-  ) {
+  if (length(bad)) {
     cli::cli_abort(
-      "A spanning cell's own tracks are larger than the grid's: margin {round(out, 2)} mm.",
+      c(
+        "A spanning cell's own tracks do not fit the grid's.",
+        stats::setNames(bad, rep("x", length(bad)))
+      ),
       .internal = TRUE
     )
   }
-  pmax(out, 0)
+  out
 }
 
 # The opaque cells of the laid-out aligned grid `lay` (`glo`, `plans`, the
@@ -2768,7 +2816,14 @@ NULL
       next
     }
     if (any(glo$map[[i]]$region$collapsed)) {
-      scene <- .comp_region_draw(scene, pl, glo, i, one)
+      # (its legend beside its panels fits and moves as an aligned cell's,
+      # read off its region's grid rows)
+      legend <- function(placed) {
+        on_grid <- placed
+        on_grid$legend_span <- glo$map[[i]]$region$rows
+        list(fit = side_fit(i, on_grid), shift = side_shift(i, on_grid))
+      }
+      scene <- .comp_region_draw(scene, pl, glo, i, one, legend)
       next
     }
     .ctx_set_panel_mm(pl$ctx, cell_panel_mm(i))
@@ -2955,7 +3010,14 @@ NULL
     hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
     gm <- glo$map[[i]]
     w <- .comp_cell_panel_mm(glo, i, grid_mm)[["w"]]
-    row_h <- avail_h * hw[gm$panel_row] / sum(hw)
+    # (a panel area spanning several rows has all of their shares)
+    rg <- gm$region
+    rows_w <- if (isTRUE(rg$collapsed[["row"]])) {
+      sum(hw[rg$rows[1]:rg$rows[2]])
+    } else {
+      hw[gm$panel_row]
+    }
+    row_h <- avail_h * rows_w / sum(hw)
     # The wrap budgets for scale `sc`'s labels, NA when they keep one line
     # (they fit, or wrap too tall for the figure), measured as a single
     # plot's are (`.x_wrap_at()`).
