@@ -738,6 +738,84 @@ test_that("a frequency polygon's empty bins export at zero", {
   ))
 })
 
+test_that("mark_ecdf() exports as the transforms that compute its steps", {
+  d <- data.frame(
+    x = c(1, 2, 2, 3, 4, 4, 5, 6),
+    g = rep(c("u", "v"), each = 4),
+    w = 1:8
+  )
+  kinds <- function(vl) vapply(vl$transform, function(t) names(t)[1], "")
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_ecdf(x = x, color = g)
+  ))
+  expect_identical(
+    kinds(vl),
+    c(
+      "filter",
+      "joinaggregate",
+      "window",
+      "calculate",
+      "joinaggregate",
+      "calculate",
+      "flatten",
+      "calculate",
+      "calculate",
+      "window"
+    )
+  )
+  # a running count over each group's sorted values, ties included, over
+  # the group's size
+  win <- vl$transform[[3]]
+  expect_identical(
+    win$window[[1]],
+    list(op = "count", as = "vellumplot_ecdf_upto")
+  )
+  expect_identical(win$sort, list(list(field = "x", order = "ascending")))
+  expect_identical(win$groupby, list("g"))
+  expect_identical(vl$mark$interpolate, "step-after")
+  expect_identical(
+    vl$encoding$y[c("field", "type")],
+    list(field = "ecdf", type = "quantitative")
+  )
+  expect_identical(vl$encoding$order$field, "vellumplot_ecdf_order")
+  # the padding reaches the layer's extent, per panel on a free axis
+  expect_null(vl$transform[[5]]$groupby)
+  free <- spec_to_vegalite(
+    vplot(d) |> mark_ecdf(x = x) |> facet_wrap(~g, scales = "free_x")
+  )
+  expect_identical(free$transform[[5]]$groupby, list("g"))
+  # a weight is summed; along y the step rises vertically first; unpadded,
+  # no padding rows are added
+  wt <- spec_to_vegalite(vplot(d) |> mark_ecdf(x = x, weight = w))
+  expect_identical(
+    wt$transform[[3]]$joinaggregate[[1]],
+    list(op = "sum", field = "w", as = "vellumplot_ecdf_total")
+  )
+  fl <- spec_to_vegalite(vplot(d) |> mark_ecdf(y = x, pad = FALSE))
+  expect_identical(fl$mark$interpolate, "step-before")
+  expect_identical(fl$encoding$x$field, "ecdf")
+  expect_false("flatten" %in% kinds(fl))
+  # each reads back as the same ECDF
+  for (q in list(vl, free, wt, fl)) {
+    back <- expect_no_warning(spec_from_vegalite(q))
+    expect_identical(back@layers[[1]]@stat, "ecdf")
+    expect_identical(spec_to_vegalite(back), q)
+  }
+  # a field the computed ones would overwrite keeps the stat reported
+  expect_warning(
+    spec_to_vegalite(vplot(data.frame(ecdf = 1:3)) |> mark_ecdf(x = ecdf)),
+    "stat 'ecdf'",
+    fixed = TRUE
+  )
+  validate <- vegalite_validator()
+  for (p in list(
+    vplot(d) |> mark_ecdf(x = x, color = g),
+    vplot(d) |> mark_ecdf(y = x, weight = w) |> facet_wrap(~g)
+  )) {
+    expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  }
+})
+
 test_that("a weighted frequency polygon round-trips with its weight", {
   d <- data.frame(v = c(1.2, 1.4, 2.3, 5.1, 5.6, 6.2), w = 1:6)
   counts <- function(p) {

@@ -3909,6 +3909,196 @@ NULL
     isTRUE(enc$x$type %in% c("quantitative", "temporal"))
 }
 
+# The prefix of the helper fields an ECDF's transforms compute
+# (`.vl_ecdf_transforms()`).
+.VL_ECDF <- "vellumplot_ecdf_"
+
+# An ECDF (`mark_ecdf()`, an exported step line over one position) as the
+# transforms that compute it, per group (the layer's discrete channels and
+# the facets): the rows with a value, sorted, and a `cume_dist` window, which
+# gives a run of tied values the proportion after the run, as vellumplot's
+# step does; a weighted ECDF sums its weights up to and including each row's
+# peers and divides by its group's total. The proportion is the other
+# position (`ecdf`). Vega-Lite has no row at an axis end, so a padded step
+# (`pad = TRUE`) is carried out to the smallest and largest value of the
+# layer (per panel on a free axis), at 0 and 1: vellumplot carries it to the
+# panel edges. A line joins its points in the order of the value and then of
+# the proportion, so the padding row at a value the data holds comes first.
+# An ECDF along y rises along x as a step taken vertically first
+# (Vega-Lite's "step-before"). A value that is not a number, or a field
+# name the computed ones would clash with, is reported as a dropped stat.
+.vl_ecdf_transforms <- function(res, L, notes, facets = NULL, resolve = NULL) {
+  if (!identical(L[["stat"]], "ecdf")) {
+    return(res)
+  }
+  enc <- res$encoding
+  dropped <- function() {
+    .vl_note(notes, "stat 'ecdf'")
+    res
+  }
+  o <- L$stat_params$orientation
+  flipped <- if (length(o) == 1L && !is.na(o)) {
+    identical(o, "y")
+  } else {
+    is.null(enc$x) && !is.null(enc$y)
+  }
+  ca <- if (flipped) "y" else "x"
+  va <- if (flipped) "x" else "y"
+  def <- enc[[ca]]
+  va_ch <- L$encoding[[va]]
+  if (
+    !is.list(def) ||
+      !is.character(def$field) ||
+      !identical(def$type, "quantitative") ||
+      (!is.null(va_ch) &&
+        !(isTRUE(va_ch$after_stat) && identical(va_ch$field, "ecdf")))
+  ) {
+    return(dropped())
+  }
+  field <- def$field
+  by <- unlist(lapply(
+    enc[setdiff(names(enc), c("x", "y", "x2", "y2", "tooltip", "href"))],
+    function(d) {
+      if (
+        is.list(d) &&
+          is.character(d$field) &&
+          d$type %in% c("nominal", "ordinal")
+      ) {
+        d$field
+      }
+    }
+  ))
+  by <- unique(unname(c(by, facets[is.character(facets)])))
+  w <- L$encoding$weight$field
+  if (
+    any(c(field, by, w) == "ecdf") ||
+      any(startsWith(c(field, by, w), .VL_ECDF))
+  ) {
+    return(dropped())
+  }
+  nm <- function(x) paste0(.VL_ECDF, x)
+  dat <- function(x) paste0("datum[", .vl_expr_quote(x), "]")
+  # `groupby` takes field paths, escaped as a channel's `field` is (the
+  # export escapes those at the end)
+  grp <- function(x) {
+    if (length(x)) list(groupby = as.list(.vl_escape_field(x)))
+  }
+  sort <- list(list(field = field, order = "ascending"))
+  pad <- !isFALSE(L$stat_params$pad)
+  tr <- list(list(filter = list(field = field, valid = TRUE)))
+  total <- list(op = "count", as = nm("total"))
+  upto <- list(op = "count", as = nm("upto"))
+  if (is.character(w)) {
+    tr <- c(tr, list(list(filter = list(field = w, valid = TRUE))))
+    total <- list(op = "sum", field = w, as = nm("total"))
+    upto <- list(op = "sum", field = w, as = nm("upto"))
+  }
+  tr <- c(
+    tr,
+    list(
+      c(
+        list(joinaggregate = list(total, list(op = "count", as = nm("n")))),
+        grp(by)
+      ),
+      # the default frame holds every row up to this one and its peers, the
+      # rows tied with it (Vega's `cume_dist` misses the peers of a group's
+      # first row)
+      c(
+        list(
+          window = list(upto, list(op = "row_number", as = nm("row"))),
+          sort = sort
+        ),
+        grp(by)
+      ),
+      list(
+        calculate = paste0(dat(nm("upto")), " / ", dat(nm("total"))),
+        as = "ecdf"
+      )
+    )
+  )
+  if (pad) {
+    # the ends a padded step reaches: the layer's extent, or each panel's
+    # on a free axis
+    ext_by <- if (identical(resolve[[ca]], "independent")) {
+      facets[is.character(facets)]
+    }
+    first <- paste0(dat(nm("row")), " == 1")
+    last <- paste0(dat(nm("row")), " == ", dat(nm("n")))
+    tr <- c(
+      tr,
+      list(
+        c(
+          list(
+            joinaggregate = list(
+              list(op = "min", field = field, as = nm("lo")),
+              list(op = "max", field = field, as = nm("hi"))
+            )
+          ),
+          grp(unique(unname(ext_by)))
+        ),
+        list(
+          calculate = paste0(
+            first,
+            " ? (",
+            last,
+            " ? [-1, 0, 1] : [-1, 0]) : (",
+            last,
+            " ? [0, 1] : [0])"
+          ),
+          as = nm("pad")
+        ),
+        list(flatten = list(nm("pad"))),
+        list(
+          calculate = paste0(
+            dat(nm("pad")),
+            " < 0 ? ",
+            dat(nm("lo")),
+            " : ",
+            dat(nm("pad")),
+            " > 0 ? ",
+            dat(nm("hi")),
+            " : ",
+            dat(field)
+          ),
+          as = field
+        ),
+        list(
+          calculate = paste0(
+            dat(nm("pad")),
+            " < 0 ? 0 : ",
+            dat(nm("pad")),
+            " > 0 ? 1 : datum.ecdf"
+          ),
+          as = "ecdf"
+        )
+      )
+    )
+  }
+  enc[[va]] <- list(
+    field = "ecdf",
+    type = "quantitative",
+    title = enc[[va]]$title %||% "ecdf"
+  )
+  # the order a line joins its points in, by value and then proportion
+  tr <- c(
+    tr,
+    list(c(
+      list(
+        window = list(list(op = "row_number", as = nm("order"))),
+        sort = c(sort, list(list(field = "ecdf", order = "ascending")))
+      ),
+      grp(by)
+    ))
+  )
+  enc$order <- list(field = nm("order"), type = "quantitative")
+  res$encoding <- enc
+  if (flipped && is.list(res$mark)) {
+    res$mark$interpolate <- "step-before"
+  }
+  res$transform <- c(res$transform, tr)
+  res
+}
+
 # A frequency polygon (`mark_freqpoly()`, an exported line with a binned
 # position and a count on the other) as explicit transforms, so Vega-Lite
 # draws its empty bins at zero as vellumplot does: binned and counted on its
@@ -4081,6 +4271,61 @@ NULL
     }
   }
   FALSE
+}
+
+# The reverse, on import: a view whose transforms end with an ECDF's
+# (`.vl_ecdf_transforms()`), from the filter on its value to the window that
+# orders its line, and whose other position is the `ecdf` they compute. The
+# transforms and that position go, and the view carries what
+# `mark_ecdf()` takes as attribute `vellumplot_ecdf`: whether the step is
+# padded (it flattens in padding rows) and the field it sums as its weight.
+.vl_ecdf_from_vl <- function(v) {
+  tr <- v$transform
+  if (!is.list(tr) || !is.null(names(tr)) || length(tr) < 5L) {
+    return(v)
+  }
+  nm <- function(x) paste0(.VL_ECDF, x)
+  as_of <- function(t, key) {
+    if (is.list(t) && is.list(t[[key]])) {
+      vapply(t[[key]], function(o) as.character(o$as %||% ""), "")
+    } else {
+      character()
+    }
+  }
+  last <- tr[[length(tr)]]
+  j <- which(vapply(
+    tr,
+    function(t) nm("total") %in% as_of(t, "joinaggregate"),
+    NA
+  ))
+  if (!identical(as_of(last, "window"), nm("order")) || length(j) != 1L) {
+    return(v)
+  }
+  total <- tr[[j]]$joinaggregate[[1]]
+  w <- if (identical(total$op, "sum")) total$field
+  start <- j - 1L - !is.null(w)
+  filt <- if (start >= 1L) tr[[start]]$filter
+  field <- if (is.list(filt) && isTRUE(filt$valid)) filt$field
+  enc <- v$encoding
+  ca <- if (is.character(field) && identical(enc$x$field, field)) {
+    "x"
+  } else if (is.character(field) && identical(enc$y$field, field)) {
+    "y"
+  }
+  va <- setdiff(c("x", "y"), ca)
+  if (is.null(ca) || !identical(enc[[va]]$field, "ecdf")) {
+    return(v)
+  }
+  ours <- tr[start:length(tr)]
+  enc[[va]] <- NULL
+  enc$order <- NULL
+  v$encoding <- enc
+  v$transform <- if (start > 1L) tr[seq_len(start - 1L)]
+  attr(v, "vellumplot_ecdf") <- list(
+    pad = any(vapply(ours, function(t) is.list(t) && !is.null(t$flatten), NA)),
+    weight = w
+  )
+  v
 }
 
 # The reverse, on import: a view whose transforms end with a frequency
@@ -4583,7 +4828,14 @@ NULL
 #' `"sum"`, `"var"`, `"sd"`) as an aggregate of the value axis, its mean and
 #' standard error (`fun.data = "mean_se"`) on an error bar as the
 #' `"stderr"` extent. This holds for a stat drawn by another mark
-#' (`mark_line(stat = "density")`) too. Other stats are reported.
+#' (`mark_line(stat = "density")`) too. [mark_ecdf()] exports as the
+#' transforms that compute it per group (a running count of the sorted
+#' values, or a running sum of its `weight`, over the group's total, a run
+#' of tied values as one step) on a step line, and imports back as
+#' [mark_ecdf()]. Vega-Lite has no row at an axis end, so a padded ECDF
+#' (`pad = TRUE`) runs from the layer's smallest to its largest value (per
+#' panel on a free axis) rather than from panel edge to panel edge. Other
+#' stats are reported.
 #'
 #' A layer's own data (a layer's `data =`) exports as that layer's `data`:
 #' its rows inline as `values`, up to the size the plot's data is written
@@ -4851,7 +5103,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       (identical(L$mark, "bar") &&
         identical(lstat, "identity") &&
         !ca %in% names(L$encoding))
-    wfield <- if (counts) L$encoding$weight$field
+    # an ECDF sums its weight in its own transforms
+    # (`.vl_ecdf_transforms()`)
+    wfield <- if (counts || identical(lstat, "ecdf")) {
+      L$encoding$weight$field
+    }
     # a point in a bordered shape (pch 21-25) fills with `fill` inside a
     # `color` outline: Vega-Lite's fill and stroke, not its colour
     bordered <- identical(L$mark, "point") &&
@@ -5331,7 +5587,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         list(aggregate = "sum", field = wfield)
       }
       enc[[ca]] <- title_to(enc[[ca]], ca)
-    } else if (!lstat %in% c("identity", "bin", "count", .VL_STATS)) {
+    } else if (!lstat %in% c("identity", "bin", "count", "ecdf", .VL_STATS)) {
       .vl_note(notes, paste0("stat '", lstat, "'"))
     }
     if (identical(L$mark, "bar") && !is.null(RL) && .bar_horizontal(RL)) {
@@ -5573,6 +5829,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       L,
       notes,
       unlist(c(spec$facet$rows, spec$facet$cols))
+    )
+    res <- .vl_ecdf_transforms(
+      res,
+      L,
+      notes,
+      unlist(c(spec$facet$rows, spec$facet$cols)),
+      spec$resolve
     )
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not
@@ -6368,13 +6631,14 @@ spec_from_vegalite <- function(
     top <- .vl_position_nudge_from_vl(
       list(encoding = vl$spec$encoding, transform = vl$transform)
     )
-    fp <- .vl_freqpoly_from_vl(top$view)
+    fp <- .vl_ecdf_from_vl(.vl_freqpoly_from_vl(top$view))
     vl$spec$encoding <- fp$encoding
     vl$transform <- fp$transform
     attr(vl$spec, "vellumplot_freqpoly_pad") <- attr(
       fp,
       "vellumplot_freqpoly_pad"
     )
+    attr(vl$spec, "vellumplot_ecdf") <- attr(fp, "vellumplot_ecdf")
     top_shifts <- top$shifts
   }
   dropped <- character(0)
@@ -6534,10 +6798,12 @@ spec_from_vegalite <- function(
   view_to_layer <- function(v) {
     nudged <- .vl_position_nudge_from_vl(v)
     pad <- attr(v, "vellumplot_freqpoly_pad")
-    v <- .vl_freqpoly_from_vl(nudged$view)
+    ecdf <- attr(v, "vellumplot_ecdf")
+    v <- .vl_ecdf_from_vl(.vl_freqpoly_from_vl(nudged$view))
     if (isTRUE(pad)) {
       attr(v, "vellumplot_freqpoly_pad") <- TRUE
     }
+    ecdf <- attr(v, "vellumplot_ecdf") %||% ecdf
     .vl_note_transforms(v$transform, note_dropped)
     nudged$shifts <- c(nudged$shifts, top_shifts)
     # a conditional tooltip keeps its default definition, as a link does
@@ -7254,6 +7520,15 @@ spec_from_vegalite <- function(
         if (isTRUE(attr(v, "vellumplot_freqpoly_pad"))) {
           L$stat_params$pad <- TRUE
         }
+      }
+    }
+    # an ECDF's transforms (`.vl_ecdf_from_vl()`) are `mark_ecdf()`'s step
+    if (!is.null(ecdf)) {
+      L$mark <- "step"
+      L$stat <- "ecdf"
+      L$stat_params <- list(pad = ecdf$pad)
+      if (is.character(ecdf$weight)) {
+        L$encoding$weight <- list(field = ecdf$weight)
       }
     }
     if (arc) {
