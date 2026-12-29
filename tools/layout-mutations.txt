@@ -12,8 +12,9 @@
 #   plot's scope ignoring its host, the mark-plot counter kept per compile,
 #   not per plot), caught by the matrix cases "mark_in_cell" and
 #   "inset_shared_cond" and the structure's "cond:" line.
-# N01-N04: slips of the draw contexts (R/context.R); N03 is caught by the
-#   matrix case "nested_compile".
+# N01-N04: slips of the draw contexts (R/context.R); N01 and N04 patch the
+#   aligned cells' draw loop of `.draw_composition()` (not the blocks' loop
+#   before it); N03 is caught by the matrix case "nested_compile".
 # R01-R04: slips of the plot plan (R/plot-plan.R): a track measured but not
 #   drawn (caught by the matrix case of a lone plot keeping its title
 #   bands), a strip track sized for the wrong side, a secondary-axis track
@@ -32,14 +33,18 @@
 #   (T05), the drop arithmetic reading the largest panel instead of
 #   the smallest (T07), the aligned collected legend wrapped to no height
 #   (T08), and aligned-cell thinning ignoring the room on the cell's left
-#   (T09). The matrix cases of a wrapped collected legend, unequal row
-#   heights on a short page and thinning beside neighbouring cells catch
-#   T07-T09.
+#   (T09). The matrix cases of a wrapped collected legend and unequal row
+#   heights on a short page catch T07 and T08. Nothing catches T09 at
+#   present: the matrix case of thinning beside neighbouring cells
+#   ("thin_neighbour") wraps its labels instead of thinning them, and no
+#   corpus scene thins an aligned cell's x labels.
 # V01, V02: long rotated x labels anchored at a fraction of their tall row,
-#   and a top / bottom legend never wrapping into rows, caught by the ink of
-#   their matrix cases and by the corpus.
-M01|aligned cells lose panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = if (is.null(dp\$panel_key)) .panel_meta(hsc, vsc, .scope_unit(dp\$scope), rt),/
-M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = NULL,/
+#   and a top / bottom legend never wrapping into rows. V02 is caught by the
+#   ink of its matrix case. V01 shows only for rotated x labels anchored
+#   below their top (`hjust` under 1), which no matrix case or corpus scene
+#   draws, so nothing catches it at present.
+M01|aligned cells lose panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt_bg\),/meta = if (is.null(dp\$panel_key)) .panel_meta(hsc, vsc, .scope_unit(dp\$scope), rt_bg),/
+M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt_bg\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
 M04|aligned cells not pannable|R/seam.R|s/          pannable = TRUE\n/          pannable = is.null(dp\$panel_key)\n/
 M05|graticule skipped everywhere|R/seam.R|s/identical\(co\@kind, "sf"\) && !is.null\(co\@graticule\)/FALSE/
@@ -48,7 +53,7 @@ M07|overrun drop order: x_labels before x_title|R/layout-solve.R|s/(  x_title = 
 M08|overrun drop order: title before subtitle|R/layout-solve.R|s/(  subtitle = list\(dir = "row", tracks = "subtitle", one = "subtitle"\),\n)(  title = list\(dir = "row", tracks = "title", one = "title"\),\n)/$2$1/
 M09|figure frame drops: subtitle before caption|R/compile-composition.R|s/  for \(kind in names\(\.DROP_TABLE\)\) \{\n    if \(\n      kind %in%/  for (kind in names(.DROP_TABLE)[c(2L, 1L, seq.int(3L, length(.DROP_TABLE)))]) {\n    if (\n      kind %in%/
 M10|cell numbering restarts per 2 cells (nested scope lost)|R/scope.R|s/\.scope_cell\(NULL, st\$cells\)/.scope_cell(NULL, ((st\$cells - 1L) %% 2L) + 1L)/
-M11|inset key scope lost|R/concat.R|s/\.plan_build\(ins\$plot, scope = scope, ctx = ctx\)/.plan_build(ins\$plot, scope = .scope_root(), ctx = ctx)/
+M11|inset key scope lost|R/concat.R|s/\.plan_build\(ins\$plot, scope = scope, ctx = ctx, page = box_of\(\)\)/.plan_build(ins\$plot, scope = .scope_root(), ctx = ctx, page = box_of())/
 M12|tooltip meta dropped|R/compile-marks.R|s/  tooltip <- if \(ok\) L\$meta\$tooltip else NULL\n/  tooltip <- NULL\n/
 M13|legend swatch loses legend_for/tooltip meta|R/compile-guides.R|s/swatch\@meta <- list\(list\(legend_for = key, tooltip = \.label_text\(label\)\)\)/swatch\@meta <- list(list())/
 M14|figure subtitle not drawn (space kept)|R/compile-composition.R|s/  scene <- \.draw_figure_bands\(scene, comp, glo, rt0\)\n/  glo\$figsubtitle_row <- NA\n  scene <- .draw_figure_bands(scene, comp, glo, rt0)\n/
@@ -56,19 +61,19 @@ M15|single-plot lint scales dropped|R/seam.R|s/attr\(scene, "vellumplot_lint_sca
 M16|animation series keys lost|R/compile-marks.R|s/    anim_series <- ak\$series\n/    anim_series <- NULL\n/
 M17|x-label wrap cap 0.5 -> 0.6|R/compile-layout.R|s/\.X_WRAP_MAX_SHARE <- 0\.5/.X_WRAP_MAX_SHARE <- 0.6/
 M18|inset wrapper renamed|R/concat.R|s/name = \.scope_name\(scope\)\n/name = sub("inset-", "insetx-", .scope_name(scope), fixed = TRUE)\n/
-M19|bottom legend drawn on top|R/compile-layout.R|s/"inside" else rt\[\["legend\.position"\]\]/"inside" else sub("^bottom\$", "top", rt[["legend.position"]])/
+M19|bottom legend drawn on top|R/compile-layout.R|s/if \(identical\(pos, "auto"\)\) "right" else pos\n/if (identical(pos, "auto")) "right" else sub("^bottom\$", "top", pos)\n/
 F01|aligned collected legend on a bottom row not drawn|R/compile-composition.R|s/if \(collect && length\(glo\$figguides\) && !is\.na\(glo\$figlegend_row\)\)/if (FALSE)/
 F03|inset scope off by one (first cell = n, not n+1)|R/scope.R|s/first <- st\$cells \+ 1L\n/first <- max(1L, st\$cells)\n/
 P04|shared condition tags not stamped on inset scopes|R/scope.R|s/    scope\$insets <- lapply\(scope\$insets, \.scope_stamp, shared = shared\)/    scope\$insets <- scope\$insets/
 P05|mark-plot scope ignores its host (root, not under host)|R/compile-marks-basic.R|s/scope = \.scope_mark\(host\$scope, m\)/scope = .scope_mark(.scope_root(), m)/
 P06|mark-plot counter not reset per plot (kept per compile)|R/context.R|s/  ctx\$mark_plots <- ctx\$mark_plots \+ 1L\n  ctx\$mark_plots\n/  tx <- ctx\$compile\$text\n  tx\$mark_plots <- (tx\$mark_plots %||% 0L) + 1L\n  tx\$mark_plots\n/
-N01|plot context reused across aligned cells|R/compile-composition.R|s/    pl <- plans\[\[i\]\]\n/    pl <- plans[[i]]\n    pl\$ctx <- plans[[1]]\$ctx\n/
+N01|plot context reused across aligned cells|R/compile-composition.R|s/(    pl <- plans\[\[i\]\]\n    if \(\.comp_block\(pl\)\) \{\n      next\n    \}\n)(    \.ctx_set_panel_mm\(pl\$ctx)/$1    pl\$ctx <- plans[[1]]\$ctx\n$2/
 N02|provenance accumulator reset per plot, not per compile|R/context.R|s/  e\$compile <- \.ctx_compile\(ctx\)\n/  e\$compile <- .ctx_compile(ctx)\n  e\$compile\$provenance <- .ctx_provenance()\n/
-N03|nested compile shares its parent's compile context|R/seam.R|s/  ctx <- \.compile_ctx\(\)\n  scene <- \.compile_plot\(x, ctx = ctx\)/  ctx <- .ctx_compile() %||% .compile_ctx()\n  scene <- .compile_plot(x, ctx = ctx)/
-N04|aligned cell drawn without its own interaction group|R/compile-composition.R|s/    pl <- plans\[\[i\]\]\n/    pl <- plans[[i]]\n    pl\$ctx\$interaction <- .ctx_interaction(NULL, pl\$scope)\n/
-R01|caption track measured but not drawn|R/seam.R|s/  if \(!is\.na\(lay\$caption_row\)\) \{\n    scene <- \.draw_caption\(/  if (FALSE) {\n    scene <- .draw_caption(/
-R02|row strip column sized by its label's width, not its rotated height|R/compile-layout.R|s/  row_strip <- \.track_h\(\n    rt\[\["strip\.text"\]\],\n    \.strip_probe\(fa\$row_labels/  row_strip <- .track_w(\n    rt[["strip.text"]],\n    .strip_probe(fa\$row_labels/
-R03|secondary x labels track missing from the track model|R/plot-plan.R|s/  name_row\(lay\$x2labels_row, "axis-x2-labels", "secondary x tick labels"\)\n//
+N03|nested compile shares its parent's compile context|R/seam.R|s/  ctx <- \.compile_ctx\(element_keys = element_keys\)\n/  ctx <- .ctx_compile() %||% .compile_ctx(element_keys = element_keys)\n/
+N04|aligned cell drawn without its own interaction group|R/compile-composition.R|s/(    pl <- plans\[\[i\]\]\n    if \(\.comp_block\(pl\)\) \{\n      next\n    \}\n)(    \.ctx_set_panel_mm\(pl\$ctx)/$1    pl\$ctx\$interaction <- .ctx_interaction(NULL, pl\$scope)\n$2/
+R01|caption track measured but not drawn|R/seam.R|s/  if \(!is\.na\(lay\$caption_row\)\) \{\n    cs <- span\("caption"/  if (FALSE) {\n    cs <- span("caption"/
+R02|row strip column sized by its label's width, not its rotated height|R/compile-layout.R|s/  if \(rot %% 180 == 90\) \{\n    return\(\.track_h\(el, \.strip_probe\(labs, el\), \.margin_h\(el\)\)\)/  if (rot %% 180 == 90) {\n    return(.track_w(el, .strip_probe(labs, el), .margin_h(el)))/
+R03|secondary x labels track missing from the track model|R/plot-plan.R|s/  name_row\(lay\$x2labels_row, "axis-x2-labels"\)\n//
 R04|facet spacing added once, not per gap|R/compile-layout.R|s/    if \(c < C\) \.tk_add\(W, gap\)\n  \}/    if (c == 1L && C > 1L) .tk_add(W, gap)\n  }/
 S01|merged track takes the first cell's size, not the largest|R/compile-composition.R|s/units\[\[at\]\] <- \.umax\(list\(units\[\[at\]\], own\[tk\$index\[t\]\]\)\)/units[[at]] <- units[[at]] %||% own[tk\$index[t]]/
 S02|a track a cell lacks is not padded (its tracks placed by position)|R/compile-composition.R|s/    pos <- match\(keys\[\[j\]\], order_keys\)\n/    pos <- seq_along(keys[[j]])\n/
@@ -81,7 +86,7 @@ T02|drop arithmetic frees no room (every step taken at once)|R/layout-solve.R|s/
 T03|thinning ignores secondary axes|R/layout-solve.R|s/  if \(!is\.null\(hv\$h\$sec\)\) \{/  if (FALSE) {/
 T04|thinned labels' overhang not counted (room ignored)|R/compile-layout.R|s/    centre\[out\] <- NA_real_\n//
 T05|a nested composition in a block never short on it (its cells not asked)|R/compile-composition.R|s/if \(\.comp_nested_short\(pl, box, dir, kind, cache, as\.character\(i\)\)\)/if (FALSE)/
-T06|composition drops read a stale list, not the drop table|R/compile-composition.R|s/  for \(kind in names\(\.DROP_TABLE\)\) \{\n    if \(kind %in% c\("caption", "subtitle", "title"\)\) \{/  for (kind in c("caption", "subtitle", "title", "x_sec", "x_title", "x_labels")) {\n    if (kind %in% c("caption", "subtitle", "title")) {/
+T06|composition drops read a stale list, not the drop table|R/compile-composition.R|s/  for \(kind in names\(\.DROP_TABLE\)\) \{\n    if \(\n      kind %in%\n        c\("caption", "subtitle", "title"\) &&/  for (kind in c("caption", "subtitle", "title", "x_sec", "x_title", "x_labels")) {\n    if (\n      kind %in%\n        c("caption", "subtitle", "title") \&\&/
 T07|drop arithmetic reads the largest panel, not the smallest|R/layout-solve.R|s/\(total - sum\(fixed\)\) \/ sum\(t\$null\) \* min\(w\)/(total - sum(fixed)) \/ sum(t\$null) * max(w)/
 T08|aligned collected legend wraps to no height (one column)|R/compile-composition.R|s/avail_h <- if \(!is\.null\(page\)\) page\[2\] \* 25\.4 - m_fig\[1\] - m_fig\[3\] else Inf/avail_h <- Inf/
 T09|aligned cell thinning ignores the room on its left|R/compile-composition.R|s/if \(e\$c > 1L\) sum\(wmm\[gcol\[gcol < gm\$panel_col\]\]\) \+ half_gap else Inf/Inf/
