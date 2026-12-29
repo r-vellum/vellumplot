@@ -93,21 +93,13 @@ test_that("a horizontal colour bar with its labels on top ticks it from the top"
   ty <- tick_ys(red("top"))
   # every tick starts on the bar's top edge and reaches down into it
   expect_gt(ncol(ty), 1L)
-  expect_equal(
-    unique(round(ty[1, ], 1)),
-    round(top$bar[1], 1),
-    tolerance = 0.01
-  )
+  expect_near(ty[1, ], top$bar[1], 0.1)
   expect_true(all(ty[2, ] > ty[1, ]))
   expect_true(all(ty[2, ] < top$bar[2]))
   # below, they reach up from its bottom edge
   bottom <- cbar_rows(red("bottom"))
   by <- tick_ys(red("bottom"))
-  expect_equal(
-    unique(round(by[1, ], 1)),
-    round(bottom$bar[2], 1),
-    tolerance = 0.01
-  )
+  expect_near(by[1, ], bottom$bar[2], 0.1)
   expect_true(all(by[2, ] < by[1, ]))
 })
 

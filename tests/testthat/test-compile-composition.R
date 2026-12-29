@@ -1681,10 +1681,10 @@ test_that("a composition of blocks only keeps a collected legend its panels leav
     theme(legend.position = "none")
   bare@width <- 8
   bare@height <- 0.9
-  expect_equal(
+  expect_near(
     panels(s),
     panels(suppressWarnings(vellum::as_vellum_scene(bare))),
-    tolerance = 0.5
+    0.5
   )
 })
 
@@ -1799,7 +1799,7 @@ test_that("figure bands span the whole figure unless the composition's theme ali
     e <- edges(s)
     expect_equal(at(s, "fairly", "x0"), margin_px, tolerance = 0.01)
     expect_lt(at(s, "fairly", "x0"), e[["left"]] - 1)
-    expect_equal(at(s, "caption", "x1"), 6 * 96 - margin_px, tolerance = 0.01)
+    expect_near(at(s, "caption", "x1"), 6 * 96 - margin_px, 0.5)
     expect_gt(at(s, "caption", "x1"), e[["right"]] + 1)
   }
 
@@ -1814,7 +1814,7 @@ test_that("figure bands span the whole figure unless the composition's theme ali
   e <- edges(s)
   expect_equal(at(s, "fairly", "x0"), e[["left"]], tolerance = 0.01)
   expect_equal(at(s, "subtitle", "x0"), e[["left"]], tolerance = 0.01)
-  expect_equal(at(s, "caption", "x1"), e[["right"]], tolerance = 0.01)
+  expect_near(at(s, "caption", "x1"), e[["right"]], 0.5)
   expect_match(at(s, "fairly", "label"), "\n")
   expect_lte(at(s, "fairly", "x1"), e[["right"]] + 0.01)
   expect_length(off_page(s, 6, 3), 0L)
@@ -1919,11 +1919,7 @@ test_that("a figure title aligned with the panels reaches a block's outer edge",
     plot.caption.position = "panel"
   )
   tx <- drawn_text(layout_scene(comp))
-  expect_equal(
-    tx$x1[tx$label == "A caption"],
-    6 * 96 - margin_px,
-    tolerance = 0.01
-  )
+  expect_near(tx$x1[tx$label == "A caption"], 6 * 96 - margin_px, 0.5)
 })
 
 test_that("a cell's wrapped x-axis title overlaps no other text and stays on the page", {

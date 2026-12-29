@@ -148,11 +148,7 @@ test_that("identical independent cells beside a collected legend get identical p
   )
   pan <- scene_panels(s)
   cells <- pan[grepl("panel-1-1$", pan$name), ]
-  expect_equal(
-    cells$px1[1] - cells$px0[1],
-    cells$px1[2] - cells$px0[2],
-    tolerance = 0.01
-  )
+  expect_near(cells$px1[1] - cells$px0[1], cells$px1[2] - cells$px0[2], 0.5)
 })
 
 test_that("a nested composition beside a collected legend stays aligned with the plot cells", {
@@ -168,13 +164,13 @@ test_that("a nested composition beside a collected legend stays aligned with the
     concat(inner, cars_by_cyl(), ncol = 1, width = 7, height = 6),
     "px1"
   )
-  expect_equal(px1[[2]], px1[[3]], tolerance = 0.01)
+  expect_near(px1[[2]], px1[[3]], 0.5)
   px0 <- edge(
     concat(inner, cars_by_cyl(), ncol = 1, width = 7, height = 6) |>
       theme(legend.position = "left"),
     "px0"
   )
-  expect_equal(px0[[1]], px0[[3]], tolerance = 0.01)
+  expect_near(px0[[1]], px0[[3]], 0.5)
   # side by side: a design places the nested composition and the plot
   # cell as the same cells in a row do
   des <- list(area(1, 1), area(1, 2))
@@ -186,17 +182,15 @@ test_that("a nested composition beside a collected legend stays aligned with the
     pan[order(pan$name), c("px0", "px1", "py0", "py1")]
   }
   nest <- function() vconcat(cars_by_cyl(), cars_by_cyl())
-  expect_equal(
+  expect_near(
     panels_of(concat(cars_by_cyl(), nest(), design = des)),
     panels_of(hconcat(cars_by_cyl(), nest())),
-    tolerance = 0.01,
-    ignore_attr = TRUE
+    0.5
   )
-  expect_equal(
+  expect_near(
     panels_of(concat(nest(), cars_by_cyl(), design = des)),
     panels_of(hconcat(nest(), cars_by_cyl())),
-    tolerance = 0.01,
-    ignore_attr = TRUE
+    0.5
   )
 })
 

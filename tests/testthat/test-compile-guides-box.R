@@ -36,7 +36,7 @@ test_that("legend.box = 'horizontal' sets the legends beside the panels in a row
     c("vertical", "vertical")
   )
   at <- title_at(p)
-  expect_equal(at[["factor(cyl)"]]$y0, at$hp$y0, tolerance = 0.01)
+  expect_near(at[["factor(cyl)"]]$y0, at$hp$y0, 0.5)
   expect_gt(at[["factor(cyl)"]]$x0, at$hp$x0)
   # the legend is as wide as the two side by side
   ws <- vapply(pk$guides, vellumplot:::.guide_w_mm, 0, m = pk$m)
@@ -52,7 +52,7 @@ test_that("legend.box = 'vertical' stacks the legends below the panels, left-ali
   pk <- legend_pack_of(p, "bottom")
   expect_identical(pk$orient, "vertical")
   at <- title_at(p)
-  expect_equal(at[["factor(cyl)"]]$x0, at$hp$x0, tolerance = 0.01)
+  expect_near(at[["factor(cyl)"]]$x0, at$hp$x0, 0.5)
   expect_gt(at[["factor(cyl)"]]$y0, at$hp$y0)
   # the block sits centred under the panel
   pan <- panels_of(p)[1, ]
