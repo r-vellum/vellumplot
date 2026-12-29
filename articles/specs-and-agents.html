@@ -333,18 +333,25 @@
 <td>✅ export</td>
 </tr>
 <tr class="odd">
+<td>
+<code><a href="../reference/mark_ecdf.html">mark_ecdf()</a></code> (<code>weight =</code>, <code>pad =</code>)</td>
+<td>
+<code>joinaggregate</code> + <code>window</code> (a running count, or sum of the weight, over each group’s sorted values, ties as one step) on a <code>line</code> with <code>step-after</code> (<code>step-before</code> along y); padding rows to the layer’s smallest and largest value, which vellumplot draws to the panel edges</td>
+<td>✅ both ways</td>
+</tr>
+<tr class="even">
 <td>summaries (<code>mark_summary(fun = "mean")</code>, <code>stat = "summary"</code> with <code>fun = "median"</code> and the like), counts (<code>stat = "count"</code>)</td>
 <td>
 <code>aggregate</code> of the value axis (<code>mean</code>, <code>median</code>, <code>min</code>, <code>max</code>, <code>sum</code>, <code>variance</code>, <code>stdev</code>, <code>count</code>); <code>fun.data = "mean_se"</code> on an error bar as <code>extent: "stderr"</code>
 </td>
 <td>✅ export</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>other stats (<code>smooth</code>, <code>quantile</code>, <code>ellipse</code>, …), summaries with other functions</td>
 <td>—</td>
 <td>⚠ dropped (reported)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>date-times in a named time zone (<code>tz = "America/New_York"</code>) on an axis or legend</td>
 <td><code>scale.type: "utc"</code></td>
 <td>⚠ labelled in UTC (reported)</td>

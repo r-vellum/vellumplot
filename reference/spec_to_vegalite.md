@@ -449,7 +449,17 @@ a summary by a named function (`fun = "mean"`, `"median"`, `"min"`,
 `"max"`, `"sum"`, `"var"`, `"sd"`) as an aggregate of the value axis,
 its mean and standard error (`fun.data = "mean_se"`) on an error bar as
 the `"stderr"` extent. This holds for a stat drawn by another mark
-(`mark_line(stat = "density")`) too. Other stats are reported.
+(`mark_line(stat = "density")`) too.
+[`mark_ecdf()`](https://r-vellum.github.io/vellumplot/reference/mark_ecdf.md)
+exports as the transforms that compute it per group (a running count of
+the sorted values, or a running sum of its `weight`, over the group's
+total, a run of tied values as one step) on a step line, and imports
+back as
+[`mark_ecdf()`](https://r-vellum.github.io/vellumplot/reference/mark_ecdf.md).
+Vega-Lite has no row at an axis end, so a padded ECDF (`pad = TRUE`)
+runs from the layer's smallest to its largest value (per panel on a free
+axis) rather than from panel edge to panel edge. Other stats are
+reported.
 
 A layer's own data (a layer's `data =`) exports as that layer's `data`:
 its rows inline as `values`, up to the size the plot's data is written
