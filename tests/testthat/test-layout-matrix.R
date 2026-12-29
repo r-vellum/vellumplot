@@ -915,13 +915,16 @@ lm_variant <- function() {
 # whose cell y tick labels go with other fonts; case 82: an inset over a
 # plot laid out on a block beside an aligned cell, whose y tick labels go
 # with other fonts; case 84: an inset sharing a condition tag, whose y tick
-# labels go with other fonts), kept per system
+# labels go with other fonts; case 33: an inset over a nested composition's
+# cell, whose y title runs past the inset's box with other fonts), kept per
+# system
 # like the squeezed pages. The test "shared cases do not depend on the
 # fonts" below finds the cases that belong here.
 lm_per_system <- c(
   "case 07",
   "case 10",
   "case 11",
+  "case 33",
   "case 40",
   "case 46",
   "case 47",

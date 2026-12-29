@@ -173,8 +173,8 @@ test_that("a y title longer than the panels wraps or is left out", {
 
 test_that("a y title with a word longer than the panels is left out rather than run off the page", {
   # wrapped to the panels' height, a word longer than that keeps its line
-  # and would run past both ends of the panels, here off the page
-  long_word <- function(w, h, title = "Miles\nper\ngallon") {
+  # and runs past both ends of the panels: on a short plot, off the page
+  short_plot <- function(w, h, title) {
     p <- vplot(mtcars, width = w, height = h) |>
       mark_point(x = wt, y = mpg) |>
       labs(y = title, caption = "A caption")
@@ -185,13 +185,18 @@ test_that("a y title with a word longer than the panels is left out rather than 
     all(tx$x0 >= 0 & tx$y0 >= 0 & tx$x1 <= w * 96 & tx$y1 <= h * 96)
   }
   for (title in c("Miles\nper\ngallon", "Miles per gallon")) {
-    s <- long_word(4, 1, title)
-    expect_true(ink_on_page(s, 4, 1))
-    expect_false(any(grepl("gallon", drawn_text(s)$label)))
-    expect_match(scene_warnings(s), "left out the y-axis title", all = FALSE)
+    expect_true(ink_on_page(short_plot(4, 1, title), 4, 1))
   }
+  # a word far longer than the panels and the rows around them goes, said so
+  s <- short_plot(4, 1, "Supercalifragilistic")
+  expect_true(ink_on_page(s, 4, 1))
+  expect_false("Supercalifragilistic" %in% drawn_text(s)$label)
+  expect_match(scene_warnings(s), "left out the y-axis title", all = FALSE)
+  # one that runs past the panels but stays on the page is kept
+  s <- short_plot(4, 1.3, "mpg")
+  expect_true("mpg" %in% drawn_text(s)$label)
   # on a taller plot the title fits its panels and stays
-  s <- long_word(4, 3)
+  s <- short_plot(4, 3, "Miles\nper\ngallon")
   expect_true(ink_on_page(s, 4, 3))
   yt <- drawn_text(s)
   yt <- yt[grepl("gallon", yt$label), ]
@@ -200,7 +205,7 @@ test_that("a y title with a word longer than the panels is left out rather than 
   expect_gte(yt$y0, pn$py0 - 0.5)
   expect_lte(yt$y1, pn$py1 + 0.5)
   expect_length(scene_warnings(s), 0L)
-  # a word that fits the wrap keeps the title, wrapped within the panels
+  # a title whose words fit its wrap still wraps
   p <- cars_by_cyl() |> labs(y = "miles per gallon of fuel")
   p@width <- 3.72
   p@height <- 1.92
