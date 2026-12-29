@@ -41,8 +41,8 @@ FreeCell <- S7::new_class(
 #'
 #'   `"label"` and `"space"` act on the cell's outermost axis on each side;
 #'   a cell laid out on its own (a polar, map or fixed-aspect plot, a nested
-#'   composition, a cell of a composition with a `design`) is not changed by
-#'   them.
+#'   composition, a `design` area spanning several rows or columns) is not
+#'   changed by them.
 #' @param side The sides to free, any of `"t"`, `"r"`, `"b"` and `"l"` in
 #'   one string. A cell freed with `type = "panel"` must be freed on all four
 #'   sides (`"trbl"`, the default), possibly over several `free()` calls;

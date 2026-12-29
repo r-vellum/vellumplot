@@ -171,17 +171,13 @@ test_that("an axis freed with type space takes no room in its neighbours' tracks
   )
 })
 
-test_that("free(type = \"label\") or \"space\" leaves blocks and designs as they are", {
+test_that("free(type = \"label\") or \"space\" leaves a block as it is", {
   a <- fr_plot()
   fixed <- a |> coord_fixed()
   svg <- function(x) vellum::vl_scene_svg(vellum::as_vellum_scene(x))
   expect_identical(
     svg(hconcat(a, free(fixed, "label"))),
     svg(hconcat(a, fixed))
-  )
-  expect_identical(
-    svg(concat(a, free(a, "space"), design = "AB")),
-    svg(concat(a, a, design = "AB"))
   )
 })
 

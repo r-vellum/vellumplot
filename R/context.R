@@ -91,8 +91,7 @@ NULL
 #'
 #' **How it is passed.** The compile context is an argument of the
 #' compile-level drawers: `.draw_plot()`, `.plan_plot()`,
-#' `.draw_composition()`,
-#' `.compile_composition_independent()`, `.comp_independent_cells()`,
+#' `.draw_composition()`, `.draw_inset_plot()`,
 #' `.draw_inset(s)()` and the composition planners. The plot context is built
 #' from it at the plot boundary (by `.plan_plot()`, which builds the panels in
 #' it and keeps it in the plan, R/plot-plan.R) and passed to the `.dp_*`

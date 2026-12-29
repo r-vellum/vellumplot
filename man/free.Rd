@@ -29,8 +29,8 @@ cell, the figure margin, or past the page edge when there is none).
 
 \code{"label"} and \code{"space"} act on the cell's outermost axis on each side;
 a cell laid out on its own (a polar, map or fixed-aspect plot, a nested
-composition, a cell of a composition with a \code{design}) is not changed by
-them.}
+composition, a \code{design} area spanning several rows or columns) is not
+changed by them.}
 
 \item{side}{The sides to free, any of \code{"t"}, \code{"r"}, \code{"b"} and \code{"l"} in
 one string. A cell freed with \code{type = "panel"} must be freed on all four

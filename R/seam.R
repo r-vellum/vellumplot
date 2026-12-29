@@ -1257,7 +1257,7 @@ NULL
 # composition can place plots in cells.
 # `describe = TRUE` (the single-plot compile) also sets the scene's alt text from
 # the titles record the panel build made, so it names the titles that are drawn.
-# `insets` (from `.compile_composition_independent()`) carries the insets of a
+# `insets` (from `.draw_inset_plot()`) carries the insets of a
 # one-plot composition that are aligned to this plot's panel area or plot area:
 # `list(insets, which, box_mm)`, drawn inside the plot's layout grid.
 # `page` is the size (inches, w / h) of the box the plot is drawn into when the
@@ -1268,8 +1268,8 @@ NULL
 # `scope` says where the plot sits (`.comp_scope()`, R/scope.R: a lone plot,
 # a composition or table cell, an inset, a plot drawn as a mark); it names
 # every viewport the plot draws and prefixes its mark keys. `collected` holds
-# the keys of the guides its composition collected into the figure legend
-# (`.comp_collect_independent()`), which this cell leaves out.
+# the keys of the guides its composition collected into the figure legend,
+# which this cell leaves out.
 # `ctx` is the compile context (`.compile_ctx()`, R/context.R), or the plot
 # context of the host a plot drawn as a mark sits in; the plot draws in a
 # plot context of its own, belonging to that compile. `box` is the kind of
