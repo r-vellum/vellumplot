@@ -197,12 +197,15 @@ panel edges even when axis labels differ), and identical legends are
 <strong>collected</strong> into one shared legend by default (<code>guides = "collect"</code>). Pass
 <code>PlotComposition</code>s in <code>...</code> to nest a sub-grid. Annotate the whole figure with
 <code><a href="compose_annotation.html">compose_annotation()</a></code>.</p>
-<p>Faceted plots align when their panel grids line up: the plots in a row of
-the grid have as many panel rows, and those in a column as many panel
-columns. A faceted plot that does not, a polar, map or fixed-aspect plot,
-a nested composition and a plot whose <code>design</code> area spans several rows or
-columns (or overlaps another) are laid out on their whole cell area
-instead, their aspect kept, while the other plots stay aligned. An
+<p>Faceted plots align panel by panel when their panel grids line up: the
+plots in a row of the grid have as many panel rows, and those in a column
+as many panel columns. A faceted plot that does not lines its whole panel
+area up with the panels beside it, as patchwork does. A plot whose
+<code>design</code> area spans several rows or columns lines its panel up with those
+of the rows and columns it spans. A polar, map or fixed-aspect plot, a
+nested composition and a plot whose <code>design</code> area overlaps another are
+laid out on their whole cell area instead, their aspect kept, while the
+other plots stay aligned. An
 <code><a href="inset.html">inset()</a></code> over a composition of several plots keeps their panels
 aligned: it is drawn over the whole figure.</p>
     </div>
