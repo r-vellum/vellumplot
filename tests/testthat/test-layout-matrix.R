@@ -682,6 +682,7 @@ lm_render <- function(id, case) {
   warns <- character()
   lint <- NULL
   scenes <- list()
+  clashes <- character()
   svgs <- withCallingHandlers(
     tryCatch(
       {
@@ -708,7 +709,9 @@ lm_render <- function(id, case) {
           scene <- vellum::as_vellum_scene(obj)
           scenes <- list(scene)
           lint <- lm_lint(scene)
-          vellum::vl_scene_svg(scene)
+          svg <- vellum::vl_scene_svg(scene)
+          clashes <- lm_legend_clashes(scene, svg)
+          svg
         }
       },
       error = function(e) structure(conditionMessage(e), class = "lm_error")
@@ -720,9 +723,86 @@ lm_render <- function(id, case) {
     message = function(m) invokeRestart("muffleMessage")
   )
   model <- if (!inherits(svgs, "lm_error")) lapply(scenes, lm_model_structure)
-  res <- list(svgs = svgs, model = model, lint = lint, warnings = unique(warns))
+  res <- list(
+    svgs = svgs,
+    model = model,
+    lint = lint,
+    warnings = unique(warns),
+    clashes = clashes
+  )
   lm_memo[[id]] <- res
   res
+}
+
+# Text a cell's legend draws over another cell's row strips or secondary y
+# axis: the ink boxes of the scene's text, each named by the viewport
+# holding it in the SVG. Both list the text in draw order, the SVG a
+# multi-line label as one text element per line.
+lm_legend_clashes <- function(scene, svg) {
+  svg <- sub(' xmlns="http://www.w3.org/2000/svg"', "", svg, fixed = TRUE)
+  doc <- xml2::read_xml(lm_svg_normalise(svg), options = "HUGE")
+  tn <- xml2::xml_find_all(doc, "//text[not(ancestor::text)]")
+  tidy <- function(x) trimws(gsub("\\s+", " ", x))
+  svg_label <- tidy(xml2::xml_text(tn))
+  svg_owner <- xml2::xml_attr(
+    xml2::xml_find_first(tn, "ancestor::*[@data-vellum-panel][1]"),
+    "data-vellum-panel"
+  )
+  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(scene)
+  nodes <- nodes[nodes$kind == "text" & !is.na(nodes$label), , drop = FALSE]
+  nodes$owner <- NA_character_
+  j <- 1L
+  for (i in seq_len(nrow(nodes))) {
+    lines <- tidy(strsplit(nodes$label[i], "\n", fixed = TRUE)[[1]])
+    lines <- lines[nzchar(lines)]
+    k <- length(lines)
+    if (!k) {
+      next
+    }
+    at <- j + seq_len(k) - 1L
+    if (max(at) > length(svg_label) || !identical(svg_label[at], lines)) {
+      return("the SVG's text does not follow the scene's")
+    }
+    nodes$owner[i] <- svg_owner[j]
+    j <- j + k
+  }
+  nodes <- nodes[!is.na(nodes$owner), , drop = FALSE]
+  cell_of <- function(o) sub("^(cell-[0-9]+)-.*$", "\\1", o)
+  leg <- nodes[grepl("^cell-[0-9]+-legend$", nodes$owner), , drop = FALSE]
+  nb <- nodes[
+    grepl(
+      "^cell-[0-9]+-(strip-row-[0-9]+|axis-y2-[0-9]+|axis-title-y2)$",
+      nodes$owner
+    ),
+    ,
+    drop = FALSE
+  ]
+  out <- character()
+  for (a in seq_len(nrow(leg))) {
+    for (b in seq_len(nrow(nb))) {
+      if (cell_of(leg$owner[a]) == cell_of(nb$owner[b])) {
+        next
+      }
+      if (
+        leg$ink_x0[a] < nb$ink_x1[b] - 0.5 &&
+          nb$ink_x0[b] < leg$ink_x1[a] - 0.5 &&
+          leg$ink_y0[a] < nb$ink_y1[b] - 0.5 &&
+          nb$ink_y0[b] < leg$ink_y1[a] - 0.5
+      ) {
+        out <- c(
+          out,
+          sprintf(
+            "%s '%s' over %s '%s'",
+            leg$owner[a],
+            leg$label[a],
+            nb$owner[b],
+            nb$label[b]
+          )
+        )
+      }
+    }
+  }
+  unique(out)
 }
 
 lm_structure_lines <- function(res) {
@@ -909,6 +989,17 @@ test_that("shared cases do not depend on the fonts", {
       " to `lm_per_system` and pin the darwin and ci-linux snapshots."
     )
   )
+})
+
+test_that("no cell's legend draws over another cell's row strips or secondary y axis", {
+  skip_on_cran()
+  skip_if_not_installed("xml2")
+  skip_if_not_installed("sf")
+  clashes <- unlist(lapply(seq_along(lm_all), function(i) {
+    res <- lm_render(lm_ids[[i]], lm_all[[i]])
+    if (length(res$clashes)) paste0(lm_ids[[i]], ": ", res$clashes)
+  }))
+  expect_identical(clashes, NULL)
 })
 
 # The darwin ink hashes, and the darwin structure snapshots, come from a

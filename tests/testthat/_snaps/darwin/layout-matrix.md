@@ -952,7 +952,6 @@
       cell-2-axis-y2-12
       cell-2-axis-title-y
       cell-2-axis-title-y2
-      cell-2-legend
       cell-3-panel-1-1 {layer-1-point-g7}
       cell-3-axis-y-4
       cell-3-axis-x-3
@@ -975,7 +974,6 @@
       text cell-1-axis-title-y2: mpg
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-y2: qsec
-      text cell-2-legend: cyl_f | 4 | 6 | 8
       text cell-3-axis-title-y: drat
       text cell-3-axis-title-y2: drat
       text cell-4-axis-title-y: hp
@@ -1018,7 +1016,6 @@
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-2-axis-y-12 (no meta)
       model cell-2-axis-y2-12 (no meta)
-      model cell-2-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
         y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
@@ -3389,7 +3386,7 @@
       case 11 b22b85f66836597b76dd2f9d2b4605d4
       case 12 cf1f01f062e5e6ae8fe0e3c1906148d3
       case 13 fd8037876952ede51df2297f61382a3c
-      case 14 4b52f68b2ac7dea952fd0de14ee9355e
+      case 14 28971139defac367771fbba60f639818
       case 15 7c80c49be06e48611843f9b0df72ad71
       case 16 2aa4bede04cbd4a99509d34891081720
       case 17 7a89006d3aa233285cdd96bc190af348
