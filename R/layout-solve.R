@@ -412,7 +412,10 @@ NULL
 # label kinds of the drop table (`x_labels`, `y_labels`, `x_sec`, `y_sec`)
 # whose tick labels the thinning step left out altogether on the solved
 # layout (`.keeps_emptied()`): their tracks are given back, as drops the
-# warning reports, and the layout is placed again. `first(lay)` names kinds
+# warning reports, and the layout is placed again. `left_out(lay)` names
+# what else the layout leaves out on its own (an aligned composition's
+# cell titles and legends too large for their room, `.comp_wrap_titles()`),
+# which a drop given back must not add to. `first(lay)` names kinds
 # given back the same way before the drop step: a legend that cannot fit
 # even wrapped, whose going can spare the rows the drop
 # step would give up. `blocks(lay, dir, kind)` gives the size (mm, in
@@ -437,7 +440,8 @@ NULL
   jump = function(lay) TRUE,
   emptied = function(lay) character(),
   first = function(lay) character(),
-  blocks = NULL
+  blocks = NULL,
+  left_out = function(lay) character()
 ) {
   dropped <- character()
   kinds <- character()
@@ -557,6 +561,7 @@ NULL
   }
   # a drop the loop took before a later one freed enough room is given
   # back while the layout still fits without it
+  pre <- list(lay = lay, state = state, ops = ops)
   if (!any(short)) {
     r <- .restore_drops(
       lay,
@@ -590,31 +595,60 @@ NULL
           blocks(now, step$dir, kind)
         )
       },
-      emptied = function(lay, gone) setdiff(emptied(lay), gone),
+      emptied = function(lay, gone) {
+        union(setdiff(emptied(lay), gone), left_out(lay))
+      },
       gone = c(kinds, .op_kinds(ops))
     )
     lay <- r$lay
     state <- r$state
     ops <- r$ops
   }
-  taken <- Filter(function(o) !is.null(o$step), ops)
-  dropped <- c(dropped, vapply(taken, function(o) o$step$label, ""))
-  kinds <- c(kinds, .op_kinds(taken))
-  dirs <- union(dirs, vapply(taken, function(o) o$step$dir, ""))
-  # tick labels thinned away altogether leave an empty track: give it back
-  # (an emptied kind may name the direction it ran short in, `dirs`
-  # attribute: a y-axis title too long for the panels' height)
-  repeat {
-    gb <- .give_back(emptied(lay), state, kinds, steps)
-    if (is.null(gb)) {
-      break
+  # The drops taken, then the tick labels thinned away altogether, which
+  # leave an empty track: it is given back (an emptied kind may name the
+  # direction it ran short in, `dirs` attribute: a y-axis title too long
+  # for the panels' height).
+  finish <- function(lay, state, ops) {
+    taken <- Filter(function(o) !is.null(o$step), ops)
+    out <- list(
+      lay = lay,
+      state = state,
+      dropped = c(dropped, vapply(taken, function(o) o$step$label, "")),
+      kinds = c(kinds, .op_kinds(taken)),
+      dirs = union(dirs, vapply(taken, function(o) o$step$dir, "")),
+      back = character()
+    )
+    repeat {
+      gb <- .give_back(emptied(out$lay), out$state, out$kinds, steps)
+      if (is.null(gb)) {
+        break
+      }
+      out$state <- gb$state
+      out$dropped <- c(out$dropped, gb$dropped)
+      out$kinds <- c(out$kinds, gb$kinds)
+      out$back <- c(out$back, gb$kinds)
+      out$dirs <- union(out$dirs, gb$dirs)
+      out$lay <- layout(out$state)
     }
-    state <- gb$state
-    dropped <- c(dropped, gb$dropped)
-    kinds <- c(kinds, gb$kinds)
-    dirs <- union(dirs, gb$dirs)
-    lay <- layout(state)
+    out
   }
+  # (a drop given back whose tick labels then thin away, or that makes the
+  # layout give back a kind the layout without it kept, is not given back;
+  # `emptied()` is asked last of the layout returned, as the caller reads)
+  restored <- setdiff(.op_kinds(pre$ops), .op_kinds(ops))
+  pre_empty <- if (length(restored)) emptied(pre$lay)
+  out <- finish(lay, state, ops)
+  if (
+    length(restored) &&
+      (any(out$back %in% restored) || length(setdiff(out$back, pre_empty)))
+  ) {
+    out <- finish(pre$lay, pre$state, pre$ops)
+  }
+  lay <- out$lay
+  state <- out$state
+  dropped <- out$dropped
+  kinds <- out$kinds
+  dirs <- out$dirs
   list(
     lay = lay,
     state = state,
@@ -656,8 +690,9 @@ NULL
 # already given back, laid out again (`layout(state)`), and kept when
 # `fits(cand, lay, step)` says the new layout's panels are not short and
 # its blocks no shorter than on the layout `lay` it would replace, and when
-# it thins away no tick labels (`emptied(lay, gone)`, less the kinds `gone`
-# already) that the current layout keeps. A drop is laid out again only
+# it leaves out nothing the current layout keeps (`emptied(lay, gone)`:
+# tick labels thinned away, less the kinds `gone` already, and whatever
+# else the layout leaves out on its own). A drop is laid out again only
 # when `room_back(lay, op)` finds by the arithmetic over the current track
 # model that the room it freed when taken can be spared (a drop taken for a
 # block, whose `free` is NA, never is). So the pass lays out at most one

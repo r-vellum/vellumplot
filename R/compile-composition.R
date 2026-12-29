@@ -3460,6 +3460,9 @@ NULL
     blocks = function(lay, dir, kind) {
       .comp_blocks_short(lay, page, dir, kind, nested_plans)
     },
+    # the cells' axis titles and legends too large for their room, which
+    # the rewrap leaves out of each cell
+    left_out = function(lay) .comp_cells_left_out(lay$plans),
     # a kind whose labels thin away in every cell that draws them
     # (the solve asks last of the layout it returns, so the cells thinned
     # here are the ones drawn)
@@ -3737,6 +3740,23 @@ NULL
     ))
   }
   .frame_drop_steps(st, rt0, cell = cell_step)
+}
+
+# The axis titles and legends the cells of an aligned composition leave out
+# on their own (`.comp_wrap_titles()`: too large for their room even
+# wrapped), one "<cell>:<flag>" per cell and flag.
+.comp_cells_left_out <- function(plans) {
+  flags <- c(
+    "ytitle_dropped",
+    "y2title_dropped",
+    "xtitle_dropped",
+    "legend_dropped",
+    "legend_rows_dropped"
+  )
+  unlist(lapply(seq_along(plans), function(i) {
+    on <- vapply(flags, function(f) isTRUE(plans[[i]][[f]]), NA)
+    if (any(on)) paste0(i, ":", flags[on])
+  }))
 }
 
 # A drop step of `.solve_overrun()` for drop `kind` (a `.DROP_TABLE` kind,
