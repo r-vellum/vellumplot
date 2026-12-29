@@ -2022,8 +2022,9 @@ NULL
 # lone plot's title band wraps to its width: the layout is placed again with
 # the title wrapped (`ytitle_wrap_mm`, which the drawer wraps to), and once
 # more when that changed the height (`.solve_ytitle_wraps()`). A title still
-# longer (one word longer than the panels), or one that would take more than
-# `.YTITLE_WRAP_MAX_LINES` lines, is recorded as not fitting (`lay$fit`),
+# longer, one with a word so much longer than the panels that it would run
+# off the page, or one that would take more than `.YTITLE_WRAP_MAX_LINES`
+# lines, is recorded as not fitting (`lay$fit`),
 # which the track model turns into its overrun (`.overrun_record()`): the
 # layout solve leaves it out and says so (`.plan_solve()`). An aligned
 # composition decides its cells' wraps on its grid by the same rule
