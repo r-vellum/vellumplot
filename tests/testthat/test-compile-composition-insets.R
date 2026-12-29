@@ -113,3 +113,30 @@ test_that("an inset cell whose plot is a block keeps the inset in its layout", {
   titled <- inset(pa, pc) |> compose_annotation(title = "T")
   expect_null(.comp_overlays(hconcat(pa, titled))$overlays[[2]])
 })
+
+test_that("an inset behind a cell's plot keeps the cell laid out on its own", {
+  pa <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pb <- vplot(mtcars) |> mark_point(x = wt, y = disp * 1000)
+  pc <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
+  behind <- inset(
+    pb,
+    pc,
+    on_top = FALSE,
+    align_to = "full",
+    left = 0,
+    right = 0.35,
+    bottom = 0,
+    top = 0.35
+  )
+  comp <- hconcat(pa, behind, width = 8, height = 4)
+  # (its plot's background covers the inset, as on a lone plot, so the
+  # inset never shows under the cell's axis labels)
+  expect_null(.comp_overlays(comp)$overlays[[2]])
+  expect_identical(.comp_cell_modes(comp), c("aligned", "opaque"))
+  nm <- vellum::vl_node_names(vellum::as_vellum_scene(comp))
+  expect_true("cell-2-plot-background" %in% nm)
+  expect_lt(
+    match("cell-2-inset-1", nm),
+    match("cell-2-plot-background", nm)
+  )
+})
