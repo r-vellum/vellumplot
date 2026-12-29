@@ -977,9 +977,8 @@ test_that("the guide key ignores closures but not palettes or glyphs", {
   expect_false(identical(key(gk_default), key(gk_bar)))
 })
 
-test_that("a cell-by-cell layout collects two different legends", {
-  # Before, two distinct collected legends in an independent layout failed to
-  # combine their (named) sizes.
+test_that("a composition with a faceted cell collects two different legends", {
+  # two distinct collected legends combine their (named) sizes
   comp <- hconcat(
     gk_default |> facet_wrap(~am),
     vplot(mtcars) |> mark_point(x = wt, y = hp, color = factor(gear)),
@@ -1304,10 +1303,9 @@ test_that("a too-short aligned composition keeps secondary y axes", {
   expect_true(any(grepl("^cell-1-axis-y2-", nm)))
 })
 
-# An sf sub-plot is aspect-locked and needs projection + graticule that the
-# aligned composition path never runs, so it forces the composition onto the
-# independent layout (each sub-plot drawn via .draw_plot, which projects sf
-# correctly).
+# An sf sub-plot is aspect-locked and needs projection + graticule, so it
+# is a block of the grid, laid out on its box as a lone plot (which projects
+# sf correctly).
 
 test_that("an inset over several cells leaves their panels aligned", {
   pa <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1652,6 +1650,42 @@ test_that("a composition of blocks only is laid out on the grid", {
   expect_identical(nrow(pan), 2L)
   expect_lte(max(pan$x1[1]), 9 * 96 / 3 + 0.01)
   expect_gte(min(pan$x0[2]), 2 * 9 * 96 / 3 - 0.01)
+})
+
+test_that("a composition of blocks only keeps a collected legend its panels leave room for", {
+  mt <- transform(mtcars, cyl_f = factor(cyl))
+  pp <- vplot(mt) |>
+    mark_point(x = wt, y = mpg, color = cyl_f) |>
+    coord_polar()
+  x <- hconcat(pp, pp, guides = "collect")
+  x@width <- 8
+  x@height <- 0.9
+  w <- character()
+  s <- withCallingHandlers(
+    vellum::as_vellum_scene(x),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_no_match(paste(w, collapse = "\n"), "figure\\s+legend")
+  tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  expect_true("cyl_f" %in% tx$label[tx$kind == "text"])
+  # the legend beside the blocks leaves them the panels they have without it
+  panels <- function(s) {
+    pan <- vellum::vl_scene_model(s)$panels
+    pan <- pan[grepl("-panel-1-1$", pan$name), ]
+    pan$y1 - pan$y0
+  }
+  bare <- hconcat(pp, pp, guides = "collect") |>
+    theme(legend.position = "none")
+  bare@width <- 8
+  bare@height <- 0.9
+  expect_equal(
+    panels(s),
+    panels(suppressWarnings(vellum::as_vellum_scene(bare))),
+    tolerance = 0.5
+  )
 })
 
 test_that("a cell wraps its x-axis title to the room a lone plot's has", {

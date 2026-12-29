@@ -3557,8 +3557,8 @@ NULL
 # cells' panels once split, by the rules of a lone plot's legend
 # (`.legend_overruns()`)? Beside the cells it
 # is judged on the height its column packs into (`figlegend_avail_h`) and
-# the width of the cells' panel columns beside it; above or below them on
-# the width its row packs into (`figlegend_avail_w`). `lay` is the laid-out
+# the width of the cells' panel columns beside it (a block's whole span);
+# above or below them on the width its row packs into (`figlegend_avail_w`). `lay` is the laid-out
 # grid (`glo`, `plans` and the margin `m`) on the `page` (inches); `rt0` the
 # figure theme. Returns the legend's drop kind (`fig_legend_cols` or
 # `fig_legend_rows`) with the direction it runs short in as its `dirs`
@@ -3588,9 +3588,14 @@ NULL
     # never less, as a lone plot's)
     one <- .comp_null_mm(glo, lay$m, page, overflow = TRUE)
     if (is.finite(one[["w"]])) {
+      # (a drawn block's panels lie somewhere in its whole span, which the
+      # grid's track model does not see into: the span counts as its panels)
       cols <- unique(unlist(lapply(seq_along(lay$plans), function(i) {
-        if (!.comp_block(lay$plans[[i]])) {
-          glo$map[[i]]$cmap[lay$plans[[i]]$lay$panel_col]
+        pl <- lay$plans[[i]]
+        if (!.comp_block(pl)) {
+          glo$map[[i]]$cmap[pl$lay$panel_col]
+        } else if (isTRUE(pl$drawn)) {
+          glo$map[[i]]$first_col:glo$map[[i]]$last_col
         }
       })))
       wp <- .unit_parts(glo$widths)

@@ -10,7 +10,7 @@ test_that("a simple grid of single-panel plots is alignable", {
   b <- p_xy(hp, mpg)
   expect_true(vellumplot:::.comp_alignable(hconcat(a, b)))
   # a faceted cell whose panel rows differ and a nested composition take
-  # blocks of the grid; a design falls back to the independent path
+  # blocks of the grid; a design's spanning area is a block too
   fac <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, ncol = 2)
@@ -185,7 +185,7 @@ test_that("the full feature set renders without error", {
   render_ok(concat(a, b, c, design = "AA\nBC")) # spanning
   render_ok(concat(a, plot_spacer(), plot_spacer(), b, ncol = 2)) # spacers
   render_ok(inset(a, c)) # inset
-  render_ok(hconcat(a, vconcat(b, d))) # nesting (independent fallback)
+  render_ok(hconcat(a, vconcat(b, d))) # nesting (a block)
   render_ok(wrap_plots(list(a, b, d), ncol = 3))
 })
 
@@ -276,8 +276,7 @@ test_that("an aligned composition draws each sub-plot's title, subtitle and capt
   expect_true(all(c("Figure", "Alpha title", "Beta title") %in% txt2))
 })
 
-# Compositions laid out cell by cell (the independent path) and the
-# hconcat() / vconcat() sizing arguments.
+# Design compositions and the hconcat() / vconcat() sizing arguments.
 
 n_text <- function(svg, txt) {
   lengths(regmatches(

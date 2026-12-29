@@ -1104,7 +1104,9 @@ rows and columns included, laid out there as a plot on its own;
 overlapping areas are drawn in order, the later one on top. A row or
 column of the design that no area covers keeps its share of the grid,
 empty. patchwork lines a spanning plot's panel up with the first and last
-rows and columns it spans.
+rows and columns it spans. A block fits its axes and titles inside the
+share that an aligned row gives to its panel alone, so its panel can come
+out shorter: in `"AB\nCC"`, C's panel is shorter than A's and B's.
 
 `widths` and `heights` share out the panel tracks, as for every
 composition (see above). Up to vellumplot 0.31 a design laid every plot

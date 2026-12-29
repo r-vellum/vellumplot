@@ -185,8 +185,8 @@ lm_extra <- lapply(
     list(marginal = "density", sec = "x"),
     # pages that drop only part of the drop list, so its order shows: a
     # titled plot keeps its title; a plain one drops its x title but keeps
-    # its tick labels; an independent composition drops its figure caption
-    # but keeps its subtitle; aligned and fallback compositions with titles
+    # its tick labels; a design composition drops its figure caption but
+    # keeps its subtitle; aligned and fallback compositions with titles
     list(titles = "titles", page = "mid"),
     list(page = "h0.95"),
     list(container = "indep", titles = "titles", page = "h1.15"),
@@ -203,8 +203,8 @@ lm_extra <- lapply(
     # a nested composition of aligned cells with secondary x axes and
     # long labels
     list(container = "nested", sec = "x", xlab = "long"),
-    # a collected legend the composition's own theme puts at the bottom, on
-    # the aligned grid and in the independent layout
+    # a collected legend the composition's own theme puts at the bottom,
+    # with and without a design
     list(container = "hconcat", legend = "collect_bottom"),
     list(container = "indep", legend = "collect_bottom"),
     # an inset on cell 2, whose plot is keyed (inset key scope)
@@ -239,7 +239,7 @@ lm_extra <- lapply(
     list(container = "facet_mismatch", facet = "wrap"),
     # a collected legend of three guides that wraps into columns
     # fitting the rows it spans, between the figure's title and caption
-    # (aligned and independent); an aligned column whose rows take
+    # (with and without a design); an aligned column whose rows take
     # unequal heights, on a page short enough to drop (the solve reads the
     # smallest panel); long labels kept on one line in side-by-side cells,
     # which thin inside the room beside their cell
@@ -249,8 +249,8 @@ lm_extra <- lapply(
     list(container = "thin_neighbour", page = "h2.2"),
     # long x labels turned 90 degrees, hanging from the ticks
     # clear of the x title; a collected legend below the cells
-    # wider than the figure, wrapped into rows (aligned and
-    # independent)
+    # wider than the figure, wrapped into rows (with and without a
+    # design)
     list(container = "rotated_labels"),
     list(container = "legend_rows"),
     list(container = "legend_rows_indep")
@@ -805,9 +805,9 @@ lm_variant <- function() {
 }
 
 # Normal-page cases whose small boxes drop rows that depend on the fonts
-# (case 10: a narrow faceted independent cell with long x labels on both
+# (case 10: a narrow faceted cell of a design with long x labels on both
 # x axes, whose tick labels thin on some systems and go on others; case 11:
-# an inset over a small independent cell, whose y tick labels thin away on
+# an inset over a small cell of a design, whose y tick labels thin away on
 # some systems; case 40: three small polar panels in a row, whose angle and
 # radius labels thin on some systems and go on others; case 46: an inset
 # over a cell with marginals, whose panel-area text wraps on some systems;
