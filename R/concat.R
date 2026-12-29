@@ -1171,6 +1171,17 @@ compose_annotation <- function(
   .plan_build(p, scope %||% .scope_root(), ctx, page = page, fit = fit)
 }
 
+# The value of `expr`, a cell built again for another fit box
+# (`.comp_refit()`), without the warnings and messages its build raises:
+# the first build of the same data and layers raised them already.
+.comp_rebuild_quietly <- function(expr) {
+  withCallingHandlers(
+    expr,
+    warning = function(w) invokeRestart("muffleWarning"),
+    message = function(m) invokeRestart("muffleMessage")
+  )
+}
+
 # Guide keys `keys` as the date-break fit terms hold them: sorted and
 # unique, NULL for none.
 .fit_keys <- function(keys) {

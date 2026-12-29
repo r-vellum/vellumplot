@@ -631,14 +631,14 @@ NULL
       place
     )
     for (i in refit) {
-      build <- .comp_refit(
+      build <- .comp_rebuild_quietly(.comp_refit(
         builds[[i]],
         plot_of(i),
         scope_of(i),
         ctx,
         pages[[i]],
         list(page = grid_pages[[i]] %||% fit_pages[[i]], collected = keys_of(i))
-      )
+      ))
       if (!identical(build, builds[[i]])) {
         builds[[i]] <- build
         plans[[i]] <- plan_of(i)

@@ -524,6 +524,21 @@ test_that("date breaks in aligned cells fit the panel share the grid gives them 
   }
 })
 
+test_that("a cell built again for its grid panel warns once", {
+  d <- data.frame(t = as.Date("2000-01-01") + 0:59, v = c(NA, sin(2:60 / 5)))
+  p <- vplot(d) |> mark_line(x = t, y = v)
+  narrow <- vplot(d) |> mark_line(x = t, y = v * 1e6)
+  got <- character()
+  withCallingHandlers(
+    vellum::as_vellum_scene(hconcat(p, narrow, width = 5, height = 3)),
+    warning = function(w) {
+      got <<- c(got, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(grep("^Removed", got), 2L)
+})
+
 test_that("date breaks for facet columns draw no fewer labels than the densest set that fits a panel", {
   # The breaks and labels the fit picks for plot `p`, and whether it found
   # them to fit whole; `pair = FALSE` picks them without the end pair of
