@@ -603,9 +603,10 @@ NULL
 # their height and the layout is placed again, at most three placements in
 # all, since a wider title column can change the panels' height. `need_of(lay, sec)` is what the
 # title needs on the placed layout (`.ytitle_need()`; NULL when that is
-# not known: no page, no title). A title still too long, or one that
-# would take more than `.YTITLE_WRAP_MAX_LINES` lines (`.ytitle_verdict()`),
-# does not fit (`lay$fit$ytitle_over`, `lay$fit$y2title_over`), which the
+# not known: no page, no title). A title still too long, one that would
+# take more than `.YTITLE_WRAP_MAX_LINES` lines, or one with a word longer
+# than its wrap that would run off the page (`need$reach`,
+# `.ytitle_verdict()`) does not fit (`lay$fit$ytitle_over`, `lay$fit$y2title_over`), which the
 # track model records as overrunning (`.overrun_record()`).
 .solve_ytitle_wraps <- function(place, wrap, need_of) {
   over <- c(FALSE, FALSE)
@@ -617,7 +618,7 @@ NULL
       if (is.null(need)) {
         next
       }
-      verdict <- .ytitle_verdict(need, need$room)
+      verdict <- .ytitle_verdict(need, need$room, need$reach %||% Inf)
       if (verdict == "fits") {
         next
       }
