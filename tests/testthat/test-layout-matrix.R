@@ -682,6 +682,7 @@ lm_render <- function(id, case) {
   warns <- character()
   lint <- NULL
   scenes <- list()
+  clashes <- character()
   svgs <- withCallingHandlers(
     tryCatch(
       {
@@ -708,7 +709,9 @@ lm_render <- function(id, case) {
           scene <- vellum::as_vellum_scene(obj)
           scenes <- list(scene)
           lint <- lm_lint(scene)
-          vellum::vl_scene_svg(scene)
+          svg <- vellum::vl_scene_svg(scene)
+          clashes <- lm_legend_clashes(scene, svg)
+          svg
         }
       },
       error = function(e) structure(conditionMessage(e), class = "lm_error")
@@ -720,9 +723,105 @@ lm_render <- function(id, case) {
     message = function(m) invokeRestart("muffleMessage")
   )
   model <- if (!inherits(svgs, "lm_error")) lapply(scenes, lm_model_structure)
-  res <- list(svgs = svgs, model = model, lint = lint, warnings = unique(warns))
+  res <- list(
+    svgs = svgs,
+    model = model,
+    lint = lint,
+    warnings = unique(warns),
+    clashes = clashes
+  )
   lm_memo[[id]] <- res
   res
+}
+
+# Text a cell's legend draws over another cell's text or panels: the ink
+# boxes of the scene's text, each named by the viewport holding it in the
+# SVG, against the other cells' text ink and panel boxes. Both list the
+# text in draw order, the SVG a multi-line label as one text element per
+# line.
+lm_legend_clashes <- function(scene, svg) {
+  svg <- sub(' xmlns="http://www.w3.org/2000/svg"', "", svg, fixed = TRUE)
+  doc <- xml2::read_xml(lm_svg_normalise(svg), options = "HUGE")
+  tn <- xml2::xml_find_all(doc, "//text[not(ancestor::text)]")
+  tidy <- function(x) trimws(gsub("\\s+", " ", x))
+  svg_label <- tidy(xml2::xml_text(tn))
+  svg_owner <- xml2::xml_attr(
+    xml2::xml_find_first(tn, "ancestor::*[@data-vellum-panel][1]"),
+    "data-vellum-panel"
+  )
+  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(scene)
+  nodes <- nodes[nodes$kind == "text" & !is.na(nodes$label), , drop = FALSE]
+  nodes$owner <- NA_character_
+  j <- 1L
+  for (i in seq_len(nrow(nodes))) {
+    lines <- tidy(strsplit(nodes$label[i], "\n", fixed = TRUE)[[1]])
+    lines <- lines[nzchar(lines)]
+    k <- length(lines)
+    if (!k) {
+      next
+    }
+    at <- j + seq_len(k) - 1L
+    if (max(at) > length(svg_label) || !identical(svg_label[at], lines)) {
+      return("the SVG's text does not follow the scene's")
+    }
+    nodes$owner[i] <- svg_owner[j]
+    j <- j + k
+  }
+  nodes <- nodes[!is.na(nodes$owner), , drop = FALSE]
+  cell_of <- function(o) sub("^(cell-[0-9]+)-.*$", "\\1", o)
+  leg <- nodes[grepl("^cell-[0-9]+-legend$", nodes$owner), , drop = FALSE]
+  nb <- data.frame(
+    owner = nodes$owner,
+    label = nodes$label,
+    ink_x0 = nodes$ink_x0,
+    ink_y0 = nodes$ink_y0,
+    ink_x1 = nodes$ink_x1,
+    ink_y1 = nodes$ink_y1
+  )
+  nb <- nb[
+    grepl("^cell-[0-9]+-", nb$owner) & !grepl("-legend$", nb$owner),
+    ,
+    drop = FALSE
+  ]
+  pn <- vellum::vl_scene_model(scene)$panels
+  pn <- pn[grepl("^cell-[0-9]+-(.*-)?panel-[0-9]+-[0-9]+$", pn$name), ]
+  nb <- rbind(
+    nb,
+    data.frame(
+      owner = pn$name,
+      label = rep("(panel)", nrow(pn)),
+      ink_x0 = pn$x0,
+      ink_y0 = pn$y0,
+      ink_x1 = pn$x1,
+      ink_y1 = pn$y1
+    )
+  )
+  out <- character()
+  for (a in seq_len(nrow(leg))) {
+    for (b in seq_len(nrow(nb))) {
+      if (cell_of(leg$owner[a]) == cell_of(nb$owner[b])) {
+        next
+      }
+      if (
+        leg$ink_x0[a] < nb$ink_x1[b] - 0.5 &&
+          nb$ink_x0[b] < leg$ink_x1[a] - 0.5 &&
+          leg$ink_y0[a] < nb$ink_y1[b] - 0.5 &&
+          nb$ink_y0[b] < leg$ink_y1[a] - 0.5
+      ) {
+        out <- c(
+          out,
+          sprintf(
+            "%s '%s' over %s '%s'",
+            leg$owner[a],
+            leg$label[a],
+            nb$owner[b],
+            nb$label[b]
+          )
+        )
+      }
+    }
+  }
+  unique(out)
 }
 
 lm_structure_lines <- function(res) {
@@ -909,6 +1008,39 @@ test_that("shared cases do not depend on the fonts", {
       " to `lm_per_system` and pin the darwin and ci-linux snapshots."
     )
   )
+})
+
+test_that("no cell's legend draws over another cell's text or panels", {
+  skip_on_cran()
+  skip_if_not_installed("xml2")
+  skip_if_not_installed("sf")
+  # (a legend inside the panels keeps its own size however small they get,
+  # as a lone plot's does and as ggplot2's does, so on a short page it
+  # spills over its panel's edges; only the legends beside or below the
+  # panels are checked)
+  beside <- vapply(lm_all, function(case) case$legend != "inside", NA)
+  clashes <- unlist(lapply(which(beside), function(i) {
+    res <- lm_render(lm_ids[[i]], lm_all[[i]])
+    if (length(res$clashes)) paste0(lm_ids[[i]], ": ", res$clashes)
+  }))
+  expect_identical(clashes, NULL)
+})
+
+test_that("a cell's legend taller than its row stays off a block spanning the row below", {
+  skip_on_cran()
+  skip_if_not_installed("xml2")
+  d <- data.frame(x = 1:12, y = 1:12, k = factor(paste0("key", 1:12)))
+  keyed <- vplot(d) |> mark_point(x = x, y = y, color = k)
+  q <- vplot(mtcars) |> mark_point(x = hp, y = qsec)
+  r <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(x = "an x title")
+  for (comp in list(
+    concat(keyed, q, r, design = "AB\nCC", guides = "keep"),
+    concat(q, keyed, r, design = "AB\nCC", guides = "keep")
+  )) {
+    comp <- S7::set_props(comp, width = 3.5, height = 3)
+    s <- layout_scene(comp)
+    expect_identical(lm_legend_clashes(s, vellum::vl_scene_svg(s)), character())
+  }
 })
 
 # The darwin ink hashes, and the darwin structure snapshots, come from a

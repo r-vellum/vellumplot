@@ -2623,8 +2623,11 @@ NULL
 
 # The room (mm from the top of the grid `glo`, `c(lo, hi)`) a legend beside
 # cell `i`'s panels has in its column: from the nearest cell above it that
-# draws a side legend too, else the top of the cells' rows, to the nearest
-# such cell below it, else the bottom of the cells' rows. The cells' rows
+# draws a side legend too, or is a drawn block, else the top of the cells'
+# rows, to the nearest such cell below it, else the bottom of the cells'
+# rows. A block is laid out over its composition column's whole width, so
+# its panels, row strips, secondary axis and legend can lie where the legend
+# reaches past its own rows. The cells' rows
 # stop at the figure's title, subtitle and caption (and a collected legend
 # above or below the cells), which a cell's legend never reaches into; with
 # none of those on a side, the figure margin `m` there is room too. `top_of`
@@ -2638,16 +2641,22 @@ NULL
   lo <- if (cells_top > 0.01) cells_top else -m[1]
   hi <- if (cells_bottom < end - 0.01) cells_bottom else end + m[3]
   grow <- glo$merged$grow
+  ci <- gm$cell$c + c(0L, (gm$cell$cs %||% 1L) - 1L)
   for (j in seq_along(plans)[-i]) {
     gj <- glo$map[[j]]
-    if (gj$cell$c != gm$cell$c || !.comp_side_legend(plans[[j]])) {
+    pj <- plans[[j]]
+    cj <- gj$cell$c + c(0L, (gj$cell$cs %||% 1L) - 1L)
+    if (ci[2] < cj[1] || ci[1] > cj[2]) {
       next
     }
-    rj <- range(grow[[gj$cell$r]])
-    if (gj$cell$r < gm$cell$r) {
-      lo <- max(lo, top_of[rj[2] + 1L])
+    if (!.comp_side_legend(pj) && !(.comp_block(pj) && isTRUE(pj$drawn))) {
+      next
+    }
+    last_r <- gj$cell$r + (gj$cell$rs %||% 1L) - 1L
+    if (last_r < gm$cell$r) {
+      lo <- max(lo, top_of[max(grow[[last_r]]) + 1L])
     } else if (gj$cell$r > gm$cell$r) {
-      hi <- min(hi, top_of[rj[1]])
+      hi <- min(hi, top_of[min(grow[[gj$cell$r]])])
     }
   }
   c(lo, hi)
