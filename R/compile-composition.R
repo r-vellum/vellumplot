@@ -175,7 +175,10 @@ NULL
 # with insets (`inset()`) and nothing of its own besides (no design,
 # figure labels, tags, theme or freed cell, and its plot's legend given up
 # to its parent as a nested one's is)? Its plot can take its place in the
-# grid, its insets drawn over it once the grid is solved.
+# grid, its insets drawn over it once the grid is solved. An inset drawn
+# behind its plot (`on_top = FALSE`) keeps the cell a nested composition:
+# laid out on its own, the plot's background hides it, as on a lone plot,
+# where an aligned cell draws no background of its own.
 .comp_overlay_cell <- function(p) {
   S7::S7_inherits(p, PlotComposition) &&
     length(p@plots) == 1L &&
@@ -186,7 +189,8 @@ NULL
     is.null(p@tag) &&
     is.null(p@theme) &&
     !length(p@free) &&
-    identical(p@guides, "collect")
+    identical(p@guides, "collect") &&
+    all(vapply(p@insets, function(ins) isTRUE(ins$on_top), NA))
 }
 
 # Composition `comp` (with its scope `scope`, `.comp_scope()`) with each
