@@ -903,17 +903,20 @@ NULL
 # its track model (`.comp_track_model()`) as `.plot_cell_short()` frees a
 # plot's, with the blocks inside it asked the same? So its figure's
 # bands and its cells' rows count in the drops of the composition holding
-# it as a plot cell's do. The block trims its margins, so its grid fills
-# the box. Its plans, which only estimate the room their tracks take, are
-# made once and kept in `cache` under `key`.
+# it as a plot cell's do. It is prepared as its block draws it: its
+# margins trimmed (`.comp_block_place()`), so its grid fills the box, and
+# a single plot with insets keeping its legend (`.comp_draw_prep()`). Its
+# plans, which only estimate the room their tracks take, are made once
+# and kept in `cache` under `key`.
 .comp_nested_short <- function(pl, box, dir, kind, cache, key) {
   if (is.null(box$mm)) {
     return(FALSE)
   }
   page <- pmax(box$mm, 0) / 25.4
-  ov <- .comp_overlays(pl$nested, pl$scope)
+  # (prepared as the block draws it, `.comp_block_draw()`)
+  place <- .comp_block_place(pl, box)
+  ov <- .comp_draw_prep(pl$nested, pl$scope, place)
   comp <- ov$comp
-  place <- pl$place
   up <- isTRUE(place$up)
   cp <- cache[[key]]
   if (is.null(cp)) {
@@ -922,7 +925,7 @@ NULL
     cache[[key]] <- cp
   }
   rtn <- .resolve_theme(.comp_figure_theme(comp))
-  collect <- identical(comp@guides, "collect") && !ov$single
+  collect <- identical(comp@guides, "collect")
   figguides <- if (collect && !up) cp$guides else list()
   glo <- .composition_grid(
     cp$plans,
@@ -1020,12 +1023,7 @@ NULL
     }
     return(vellum::vl_pop(scene))
   }
-  pl$place <- pl$place %||% .comp_place()
-  pl$place$trim <- c(top = TRUE, right = TRUE, bottom = TRUE, left = TRUE)
-  pl$place$trim_room <- stats::setNames(
-    box$room,
-    c("top", "right", "bottom", "left")
-  )
+  pl$place <- .comp_block_place(pl, box)
   place <- .comp_nested_refit(pl, box)
   scene <- .draw_composition(
     scene,
@@ -1036,6 +1034,20 @@ NULL
     ctx = pl$ctx
   )
   vellum::vl_pop(scene)
+}
+
+# The placement nested composition plan `pl` is laid out with on its
+# block's box `box` (`.comp_block_box()`): its own (`.comp_collect_up()`),
+# with no outer margin on any side and the room past the block as the room
+# its end tick labels may overhang into.
+.comp_block_place <- function(pl, box) {
+  place <- pl$place %||% .comp_place()
+  place$trim <- c(top = TRUE, right = TRUE, bottom = TRUE, left = TRUE)
+  place$trim_room <- stats::setNames(
+    box$room,
+    c("top", "right", "bottom", "left")
+  )
+  place
 }
 
 # The build of opaque cell plan `pl` for its block's box `box`
@@ -2058,6 +2070,20 @@ NULL
   band(scene, "caption", glo$figcaption_row, glo$caption_w)
 }
 
+# Composition `comp` (scope `scope`) as `.draw_composition()` lays it out
+# under placement `place`: its cells that are plots with insets align their
+# plots, the insets drawn over them (`.comp_overlays()`, whose list this
+# returns), and a composition of one plot with insets collects no legend
+# of its own: it has nothing to share one with, and its insets are placed
+# against the plot, legend included.
+.comp_draw_prep <- function(comp, scope = NULL, place = NULL) {
+  ov <- .comp_overlays(comp, scope)
+  if (ov$single && !isTRUE(place$up)) {
+    ov$comp@guides <- "keep"
+  }
+  ov
+}
+
 # Draw a composition into the current viewport (so nesting works): push the
 # shared grid, draw figure bands, the collected legend, then each sub-plot.
 # `page` is the (width, height) in inches of the box it is drawn into: the
@@ -2075,18 +2101,10 @@ NULL
   place = NULL,
   ctx
 ) {
-  # (its cells that are plots with insets align their plots, the insets
-  # drawn over them, `.comp_overlays()`)
-  ov <- .comp_overlays(comp, scope)
+  ov <- .comp_draw_prep(comp, scope, place)
   comp <- ov$comp
   scope <- ov$scope
   overlays <- ov$overlays
-  # (a composition of one plot with insets collects no legend of its own:
-  # it has nothing to share one with, and its insets are placed against
-  # the plot, legend included)
-  if (ov$single && !isTRUE(place$up)) {
-    comp@guides <- "keep"
-  }
   collect <- identical(comp@guides, "collect")
   # (a nested composition whose legend its parent collected keeps the plans
   # made for that, `.comp_collect_up()`, and draws no legend of its own:

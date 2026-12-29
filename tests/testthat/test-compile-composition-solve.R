@@ -40,3 +40,42 @@ test_that("cells' x labels draw with the wraps the panels the end-tick spacer le
     }
   }
 })
+
+test_that("a nested composition's drop estimate makes its plans as its block draws them", {
+  pa <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(title = "a", caption = "a caption")
+  pb <- vplot(mtcars) |>
+    mark_point(x = wt, y = disp, color = factor(cyl)) |>
+    labs(caption = "b caption")
+  pc <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
+  # (a plot with insets and labels of its own: a nested composition in a
+  # block, which keeps its legend and trims its outer margins)
+  nested <- inset(pb, pc) |> compose_annotation(title = "T", subtitle = "S")
+  calls <- list()
+  plans <- .comp_plans
+  local_mocked_bindings(
+    .comp_plans = function(comp, scope = NULL, ctx, page = NULL, place) {
+      if (identical(comp@labels$title, "T")) {
+        estimate <- any(vapply(
+          sys.calls(),
+          function(cl) identical(cl[[1]], quote(.comp_nested_short)),
+          NA
+        ))
+        calls[[length(calls) + 1L]] <<- list(
+          from = if (estimate) "estimate" else "draw",
+          made = list(guides = comp@guides, trim = place$trim)
+        )
+      }
+      plans(comp, scope, ctx, page, place)
+    }
+  )
+  comp <- hconcat(pa, nested, width = 6, height = 1.6, guides = "keep")
+  suppressWarnings(vellum::as_vellum_scene(comp))
+  from <- vapply(calls, `[[`, "", "from")
+  expect_true(all(c("estimate", "draw") %in% from))
+  made <- unique(lapply(calls, `[[`, "made"))
+  expect_length(made, 1L)
+  expect_identical(made[[1]]$guides, "keep")
+  expect_true(all(made[[1]]$trim))
+})
