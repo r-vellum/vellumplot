@@ -1177,7 +1177,12 @@ NULL
       lay$legend_packs[[side]],
       rt,
       name = vp_name(side),
-      just = lay$legend_row_just %||% 0.5
+      just = lay$legend_row_just %||% 0.5,
+      shift_x_mm = .legend_row_shift(
+        lay$legend_row_room,
+        lay$legend_packs[[side]]$width,
+        lay$legend_row_just %||% 0.5
+      )
     )
   }
   if (!inside_first) {

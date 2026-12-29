@@ -361,6 +361,38 @@ test_that("the multi-guide probe cases keep their legends on the page", {
   }
 })
 
+test_that("a bottom legend on a narrow page puts as many keys in a row as the plot's width holds", {
+  d <- data.frame(x = 1:8, y = 1:8, g = paste0("level", letters[1:8]))
+  p <- vplot(d, width = 2, height = 3.2) |>
+    mark_point(x = x, y = y, color = g) |>
+    theme(legend.position = "bottom")
+  s <- layout_scene(p)
+  expect_length(scene_warnings(s), 0L)
+  tx <- drawn_text(s)
+  keys <- tx[grepl("^level", tx$label), ]
+  expect_identical(nrow(keys), 8L)
+  # a few short keys share a row, rather than one key per row
+  expect_lt(length(unique(round(keys$y0))), 8L)
+  # the legend moves along its row to stay on the page
+  expect_gte(min(tx$ink_x0), -0.5)
+  expect_lte(max(tx$ink_x1), 2 * 96 + 0.5)
+  # no two keys' labels overlap
+  ov <- outer(keys$x0, keys$x1, "<") &
+    outer(keys$x1, keys$x0, ">") &
+    outer(keys$y0, keys$y1, "<") &
+    outer(keys$y1, keys$y0, ">")
+  diag(ov) <- FALSE
+  expect_false(any(ov))
+  # one that fits centred under the panels stays centred under them
+  p@width <- 6
+  wide <- layout_scene(p)
+  tx <- drawn_text(wide)
+  keys <- tx[grepl("^level", tx$label), ]
+  pn <- scene_panel(wide, "panel-1-1")
+  key_mid <- (min(keys$x0) + max(keys$x1)) / 2
+  expect_lt(abs(key_mid - (pn$px0 + pn$px1) / 2), 15)
+})
+
 test_that("a legend that cannot fit even split is left out with a warning", {
   d <- data.frame(x = 1:2, y = 1:2, f = c(strrep("verylonglabel", 8), "b"))
   p <- vplot(d, width = 3, height = 3) |>

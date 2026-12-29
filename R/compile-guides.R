@@ -4365,6 +4365,7 @@ NULL
   name = "legend",
   just = 0.5,
   shift_mm = 0,
+  shift_x_mm = 0,
   scope = .plot_scope()
 ) {
   scene <- vellum::vl_push(
@@ -4377,12 +4378,14 @@ NULL
       name = .scope_name(scope, name)
     )
   )
-  if (shift_mm != 0) {
-    # (the legend moved down by `shift_mm`: its viewport keeps its name, the
-    # one the lint and the widget read)
+  shifted <- shift_mm != 0 || shift_x_mm != 0
+  if (shifted) {
+    # (the legend moved down by `shift_mm` and right by `shift_x_mm`: its
+    # viewport keeps its name, the one the lint and the widget read)
     scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
+        x = vellum::vl_unit(0.5, "npc") + vellum::vl_unit(shift_x_mm, "mm"),
         y = vellum::vl_unit(0.5, "npc") - vellum::vl_unit(shift_mm, "mm")
       )
     )
@@ -4398,7 +4401,7 @@ NULL
   guides <- pack$guides
   n <- length(guides)
   if (!n) {
-    if (shift_mm != 0) {
+    if (shifted) {
       scene <- vellum::vl_pop(scene)
     }
     return(vellum::vl_pop(scene))
@@ -4559,7 +4562,7 @@ NULL
   }
   scene <- vellum::vl_pop(scene) # content (2, 2) cell
   scene <- vellum::vl_pop(scene) # margin grid
-  if (shift_mm != 0) {
+  if (shifted) {
     scene <- vellum::vl_pop(scene) # the shifted block
   }
   vellum::vl_pop(scene) # legend cell

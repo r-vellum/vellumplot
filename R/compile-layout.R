@@ -1610,6 +1610,41 @@ NULL
   2 * max(min(centre, avail_w - centre), 0)
 }
 
+# The room a legend above or below the panels has along its row, on the
+# width tracks `widths` laid out on `avail_w` mm (the `null` tracks sharing
+# what the fixed ones leave): the tracks `band[1]` to `band[2]` it may move
+# across (`w`, mm) and where in them the tracks `span[1]` to `span[2]` it is
+# justified on lie (`x0`, mm from the left end of `band`, and `span_w`, mm).
+# `w` is Inf when `avail_w` is unknown.
+.legend_row_room <- function(widths, span, avail_w, band) {
+  if (!is.finite(avail_w)) {
+    return(list(w = Inf, x0 = NA_real_, span_w = NA_real_))
+  }
+  wp <- .unit_parts(widths)
+  fixed <- ifelse(wp$weight > 0, 0, wp$mm)
+  one <- max((avail_w - sum(fixed, na.rm = TRUE)) / sum(wp$weight), 0)
+  at <- ifelse(wp$weight > 0, wp$weight * one, wp$mm)
+  at[is.na(at)] <- 0
+  lo <- sum(at[seq_len(band[1] - 1L)])
+  list(
+    w = sum(at[seq(band[1], band[2])]),
+    x0 = sum(at[seq_len(span[1] - 1L)]) - lo,
+    span_w = sum(at[seq(span[1], span[2])])
+  )
+}
+
+# How far (mm, rightwards) a legend `w` mm wide above or below the panels
+# moves from where its justification `just` puts it on the tracks it is
+# justified on, to stay inside its row's `room` (`.legend_row_room()`). 0
+# when it fits there or is wider than the whole row.
+.legend_row_shift <- function(room, w, just = 0.5) {
+  if (is.null(room) || !is.finite(room$w) || !is.finite(w) || w > room$w) {
+    return(0)
+  }
+  left <- room$x0 + just * (room$span_w - w)
+  min(max(left, 0), room$w - w) - left
+}
+
 # Where along its row a legend above or below the panels sits: the
 # horizontal part of the theme's `legend.justification` (0 left, 0.5
 # centred, 1 right).
@@ -3160,15 +3195,8 @@ NULL
   # columns, `band_col` on for `band_ncol`, and wrap to their width)
   band_col <- 1L
   band_ncol <- length(W$u)
-  # (a legend above or below the panels, centred on their columns, wraps
-  # its guides into rows that stay inside the page)
   leg_row_just <- .legend_row_just(rt)
-  leg_row_w <- .centred_room_mm(
-    .tk_units(W),
-    c(panel_col[1], panel_col[C]),
-    band_w,
-    leg_row_just
-  )
+  tracks_w <- band_w
   for (sd in names(bands_off)[bands_off]) {
     lw <- vellum::vl_convert(W$u[[legend_cols[[sd]]]], "mm")
     band_w <- max(band_w - lw, 0)
@@ -3177,6 +3205,16 @@ NULL
       band_col <- 2L
     }
   }
+  # (a legend above or below the panels sits at its justification on their
+  # columns and moves along its row to stay inside the page, so it wraps
+  # its guides into rows as wide as the bands' tracks)
+  leg_row_room <- .legend_row_room(
+    .tk_units(W),
+    c(panel_col[1], panel_col[C]),
+    tracks_w,
+    c(band_col, band_col + band_ncol - 1L)
+  )
+  leg_row_w <- leg_row_room$w
 
   # The title and subtitle, and the caption, span the panel columns
   # (`plot.title.position`, `plot.caption.position` "panel", ggplot2's
@@ -3201,6 +3239,7 @@ NULL
     band_ncol = band_ncol,
     leg_row_just = leg_row_just,
     leg_row_w = leg_row_w,
+    leg_row_room = leg_row_room,
     band_w = band_w,
     panel_span_w = panel_span_w,
     title_w = title_w,
@@ -4097,10 +4136,12 @@ NULL
   band_ncol <- bspan$band_ncol
   leg_row_just <- bspan$leg_row_just
   leg_row_w <- bspan$leg_row_w
+  leg_row_room <- bspan$leg_row_room
   # (an aligned composition cell, laid out on no box, is given the width its
   # legend above or below the panels has in the grid, `.comp_wrap_titles()`)
   if (is.finite(legend_row_w)) {
     leg_row_w <- legend_row_w
+    leg_row_room <- NULL
   }
   band_w <- bspan$band_w
   panel_span_w <- bspan$panel_span_w
@@ -4391,6 +4432,8 @@ NULL
     # where along its row a legend above or below the panels sits
     # (`legend.justification`)
     legend_row_just = leg_row_just,
+    # the room it moves along its row in to stay inside the page
+    legend_row_room = leg_row_room,
     title_row = title_row,
     subtitle_row = subtitle_row,
     tag_row = tag_row,
