@@ -35,7 +35,16 @@ axes and legends included (inside the plot margin).
 }
 
 When \code{base} is a composition of several plots there is no single plot to
-align to, and every inset is placed in the whole figure (\code{"full"}).}
+align to, and every inset is placed in the whole figure (\code{"full"}).
+
+When the result of \code{inset()} is a cell of a larger composition
+(\code{hconcat(a, inset(b, x))}), \code{b} aligns with its neighbours like any
+cell and the inset is drawn over it, so it never moves the alignment.
+The reference box is then read from the composition's grid: \code{"panel"}
+is \code{b}'s panel area, \code{"plot"} its cell area (its row and column of the
+grid) without the title, subtitle, caption and tag rows of its row,
+and \code{"full"} the whole cell area. A legend the composition collects
+from \code{b} leaves its cell, so it is no longer inside the box.}
 
 \item{on_top}{Draw the inset above (\code{TRUE}) or below the base.}
 

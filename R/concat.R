@@ -443,6 +443,15 @@ area <- function(t, l, b = t, r = l) {
 #'
 #'   When `base` is a composition of several plots there is no single plot to
 #'   align to, and every inset is placed in the whole figure (`"full"`).
+#'
+#'   When the result of `inset()` is a cell of a larger composition
+#'   (`hconcat(a, inset(b, x))`), `b` aligns with its neighbours like any
+#'   cell and the inset is drawn over it, so it never moves the alignment.
+#'   The reference box is then read from the composition's grid: `"panel"`
+#'   is `b`'s panel area, `"plot"` its cell area (its row and column of the
+#'   grid) without the title, subtitle, caption and tag rows of its row,
+#'   and `"full"` the whole cell area. A legend the composition collects
+#'   from `b` leaves its cell, so it is no longer inside the box.
 #' @param on_top Draw the inset above (`TRUE`) or below the base.
 #' @param shadow Optional drop shadow cast by the inset, from
 #'   [vellum::vl_shadow()] (e.g. `vl_shadow(dx = 2, dy = 3, blur = 6)`).
@@ -2175,9 +2184,12 @@ compose_annotation <- function(
     "none"
   )
   if (.comp_alignable(comp)) {
+    # (planned as `.draw_composition()` draws it: its cells that are plots
+    # with insets planned as their plots, `.comp_overlays()`)
+    ov <- .comp_overlays(comp, scope)
     cp <- .comp_plans(
-      comp,
-      scope,
+      ov$comp,
+      ov$scope,
       ctx,
       page = if (!is.null(box_mm)) box_mm / 25.4,
       place = .comp_place(up = TRUE, block = block)

@@ -106,7 +106,8 @@ lm_valid <- function(case) {
   if (is("legend", "nested_collect") && isnt("container", "nested")) {
     return(FALSE)
   }
-  # hconcat and vconcat stay aligned: no cell the shared grid refuses
+  # hconcat and vconcat keep plain cells: no facet, no coord that makes a
+  # block of the grid and no inset, which the other containers cover
   if (
     is("container", c("hconcat", "vconcat")) &&
       (isnt("facet", "none") ||

@@ -327,25 +327,22 @@
       container=nested facet=none legend=right sec=y coord=cartesian marginal=none inset=plot xlab=short page=normal titles=none interact=keys anim=none
       warning: Not enough height for the panels: left out the inset title and inset x-axis title.
       i Make the inset taller to keep them.
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1}
-          cell-1-axis-y-1
-          cell-1-axis-x-3
-          cell-1-axis-y2-1
-          cell-1-axis-title-y
-          cell-1-axis-title-x
-          cell-1-axis-title-y2
-          cell-1-legend
-          cell-1-inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
-                cell-1-inset-1-axis-y-1
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
+      cell-1-panel-1-1 {layer-1-point-g1}
+      cell-1-axis-y-4
+      cell-1-axis-x-3
+      cell-1-axis-y2-4
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-1-axis-title-y2
+      cell-1-legend
+      cell-1-inset-1
+        cell-1-inset-1-plot
+          cell-1-inset-1-plot-background
+          cell-1-inset-1-panel-area
+            cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
+            cell-1-inset-1-axis-y-1
+            cell-1-inset-1-axis-x-3
+            cell-1-inset-1-axis-title-y
       cell-2-panel-1-1 {layer-1-point-g3}
       cell-2-axis-y-12
       cell-2-axis-x-3
@@ -393,13 +390,12 @@
       key cell-3 (32)
       key cell-4 (32)
       key legend:color (12)
-      model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-y-4 (no meta)
       model cell-1-axis-x-3 (no meta)
-      model cell-1-axis-y2-1 (no meta)
+      model cell-1-axis-y2-4 (no meta)
       model cell-1-legend (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
@@ -433,7 +429,7 @@
       meta cell-3: legend=32 join=32
       meta cell-4: legend=32 join=32
       meta legend:color: legend_for=12 tooltip=12
-      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint scales: cell-1 color(3); cell-1-inset-1 none; cell-2 color(3); cell-3 color(3); cell-4 color(3)
 
 # case 38: container=single facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=short page=normal titles=none interact=tooltip anim=states
 
