@@ -43,7 +43,11 @@ NULL
 #   stretch, or it has no layers;
 # - it is itself a composition, laid out on its block as it would be on a
 #   page;
-# - it is freed (`free()`, `.free_panel()`), as patchwork's free plots are;
+# - it is freed on all four sides (`free()`, `.free_panel()`), as
+#   patchwork's free plots are (freed on some sides only, it stays aligned
+#   and lays out those sides itself, `.comp_cell_tracks()`), or freed so
+#   on some sides with marginal plots (`add_marginal()`), whose flexible
+#   tracks beside its panel would then lie in its own tracks;
 # - its panel grid does not line up with its neighbours' (`.comp_grid_odd()`);
 # - it is a marginal cell whose row or column puts a secondary axis on its
 #   marginal's side (`.comp_marginal_sec_clash()`);
@@ -63,7 +67,8 @@ NULL
       locked <- !length(p@layers) ||
         .coord_of(p)@kind %in% c("polar", "sf") ||
         .has_sf_layer(p) ||
-        .aspect_locked(p)
+        .aspect_locked(p) ||
+        (!is.null(p@marginal) && any(.free_own(comp, i)))
       if (locked) "opaque" else "aligned"
     },
     character(1)
@@ -78,10 +83,12 @@ NULL
 # Which cells of composition `comp` cannot merge their tracks with the
 # grid's, by their `design` areas: areas that overlap another, which are
 # drawn over each other in order, and an area spanning more than one row
-# or column whose cell is freed (`free()`), whose own tracks would not stay
-# inside the grid's, or has marginal plots (`add_marginal()`), whose
-# flexible tracks beside its panel the spanning panel cannot share. Each such cell is a block over its whole area, gaps
-# included. Another spanning area aligns, its panel over the panel tracks
+# or column whose cell frees a label or an axis's space (`free(type =
+# "label")`, `"space"`), whose own tracks would not stay inside the
+# grid's, or has marginal plots (`add_marginal()`), whose flexible tracks
+# beside its panel the spanning panel cannot share. Each such cell is a
+# block over its whole area, gaps included. A spanning cell freed with
+# `type = "panel"` on some sides aligns on the others. Another spanning area aligns, its panel over the panel tracks
 # of every row and column it covers, as patchwork lays a spanning plot
 # (`.comp_cell_tracks()`). Returns a logical vector over the cells (all
 # FALSE without a design).
@@ -96,7 +103,7 @@ NULL
     function(i) {
       p <- comp@plots[[i]]
       (a[[i]]$rs > 1L || a[[i]]$cs > 1L) &&
-        ((i <= length(comp@free) && length(comp@free[[i]]) > 0L) ||
+        ((i <= length(comp@free) && any(comp@free[[i]] != "panel")) ||
           (S7::S7_inherits(p, PlotSpec) && !is.null(p@marginal)))
     },
     NA
@@ -894,11 +901,18 @@ NULL
 # its area's first and last it merges its tracks before its first panel
 # and after its last there. The tracks between its panels (a faceted
 # cell's strips, axes and spacing) stay inside its panel area, which
-# `.comp_cell_panel_mm()` takes them from.
+# `.comp_cell_panel_mm()` takes them from. A cell that frees its panel on
+# some sides (`.comp_own_sides()`) lays out its tracks on those sides
+# itself: it merges none of them, so its panel area reaches to its area's
+# edge there with them inside it; its panels and the tracks between them
+# merge as they are when its area is one column (row) wide.
 .comp_cell_tracks <- function(pl, e, dir, k) {
   first <- if (dir == "col") e$c else e$r
   n <- if (dir == "col") e$cs else e$rs
-  if (n <= 1L || .comp_block(pl)) {
+  own_side <- .comp_own_sides(pl)[
+    if (dir == "col") c("l", "r") else c("t", "b")
+  ]
+  if ((n <= 1L && !any(own_side)) || .comp_block(pl)) {
     return(pl)
   }
   tk <- pl$tracks
@@ -906,14 +920,57 @@ NULL
   at <- if (dir == "col") pl$lay$panel_col else pl$lay$panel_row
   lo <- min(at)
   hi <- max(at)
-  keep <- own$index == lo |
-    (k == first & own$index < lo) |
-    (k == first + n - 1L & own$index > hi)
+  # (an area of one column or row merges its panels and the tracks
+  # between them as they are, so its panels keep their share of the
+  # grid's weight and fixed room; a spanning area merges its first panel
+  # track only)
+  inner <- if (n <= 1L) {
+    own$index >= lo & own$index <= hi
+  } else {
+    own$index == lo
+  }
+  keep <- inner |
+    (k == first & own$index < lo & !own_side[[1]]) |
+    (k == first + n - 1L & own$index > hi & !own_side[[2]])
   pl$tracks <- rbind(
     tk[tk$dir != dir, , drop = FALSE],
     own[keep, , drop = FALSE]
   )
   pl
+}
+
+# The left and right edges (mm from its area's left) of the panels of
+# aligned cell plan `pl`, placed in the grid as `gm` (its map entry), whose
+# area's columns measure `blk` (mm): its region's, less its own tracks on a
+# side it lays out itself (`.comp_own_sides()`), where its panels are drawn
+# inside the region.
+.comp_cell_panel_x <- function(gm, pl, blk) {
+  rg <- gm$region
+  at <- rg$cols - gm$first_col + 1L
+  edge <- c(sum(blk[seq_len(at[1] - 1L)]), sum(blk[seq_len(at[2])]))
+  w <- .unit_parts(pl$lay$widths)$mm
+  if (isTRUE(rg$own[["l"]])) {
+    edge[1] <- edge[1] +
+      sum(w[seq_len(min(pl$lay$panel_col) - 1L)], na.rm = TRUE)
+  }
+  if (isTRUE(rg$own[["r"]])) {
+    edge[2] <- edge[2] -
+      sum(w[-seq_len(max(pl$lay$panel_col))], na.rm = TRUE)
+  }
+  edge
+}
+
+# The sides (t, r, b, l, a logical vector) aligned cell plan `pl` lays out
+# itself rather than sharing the grid's tracks there: those it frees with
+# `type = "panel"` (`free()`, `.free_own()`). All FALSE for a block.
+.comp_own_sides <- function(pl) {
+  own <- c(t = FALSE, r = FALSE, b = FALSE, l = FALSE)
+  if (.comp_block(pl)) {
+    return(own)
+  }
+  st <- pl$cell$free
+  own[intersect(names(own), names(st)[st == "panel"])] <- TRUE
+  own
 }
 
 # The rows and columns (first and last) of the solved grid `glo` that an
@@ -1008,9 +1065,11 @@ NULL
 # region; in the other, on the grid's tracks, as every aligned cell. It is
 # drawn from its plan as the solve left it, with no background of its own.
 # `one` holds the mm of one `null` unit of the grid (`mm`) and its tracks'
-# mm (`grid`, `.comp_grid_mm()`), NULL without a page. `legend(placed)`,
-# when given, says whether its legend beside its panels fits there and how
-# far it moves (`fit`, `shift`), as for the composition's other cells.
+# mm (`grid`, `.comp_grid_mm()`), NULL without a page. `legend(placed,
+# span_mm)`, when given, says whether its legend beside its panels fits
+# there and how far it moves (`fit`, `shift`), as for the composition's
+# other cells, from the rows it centres on (`span_mm`, top and bottom, mm
+# down its area; NULL without a page).
 .comp_region_draw <- function(scene, pl, glo, i, one, legend = NULL) {
   gm <- glo$map[[i]]
   rg <- gm$region
@@ -1077,13 +1136,9 @@ NULL
     rows$units,
     cols$units
   )
-  if (!is.null(legend)) {
-    lg <- legend(placed)
-    placed$legend_side_fit <- lg$fit
-    placed$legend_side_shift <- lg$shift
-  }
   # (a panel's size: the grid's `null` unit in a direction it shares the
   # grid's tracks, its own panels' share of the region in the other)
+  per <- NULL
   pm <- if (!is.null(one) && all(is.finite(one$mm))) {
     out <- .comp_cell_panel_mm(glo, i, one$grid)
     per <- one$mm
@@ -1094,6 +1149,29 @@ NULL
     attr(out, "per_null") <- per
     if (all(out > 0)) out
   }
+  if (!is.null(legend)) {
+    # (the top and bottom, mm down its area, of the rows its legend
+    # beside the panels centres on)
+    span_mm <- if (!is.null(per)) {
+      hp <- .unit_parts(rows$units)
+      h <- ifelse(hp$weight > 0, hp$weight * per[["h"]], hp$mm)
+      top <- c(0, cumsum(ifelse(is.na(h), 0, h)))
+      ls <- placed$legend_span
+      c(top[ls[1]], top[ls[2] + 1L])
+    }
+    lg <- legend(placed, span_mm)
+    placed$legend_side_fit <- lg$fit
+    placed$legend_side_shift <- lg$shift
+  }
+  # (an axis title it frees with `type = "label"` or `"space"` moves as an
+  # aligned cell's, against the tracks it is drawn on: its own, where it
+  # sits next to its labels already, or the grid's)
+  placed$title_nudge <- .comp_title_nudge(
+    pl,
+    placed,
+    list(widths = cols$units, heights = rows$units),
+    one$mm
+  )
   .ctx_set_panel_mm(pl$ctx, pm)
   scene <- .draw_planned(scene, pl, placed = placed)
   vellum::vl_pop(vellum::vl_pop(scene))
@@ -1104,7 +1182,9 @@ NULL
 # (`.comp_grid_mm()`), on each side where its panel area spans several
 # columns or rows (`.comp_region_draw()`): the grid's tracks between its
 # area's edge and its region's less its own tracks before its first panel
-# (after its last). 0 on the other sides. The grid merged those own tracks
+# (after its last). 0 on the other sides, and on a side it lays out itself
+# (`.comp_own_sides()`), where its region reaches its area's edge with its
+# own tracks inside it. The grid merged those own tracks
 # (`.comp_cell_tracks()`) and is at least as large, so with the margin its
 # own tracks put its panels on its region exactly: anything else (a
 # negative margin, a flexible track outside its panels, panels of another
@@ -1125,7 +1205,7 @@ NULL
   # (one direction: its own tracks `units` with panels at `at`, the grid's
   # track sizes `g`, its area `area` and region `reg` there; the margins
   # before and after)
-  side <- function(units, at, g, area, reg, inner, d) {
+  side <- function(units, at, g, area, reg, inner, d, own) {
     p <- .unit_parts(units)
     n <- length(units)
     outer <- setdiff(seq_len(n), min(at):max(at))
@@ -1133,8 +1213,16 @@ NULL
       bad <<- c(bad, paste(d, "has a flexible track outside its panels"))
     }
     mg <- c(
-      size(g, area[1], reg[1] - 1L) - size(p$mm, 1L, min(at) - 1L),
-      size(g, reg[2] + 1L, area[2]) - size(p$mm, max(at) + 1L, n)
+      if (own[[1]]) {
+        0
+      } else {
+        size(g, area[1], reg[1] - 1L) - size(p$mm, 1L, min(at) - 1L)
+      },
+      if (own[[2]]) {
+        0
+      } else {
+        size(g, reg[2] + 1L, area[2]) - size(p$mm, max(at) + 1L, n)
+      }
     )
     panels <- size(g, area[1], area[2]) - sum(mg) - sum(p$mm, na.rm = TRUE)
     want <- size(g, reg[1], reg[2]) - inner
@@ -1160,7 +1248,8 @@ NULL
       c(gm$first_col, gm$last_col),
       rg$cols,
       rg$inner_mm[["col"]],
-      "columns"
+      "columns",
+      rg$own[c("l", "r")]
     )
     out[c(4, 2)] <- mg
   }
@@ -1172,14 +1261,15 @@ NULL
       c(gm$first_row, gm$last_row),
       rg$rows,
       rg$inner_mm[["row"]],
-      "rows"
+      "rows",
+      rg$own[c("t", "b")]
     )
     out[c(1, 3)] <- mg
   }
   if (length(bad)) {
     cli::cli_abort(
       c(
-        "A spanning cell's own tracks do not fit the grid's.",
+        "A collapsed cell's own tracks do not fit the grid's.",
         stats::setNames(bad, rep("x", length(bad)))
       ),
       .internal = TRUE
@@ -1196,15 +1286,26 @@ NULL
 # for its angle labels (`.comp_block_polar_drop()`) is short too, at size
 # 0, so only a step that keeps its labels grows it. A nested composition
 # is short when its own grid is (`.comp_nested_short()`), its plans kept in
-# the environment `cache` between calls. Empty when the grid has no opaque
-# cell or its size is unknown.
+# the environment `cache` between calls. An aligned cell that lays out
+# some sides of direction `dir` itself (`.comp_own_sides()`) is short too
+# while its panels, which share its region with its own tracks there, get
+# less than `.PANEL_MIN_MM`: the track model does not see those tracks, so
+# the steps that grow its panels (its own tracks' kinds among them) are
+# taken for it as for a block. Empty when the grid has no such cell or its
+# size is unknown.
 .comp_blocks_short <- function(lay, page, dir, kind, cache = new.env()) {
   blocks <- which(vapply(
     lay$plans,
     function(pl) .comp_block(pl) && (!is.null(pl$build) || !is.null(pl$nested)),
     NA
   ))
-  if (!length(blocks)) {
+  sides <- if (dir == "row") c("t", "b") else c("l", "r")
+  own <- which(vapply(
+    lay$plans,
+    function(pl) any(.comp_own_sides(pl)[sides]),
+    NA
+  ))
+  if (!length(blocks) && !length(own)) {
     return(numeric())
   }
   one <- .comp_null_mm(lay$glo, lay$m, page)
@@ -1212,6 +1313,17 @@ NULL
     return(numeric())
   }
   out <- numeric()
+  if (length(own)) {
+    grid_mm <- .comp_grid_mm(lay$glo, one)
+    for (i in own) {
+      pm <- .comp_cell_panel_mm(lay$glo, i, grid_mm)[[
+        if (dir == "row") "h" else "w"
+      ]]
+      if (.panel_short(pm)) {
+        out[[as.character(i)]] <- pm
+      }
+    }
+  }
   for (i in blocks) {
     pl <- lay$plans[[i]]
     box <- .comp_block_box(lay$glo, i, one, lay$m)
@@ -1768,17 +1880,28 @@ NULL
     }
     out
   }
+  # The sides cell `i` lays out itself (`.comp_own_sides()`).
+  own_sides <- function(i) .comp_own_sides(plans[[i]])
   # Whether cell `i`'s panel area spans several columns (rows) of the grid,
-  # its tracks between its panels inside it (`.comp_cell_tracks()`).
+  # its tracks between its panels inside it (`.comp_cell_tracks()`), or
+  # reaches its area's edge on a side it lays out itself, its tracks there
+  # inside it too.
   collapsed <- function(i) {
     e <- cell[[i]]
-    c(col = e$cs > 1L, row = e$rs > 1L) & !.comp_block(plans[[i]])
+    own <- own_sides(i)
+    c(
+      col = e$cs > 1L || own[["l"]] || own[["r"]],
+      row = e$rs > 1L || own[["t"]] || own[["b"]]
+    ) &
+      !.comp_block(plans[[i]])
   }
   # The grid tracks (first, last) cell `i`'s panel area covers in
   # direction `dir`, its own tracks placed at `own` (`own_map()`): from its
-  # first panel to its last, or, spanning, to the last panel track of its
-  # area's last column (row).
-  region_of <- function(i, dir, own, g) {
+  # first panel to its last, or, collapsed, to the last panel track of its
+  # area's last column (row), and on a side it lays out itself from (to)
+  # its area's edge (with `edges`; without, from its first panel track as
+  # it merged it, `.comp_cell_tracks()`).
+  region_of <- function(i, dir, own, g, edges = TRUE) {
     lay <- plans[[i]]$lay
     at <- if (dir == "col") lay$panel_col else lay$panel_row
     n <- if (dir == "col") lay$C else lay$R
@@ -1786,10 +1909,16 @@ NULL
       return(own[at[c(1L, n)]])
     }
     e <- cell[[i]]
+    k0 <- if (dir == "col") e$c else e$r
     k1 <- if (dir == "col") e$c + e$cs - 1L else e$r + e$rs - 1L
     mg <- if (dir == "col") cols[[k1]] else rows[[k1]]
     id <- if (dir == "col") "panel-col" else "panel-row"
-    c(own[at[1]], max(g[[k1]][mg$id == id]))
+    sd <- own_sides(i)[if (dir == "col") c("l", "r") else c("t", "b")] &
+      edges
+    c(
+      if (sd[[1]]) min(g[[k0]]) else own[at[1]],
+      if (sd[[2]]) max(g[[k1]]) else max(g[[k1]][mg$id == id])
+    )
   }
   # The composition's own auto-tags (`tag_levels`) take a band above each row
   # of cells, as tall as the row's tallest tag measured as drawn (rotated by
@@ -1844,7 +1973,7 @@ NULL
       if (block_edge && .comp_block(plans[[i]])) {
         return(range(gcol[[e$c]], gcol[[e$c + e$cs - 1L]]))
       }
-      region_of(i, "col", own_map(i, "col", gcol), gcol)
+      region_of(i, "col", own_map(i, "col", gcol), gcol, edges = FALSE)
     })))
   }
   pc <- panel_span()
@@ -1935,13 +2064,21 @@ NULL
     lay <- plans[[i]]$lay
     rcols <- region_of(i, "col", cmap, gcol)
     rrows <- region_of(i, "row", rmap, grow)
+    # (its panel tracks, its own tracks on the sides it lays out itself
+    # left out)
+    pcols <- region_of(i, "col", cmap, gcol, edges = FALSE)
+    prows <- region_of(i, "row", rmap, grow, edges = FALSE)
     span <- collapsed(i)
-    # (its own tracks between its first panel and its last, and its panels'
-    # weights, which a panel area spanning several columns or rows shares
-    # out, `.comp_cell_panel_mm()`)
-    inner <- function(units, at) {
+    # (its own tracks between its first panel and its last, and beyond
+    # them on the sides it lays out itself, `sd`, and its panels' weights,
+    # which a collapsed panel area shares out, `.comp_cell_panel_mm()`)
+    own <- own_sides(i)
+    inner <- function(units, at, sd) {
       p <- .unit_parts(units)
-      idx <- min(at):max(at)
+      idx <- seq(
+        if (sd[[1]]) 1L else min(at),
+        if (sd[[2]]) length(units) else max(at)
+      )
       sum(p$mm[idx][p$weight[idx] == 0], na.rm = TRUE)
     }
     weights <- function(units, at) .unit_parts(units)$weight[at]
@@ -1970,25 +2107,30 @@ NULL
       # panel area spanning several columns or rows, `collapsed`, with its
       # own tracks between its panels, `inner_mm`, and its panels'
       # `weights`), and the sides it lays out itself rather than sharing
-      # the grid's tracks there (none)
+      # the grid's tracks there (`own`, `.comp_own_sides()`), where its
+      # panel area reaches its area's edge
       region = list(
         rows = rrows,
         cols = rcols,
         panel_rows = if (span[["row"]]) {
-          seq(rrows[1], rrows[2])
+          seq(prows[1], prows[2])
         } else {
           rmap[lay$panel_row]
         },
         panel_cols = if (span[["col"]]) {
-          seq(rcols[1], rcols[2])
+          seq(pcols[1], pcols[2])
         } else {
           cmap[lay$panel_col]
         },
         collapsed = span,
         inner_mm = c(
-          col = if (span[["col"]]) inner(lay$widths, lay$panel_col) else 0,
+          col = if (span[["col"]]) {
+            inner(lay$widths, lay$panel_col, own[c("l", "r")])
+          } else {
+            0
+          },
           row = if (span[["row"]]) {
-            inner(.lay_heights(lay), lay$panel_row)
+            inner(.lay_heights(lay), lay$panel_row, own[c("t", "b")])
           } else {
             0
           }
@@ -1997,12 +2139,14 @@ NULL
           col = if (span[["col"]]) weights(lay$widths, lay$panel_col),
           row = if (span[["row"]]) weights(.lay_heights(lay), lay$panel_row)
         ),
-        own = c(t = FALSE, r = FALSE, b = FALSE, l = FALSE)
+        own = own
       )
     )
   })
-  panel_rows <- vapply(map, `[[`, 1, "panel_row")
-  panel_cols <- vapply(map, `[[`, 1, "panel_col")
+  # (each cell's first panel track, its own tracks on the sides it lays
+  # out itself left out)
+  panel_rows <- vapply(map, function(gm) gm$region$panel_rows[1], 1)
+  panel_cols <- vapply(map, function(gm) gm$region$panel_cols[1], 1)
   # The rows of the cells, from the first row's tag band to the last row:
   # all but the figure's own bands (and a collected legend above or below).
   cell_rows <- c(
@@ -2750,7 +2894,11 @@ NULL
     hp <- .unit_parts(glo$heights)
     row_mm <- ifelse(hp$weight > 0, hp$weight * one$mm[["h"]], hp$mm)
     span <- lay$legend_span
-    room <- sum(row_mm[span[1]:span[2]], na.rm = TRUE)
+    room <- if (!is.null(lay$legend_span_mm)) {
+      diff(lay$legend_span_mm)
+    } else {
+      sum(row_mm[span[1]:span[2]], na.rm = TRUE)
+    }
     m_leg <- .legend_metrics(plans[[i]]$rt)
     for (sd in names(out)) {
       g <- lay$legend_groups[[sd]]
@@ -2777,7 +2925,11 @@ NULL
     row_mm <- ifelse(hp$weight > 0, hp$weight * one$mm[["h"]], hp$mm)
     top_of <- c(0, cumsum(ifelse(is.na(row_mm), 0, row_mm)))
     span <- lay$legend_span
-    mid <- (top_of[span[1]] + top_of[span[2] + 1L]) / 2
+    mid <- if (!is.null(lay$legend_span_mm)) {
+      mean(lay$legend_span_mm)
+    } else {
+      (top_of[span[1]] + top_of[span[2] + 1L]) / 2
+    }
     bounds <- .comp_legend_bounds(plans, glo, i, top_of, m)
     m_leg <- .legend_metrics(plans[[i]]$rt)
     for (sd in names(out)) {
@@ -2818,9 +2970,18 @@ NULL
     if (any(glo$map[[i]]$region$collapsed)) {
       # (its legend beside its panels fits and moves as an aligned cell's,
       # read off its region's grid rows)
-      legend <- function(placed) {
+      legend <- function(placed, span_mm) {
         on_grid <- placed
-        on_grid$legend_span <- glo$map[[i]]$region$rows
+        rg <- glo$map[[i]]$region
+        on_grid$legend_span <- rg$rows
+        # (on a side it lays out itself the panel rows are its own, inside
+        # its region: their place on the page, below its area's top)
+        if (any(rg$own[c("t", "b")]) && !is.null(span_mm)) {
+          hp <- .unit_parts(glo$heights)
+          h <- ifelse(hp$weight > 0, hp$weight * one$mm[["h"]], hp$mm)
+          top <- sum(h[seq_len(glo$map[[i]]$first_row - 1L)], na.rm = TRUE)
+          on_grid$legend_span_mm <- top + span_mm
+        }
         list(fit = side_fit(i, on_grid), shift = side_shift(i, on_grid))
       }
       scene <- .comp_region_draw(scene, pl, glo, i, one, legend)
@@ -3292,9 +3453,17 @@ NULL
     gm <- glo$map[[i]]
     blk <- col_mm[gm$first_col:gm$last_col]
     blk[is.na(blk)] <- 0
+    span <- c(gm$panel_col, gm$panel_col_last) - gm$first_col + 1L
+    # (panels reaching into the area on a side the cell lays out itself:
+    # the room either side of where they are drawn)
+    if (any(gm$region$own[c("l", "r")])) {
+      px <- .comp_cell_panel_x(gm, pl, blk)
+      blk <- c(px[1], px[2] - px[1], sum(blk) - px[2])
+      span <- c(2L, 2L)
+    }
     room <- .centred_room_mm(
       vellum::vl_unit(blk, "mm"),
-      c(gm$panel_col, gm$panel_col_last) - gm$first_col + 1L,
+      span,
       sum(blk),
       .legend_row_just(pl$rt)
     )
@@ -3384,7 +3553,11 @@ NULL
       blk[is.na(blk)] <- 0
       s1 <- gm$panel_col - gm$first_col + 1L
       s2 <- gm$panel_col_last - gm$first_col + 1L
-      centre <- (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
+      centre <- if (any(gm$region$own[c("l", "r")])) {
+        mean(.comp_cell_panel_x(gm, pl, blk))
+      } else {
+        (sum(blk[seq_len(s1 - 1L)]) + sum(blk[seq_len(s2)])) / 2
+      }
       xf <- .xtitle_fit(xname, xel, 2 * max(min(centre, sum(blk) - centre), 0))
       if (xf$overrun || is.finite(xf$wrap)) {
         h <- if (xf$overrun) Inf else xf$h
@@ -3394,9 +3567,15 @@ NULL
         # lines an earlier wrap added took their height from the panel
         # row, and a title judged against what its own wrap left would go
         # where the first stage kept it.
+        # (its own row on a side it lays out itself, which merged nowhere)
         xt_row <- gm$rmap[pl$lay$xtitle_row]
+        xt_mm <- if (is.na(xt_row)) {
+          .unit_parts(.lay_heights(pl$lay))$mm[pl$lay$xtitle_row]
+        } else {
+          row_mm[xt_row]
+        }
         xt_one <- .xtitle_height(xname, xel, NA_real_) + .margin_v(xel)
-        row1 <- panel[["h"]] + max(row_mm[xt_row] - xt_one, 0)
+        row1 <- panel[["h"]] + max(xt_mm - xt_one, 0)
         fit$x <- if (!isTRUE(h > row1)) {
           xf$wrap
         } else if (drop_x) {
@@ -4278,31 +4457,42 @@ NULL
     gm <- glo$map[[i]]
     e <- gm$cell
     pmm <- .comp_cell_panel_mm(glo, i, grid_mm)
-    # (the tracks of its area outside its panel area, `from` to `to`)
-    past <- function(size, from, to) {
-      sum(size[seq(from, length.out = max(to - from + 1L, 0L))])
+    # (the tracks of its area outside its panel area, `from` to `to`, and
+    # on a side it lays out itself its own tracks inside the area)
+    own <- .comp_own_sides(pl)
+    lay_w <- .unit_parts(pl$lay$widths)$mm
+    lay_h <- .unit_parts(.lay_heights(pl$lay))$mm
+    own_mm <- c(
+      l = sum(lay_w[seq_len(min(pl$lay$panel_col) - 1L)], na.rm = TRUE),
+      r = sum(lay_w[-seq_len(max(pl$lay$panel_col))], na.rm = TRUE),
+      t = sum(lay_h[seq_len(min(pl$lay$panel_row) - 1L)], na.rm = TRUE),
+      b = sum(lay_h[-seq_len(max(pl$lay$panel_row))], na.rm = TRUE)
+    ) *
+      own[c("l", "r", "t", "b")]
+    past <- function(size, from, to, sd) {
+      sum(size[seq(from, length.out = max(to - from + 1L, 0L))]) + own_mm[[sd]]
     }
     room <- list(
       x = c(
         if (e$c > 1L) {
-          past(wmm, gm$first_col, gm$panel_col - 1L) + half_gap
+          past(wmm, gm$first_col, gm$panel_col - 1L, "l") + half_gap
         } else {
           Inf
         },
         if (e$c + e$cs - 1L < ncomp[1]) {
-          past(wmm, gm$panel_col_last + 1L, gm$last_col) + half_gap
+          past(wmm, gm$panel_col_last + 1L, gm$last_col, "r") + half_gap
         } else {
           Inf
         }
       ),
       y = c(
         if (e$r + e$rs - 1L < ncomp[2]) {
-          past(hmm, gm$panel_row_last + 1L, gm$last_row) + half_gap
+          past(hmm, gm$panel_row_last + 1L, gm$last_row, "b") + half_gap
         } else {
           Inf
         },
         if (e$r > 1L) {
-          past(hmm, gm$first_row, gm$panel_row - 1L) + half_gap
+          past(hmm, gm$first_row, gm$panel_row - 1L, "t") + half_gap
         } else {
           Inf
         }

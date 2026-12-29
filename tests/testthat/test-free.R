@@ -54,8 +54,15 @@ test_that("free() checks its plot, type and sides", {
   expect_error(free(a, "bogus"), "must be one of")
   expect_error(free(a, side = "x"), "letters t, r, b and l")
   expect_error(free(a, side = c("t", "b")), "letters t, r, b and l")
-  # a panel freed on some sides only cannot be placed yet
-  expect_error(hconcat(a, free(a, side = "tb")), "some sides only")
+  # a plot freed on some sides only stays aligned; a composition cannot
+  expect_identical(
+    .comp_cell_modes(hconcat(a, free(a, side = "tb"))),
+    c("aligned", "aligned")
+  )
+  expect_error(
+    hconcat(a, free(vconcat(a, a), side = "tb")),
+    "only applies to plots"
+  )
   # sides freed over several calls combine
   lr <- free(free(a, side = "tb"), side = "lr")
   expect_setequal(names(lr@settings), c("t", "r", "b", "l"))
@@ -67,14 +74,14 @@ test_that("free() checks its plot, type and sides", {
     "Overwriting free settings for l"
   )
   expect_identical(st[c("l", "b")], c(l = "space", b = "space"))
-  # disjoint sides of different types combine; a panel freed on some
-  # sides only still cannot be placed
+  # disjoint sides of different types combine, a panel freed on some
+  # sides among them
   mixed <- free(free(a, "label", "lr"), "space", "tb")
   expect_setequal(names(mixed@settings), c("t", "r", "b", "l"))
   expect_identical(.comp_cell_modes(hconcat(a, mixed)), c("aligned", "aligned"))
-  expect_error(
-    hconcat(a, free(free(a, "label", "lr"), "panel", "tb")),
-    "some sides only"
+  expect_identical(
+    .comp_cell_modes(hconcat(a, free(free(a, "label", "lr"), "panel", "tb"))),
+    c("aligned", "aligned")
   )
 })
 
@@ -255,4 +262,232 @@ test_that("a freed plot is its plot where cells are not aligned", {
     length(plot_provenance(free(a))),
     length(plot_provenance(a))
   )
+})
+
+# The panel boxes (px) of every panel of scene `s`, as drawn (each panel's
+# background: the model's box of some panels reaches past it).
+fr_cells_all <- function(s) {
+  pn <- scene_panels(s)
+  pn <- pn[grepl("^cell-[0-9]+-panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
+  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  r <- nodes[nodes$kind == "rect" & nodes$has_fill, , drop = FALSE]
+  for (j in seq_len(nrow(pn))) {
+    hit <- r[
+      r$x0 >= pn$x0[j] - 0.01 &
+        r$x1 <= pn$x1[j] + 0.01 &
+        r$y0 >= pn$y0[j] - 0.01 &
+        r$y1 <= pn$y1[j] + 0.01,
+      ,
+      drop = FALSE
+    ]
+    hit <- hit[which.max((hit$x1 - hit$x0) * (hit$y1 - hit$y0)), ]
+    pn[j, c("x0", "x1", "y0", "y1")] <- hit[, c("x0", "x1", "y0", "y1")]
+  }
+  pn[order(pn$name), ]
+}
+
+# The panel boxes (px) of the first panel of each cell of scene `s`, by
+# cell number.
+fr_cells <- function(s) {
+  pn <- scene_panels(s)
+  pn <- pn[grepl("^cell-[0-9]+-panel-1-1$", pn$name), , drop = FALSE]
+  pn[order(as.integer(sub("^cell-([0-9]+)-.*$", "\\1", pn$name))), ]
+}
+
+test_that("a plot freed with type panel on the left keeps its other sides aligned", {
+  a <- fr_plot() |> labs(y = "a long y title\nover two lines")
+  b <- fr_plot("hp", "disp")
+  comp <- vconcat(a, free(b, side = "l"), width = 6, height = 6)
+  expect_identical(.comp_cell_modes(comp), c("aligned", "aligned"))
+  freed <- fr_cells(vellum::as_vellum_scene(comp))
+  aligned <- fr_cells(vellum::as_vellum_scene(
+    vconcat(a, b, width = 6, height = 6)
+  ))
+  # aligned, a's wide title sets both left edges
+  expect_near(aligned$x0[2], aligned$x0[1], 0.01)
+  # freed on the left, b's panel starts next to its own narrower axis,
+  # left of a's, and its right edge stays a's
+  expect_lt(freed$x0[2], freed$x0[1] - 5)
+  expect_near(freed$x1[2], freed$x1[1], 0.01)
+  # a no longer makes room for b's labels
+  expect_lte(freed$x0[1], aligned$x0[1] + 0.01)
+  # (b's own axis title still fits left of its panel, on the page)
+  s <- vellum::as_vellum_scene(comp)
+  expect_length(off_page(s, 6, 6), 0L)
+  expect_lt(fr_text(s, "disp")$x1, freed$x0[2])
+})
+
+test_that("a plot freed with type panel on the top and bottom keeps its left and right aligned", {
+  a <- fr_plot() |>
+    labs(title = "a title", x = "a two-line\nx title")
+  b <- fr_plot("hp", "disp")
+  comp <- hconcat(a, free(b, side = "tb"), width = 8, height = 4)
+  freed <- fr_cells(vellum::as_vellum_scene(comp))
+  aligned <- fr_cells(vellum::as_vellum_scene(
+    hconcat(a, b, width = 8, height = 4)
+  ))
+  expect_near(aligned$y0[2], aligned$y0[1], 0.01)
+  expect_near(aligned$y1[2], aligned$y1[1], 0.01)
+  # freed, b's panel takes the room a's title and its taller x title
+  # need above and below
+  expect_lt(freed$y0[2], freed$y0[1] - 5)
+  expect_gt(freed$y1[2], freed$y1[1] + 5)
+  # its left and right edges are as they are aligned
+  expect_near(freed$x0, aligned$x0, 0.5)
+  expect_near(freed$x1, aligned$x1, 0.5)
+})
+
+test_that("a plot freed with type panel on one side and type label on another combines both", {
+  a <- fr_plot() |> labs(y = "a long y title\nover two lines")
+  b <- vplot(mtcars) |>
+    mark_point(x = hp, y = disp) |>
+    labs(x = "horsepower") |>
+    theme(axis.text.x = element_text(angle = 90))
+  c <- fr_plot() |> labs(x = "weight")
+  comp <- hconcat(
+    a,
+    free(free(c, "label", "b"), "panel", "l"),
+    b,
+    width = 9,
+    height = 4
+  )
+  expect_identical(.comp_cell_modes(comp), rep("aligned", 3))
+  s <- vellum::as_vellum_scene(comp)
+  pn <- fr_cells(s)
+  # the bottoms stay aligned, set by b's rotated labels
+  expect_near(pn$y1[2], pn$y1[3], 0.01)
+  # c's x title sits by its own labels, not under b's taller ones
+  gap <- fr_text(s, "weight")$y0 - max(fr_text(s, "3")$y1)
+  expect_gt(gap, 0)
+  expect_lt(gap, fr_text(s, "horsepower")$y0 - pn$y1[3] - 5)
+  # alone in its column, its panel takes the column's share less its own
+  # axis, which the grid's columns leave out: narrower than b's
+  expect_lt(pn$x1[2] - pn$x0[2], pn$x1[3] - pn$x0[3] - 5)
+})
+
+test_that("a plot freed with type panel on some sides squeezes through the drops on a small page", {
+  a <- fr_plot() |> labs(y = "a long y title")
+  b <- vplot(mtcars) |>
+    mark_point(x = hp, y = disp, colour = factor(cyl), shape = factor(gear)) |>
+    labs(title = "a title for b\nover two lines", caption = "a caption")
+  for (wh in list(c(6, 4), c(4, 2.5), c(3, 2), c(2, 1.5))) {
+    s <- layout_scene(vconcat(
+      a,
+      free(b, side = "lt"),
+      width = wh[1],
+      height = wh[2],
+      guides = "keep"
+    ))
+    expect_length(off_page(s, wh[1], wh[2]), 0L)
+    pn <- fr_cells(s)
+    expect_near(pn$x1[2], pn$x1[1], 0.01)
+    # (its panel keeps some height: the drops see its own title and
+    # caption, which its region holds)
+    expect_gt(pn$y1[2] - pn$y0[2], 0)
+  }
+  # on the smallest page its title goes, as the cells' do
+  expect_match(scene_warnings(s), "cell titles")
+})
+
+test_that("a plot with marginals freed with type panel on some sides takes a block", {
+  a <- fr_plot()
+  m <- fr_plot("hp", "disp") |> add_marginal(type = "density")
+  comp <- vconcat(a, free(m, side = "l"), width = 5, height = 6)
+  expect_identical(.comp_cell_modes(comp), c("aligned", "opaque"))
+  expect_length(off_page(vellum::as_vellum_scene(comp), 5, 6), 0L)
+})
+
+test_that("a spanning plot freed with type panel on some sides aligns on the others", {
+  a <- fr_plot() |> labs(y = "a long y title\nover two lines")
+  b <- fr_plot("hp", "disp")
+  comp <- concat(
+    a,
+    b,
+    free(b, side = "l"),
+    design = "AB\nCC",
+    width = 7,
+    height = 5
+  )
+  expect_identical(.comp_cell_modes(comp), rep("aligned", 3))
+  pn <- fr_cells(vellum::as_vellum_scene(comp))
+  # C's right edge is B's, its left edge its own, left of A's
+  expect_near(pn$x1[3], pn$x1[2], 0.01)
+  expect_lt(pn$x0[3], pn$x0[1] - 5)
+})
+
+test_that("a faceted plot freed with type panel on some sides keeps its panels equal", {
+  a <- fr_plot()
+  f2 <- fr_plot("hp", "disp") |> facet_wrap(~am)
+  f3 <- fr_plot("hp", "disp") |> facet_wrap(~gear)
+  f3col <- fr_plot("hp", "disp") |> facet_wrap(~gear, ncol = 1)
+  size <- function(pn, k, what) {
+    p <- pn[grepl(sprintf("^cell-%d-", k), pn$name), , drop = FALSE]
+    if (what == "w") p$x1 - p$x0 else p$y1 - p$y0
+  }
+  # freed on the left beside a plain plot: its panels stay equal to each
+  # other and level with the plain plot's
+  pn <- fr_cells_all(vellum::as_vellum_scene(
+    hconcat(free(f2, side = "l"), a, width = 9, height = 4)
+  ))
+  expect_near(size(pn, 1, "w"), size(pn, 1, "w")[1], 0.01)
+  expect_near(
+    pn$y0[grepl("^cell-1-", pn$name)],
+    pn$y0[pn$name == "cell-2-panel-1-1"],
+    0.01
+  )
+  # freed on the right beside the same plot: all six panels as wide and as
+  # tall, its right edge at the page's own
+  pn <- fr_cells_all(vellum::as_vellum_scene(
+    hconcat(f3, free(f3, side = "r"), width = 9, height = 4)
+  ))
+  expect_near(size(pn, 2, "w"), size(pn, 1, "w")[1], 0.01)
+  expect_near(size(pn, 2, "h"), size(pn, 1, "h")[1], 0.01)
+  # freed on the bottom under the same plot: its panels stay equal to each
+  # other and as wide as the ones above, and its panel area and its own x
+  # axis below it together take the height the plot above gives its panel
+  # area alone (both rows share the grid's panel weight alike)
+  s <- vellum::as_vellum_scene(
+    vconcat(f3col, free(f3col, side = "b"), width = 5, height = 7)
+  )
+  pn <- fr_cells_all(s)
+  expect_near(size(pn, 2, "h"), size(pn, 2, "h")[1], 0.01)
+  expect_near(size(pn, 2, "w"), size(pn, 1, "w")[1], 0.01)
+  area <- function(k) {
+    p <- pn[grepl(sprintf("^cell-%d-", k), pn$name), , drop = FALSE]
+    c(t = min(p$y0), b = max(p$y1))
+  }
+  tx <- drawn_text(s)
+  title2 <- max(tx$y1[tx$label == "hp"])
+  with_axis <- title2 - area(2)[["t"]]
+  above <- area(1)[["b"]] - area(1)[["t"]]
+  # (the title's box ends at most its bottom margin short of its track)
+  expect_lte(with_axis, above + 0.5)
+  expect_gt(with_axis, above - 6)
+})
+
+test_that("a freed plot's x title and bottom legend stay on the page", {
+  a <- fr_plot()
+  bx <- fr_plot("hp", "disp") |>
+    labs(
+      x = "a rather long x axis title that needs wrapping somewhere",
+      y = "a long y axis title\nin two lines"
+    )
+  mt <- mtcars
+  mt$car <- substr(rownames(mtcars), 1, 9)
+  bl <- vplot(mt[1:12, ]) |>
+    mark_point(x = hp, y = disp, colour = car) |>
+    labs(y = "a long y axis title\nin two lines") |>
+    theme(legend.position = "bottom")
+  for (w in c(4, 5, 6)) {
+    s <- layout_scene(hconcat(a, free(bx, side = "l"), width = w, height = 3))
+    expect_identical(off_page(s, w, 3), character(), info = w)
+    s <- layout_scene(hconcat(
+      a,
+      free(bl, side = "l"),
+      width = w,
+      height = 4,
+      guides = "keep"
+    ))
+    expect_identical(off_page(s, w, 4), character(), info = w)
+  }
 })
