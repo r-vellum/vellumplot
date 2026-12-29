@@ -631,14 +631,23 @@ NULL
       place
     )
     for (i in refit) {
-      build <- .comp_rebuild_quietly(.comp_refit(
+      # (a cell whose breaks hold on the grid's box keeps its build)
+      terms <- .comp_fit_terms(
+        builds[[i]],
+        grid_pages[[i]] %||% fit_pages[[i]],
+        keys_of(i)
+      )
+      if (is.null(terms)) {
+        next
+      }
+      build <- .comp_refit(
         builds[[i]],
         plot_of(i),
         scope_of(i),
         ctx,
         pages[[i]],
-        list(page = grid_pages[[i]] %||% fit_pages[[i]], collected = keys_of(i))
-      ))
+        terms
+      )
       if (!identical(build, builds[[i]])) {
         builds[[i]] <- build
         plans[[i]] <- plan_of(i)

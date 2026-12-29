@@ -476,7 +476,10 @@ NULL
 # otherwise. `fit` holds the terms its date-break fit lays it out on when
 # they are not its own (`.fit_page()`): the box (`page`, inches) and the
 # keys of the guides its composition collects from it (`collected`), which
-# take no room beside its panels. Its panel size is set once the plan knows
+# take no room beside its panels, and the mm (w / h) every panel length
+# the fit lays out on that box is taken longer by (`shift`, none when
+# NULL: a composition refitting a cell to a box it measured the first one
+# against, `.comp_fit_terms()`). Its panel size is set once the plan knows
 # it (`.ctx_set_panel_mm()`). `fit_read` records whether the build's
 # date-break fit read the box (`.axis_fit_panel_mm()`), so a composition
 # builds again only the cells whose breaks were fitted.
@@ -506,7 +509,8 @@ NULL
         page = if (.known_page(fit$page)) {
           c(w = fit$page[[1]], h = fit$page[[2]])
         },
-        collected = fit$collected
+        collected = fit$collected,
+        shift = fit$shift
       )
     }
   )

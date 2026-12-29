@@ -1151,14 +1151,19 @@ compose_annotation <- function(
 # box less the figure's bands and collected legend, and the guides
 # collected from it), when its fit read its terms (`.axis_fit_panel_mm()`)
 # and they changed; else `build` as it is. So only a cell with fitted date
-# breaks pays the second build.
+# breaks pays the second build, which repeats none of the first's warnings
+# and messages (`.comp_rebuild_quietly()`).
 .comp_refit <- function(build, p, scope, ctx, page, fit) {
   if (is.null(build) || !isTRUE(build$ctx$fit_read$yes)) {
     return(build)
   }
   fit$collected <- .fit_keys(fit$collected)
   old <- build$ctx$layout$fit
-  same_page <- isTRUE(all.equal(unname(old$page), unname(fit$page)))
+  same_page <- isTRUE(all.equal(unname(old$page), unname(fit$page))) &&
+    isTRUE(all.equal(
+      unname(old$shift %||% c(0, 0)),
+      unname(fit$shift %||% c(0, 0))
+    ))
   # (the first build left out the guides pooled before it: those it does
   # not draw itself change nothing)
   same_keys <- identical(
@@ -1168,10 +1173,58 @@ compose_annotation <- function(
   if (same_page && same_keys) {
     return(build)
   }
-  .plan_build(p, scope %||% .scope_root(), ctx, page = page, fit = fit)
+  .comp_rebuild_quietly(
+    .plan_build(p, scope %||% .scope_root(), ctx, page = page, fit = fit)
+  )
 }
 
-# The value of `expr`, a cell built again for another fit box
+# The fit terms (`.plot_ctx()`) build `build`, whose date breaks were
+# fitted on one box, is built again on for the box `page` (inches), with
+# the guides `keys` collected from it; NULL when it picks the same breaks
+# there and keeps its build. Each fitted axis picks its breaks again with
+# every panel length longer by the difference of the two boxes
+# (`.fit_record()`), its panel layouts already measured on the first box
+# (`.ctx_fit_panel()`), which costs far less than building the cell
+# again; a difference under half a millimetre keeps the build without
+# asking. Where the breaks change, the cell is built again on the first
+# box with that difference as its fit shift, so its fit finds the panel
+# layouts the question measured. A build without a record, or whose
+# collected guides change (the room its legend takes changes too), is
+# built again on `page` itself.
+.comp_fit_terms <- function(build, page, keys) {
+  old <- build$ctx$layout$fit
+  picks <- build$ctx$fit_read$picks
+  anew <- list(page = page, collected = keys)
+  if (!length(picks) || !.known_page(old$page) || !.known_page(page)) {
+    return(anew)
+  }
+  same_keys <- identical(
+    .fit_keys(intersect(old$collected, .build_guide_keys(build))),
+    .fit_keys(keys)
+  )
+  if (!same_keys) {
+    return(anew)
+  }
+  shift <- old$shift %||% c(0, 0)
+  d <- (unname(page) - unname(old$page)) * 25.4 - shift
+  if (all(abs(d) < 0.5)) {
+    return(NULL)
+  }
+  prev <- .ctx_bind(build$ctx)
+  on.exit(.ctx_bind(prev), add = TRUE)
+  for (p in picks) {
+    again <- p$again(d)
+    if (
+      !identical(as.numeric(again$breaks), as.numeric(p$breaks)) ||
+        !identical(as.character(again$labels), as.character(p$labels))
+    ) {
+      return(list(page = old$page, collected = keys, shift = shift + d))
+    }
+  }
+  NULL
+}
+
+# The value of `expr`, a cell built again for other fit terms
 # (`.comp_refit()`), without the warnings and messages its build raises:
 # the first build of the same data and layers raised them already.
 .comp_rebuild_quietly <- function(expr) {

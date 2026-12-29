@@ -524,19 +524,77 @@ test_that("date breaks in aligned cells fit the panel share the grid gives them 
   }
 })
 
-test_that("a cell built again for its grid panel warns once", {
-  d <- data.frame(t = as.Date("2000-01-01") + 0:59, v = c(NA, sin(2:60 / 5)))
-  p <- vplot(d) |> mark_line(x = t, y = v)
-  narrow <- vplot(d) |> mark_line(x = t, y = v * 1e6)
-  got <- character()
-  withCallingHandlers(
-    vellum::as_vellum_scene(hconcat(p, narrow, width = 5, height = 3)),
-    warning = function(w) {
-      got <<- c(got, conditionMessage(w))
-      invokeRestart("muffleWarning")
-    }
+test_that("a cell whose date breaks hold on its grid panel is built once", {
+  narrow <- vplot(two_months) |> mark_line(x = d, y = v)
+  wide <- vplot(two_months) |>
+    mark_line(x = d, y = v * 1e6) |>
+    labs(y = "a long\ny title")
+  builds_of <- function(comp) {
+    n <- 0L
+    build <- .plan_build
+    local_mocked_bindings(.plan_build = function(...) {
+      n <<- n + 1L
+      build(...)
+    })
+    suppressWarnings(vellum::as_vellum_scene(comp))
+    n
+  }
+  # (two cells alike: the grid gives each the panel it was fitted to)
+  expect_identical(
+    builds_of(hconcat(narrow, narrow, width = 6, height = 3)),
+    2L
   )
-  expect_length(grep("^Removed", got), 2L)
+  # a cell fitted to another panel than the grid gives it is built again
+  # where its breaks change there, on the box it was first fitted to
+  terms <- .comp_fit_terms
+  shifted <- list()
+  local_mocked_bindings(.comp_fit_terms = function(...) {
+    out <- terms(...)
+    if (!is.null(out$shift)) {
+      shifted[[length(shifted) + 1L]] <<- out$shift
+    }
+    out
+  })
+  expect_gt(builds_of(hconcat(wide, narrow, width = 6, height = 3)), 2L)
+  expect_gt(length(shifted), 0L)
+})
+
+test_that("a cell built again for other fit terms warns once", {
+  d <- data.frame(
+    t = as.Date("2000-01-01") + 0:59,
+    v = c(NA, sin(2:60 / 5)),
+    g = "a group"
+  )
+  p <- vplot(d) |> mark_line(x = t, y = v)
+  wide <- vplot(d) |> mark_line(x = t, y = v * 1e6, color = g)
+  removed <- function(comp) {
+    got <- character()
+    withCallingHandlers(
+      vellum::as_vellum_scene(comp),
+      warning = function(w) {
+        got <<- c(got, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    length(grep("^Removed", got))
+  }
+  # an aligned cell built again for its grid panel, a block built again
+  # for its block, and a freed cell built again once the legend is
+  # collected: each cell warns once, as its first build did
+  expect_identical(removed(hconcat(p, wide, width = 5, height = 3)), 2L)
+  expect_identical(
+    removed(hconcat(
+      p,
+      wide |> coord_fixed(ratio = 1e-7),
+      width = 5,
+      height = 3
+    )),
+    2L
+  )
+  expect_identical(
+    removed(hconcat(p, free(wide), width = 5, height = 3, guides = "collect")),
+    2L
+  )
 })
 
 test_that("date breaks for facet columns draw no fewer labels than the densest set that fits a panel", {
