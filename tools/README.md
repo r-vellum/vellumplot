@@ -185,19 +185,27 @@ on the same machine.
 `tools/layout-mutations.txt` lists refactor slips the net must catch (a
 dropped panel meta, a swapped drop order, a lost key scope, ...). The script
 applies each to a temporary copy of the package, runs the matrix there, and
-prints a table of failing structure snapshots and the ink result; the
-checkout is not touched. Run it on macOS, outside CI:
+prints a table of failing structure snapshots, failing relation tests (the
+matrix's other tests: relations between drawn boxes that hold with any
+fonts) and the ink result; the checkout is not touched. Run it on macOS,
+outside CI:
 
 ```sh
 Rscript tools/layout-mutations.R --lib /path/lib          # all, ~25 min
 Rscript tools/layout-mutations.R --lib /path/lib --only M07,M08
+Rscript tools/layout-mutations.R --lib /path/lib --shared-only
 Rscript tools/layout-mutations.R --lib /path/lib --only M17 \
   --corpus /path/corpus-main --gallery /path/vellumgallery
 ```
 
-`--lib` is the library with vellum and the other dependencies. `--corpus`
+`--lib` is the library with vellum and the other dependencies.
+`--shared-only` runs the matrix as the Linux CI runner checks it whatever
+its fonts: the per-system snapshots and the ink skip
+(`VELLUMPLOT_LM_SHARED_ONLY`), so a slip caught then fails on CI too.
+`--corpus`
 also installs each mutant and diffs its corpus render against a render of
-the unmutated package. Every slip must fail a structure snapshot, except a
+the unmutated package. Every slip must fail a structure snapshot or a
+relation test, except a
 pure layout constant (M17), which must fail the ink or the corpus, and a
 slip in a track model that no output shows (R03), which must fail the unit tests of the plot plan and of the
 compositions' merged track models the script also runs
