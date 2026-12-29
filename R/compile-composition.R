@@ -24,7 +24,9 @@ NULL
 # a spacer is an empty block. A composition the aligned grid cannot place
 # (`.comp_alignable()`: a design, or nothing but blocks) takes the
 # independent layout, each cell drawn in its own sub-grid, the plan solved
-# on its cell's box.
+# on its cell's box. A cell that is a plot with insets (`inset()`) aligns
+# its plot, and its insets are drawn over the solved grid
+# (`.comp_overlays()`).
 # ============================================================================
 
 # How each cell of a composition sits in the shared aligned grid: "aligned"
@@ -153,7 +155,9 @@ NULL
 # several cells are drawn over the whole figure after the grid
 # (`.draw_composition()`), so they leave the cells aligned; an inset over
 # one plot is drawn inside that plot's own layout
-# (`.comp_insets_in_plot()`), which the independent layout gives it.
+# (`.comp_insets_in_plot()`), which the independent layout gives it. A cell
+# that is such a one-plot composition aligns its plot like any cell, its
+# insets drawn over it (`.comp_overlays()`).
 .comp_alignable <- function(comp) {
   if (!length(comp@plots)) {
     return(FALSE)
@@ -164,7 +168,70 @@ NULL
   ) {
     return(FALSE)
   }
-  any(.comp_cell_modes(comp) == "aligned")
+  any(.comp_cell_modes(.comp_overlays(comp)$comp) == "aligned")
+}
+
+# Is cell `p` of a composition an overlay cell: a composition of one plot
+# with insets (`inset()`) and nothing of its own besides (no design,
+# figure labels, tags, theme or freed cell, and its plot's legend given up
+# to its parent as a nested one's is)? Its plot can take its place in the
+# grid, its insets drawn over it once the grid is solved.
+.comp_overlay_cell <- function(p) {
+  S7::S7_inherits(p, PlotComposition) &&
+    length(p@plots) == 1L &&
+    S7::S7_inherits(p@plots[[1]], PlotSpec) &&
+    length(p@insets) > 0L &&
+    is.null(p@design) &&
+    !length(Filter(Negate(is.null), p@labels)) &&
+    is.null(p@tag) &&
+    is.null(p@theme) &&
+    !length(p@free) &&
+    identical(p@guides, "collect")
+}
+
+# Composition `comp` (with its scope `scope`, `.comp_scope()`) with each
+# overlay cell (`.comp_overlay_cell()`) whose plot aligns replaced by that
+# plot, and the insets drawn over those cells: `list(comp, scope,
+# overlays)`, `overlays` one entry per cell, NULL or `list(insets, scopes)`
+# (the cell's insets and their scopes). The insets are overlays on the
+# solved grid (`.comp_draw_overlays()`), so they never move the alignment.
+# An overlay cell whose plot would be a block (aspect-locked, freed, a
+# panel grid out of line) stays a nested composition, laid out with its
+# insets on its block. Dropping one can change its neighbours' modes, so
+# the choice runs until every replaced cell aligns.
+.comp_overlays <- function(comp, scope = NULL) {
+  n <- length(comp@plots)
+  none <- list(comp = comp, scope = scope, overlays = vector("list", n))
+  if (!is.null(comp@design)) {
+    return(none)
+  }
+  cand <- which(vapply(comp@plots, .comp_overlay_cell, NA))
+  while (length(cand)) {
+    un <- comp
+    for (i in cand) {
+      un@plots[[i]] <- comp@plots[[i]]@plots[[1]]
+    }
+    modes <- .comp_cell_modes(un)
+    ok <- modes[cand] == "aligned"
+    if (all(ok)) {
+      break
+    }
+    cand <- cand[ok]
+  }
+  if (!length(cand)) {
+    return(none)
+  }
+  overlays <- vector("list", n)
+  for (i in cand) {
+    cell <- comp@plots[[i]]
+    sc <- scope$plots[[i]]
+    overlays[[i]] <- list(insets = cell@insets, scopes = sc$insets)
+    comp@plots[[i]] <- cell@plots[[1]]
+    if (!is.null(scope)) {
+      scope$plots[i] <- list(sc$plots[[1]])
+    }
+  }
+  list(comp = comp, scope = scope, overlays = overlays)
 }
 
 # Which of the aligned `cells` of `comp` are marginal cells whose
@@ -462,17 +529,7 @@ NULL
   gm <- glo$map[[i]]
   cols <- c(gm$first_col, gm$last_col)
   rows <- range(glo$merged$grow[[gm$cell$r]])
-  mm <- NULL
-  if (!is.null(null_mm) && all(is.finite(null_mm))) {
-    size <- function(units, one, at) {
-      p <- .unit_parts(units)
-      sum(ifelse(p$weight > 0, p$weight * one, p$mm)[at[1]:at[2]], na.rm = TRUE)
-    }
-    mm <- c(
-      size(glo$widths, null_mm[[1]], cols),
-      size(glo$heights, null_mm[[2]], rows)
-    )
-  }
+  mm <- .comp_span_mm(glo, rows, cols, null_mm)
   half_gap <- (glo$gap_mm %||% 0) / 2
   edge <- c(
     gm$cell$r == 1L,
@@ -482,6 +539,95 @@ NULL
   )
   room <- ifelse(edge, rep_len(m, 4L), half_gap)
   list(cols = cols, rows = rows, mm = mm, room = room)
+}
+
+# The size (mm, w / h) of the rows `rows` and columns `cols` (first and
+# last) of the solved grid `glo` when the mm of one `null` unit of the grid
+# (`null_mm`, w / h) is known, else NULL.
+.comp_span_mm <- function(glo, rows, cols, null_mm = NULL) {
+  if (is.null(null_mm) || !all(is.finite(null_mm))) {
+    return(NULL)
+  }
+  size <- function(units, one, at) {
+    p <- .unit_parts(units)
+    sum(ifelse(p$weight > 0, p$weight * one, p$mm)[at[1]:at[2]], na.rm = TRUE)
+  }
+  c(
+    size(glo$widths, null_mm[[1]], cols),
+    size(glo$heights, null_mm[[2]], rows)
+  )
+}
+
+# The rows and columns (first and last) of the solved grid `glo` that an
+# inset over aligned cell `i` (plan `pl`) aligned to `align_to` spans, as
+# a lone plot's (`.inset_span()`) but read from the grid, so a neighbour's
+# tracks or a legend the composition collected do not move it: "panel"
+# from the cell's first panel to its last, "plot" its composition row's
+# and column's block without the title, subtitle, caption and tag bands of
+# its row, "full" the whole block.
+.comp_overlay_span <- function(glo, i, pl, align_to) {
+  gm <- glo$map[[i]]
+  if (identical(align_to, "panel")) {
+    placed <- .remap_tracks(pl$lay, gm$rmap, gm$cmap)
+    return(list(
+      rows = range(placed$panel_row),
+      cols = range(placed$panel_col)
+    ))
+  }
+  r <- gm$cell$r
+  grow <- glo$merged$grow[[r]]
+  keep <- if (identical(align_to, "plot")) {
+    !glo$merged$rows[[r]]$id %in% c("tag", "title", "subtitle", "caption")
+  } else {
+    rep(TRUE, length(grow))
+  }
+  list(rows = range(grow[keep]), cols = c(gm$first_col, gm$last_col))
+}
+
+# Draw the insets of a composition's overlay cells (`overlays`,
+# `.comp_overlays()`) layered `on_top` or behind, each over its span of the
+# solved grid `glo` (`.comp_overlay_span()`) pushed as the current layout,
+# sized from the grid with one `null` unit `null_mm` mm (w / h; the inset's
+# own page when unknown), for the cells `cells` only. They draw in their
+# cell's plot context.
+.comp_draw_overlays <- function(
+  scene,
+  overlays,
+  plans,
+  glo,
+  null_mm,
+  on_top,
+  cells = seq_along(overlays)
+) {
+  for (i in intersect(cells, which(!vapply(overlays, is.null, NA)))) {
+    ov <- overlays[[i]]
+    for (k in seq_along(ov$insets)) {
+      ins <- ov$insets[[k]]
+      if (!identical(isTRUE(ins$on_top), on_top)) {
+        next
+      }
+      span <- .comp_overlay_span(glo, i, plans[[i]], ins$align_to %||% "full")
+      scene <- vellum::vl_push(
+        scene,
+        vellum::vl_viewport(
+          row = span$rows[1],
+          col = span$cols[1],
+          rowspan = span$rows[2] - span$rows[1] + 1L,
+          colspan = span$cols[2] - span$cols[1] + 1L
+        )
+      )
+      scene <- .draw_inset(
+        scene,
+        ins,
+        k,
+        .comp_span_mm(glo, span$rows, span$cols, null_mm),
+        scope = ov$scopes[[k]],
+        ctx = plans[[i]]$ctx
+      )
+      scene <- vellum::vl_pop(scene)
+    }
+  }
+  scene
 }
 
 # The plan of opaque cell plan `pl` solved on its block's box `box`
@@ -675,7 +821,7 @@ NULL
   if (!isTRUE(place$up)) {
     return(place)
   }
-  comp <- pl$nested
+  comp <- .comp_overlays(pl$nested)$comp
   rtn <- .resolve_theme(.comp_figure_theme(comp))
   fits <- if (!is.null(box$mm)) {
     .comp_fit_pages(comp, pmax(box$mm, 0), rtn, place = place)
@@ -1551,6 +1697,12 @@ NULL
   place = NULL,
   ctx
 ) {
+  # (its cells that are plots with insets align their plots, the insets
+  # drawn over them, `.comp_overlays()`)
+  ov <- .comp_overlays(comp, scope)
+  comp <- ov$comp
+  scope <- ov$scope
+  overlays <- ov$overlays
   collect <- identical(comp@guides, "collect")
   # (a nested composition whose legend its parent collected keeps the plans
   # made for that, `.comp_collect_up()`, and draws no legend of its own:
@@ -1810,6 +1962,8 @@ NULL
     }
     out
   }
+  # The insets of the cells that are plots with insets, behind every cell.
+  scene <- .comp_draw_overlays(scene, overlays, plans, glo, one$mm, FALSE)
   # Opaque cells draw first: a block's box reaches to the middle of the gap
   # beside it, and its plot background would otherwise cover the end tick
   # labels an aligned neighbour lets overhang into that gap.
@@ -1834,6 +1988,8 @@ NULL
     placed$legend_side_fit <- side_fit(i, placed)
     placed$legend_side_shift <- side_shift(i, placed)
     scene <- .draw_planned(scene, pl, placed = placed)
+    # (and its insets over it, when it is a plot with insets)
+    scene <- .comp_draw_overlays(scene, overlays, plans, glo, one$mm, TRUE, i)
   }
   for (i in which(!is.na(glo$tags))) {
     scene <- .draw_tag_corner(scene, glo$map[[i]], glo$tags[i], rt0)
