@@ -963,21 +963,44 @@ NULL
 
 # `.stat_trans_inverse()` for values whose infinite entries mark the ends of
 # the axis: an infinite value stays infinite, at the end it names in data
-# units, which a decreasing transform (the reversal) swaps.
+# units, which a decreasing transform (the reversal, or a user's decreasing
+# transform) swaps.
 .stat_trans_inverse_ends <- function(v, tr) {
   ends <- is.infinite(v)
   out <- .stat_trans_inverse(v, tr)
   if (any(ends)) {
-    fin <- unique(v[is.finite(v)])
-    decreasing <- if (length(fin) >= 2L) {
-      fin <- range(fin)
-      isTRUE(tr$inverse(fin[2]) < tr$inverse(fin[1]))
-    } else {
-      identical(tr, .STAT_REVERSE)
-    }
+    decreasing <- .stat_trans_decreasing(tr, unique(v[is.finite(v)]))
     out[ends] <- if (decreasing) -v[ends] else v[ends]
   }
   out
+}
+
+# Whether the transform `tr` runs down as its data value grows, near the
+# transformed values `fin`. Two or more values show it through the inverse
+# over their range. With fewer (an ECDF of a single value), the direction is
+# read as `.inf_map_direction()` reads a position map's, from where the
+# transform sends -Inf and Inf, and failing that (a transform with no
+# infinite end, such as the reciprocal) from the inverse just either side of
+# the one value, or of 0 when there is none.
+.stat_trans_decreasing <- function(tr, fin) {
+  if (length(fin) >= 2L) {
+    fin <- range(fin)
+    return(isTRUE(tr$inverse(fin[2]) < tr$inverse(fin[1])))
+  }
+  dir <- .inf_map_direction(tr$transform)
+  if (!is.na(dir)) {
+    return(dir < 0)
+  }
+  at <- if (length(fin)) fin[1] else 0
+  step <- max(abs(at), 1) * 1e-6
+  inv <- tryCatch(
+    suppressWarnings(tr$inverse(at + c(-step, step))),
+    error = function(e) NULL
+  )
+  is.numeric(inv) &&
+    length(inv) == 2L &&
+    all(is.finite(inv)) &&
+    inv[2] < inv[1]
 }
 
 # `v` held inside the image of `tr`'s domain, as `.stat_trans_inverse()`

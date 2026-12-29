@@ -1497,3 +1497,40 @@ test_that("mark_ecdf() leaves out the values a log axis cannot show, as ggplot2'
   ))
   expect_equal(c(0, 1, 2, 3, 3) / 3, g$y)
 })
+
+test_that("mark_ecdf() of a single value pads its step to the ends a decreasing axis runs to", {
+  neg <- scales::trans_new("neg", function(x) -x, function(x) -x)
+  d <- data.frame(x = 5)
+  # the padding rows name axis ends in data units: on a decreasing axis the
+  # step starts at the data's Inf end, which the axis draws on the left
+  for (sc in list(
+    function(p) scale_x_continuous(p, trans = neg),
+    function(p) scale_x_reverse(p)
+  )) {
+    v <- drawn_values(sc(vplot(d) |> mark_ecdf(x = x)))
+    expect_equal(v$x, c(Inf, 5, -Inf))
+    expect_equal(v$y, c(0, 1, 1))
+  }
+  # as with two or more values, where the range shows the direction
+  v <- drawn_values(
+    vplot(data.frame(x = c(5, 6))) |>
+      mark_ecdf(x = x) |>
+      scale_x_continuous(trans = neg)
+  )
+  expect_equal(v$x, c(Inf, 6, 5, -Inf))
+  # a transform with no infinite end reads its direction around the value
+  expect_true(.stat_trans_decreasing(scales::transform_reciprocal(), 0.2))
+  expect_false(.stat_trans_decreasing(.TRANSFORMS$log10, 1))
+  skip_if_not_installed("ggplot2")
+  for (gsc in list(
+    ggplot2::scale_x_continuous(transform = neg),
+    ggplot2::scale_x_reverse()
+  )) {
+    g <- ggplot2::layer_data(
+      ggplot2::ggplot(d, ggplot2::aes(x)) + ggplot2::stat_ecdf() + gsc
+    )
+    # ggplot2 keeps the padding in transformed units, where it is increasing
+    expect_equal(g$x, neg$transform(c(Inf, 5, -Inf)))
+    expect_equal(g$y, c(0, 1, 1))
+  }
+})
