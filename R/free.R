@@ -129,13 +129,6 @@ free <- function(x, type = c("panel", "label", "space"), side = "trbl") {
   st
 }
 
-# The sides (letters t, r, b, l) cell `i` of composition `comp` is freed
-# on with `type` (`free()`).
-.free_sides <- function(comp, i, type) {
-  st <- if (i <= length(comp@free)) comp@free[[i]]
-  names(st)[st == type]
-}
-
 # Is cell `i` of composition `comp` freed with `type = "panel"`
 # (`free()`)? It is then an opaque block of the aligned grid
 # (`.comp_cell_modes()`).
