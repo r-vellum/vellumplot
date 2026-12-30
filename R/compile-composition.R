@@ -1713,6 +1713,78 @@ NULL
 # The outside sides of a plan's legend groups (`.plan_legend_groups()`).
 .LEGEND_SIDES <- c("left", "right", "top", "bottom")
 
+# The merged tracks `mg` (`.comp_merge_tracks()`) of composition column or
+# row `k` (`dir`), whose cells are `ids` (plans `plans`, areas `cell`), with
+# a fixed track added at the area's edge for a cell that lays out a side
+# there itself (`.comp_own_sides()`): as large as its own tracks on that
+# side less the grid's fixed tracks between that edge and its panels, so
+# its panel area holds them and its panels come out as large as its
+# neighbours'. The track takes the room from the flexible tracks, as a
+# merged track would. Unchanged when the grid's tracks there already hold
+# them (its panels then reach past its neighbours' on that side). The
+# track is named `room-<side>` and merges no cell's track.
+.comp_own_room <- function(mg, plans, cell, ids, dir, k) {
+  sides <- if (dir == "col") c("l", "r") else c("t", "b")
+  p <- .unit_parts(do.call(c, mg$units))
+  # (a flexible track holds none of it: its share is the panels')
+  fixed <- ifelse(p$weight > 0 | is.na(p$mm), 0, p$mm)
+  room <- c(0, 0)
+  for (j in seq_along(ids)) {
+    pl <- plans[[ids[j]]]
+    own <- .comp_own_sides(pl)[sides]
+    if (!any(own)) {
+      next
+    }
+    e <- cell[[ids[j]]]
+    k0 <- if (dir == "col") e$c else e$r
+    k1 <- k0 + (if (dir == "col") e$cs else e$rs) - 1L
+    lay <- pl$lay
+    at <- if (dir == "col") lay$panel_col else lay$panel_row
+    u <- .unit_parts(if (dir == "col") lay$widths else .lay_heights(lay))
+    need <- function(idx) {
+      sum(u$mm[idx][u$weight[idx] == 0], na.rm = TRUE)
+    }
+    pos <- mg$map[[j]][at]
+    pos <- pos[!is.na(pos) & pos > 0L]
+    if (!length(pos)) {
+      next
+    }
+    if (own[[1]] && k == k0) {
+      room[1] <- max(
+        room[1],
+        need(seq_len(min(at) - 1L)) - sum(fixed[seq_len(min(pos) - 1L)])
+      )
+    }
+    if (own[[2]] && k == k1) {
+      room[2] <- max(
+        room[2],
+        need(seq_along(u$mm)[-seq_len(max(at))]) -
+          sum(fixed[-seq_len(max(pos))])
+      )
+    }
+  }
+  nm <- if (dir == "col") {
+    c("room-left", "room-right")
+  } else {
+    c("room-top", "room-bottom")
+  }
+  if (room[1] > 0.001) {
+    mg$units <- c(list(vellum::vl_unit(room[1], "mm")), mg$units)
+    mg$id <- c(nm[1], mg$id)
+    mg$k <- c(1L, mg$k)
+    mg$map <- lapply(mg$map, function(m) {
+      m[!is.na(m) & m > 0L] <- m[!is.na(m) & m > 0L] + 1L
+      m
+    })
+  }
+  if (room[2] > 0.001) {
+    mg$units <- c(mg$units, list(vellum::vl_unit(room[2], "mm")))
+    mg$id <- c(mg$id, nm[2])
+    mg$k <- c(mg$k, 1L)
+  }
+  mg
+}
+
 # Merge the tracks of `plans` (the cells of one composition row, `dir =
 # "row"`, or column, `"col"`) by track id and number (`id`, `k`, the plan's
 # track model): one merged track per (id, k) any cell has, in the order the
@@ -1962,11 +2034,27 @@ NULL
   merged_in <- function(ids, dir, k) {
     lapply(ids, function(i) .comp_cell_tracks(plans[[i]], cell[[i]], dir, k))
   }
+  # (with the room a cell's own tracks on a side it lays out itself need
+  # beyond the grid's there, `.comp_own_room()`)
   cols <- lapply(seq_len(nc), function(c) {
-    .comp_merge_tracks(merged_in(in_col(c), "col", c), "col", wts_w[c])
+    .comp_own_room(
+      .comp_merge_tracks(merged_in(in_col(c), "col", c), "col", wts_w[c]),
+      plans,
+      cell,
+      in_col(c),
+      "col",
+      c
+    )
   })
   rows <- lapply(seq_len(nr), function(r) {
-    .comp_merge_tracks(merged_in(in_row(r), "row", r), "row", wts_h[r])
+    .comp_own_room(
+      .comp_merge_tracks(merged_in(in_row(r), "row", r), "row", wts_h[r]),
+      plans,
+      cell,
+      in_row(r),
+      "row",
+      r
+    )
   })
   # Cell `i`'s own tracks of direction `dir` placed in the grid tracks `g`
   # (`gcol`, `grow`): their global index, NA for a track that merged
@@ -2355,6 +2443,10 @@ NULL
       }
     }
   }
+  # (a collapsed panel area too small for its own tracks between its
+  # panels takes room from the other flexible tracks, `.comp_grow_regions()`)
+  W$u <- .comp_grow_regions(W$u, map, "col", avail_w)
+  H$u <- .comp_grow_regions(H$u, map, "row", avail_h)
   list(
     widths = .tk_units(W),
     heights = .tk_units(H),
@@ -2391,6 +2483,79 @@ NULL
     # the merged blocks, for the merged track model (`.comp_track_model()`)
     merged = list(cols = cols, rows = rows, gcol = gcol, grow = grow)
   )
+}
+
+# Room to spare, as a share of `.PANEL_MIN_MM`, that `.comp_grow_regions()`
+# leaves each panel of a collapsed panel area, so the end-tick spacer the
+# solve adds later does not take its panels under the least size again.
+.REGION_SPARE <- 1.2
+
+# The grid tracks `u` (a list of units, one direction `dir` of the grid
+# whose cells are placed as `map`, `.composition_grid()`) on a content
+# length of `avail` mm, with the flexible tracks reweighted so the panel
+# area of each cell that collapses its panels in `dir` holds its own fixed
+# tracks between them (`inner_mm`: strips, axes and spacing, and its own
+# tracks on a side it lays out itself) plus panels of at least
+# `.PANEL_MIN_MM` (`.REGION_SPARE`). The room comes from the other flexible
+# tracks of `dir`, each keeping at least `.PANEL_MIN_MM`, so the panel area
+# grows (taking room from the other rows or columns' panels) before its
+# tracks would have to shrink (`.comp_region_squeeze()`) or the drops take
+# a neighbour's titles for it. Unchanged when every such area fits, when no
+# other flexible track can give room, or when `avail` or a fixed track's
+# size is unknown.
+.comp_grow_regions <- function(u, map, dir, avail) {
+  if (!is.finite(avail) || !length(u)) {
+    return(u)
+  }
+  p <- .unit_parts(do.call(c, u))
+  flex <- p$weight > 0
+  if (sum(flex) < 2L || anyNA(p$mm[!flex])) {
+    return(u)
+  }
+  total <- avail - sum(p$mm[!flex])
+  if (total <= 0) {
+    return(u)
+  }
+  share <- ifelse(flex, p$weight / sum(p$weight[flex]) * total, 0)
+  want <- share
+  grow <- rep(FALSE, length(u))
+  for (gm in map) {
+    rg <- gm$region
+    if (!isTRUE(rg$collapsed[[dir]]) || !isTRUE(rg$inner_mm[[dir]] > 0)) {
+      next
+    }
+    span <- rg[[if (dir == "col") "cols" else "rows"]]
+    idx <- seq(span[1], span[2])
+    fl <- idx[flex[idx]]
+    if (!length(fl)) {
+      next
+    }
+    need <- rg$inner_mm[[dir]] +
+      length(rg$weights[[dir]]) * .PANEL_MIN_MM * .REGION_SPARE
+    have <- sum(p$mm[idx][!flex[idx]]) + sum(want[fl])
+    if (have >= need) {
+      next
+    }
+    want[fl] <- want[fl] * (need - have + sum(want[fl])) / sum(want[fl])
+    grow[fl] <- TRUE
+  }
+  rest <- flex & !grow
+  if (!any(grow) || !any(rest)) {
+    return(u)
+  }
+  # (the other flexible tracks keep at least the least panel size: the
+  # growing areas take what is left above that, as far as they need)
+  room <- max(total - .PANEL_MIN_MM * sum(rest), sum(share[grow]))
+  if (sum(want[grow]) > room) {
+    add <- want[grow] - share[grow]
+    want[grow] <- share[grow] + add * (room - sum(share[grow])) / sum(add)
+  }
+  want[rest] <- share[rest] / sum(share[rest]) * (total - sum(want[grow]))
+  w <- want / total * sum(p$weight[flex])
+  for (j in which(flex)) {
+    u[[j]] <- vellum::vl_unit(w[j], "null")
+  }
+  u
 }
 
 # The track model of an aligned composition's grid, which the layout solve

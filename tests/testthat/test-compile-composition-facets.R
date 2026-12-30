@@ -307,3 +307,63 @@ test_that("a collapsed faceted cell whose strips outgrow its panel area on a sma
     pn$x1[startsWith(pn$name, "cell-3-")] <= drawn_cell(pn, 1)[["r"]] + 0.01
   ))
 })
+
+test_that("a collapsed faceted cell's panel area takes room from the other row's panels before its strips shrink", {
+  a <- fc_plot() |> labs(title = "a title")
+  b <- fc_plot() |> labs(y = "a rather long y axis title\nover two lines")
+  f3 <- fc_plot() |> facet_wrap(~cyl, ncol = 1)
+  strip_h <- function(s) {
+    nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    pn <- drawn_panels(s)
+    p <- pn[startsWith(pn$name, "cell-2-panel-"), , drop = FALSE]
+    r <- nodes[nodes$kind == "rect" & nodes$has_fill, , drop = FALSE]
+    # (the filled rects right above each of its panels: its strips)
+    vapply(
+      seq_len(nrow(p)),
+      function(j) {
+        st <- r[
+          r$x0 >= p$x0[j] - 0.01 &
+            r$x1 <= p$x1[j] + 0.01 &
+            abs(r$y1 - p$y0[j]) < 0.01 &
+            r$y0 < p$y0[j] - 0.01,
+          ,
+          drop = FALSE
+        ]
+        max(st$y1 - st$y0)
+      },
+      1
+    )
+  }
+  for (wh in list(c(6, 4), c(6, 2), c(6, 1.5))) {
+    info <- paste(wh, collapse = "x")
+    s <- suppressMessages(layout_scene(concat(
+      a,
+      f3,
+      b,
+      fc_plot(),
+      ncol = 2,
+      width = wh[1],
+      height = wh[2]
+    )))
+    expect_identical(off_page(s, wh[1], wh[2]), character(), info = info)
+    # its strips between its panels keep the height of the one above
+    # them: its panel area grew rather than squeezed them
+    h <- strip_h(s)
+    expect_near(h, h[1], 0.01, info = info)
+    # and its panel area still lines up with a's panel
+    pn <- drawn_panels(s)
+    expect_near(drawn_cell(pn, 2)[["t"]], drawn_cell(pn, 1)[["t"]], 0.01)
+    expect_near(drawn_cell(pn, 2)[["b"]], drawn_cell(pn, 1)[["b"]], 0.01)
+  }
+  # on a page that has the room, no title goes for its panels
+  s <- suppressMessages(layout_scene(concat(
+    a,
+    f3,
+    b,
+    fc_plot(),
+    ncol = 2,
+    width = 6,
+    height = 4
+  )))
+  expect_length(scene_warnings(s), 0L)
+})

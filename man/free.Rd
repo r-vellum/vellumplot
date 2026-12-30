@@ -22,9 +22,11 @@ and on each freed side its panel reaches to the edge of its cell area
 less its own axis, titles and legend there, which take no room in
 the tracks its neighbours share: \code{vconcat(a, free(b, side = "l"))}
 lines up the right edges of \code{a}'s and \code{b}'s panels, and \code{b}'s left
-edge sits next to its own y axis. Its panel then takes the share of
-the grid a panel gets less its own tracks on the freed sides, so it
-may come out smaller than its neighbours'.
+edge sits next to its own y axis. Where its own tracks on a freed
+side need more room than its neighbours' tracks there take, its cell
+takes that room from the panels it shares the grid with, so its panel
+stays as large as theirs; where they need less, its panel reaches
+past its neighbours' on that side.
 \item \code{"label"}: the panel stays aligned, but the axis title on each freed
 side sits next to the cell's own tick labels, not at the outer edge
 of the tracks its neighbours' wider labels take.
@@ -78,7 +80,8 @@ b <- vplot(mtcars) |>
 vconcat(a, b)
 # ... unless b is freed
 vconcat(a, free(b))
-# b's panel free on the left only: the right edges still line up
+# b's panel free on the left only: its y title sits by its own labels,
+# and both panels keep one width
 vconcat(a, free(b, side = "l"))
 # a's y title next to its own labels, the panels still aligned
 vconcat(free(a, "label", "l"), b)

@@ -295,6 +295,65 @@ test_that("a plot freed with type panel on the left keeps its other sides aligne
   expect_lt(fr_text(s, "disp")$x1, freed$x0[2])
 })
 
+test_that("a plot freed with type panel on the left with the wider axis keeps its panel as wide as its neighbour's", {
+  a <- fr_plot()
+  b <- fr_plot("hp", "disp") |>
+    labs(y = "a rather long y axis title\nover two lines")
+  for (w in c(10, 6)) {
+    s <- layout_scene(vconcat(a, free(b, side = "l"), width = w, height = 6))
+    pn <- drawn_panels(s)
+    info <- paste(w, "in")
+    # its own axis is wider than a's: the column takes the room for it, so
+    # both panels keep one width and both edges
+    expect_near(drawn_cell(pn, 2)[["l"]], drawn_cell(pn, 1)[["l"]], 0.01, info)
+    expect_near(drawn_cell(pn, 2)[["r"]], drawn_cell(pn, 1)[["r"]], 0.01, info)
+    expect_length(off_page(s, w, 6), 0L)
+    # its axis title sits left of its own labels, on the page
+    tx <- drawn_text(s)
+    expect_lt(
+      max(tx$x1[tx$label == "over two lines"]),
+      drawn_cell(pn, 2)[["l"]]
+    )
+  }
+  # side by side, the freed cell's column takes the room for its axis from
+  # the panels of both, which stay equal
+  pn <- drawn_panels(layout_scene(
+    hconcat(a, free(b, side = "l"), width = 9, height = 4)
+  ))
+  width <- function(k) drawn_cell(pn, k)[["r"]] - drawn_cell(pn, k)[["l"]]
+  expect_near(width(2), width(1), 0.01)
+  # a spanning area freed on the left keeps its panel as wide as those of
+  # the column beside it
+  pn <- drawn_panels(layout_scene(concat(
+    free(b, side = "l"),
+    a,
+    fr_plot("qsec", "drat"),
+    design = "AB\nAC",
+    width = 9,
+    height = 6
+  )))
+  expect_near(width(1), width(2), 0.01)
+  expect_near(width(3), width(2), 0.01)
+})
+
+test_that("a plot freed with type panel on the left keeps its legend and axis on a small page", {
+  a <- fr_plot() |> add_marginal(type = "density")
+  b <- vplot(transform(mtcars, carb_f = factor(carb))) |>
+    mark_point(x = hp, y = disp, colour = carb_f) |>
+    labs(y = "a rather long y axis title\nover two lines")
+  for (wh in list(c(8, 6), c(5, 4), c(3, 2.5))) {
+    s <- suppressMessages(layout_scene(vconcat(
+      a,
+      free(b, side = "l"),
+      width = wh[1],
+      height = wh[2]
+    )))
+    expect_length(off_page(s, wh[1], wh[2]), 0L)
+    pn <- drawn_panels(s)
+    expect_true(all(pn$x1 - pn$x0 > 0), info = paste(wh, collapse = "x"))
+  }
+})
+
 test_that("a plot freed with type panel on the top and bottom keeps its left and right aligned", {
   a <- fr_plot() |>
     labs(title = "a title", x = "a two-line\nx title")
@@ -338,9 +397,9 @@ test_that("a plot freed with type panel on one side and type label on another co
   gap <- fr_text(s, "weight")$y0 - max(fr_text(s, "3")$y1)
   expect_gt(gap, 0)
   expect_lt(gap, fr_text(s, "horsepower")$y0 - pn$y1[3] - 5)
-  # alone in its column, its panel takes the column's share less its own
-  # axis, which the grid's columns leave out: narrower than b's
-  expect_lt(pn$x1[2] - pn$x0[2], pn$x1[3] - pn$x0[3] - 5)
+  # alone in its column, its column takes the room its own axis needs, so
+  # its panel is as wide as b's
+  expect_near(pn$x1[2] - pn$x0[2], pn$x1[3] - pn$x0[3], 0.01)
 })
 
 test_that("a plot freed with type panel on some sides squeezes through the drops on a small page", {
@@ -421,9 +480,8 @@ test_that("a faceted plot freed with type panel on some sides keeps its panels e
   expect_near(size(pn, 2, "w"), size(pn, 1, "w")[1], 0.01)
   expect_near(size(pn, 2, "h"), size(pn, 1, "h")[1], 0.01)
   # freed on the bottom under the same plot: its panels stay equal to each
-  # other and as wide as the ones above, and its panel area and its own x
-  # axis below it together take the height the plot above gives its panel
-  # area alone (both rows share the grid's panel weight alike)
+  # other and as wide as the ones above, and its panel area is as tall as
+  # the one above, its own x axis below it in room its row takes for it
   s <- vellum::as_vellum_scene(
     vconcat(f3col, free(f3col, side = "b"), width = 5, height = 7)
   )
@@ -434,13 +492,17 @@ test_that("a faceted plot freed with type panel on some sides keeps its panels e
     p <- pn[grepl(sprintf("^cell-%d-", k), pn$name), , drop = FALSE]
     c(t = min(p$y0), b = max(p$y1))
   }
+  expect_near(
+    area(2)[["b"]] - area(2)[["t"]],
+    area(1)[["b"]] - area(1)[["t"]],
+    0.01
+  )
   tx <- drawn_text(s)
-  title2 <- max(tx$y1[tx$label == "hp"])
-  with_axis <- title2 - area(2)[["t"]]
-  above <- area(1)[["b"]] - area(1)[["t"]]
-  # (the title's box ends at most its bottom margin short of its track)
-  expect_lte(with_axis, above + 0.5)
-  expect_gt(with_axis, above - 6)
+  expect_gt(
+    min(tx$y0[tx$label == "hp" & tx$y0 > area(2)[["b"]]]),
+    area(2)[["b"]]
+  )
+  expect_length(off_page(s, 5, 7), 0L)
 })
 
 test_that("a freed plot's x title and bottom legend stay on the page", {

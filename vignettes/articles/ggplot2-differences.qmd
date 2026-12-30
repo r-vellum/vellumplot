@@ -1059,7 +1059,16 @@ labels; `type = "space"` keeps the panel aligned and lets the axis on each
 freed side take no room in the tracks it shares, so it reaches past them.
 The settings are kept per side: freeing other sides adds them, and freeing
 a side twice overwrites it with a warning, as in patchwork.
-Three differences:
+Four differences:
+
+- Where a plot freed on some sides needs more room for its own axis,
+  titles and legend on a freed side than its neighbours' tracks there
+  take, its column (or row) takes that room from the panels it shares the
+  grid with, so its panel stays as large as its neighbours'. In
+  `vconcat(a, free(b, side = "l"))` with the longer y labels on `b`, both
+  panels keep one width and `a`'s panel starts as far right as `b`'s.
+  patchwork gives the freed plot's panel its area less its own axis, so it
+  comes out narrower than `a`'s.
 
 - A composition freed with `type = "panel"` must be freed on all four
   sides (`"trbl"`, possibly over several calls); freeing some of its sides
@@ -1112,11 +1121,15 @@ panel by panel; in a tie the smaller count does, so in
 `hconcat(p, p |> facet_wrap(~cyl, ncol = 1))` the faceted plot is the one
 whose panels collapse into one area.
 
-On a page too small for it, the collapsed cell gives up its rows in the
-drop order with every other cell, but its inner strips and axes stay: its
-panels squeeze between them, as a lone plot's do, and where even those
-outgrow its panel area they shrink to fit it rather than run past its
-neighbours' panels. patchwork drops nothing.
+On a smaller page, the collapsed cell's panel area first takes room from
+the panels of the composition's other rows (or columns), each of which
+keeps at least 5 mm, so its inner strips and axes keep their size and its
+neighbours keep their titles. On a page too small for that, it gives up
+its rows in the drop order with every other cell, but its inner strips and
+axes stay: its panels squeeze between them, as a lone plot's do, and where
+even those outgrow its panel area they shrink to fit it rather than run
+past its neighbours' panels. patchwork keeps every row's share and drops
+nothing.
 
 ### A nested composition takes its whole cell area
 
