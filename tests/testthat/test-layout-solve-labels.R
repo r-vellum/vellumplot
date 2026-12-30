@@ -416,12 +416,13 @@ test_that("y titles of cells stacked in a column share the height between them",
   expect_identical(sort(both$label), sort(c("mpg", word)))
   expect_true(apart(both))
   # titles of a nested composition above a cell whose title fits beside
-  # its own panels keep the room the cell does not need
+  # its own panels keep the room the cell does not need (more than half
+  # the height between them)
   s <- layout_scene(vconcat(
     vconcat(cp(word), cp(word)),
     cp(word),
     width = 4,
-    height = 4
+    height = 4.5
   ))
   expect_identical(nrow(y_titles(s)), 2L)
   expect_true(apart(y_titles(s)))
