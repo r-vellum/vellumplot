@@ -1031,3 +1031,61 @@ test_that("a cell's inside legend left out is reported once when a date cell bes
     })
   }
 })
+
+# --- an inside legend's row of guides wraps into rows -------------------------
+
+# Points coloured by four levels and shaped by three, their two legends set
+# side by side inside the panels (`legend.box = "horizontal"`).
+pp_two_guides_row <- function() {
+  d <- data.frame(
+    x = 1:12,
+    y = 1:12,
+    k = factor(sprintf("colour %02d", rep(1:4, 3))),
+    s = factor(sprintf("shape %02d", rep(1:3, 4)))
+  )
+  vplot(d) |>
+    mark_point(x = x, y = y, color = k, shape = s) |>
+    theme(legend.position = "inside", legend.box = "horizontal")
+}
+pp_two_guides_labels <- c(
+  "k",
+  "s",
+  sprintf("colour %02d", 1:4),
+  sprintf("shape %02d", 1:3)
+)
+
+test_that("an inside legend's guides side by side wrap into rows inside a narrow plot", {
+  labs <- pp_two_guides_labels
+  p <- pp_two_guides_row()
+  s <- layout_scene(S7::set_props(p, width = 1.8, height = 3))
+  expect_identical(scene_warnings(s), character())
+  expect_setequal(intersect(drawn_text(s)$label, labs), labs)
+  pp_expect_inside(pp_legend_ink(s, labs), pp_area(s))
+  # (the two guides sit one above the other: each guide's labels span less
+  # than the panel width, and the colour guide sits wholly above the shape
+  # guide)
+  colour <- pp_legend_ink(s, c("k", sprintf("colour %02d", 1:4)))
+  shape <- pp_legend_ink(s, c("s", sprintf("shape %02d", 1:3)))
+  expect_lte(colour[["b"]], shape[["t"]])
+  expect_length(off_page(s, 1.8, 3), 0L)
+})
+
+test_that("an inside legend's guides side by side wrap in a composition cell and a faceted plot", {
+  labs <- pp_two_guides_labels
+  tall <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(y = "a tall\nneighbour\ntitle")
+  s <- layout_scene(
+    S7::set_props(hconcat(tall, pp_two_guides_row()), width = 3.4, height = 3)
+  )
+  expect_identical(scene_warnings(s), character())
+  expect_setequal(intersect(drawn_text(s)$label, labs), labs)
+  pp_expect_inside(pp_legend_ink(s, labs), drawn_cell(drawn_panels(s), 2))
+  expect_length(off_page(s, 3.4, 3), 0L)
+  f <- pp_two_guides_row() |> facet_wrap(~ x > 6)
+  s <- layout_scene(S7::set_props(f, width = 2.4, height = 3))
+  expect_identical(scene_warnings(s), character())
+  expect_setequal(intersect(drawn_text(s)$label, labs), labs)
+  pp_expect_inside(pp_legend_ink(s, labs), pp_area(s))
+  expect_length(off_page(s, 2.4, 3), 0L)
+})
