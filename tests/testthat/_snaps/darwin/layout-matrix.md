@@ -226,7 +226,7 @@
       container=fallback facet=none legend=inside sec=both coord=fixed marginal=none inset=plot xlab=short page=narrow titles=none interact=keys anim=none
       warning: Not enough room for the panels: left out the cell secondary y axes, cell legends, cell y-axis titles, cell y tick labels (with their ticks), inset title, inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
+      i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -3642,7 +3642,7 @@
       case 28 b00ad87657154fcf856212eeb9887b51
       case 29 5d7713f1a37aebd32c3232e91b42d39e
       case 30 0877d05a0946e2f486a0d6cd803ed44b
-      case 31 840d2693ea565b8deb6a5948bdc42315
+      case 31 e4d39774d6ff63e8957d01e6fb83a487
       case 32 5beb33eccdf5f3ede57f0a7f201b0302
       case 33 70c3873524d853b9ff19eb9b84b76ac3
       case 34 1a5c7456c896fc62c24ab2103872d06c
@@ -3667,7 +3667,7 @@
       case 53 bdfd6396206724ff7aaba962aa0c00ee
       case 54 444691eedcf9bb625436d3b3912f853e b94b7db7d15cc017d715a3aec1dde2fa
       case 55 57c30eee23343363710b66876abb7b98
-      case 56 acba9354a520ad50583da060e46c8b7b 7faaa495f56a0edded6289439a3449df
+      case 56 92f6e27ccdff652a6f19c933e1bdda22 d8380958dd1dc17e536045da0af942ad
       case 57 ee19379d37a79d27ef66e55962089b69
       case 58 d06720b2b1e879975eee1a4b10000e24
       case 59 ef3f05fef99caac118aad54252c5e71f

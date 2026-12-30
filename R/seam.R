@@ -1739,32 +1739,40 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 # wrapped into columns as a legend beside the panels wraps them to its
 # height (`.legend_pack()`), else wrapped with its keys shrunk to the
 # height of a label line, the smallest that still shortens a key row (a
-# row is never shorter than its label, `.guide_height_mm()`). Returns the
-# box (`.legend_inside_box()`), or NULL when it does not fit even then,
-# with the directions it runs short in (`dirs`: "row" too tall, "col" too
-# wide).
+# row is never shorter than its label, `.guide_height_mm()`). A legend fits
+# when its box less the outer `legend.margin` does: the margin is empty
+# room that may hang over the panels' edge, as it did before legends were
+# fitted, and so may the half key-row gap above its first row and below
+# its last (each key row's pitch holds a whole gap). Returns the box (`.legend_inside_box()`), or NULL when it does
+# not fit even then, with the directions it runs short in (`dirs`: "row"
+# too tall, "col" too wide).
 .legend_inside_fit <- function(guides, rt, area) {
-  box <- .legend_inside_box(guides, rt)
-  fits <- function(b) {
-    b[[1]] <= area[["w"]] + 0.01 && b[[2]] <= area[["h"]] + 0.01
+  m <- .legend_metrics(rt)
+  mw <- m$margin[2] + m$margin[4]
+  mh <- m$margin[1] + m$margin[3] + m$row_gap
+  over <- function(b) {
+    c(
+      row = b[[2]] - mh > area[["h"]] + 0.01,
+      col = b[[1]] - mw > area[["w"]] + 0.01
+    )
   }
-  if (fits(box)) {
+  box <- .legend_inside_box(guides, rt)
+  if (!any(over(box))) {
     return(list(box = box))
   }
-  m <- .legend_metrics(rt)
   packed <- function(m) {
     pack <- .legend_pack(
       guides,
       rt,
       "vertical",
-      area[["h"]] - m$margin[1] - m$margin[3],
+      area[["h"]],
       m = m,
-      across = area[["w"]]
+      across = area[["w"]] + mw
     )
     list(pack$width, pack$height, pack = pack)
   }
   box <- packed(m)
-  if (fits(box)) {
+  if (!any(over(box))) {
     return(list(box = box))
   }
   small <- m
@@ -1772,34 +1780,59 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   small$key_w <- min(m$key_w, m$text_h)
   small$key_h <- min(m$key_h, m$text_h)
   box <- packed(small)
-  if (fits(box)) {
+  if (!any(over(box))) {
     return(list(box = box))
   }
-  list(
-    box = NULL,
-    dirs = c(
-      if (box[[2]] > area[["h"]] + 0.01) "row",
-      if (box[[1]] > area[["w"]] + 0.01) "col"
-    )
-  )
+  list(box = NULL, dirs = names(which(over(box))))
+}
+
+# Is an inside legend at `at` (panel-area fractions, x / y), justified at
+# `just`, of size `box` (mm, w / h) placed outside the panel area (`area`,
+# mm, w / h) on purpose: its position off the area (below 0 or above 1),
+# or its box wholly past an edge along either axis (`c(1, 0.5)` justified
+# `c(0, 0.5)` sits just right of the panels, as in ggplot2)? Such a legend
+# is neither fitted nor moved.
+.legend_inside_outside <- function(at, just, box, area) {
+  for (k in 1:2) {
+    lo <- at[k] * area[[k]] - just[k] * box[[k]]
+    if (
+      at[k] < 0 ||
+        at[k] > 1 ||
+        lo >= area[[k]] - 0.01 ||
+        lo + box[[k]] <= 0.01
+    ) {
+      return(TRUE)
+    }
+  }
+  FALSE
 }
 
 # The position `at` (panel-area fractions, x / y) of an inside legend of
-# size `box` (mm, w / h) justified at `just`, moved just far enough that the
-# legend stays inside the panel area (`area`, mm, w / h). Only a position
-# on the panel area (0 to 1) moves: one off it puts the legend outside on
-# purpose.
-.legend_inside_clamp <- function(at, just, box, area) {
+# size `box` (mm, w / h) justified at `just`, moved just far enough that
+# its box less the outer legend margins `margin` (mm, t / r / b / l) stays
+# inside the panel area (`area`, mm, w / h). A box that does not fit along
+# an axis stays where it is along it.
+.legend_inside_clamp <- function(at, just, box, area, margin) {
+  # (the margins before and after the box, along x then y: the box's y
+  # runs up from its bottom)
+  before <- c(margin[4], margin[3])
+  after <- c(margin[2], margin[1])
   for (k in 1:2) {
     a <- area[[k]]
-    s <- box[[k]]
-    if (at[k] < 0 || at[k] > 1 || !is.finite(a) || a <= 0 || s > a) {
+    lo <- at[k] * a - just[k] * box[[k]] + before[k]
+    hi <- at[k] * a - just[k] * box[[k]] + box[[k]] - after[k]
+    if (!is.finite(a) || a <= 0 || hi - lo > a) {
       next
     }
-    lo <- at[k] * a - just[k] * s
-    kept <- min(max(lo, 0), a - s)
-    if (abs(kept - lo) > 1e-6) {
-      at[k] <- (kept + just[k] * s) / a
+    shift <- if (lo < 0) {
+      -lo
+    } else if (hi > a) {
+      a - hi
+    } else {
+      0
+    }
+    if (abs(shift) > 1e-6) {
+      at[k] <- at[k] + shift / a
     }
   }
   at

@@ -4230,7 +4230,8 @@ NULL
   # as a lone plot's does, `.plan_fit_inside()`)
   mm <- .comp_grid_mm(lay$glo, .comp_null_mm(lay$glo, lay$m, page))
   for (i in which(!vapply(thinned, .comp_block, NA))) {
-    area <- .comp_cell_panel_mm(lay$glo, i, mm, "region")
+    area <- .comp_cell_panel_mm(lay$glo, i, mm, "region") -
+      .lay_outer_mm(thinned[[i]]$lay, .comp_own_sides(thinned[[i]]))
     thinned[[i]] <- .plan_fit_inside(thinned[[i]], area)
     if (length(thinned[[i]]$inside_legend_dropped)) {
       dropped <- union(dropped, .overrun_label("legend_cols", box = "cell"))

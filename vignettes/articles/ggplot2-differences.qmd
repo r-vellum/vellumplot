@@ -911,10 +911,13 @@ against): a legend too tall or wide wraps its keys into more columns, as a
 legend beside the panels does, then shrinks its keys to the height of a
 label line, and one that still does not fit is left out with the warning
 a legend beside the panels gives. A legend that fits but whose
-justification would hang it past an edge moves just far enough to sit
-inside. A legend that fits as it is keeps its size and place. A position
-off the panel area (below 0 or above 1) is kept, as it puts the legend
-outside on purpose.
+justification would hang it over an edge moves just far enough to sit
+inside. A legend fits when its keys, title and labels do: its outer
+`legend.margin` may hang over the edge, so a legend that fits as it is
+keeps its size and place. A legend placed wholly outside the panel area,
+by a position below 0 or above 1 or by a position on an edge justified
+away from the panels (`legend.position.inside = c(1, 0.5)` with
+`legend.justification = c(0, 0.5)`), is left where it is, as in ggplot2.
 
 Why: a legend that runs off the page or over another plot hides what it
 covers and loses keys, with no sign that anything went wrong.

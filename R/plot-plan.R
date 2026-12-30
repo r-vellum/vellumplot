@@ -817,8 +817,9 @@ NULL
 # that does not fit even wrapped with small keys is left out of the plan
 # (its layout's inside group and its guides), and `inside_legend_dropped`
 # names the directions it ran short in, for the overrun warning. A legend
-# that fits as it is keeps its box and position. NULL `area` (an unknown
-# box) leaves the plan as it is.
+# that fits as it is keeps its box and position, and one placed outside the
+# panel area on purpose (`.legend_inside_outside()`) is left as it is. NULL
+# `area` (an unknown box) leaves the plan as it is.
 .plan_fit_inside <- function(plan, area) {
   lay <- plan$lay
   inside <- lay$legend_groups$inside
@@ -828,6 +829,11 @@ NULL
       is.null(lay$legend_inside) ||
       !length(inside)
   ) {
+    return(plan)
+  }
+  li <- lay$legend_inside
+  natural <- .legend_inside_box(inside, plan$rt)
+  if (.legend_inside_outside(li$pos, li$just, unlist(natural[1:2]), area)) {
     return(plan)
   }
   fit <- .legend_inside_fit(inside, plan$rt, area)
@@ -840,14 +846,31 @@ NULL
   } else {
     lay$legend_inside_box <- fit$box
     lay$legend_inside$pos <- .legend_inside_clamp(
-      lay$legend_inside$pos,
-      lay$legend_inside$just,
+      li$pos,
+      li$just,
       unlist(fit$box[1:2]),
-      area
+      area,
+      fit$box$pack$m$margin
     )
   }
   plan$lay <- lay
   plan
+}
+
+# The room (mm, w / h) the tracks of layout `lay` take outside its panels
+# on the sides `own` (t, r, b, l, a logical vector): what an aligned cell
+# that lays those sides out itself holds inside its panel region
+# (`.comp_own_sides()`), around the panels its inside legend is drawn on.
+.lay_outer_mm <- function(lay, own) {
+  w <- .unit_parts(lay$widths)$mm
+  h <- .unit_parts(.lay_heights(lay))$mm
+  side <- function(x, idx) sum(x[idx], na.rm = TRUE)
+  c(
+    w = (if (own[["l"]]) side(w, seq_len(min(lay$panel_col) - 1L)) else 0) +
+      (if (own[["r"]]) side(w, -seq_len(max(lay$panel_col))) else 0),
+    h = (if (own[["t"]]) side(h, seq_len(min(lay$panel_row) - 1L)) else 0) +
+      (if (own[["b"]]) side(h, -seq_len(max(lay$panel_row))) else 0)
+  )
 }
 
 # The size (mm, w / h) of the panel area of layout `lay` drawn on a `page`
