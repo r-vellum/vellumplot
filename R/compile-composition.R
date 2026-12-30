@@ -4989,9 +4989,9 @@ NULL
       .axis_rot(hv$h, rt[["axis.text.x"]]),
       .axis_rot(hv$v, rt[["axis.text.y"]]),
       room = room,
-      wrapped = c(
-        x = .any_wrap(pl$lay$xwrap_mm),
-        x2 = .any_wrap(pl$lay$x2wrap_mm)
+      wrap_mm = list(
+        x = pl$lay$xwrap_mm %||% NA_real_,
+        x2 = pl$lay$x2wrap_mm %||% NA_real_
       )
     )
     for (f in c(

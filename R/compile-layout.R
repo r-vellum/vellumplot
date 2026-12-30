@@ -3906,8 +3906,8 @@ NULL
   if (!polar) {
     # The panel's extent on the page even when the fixed tracks overrun it
     # (0 then: the panel is squeezed away), for thinning the labels of a
-    # panel too small to hold them. Wrapped x labels already fit
-    # their ticks.
+    # panel too small to hold them. Wrapped x labels fit their ticks
+    # unless a word is wider than its budget (`.x_wrapped_keep()`).
     short <- .panel_mm(
       W$u,
       H$u,
@@ -3929,7 +3929,7 @@ NULL
       short,
       xrot,
       yrot,
-      wrapped = c(x = .any_wrap(xwrap_mm), x2 = .any_wrap(x2wrap_mm))
+      wrap_mm = list(x = xwrap_mm, x2 = x2wrap_mm)
     )
   }
 

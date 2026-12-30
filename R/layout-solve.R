@@ -685,6 +685,65 @@ NULL
   ))
 }
 
+# The keep mask of the x tick labels of scale `sc` wrapped to budgets
+# `wrap_mm` (`.x_wrap_budget()`) on a panel `panel_mm` wide, or NULL to keep
+# them all. A wrapped label breaks into lines no wider than its budget,
+# except where a word is wider (one too short to hyphenate, or too long for
+# `.HYPHEN_MAX_LINES` pieces): that word keeps a line of its own, and the
+# label is as wide as its widest drawn line. Such labels can overlap their
+# neighbours; then the axis thins by the overlap rule (`.regular_keep()`),
+# with each label as wide as its widest line and `.TICK_WRAP_GAP_MM`
+# between labels, as the budgets keep them; a thinned label also keeps
+# inside `room` (mm beyond the panel's left and right edge, as for
+# `.axis_keep()`), so it does not reach into a neighbouring cell. Labels
+# whose lines all fit their budgets cannot overlap and are kept. Rich
+# labels wrap as they always have.
+.x_wrapped_keep <- function(sc, el, wrap_mm, panel_mm, room = c(Inf, Inf)) {
+  labs <- sc$labels
+  b <- suppressWarnings(as.numeric(sc$breaks))
+  n <- length(b)
+  if (
+    !.any_wrap(wrap_mm) ||
+      !is.character(labs) ||
+      length(labs) != n ||
+      n < 2L ||
+      !isTRUE(panel_mm > 0) ||
+      .is_blank(el)
+  ) {
+    return(NULL)
+  }
+  wrap_mm <- rep_len(wrap_mm, n)
+  size <- .tick_widths_mm(labs, el)
+  over <- FALSE
+  for (i in which(is.finite(wrap_mm) & wrap_mm > 0 & size > wrap_mm)) {
+    l <- .hyphenate_label(labs[[i]], el, wrap_mm[[i]])
+    words <- strsplit(l, "\\s+", perl = TRUE)[[1]]
+    words <- words[nzchar(words)]
+    widest <- if (length(words)) {
+      max(.el_strwidth(words, el, features = .TNUM))
+    } else {
+      0
+    }
+    over <- over || widest > wrap_mm[[i]] + 0.01
+    size[[i]] <- max(widest, wrap_mm[[i]])
+  }
+  if (!over) {
+    return(NULL)
+  }
+  dom <- suppressWarnings(range(as.numeric(sc$domain)))
+  centre <- (b - dom[1]) / diff(dom) * panel_mm
+  out <- centre - size / 2 < -room[1] - 1e-9 |
+    centre + size / 2 > panel_mm + room[2] + 1e-9
+  centre[out] <- NA_real_
+  # (labels exactly as wide as their budgets just touch the gap: a small
+  # tolerance keeps them)
+  keep <- .regular_keep(centre, size + .TICK_WRAP_GAP_MM - 0.01)
+  if (all(keep | !is.finite(centre))) {
+    return(NULL)
+  }
+  keep
+}
+
 # --- the thinning step ---------------------------------------------------------
 
 # The tick-label keep masks of a plot's panels (`.axis_keep()`): the
@@ -694,8 +753,10 @@ NULL
 # overrun the box (0 then; NA: unknown); `xrot` / `yrot` the tick labels'
 # rotations. Every axis a panel draws thins, the secondary ones too (they
 # keep the plain guide, turned only by the theme's angle). Labels
-# wrapped to their ticks (`wrapped`, for the primary and secondary x axes)
-# are left as wrapped. Thinned labels keep inside the room beside the panel:
+# wrapped to their ticks (`wrap_mm`, the budgets of the primary and
+# secondary x axes, `.x_wrap_budget()`) are left as wrapped, unless a word
+# wider than its budget makes a wrapped label overlap its neighbour
+# (`.x_wrapped_keep()`). Thinned labels keep inside the room beside the panel:
 # half the panel spacing towards a neighbouring panel, and
 # `room` (mm, per axis the low and high side: left / right, bottom / top)
 # towards the edge of the plot (`Inf`: the end-tick spacer holds them) or,
@@ -718,8 +779,10 @@ NULL
   xrot,
   yrot,
   room = list(x = c(Inf, Inf), y = c(Inf, Inf)),
-  wrapped = c(x = FALSE, x2 = FALSE)
+  wrap_mm = list(x = NA_real_, x2 = NA_real_)
 ) {
+  wrapped <- vapply(wrap_mm[c("x", "x2")], .any_wrap, logical(1))
+  names(wrapped) <- c("x", "x2")
   R <- built$fa$R
   C <- built$fa$C
   half <- c(
@@ -770,7 +833,19 @@ NULL
       y = pmin(c(lo_y, hi_y), room$y)
     )
   }
-  keep_x <- function(sc, rot, wrap, rm, pair = FALSE) {
+  keep_x <- function(sc, rot, wrap, rm, pair = FALSE, budget = NA_real_) {
+    if (wrap) {
+      keep <- .x_wrapped_keep(
+        sc,
+        rt[["axis.text.x"]],
+        budget,
+        short[["w"]],
+        rm$x
+      )
+      if (!is.null(keep)) {
+        return(keep)
+      }
+    }
     .axis_keep(
       sc,
       rt[["axis.text.x"]],
@@ -801,10 +876,23 @@ NULL
   panel_hv <- function(p) .hv_roles(p$x_sc, p$y_sc, flip)
   if (isTRUE(built$free_x)) {
     out$x_keep_panels <- lapply(built$panels, function(p) {
-      keep_x(panel_hv(p)$h, xrot, wrapped[["x"]], side_room(p$r, p$c))
+      keep_x(
+        panel_hv(p)$h,
+        xrot,
+        wrapped[["x"]],
+        side_room(p$r, p$c),
+        budget = wrap_mm[["x"]]
+      )
     })
   } else {
-    out$x_keep <- keep_x(hv$h, xrot, wrapped[["x"]], shared, pair = pair_x)
+    out$x_keep <- keep_x(
+      hv$h,
+      xrot,
+      wrapped[["x"]],
+      shared,
+      pair = pair_x,
+      budget = wrap_mm[["x"]]
+    )
   }
   if (isTRUE(built$free_y)) {
     out$y_keep_panels <- lapply(built$panels, function(p) {
@@ -822,7 +910,8 @@ NULL
         .axis_rot(sc, rt[["axis.text.x.top"]]),
         wrapped[["x2"]],
         rm,
-        pair
+        pair,
+        budget = wrap_mm[["x2"]]
       )
     }
     if (isTRUE(built$free_x)) {
