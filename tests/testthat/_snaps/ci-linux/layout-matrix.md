@@ -818,9 +818,9 @@
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-panel-1-2 {layer-1-point-g2}
       cell-1-panel-1-3 {layer-1-point-g3}
-      cell-1-axis-x-4
-      cell-1-axis-x-6
-      cell-1-axis-x-8
+      cell-1-axis-x-3
+      cell-1-axis-x-10
+      cell-1-axis-x-12
       cell-1-strip-1-1
       cell-1-strip-1-2
       cell-1-strip-1-3
@@ -872,9 +872,9 @@
       model cell-1-panel-1-3 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
-      model cell-1-axis-x-4 (no meta)
-      model cell-1-axis-x-6 (no meta)
-      model cell-1-axis-x-8 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-x-10 (no meta)
+      model cell-1-axis-x-12 (no meta)
       model cell-1-strip-1-1 (no meta)
       model cell-1-strip-1-2 (no meta)
       model cell-1-strip-1-3 (no meta)
@@ -1388,12 +1388,12 @@
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-panel-1-2 {layer-1-point-g3}
       cell-2-panel-2-1 {layer-1-point-g4}
-      cell-2-axis-y-5
       cell-2-axis-y-8
-      cell-2-axis-x-3
-      cell-2-axis-x-5
-      cell-2-axis-x2-3
-      cell-2-axis-x2-5
+      cell-2-axis-y-20
+      cell-2-axis-x-8
+      cell-2-axis-x-10
+      cell-2-axis-x2-8
+      cell-2-axis-x2-10
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -1435,12 +1435,12 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-axis-y-5 (no meta)
       model cell-2-axis-y-8 (no meta)
-      model cell-2-axis-x-3 (no meta)
-      model cell-2-axis-x-5 (no meta)
-      model cell-2-axis-x2-3 (no meta)
-      model cell-2-axis-x2-5 (no meta)
+      model cell-2-axis-y-20 (no meta)
+      model cell-2-axis-x-8 (no meta)
+      model cell-2-axis-x-10 (no meta)
+      model cell-2-axis-x2-8 (no meta)
+      model cell-2-axis-x2-10 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -2300,10 +2300,10 @@
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-panel-1-2 {layer-1-point-g3}
       cell-2-panel-2-1 {layer-1-point-g4}
-      cell-2-axis-y-3
-      cell-2-axis-y-6
-      cell-2-axis-x-3
-      cell-2-axis-x-5
+      cell-2-axis-y-7
+      cell-2-axis-y-16
+      cell-2-axis-x-10
+      cell-2-axis-x-12
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -2343,10 +2343,10 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-axis-y-3 (no meta)
-      model cell-2-axis-y-6 (no meta)
-      model cell-2-axis-x-3 (no meta)
-      model cell-2-axis-x-5 (no meta)
+      model cell-2-axis-y-7 (no meta)
+      model cell-2-axis-y-16 (no meta)
+      model cell-2-axis-x-10 (no meta)
+      model cell-2-axis-x-12 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -2690,9 +2690,9 @@
       cell-1-panel-2-1
       cell-1-panel-2-2 {layer-1-point-g3}
       cell-1-panel-2-3 {layer-1-point-g4}
-      cell-1-axis-x-4
-      cell-1-axis-x-6
-      cell-1-axis-x-8
+      cell-1-axis-x-3
+      cell-1-axis-x-11
+      cell-1-axis-x-13
       cell-1-strip-col-1
       cell-1-strip-col-2
       cell-1-strip-col-3
@@ -2743,9 +2743,9 @@
       model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-axis-x-4 (no meta)
-      model cell-1-axis-x-6 (no meta)
-      model cell-1-axis-x-8 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-x-11 (no meta)
+      model cell-1-axis-x-13 (no meta)
       model cell-1-strip-col-1 (no meta)
       model cell-1-strip-col-2 (no meta)
       model cell-1-strip-col-3 (no meta)
@@ -2986,8 +2986,8 @@
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-panel-1-2 {layer-1-point-g3}
       cell-2-panel-2-1 {layer-1-point-g4}
-      cell-2-axis-y-3
-      cell-2-axis-y-6
+      cell-2-axis-y-5
+      cell-2-axis-y-14
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -3011,8 +3011,8 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-axis-y-3 (no meta)
-      model cell-2-axis-y-6 (no meta)
+      model cell-2-axis-y-5 (no meta)
+      model cell-2-axis-y-14 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -3298,8 +3298,8 @@
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-3-panel-1-1 {layer-1-point-g3}
-      cell-3-axis-y-4
-      cell-3-axis-x-4
+      cell-3-axis-y-14
+      cell-3-axis-x-3
       cell-3-axis-title-y
       cell-3-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1
@@ -3325,8 +3325,8 @@
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[1, 5] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 5] grid=TRUE/TRUE
-      model cell-3-axis-y-4 (no meta)
-      model cell-3-axis-x-4 (no meta)
+      model cell-3-axis-y-14 (no meta)
+      model cell-3-axis-x-3 (no meta)
       lint scales: cell-1 color(5); cell-2 color(5); cell-3 color(5)
       lint legends: legend(5+5+5)
 
@@ -3503,8 +3503,8 @@
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-3-panel-1-1 {layer-1-point-g3}
-      cell-3-axis-y-4
-      cell-3-axis-x-4
+      cell-3-axis-y-12
+      cell-3-axis-x-3
       cell-3-axis-title-y
       cell-3-axis-title-x
       cell-3-legend
@@ -3530,8 +3530,8 @@
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-3-axis-y-4 (no meta)
-      model cell-3-axis-x-4 (no meta)
+      model cell-3-axis-y-12 (no meta)
+      model cell-3-axis-x-3 (no meta)
       model cell-3-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3)
 
@@ -3542,7 +3542,7 @@
     Output
       container=span facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h2.2 titles=none interact=none anim=none span=ab_ac
       cell-1-panel-1-1 {layer-1-point-g1}
-      cell-1-axis-y-2
+      cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
@@ -3569,7 +3569,7 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-axis-y-2 (no meta)
+      model cell-1-axis-y-4 (no meta)
       model cell-1-axis-x-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
@@ -3597,7 +3597,7 @@
       cell-1-axis-title-x
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
-      cell-2-axis-x-4
+      cell-2-axis-x-8
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-2-legend
@@ -3616,7 +3616,7 @@
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-2-axis-y-4 (no meta)
-      model cell-2-axis-x-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
       model cell-2-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
 
