@@ -1441,7 +1441,7 @@ NULL
       )
       if (!is.null(ends) && fits_at(stand_in - sum(ends))) {
         if (pair_clear(stand_in - sum(ends))) {
-          lows[[paste(breaks, collapse = " ")]] <- stand_in - sum(ends)
+          lows[[paste(as.numeric(breaks), collapse = " ")]] <- stand_in - sum(ends)
           return(TRUE)
         }
         if (!pair_clear(stand_in)) {
@@ -1477,7 +1477,7 @@ NULL
   # (a lower bound on that length for candidate `breaks`, NA where the fit
   # measured none without laying the panel out)
   attr(fit, "panel_low") <- function(breaks) {
-    lows[[paste(breaks, collapse = " ")]] %||% NA_real_
+    lows[[paste(as.numeric(breaks), collapse = " ")]] %||% NA_real_
   }
   fit
 }

@@ -836,66 +836,190 @@ test_that("the pooled scale of a free date axis is not fitted", {
   }
 })
 
-test_that("a date cell whose drawn panel is longer than its fit's draws as many labels as a lone plot of that panel", {
-  skip_on_cran()
-  year <- data.frame(
-    d = as.Date("2000-01-01") + seq(0, 360, by = 3),
-    v = cos(seq(0, 360, by = 3) / 40)
-  )
-  wide <- vplot(year) |> mark_line(x = d, y = v * 1e5)
-  plain <- vplot(year) |> mark_line(x = d, y = v)
-  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")
-  # the x labels under panel `name` of scene `s`, and its width (mm)
-  x_labels <- function(s, name) {
-    pn <- vellum::vl_scene_model(s)$panels
-    pp <- pn[pn$name == name, ][1, ]
-    tx <- nodes(s)
-    tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
-    mid <- (tx$x0 + tx$x1) / 2
+# A year of dates every third day, and plots of it with a wide y axis and
+# a plain one, for the composition refits after the solve.
+refit_year <- data.frame(
+  d = as.Date("2000-01-01") + seq(0, 360, by = 3),
+  v = cos(seq(0, 360, by = 3) / 40)
+)
+
+# The x labels under each panel of scene `s` whose name matches `cell`
+# (one list per panel: labels, their left and right edges, px) and the
+# panels' widths (mm).
+refit_x_labels <- function(s, cell) {
+  pn <- vellum::vl_scene_model(s)$panels
+  pn <- pn[grepl(cell, pn$name), , drop = FALSE]
+  tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+  mid <- (tx$x0 + tx$x1) / 2
+  lapply(seq_len(nrow(pn)), function(j) {
+    on <- tx$y0 >= pn$y1[j] &
+      tx$y0 <= pn$y1[j] + 14 &
+      mid >= pn$x0[j] - 1 &
+      mid <= pn$x1[j] + 1
+    l <- tx[on, , drop = FALSE]
+    l <- l[order(l$x0), , drop = FALSE]
     list(
-      n = sum(
-        tx$y0 >= pp$y1 &
-          tx$y0 <= pp$y1 + 10 &
-          mid >= pp$x0 - 20 &
-          mid <= pp$x1 + 20
-      ),
-      w = (pp$x1 - pp$x0) / 96 * 25.4
+      n = nrow(l),
+      x0 = l$x0,
+      x1 = l$x1,
+      w = (pn$x1[j] - pn$x0[j]) / 96 * 25.4
     )
-  }
-  # the labels a lone plot `q` draws on a panel `len` mm wide
-  lone <- function(q, len) {
-    q@height <- 3
-    w <- len / 25.4 + 1
-    for (it in 1:4) {
-      q@width <- w
-      r <- x_labels(suppressWarnings(vellum::as_vellum_scene(q)), "panel-1-1")
-      if (abs(r$w - len) < 0.05) {
-        break
-      }
-      w <- w + (len - r$w) / 25.4
+  })
+}
+
+# The x label count under the first panel of lone plot `q` laid out with
+# that panel `len` mm wide (3 in tall); NA when the page cannot be found.
+refit_lone <- function(q, len) {
+  q@height <- 3
+  w <- len / 25.4 + 1
+  for (it in 1:6) {
+    q@width <- w
+    s <- suppressWarnings(vellum::as_vellum_scene(q))
+    r <- refit_x_labels(s, "^panel-1-1$")[[1]]
+    if (abs(r$w - len) < 0.05) {
+      return(r$n)
     }
-    r$n
+    w <- w + (len - r$w) / 25.4
   }
+  NA_integer_
+}
+
+test_that("a date cell whose drawn panel holds denser breaks than its fit draws them, as a lone plot of that panel does", {
+  skip_on_cran()
+  wide <- vplot(refit_year) |> mark_line(x = d, y = v * 1e5)
+  plain <- vplot(refit_year) |> mark_line(x = d, y = v)
+  # the widths where a cell was built again after the solve and that
+  # solve stood, found from this machine's metrics
+  stood <- numeric()
   checked <- 0L
-  for (w in seq(6, 7, by = 0.1)) {
+  holds <- vellumplot:::.comp_fit_holds
+  for (w in seq(5.5, 7, by = 0.05)) {
+    kept <- FALSE
+    local_mocked_bindings(.comp_fit_holds = function(build, drawn) {
+      r <- holds(build, drawn)
+      kept <<- kept || r
+      r
+    })
     s <- suppressWarnings(vellum::as_vellum_scene(
       hconcat(wide, plain, width = w, height = 3)
     ))
-    got <- x_labels(s, "cell-2-panel-1-1")
-    want <- lone(plain, got$w)
-    # (a width where the lone plot's count changes within half a
-    # millimetre is left out: which side of it a font's metrics fall on
-    # decides)
-    if (
-      got$n != want &&
-        !(lone(plain, got$w - 0.5) == want && lone(plain, got$w + 0.5) == want)
-    ) {
+    if (!kept) {
       next
     }
-    checked <- checked + 1L
-    expect_identical(got$n, want, info = paste(w, "in"))
+    stood <- c(stood, w)
+    for (k in 1:2) {
+      got <- refit_x_labels(s, sprintf("^cell-%d-panel-1-1$", k))[[1]]
+      want <- refit_lone(list(wide, plain)[[k]], got$w)
+      # (a count the lone plot changes within half a millimetre is left
+      # to the font's metrics, as is one whose lone page cannot be found
+      # because its panel jumps across that width as its breaks change)
+      if (
+        is.na(want) ||
+          (got$n != want &&
+            !identical(refit_lone(list(wide, plain)[[k]], got$w - 0.5), want))
+      ) {
+        next
+      }
+      checked <- checked + 1L
+      expect_identical(got$n, want, info = paste(w, "in, cell", k))
+    }
   }
-  expect_gt(checked, 5L)
+  # the refit after the solve ran and stood at some width, and was checked
+  expect_gt(length(stood), 0L)
+  expect_gt(checked, 0L)
+})
+
+test_that("a faceted date cell is asked about one panel's length, so its labels do not collide", {
+  skip_on_cran()
+  yr3 <- rbind(
+    transform(refit_year, g = "a"),
+    transform(refit_year, g = "b"),
+    transform(refit_year, g = "c")
+  )
+  wide <- vplot(refit_year) |> mark_line(x = d, y = v * 1e5)
+  fw <- function(...) {
+    vplot(yr3) |> mark_line(x = d, y = v) |> facet_wrap(~g, ...)
+  }
+  cases <- list(
+    list(fw(ncol = 3), 6),
+    list(fw(ncol = 2), 7),
+    # a faceted cell whose panels collapse beside a plain one
+    list(fw(ncol = 1), 6)
+  )
+  for (j in seq_along(cases)) {
+    cs <- cases[[j]]
+    info <- paste("case", j, "at", cs[[2]], "in")
+    s <- suppressWarnings(vellum::as_vellum_scene(
+      hconcat(wide, cs[[1]], width = cs[[2]], height = 3)
+    ))
+    panels <- refit_x_labels(s, "^cell-2-panel-")
+    for (p in panels) {
+      if (p$n > 1L) {
+        expect_true(all(p$x0[-1] - p$x1[-p$n] >= 0), info = info)
+      }
+    }
+  }
+  # a 3-column wrap draws the labels a lone wrap with panels that wide does
+  s <- suppressWarnings(vellum::as_vellum_scene(
+    hconcat(wide, fw(ncol = 3), width = 6, height = 3)
+  ))
+  first <- refit_x_labels(s, "^cell-2-panel-1-1$")[[1]]
+  q <- fw(ncol = 3)
+  want <- local({
+    w <- first$w * 3 / 25.4 + 1.5
+    for (it in 1:6) {
+      q@width <- w
+      q@height <- 3
+      r <- refit_x_labels(
+        suppressWarnings(vellum::as_vellum_scene(q)),
+        "^panel-1-1$"
+      )[[1]]
+      if (abs(r$w - first$w) < 0.05) {
+        break
+      }
+      w <- w + 3 * (first$w - r$w) / 25.4
+    }
+    expect_lt(abs(r$w - first$w), 0.05)
+    r$n
+  })
+  expect_identical(first$n, want)
+})
+
+test_that("a date cell's rebuild after the solve warns with the solve that stands", {
+  ctx <- list(overrun = NULL)
+  run <- function(plans) {
+    warning(paste("solve of", plans[[1]]$tag))
+    list(glo = list(map = list(list())), m = c(0, 0, 0, 0), plans = plans)
+  }
+  redo <- function(drawn) {
+    warning("only the rebuild")
+    structure(list(list(tag = "rebuild", build = NULL)), again = 1L)
+  }
+  warned <- function(stands) {
+    local_mocked_bindings(
+      .comp_null_mm = function(...) c(w = 1, h = 1),
+      .comp_grid_mm = function(...) NULL,
+      .comp_cell_panel_mm = function(...) c(w = 10, h = 10),
+      .comp_refit_panel_one = function(...) TRUE,
+      .comp_fit_holds = function(build, drawn) stands
+    )
+    got <- character()
+    out <- withCallingHandlers(
+      .comp_solve_refit(run, list(list(tag = "first")), redo, c(6, 3), ctx),
+      warning = function(w) {
+        got <<- c(got, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    list(got = got, tag = out$plans[[1]]$tag)
+  }
+  second <- warned(TRUE)
+  expect_identical(second$tag, "rebuild")
+  expect_identical(second$got, c("only the rebuild", "solve of rebuild"))
+  first <- warned(FALSE)
+  expect_identical(first$tag, "first")
+  expect_identical(first$got, "solve of first")
 })
 
 test_that("a date cell built again after the solve warns only for what its first build did not", {

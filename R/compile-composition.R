@@ -896,6 +896,24 @@ NULL
   }
 }
 
+# Is aligned cell plan `pl`, placed in the grid as `gm`, one whose drawn
+# panel the date-break fit can be asked about after the solve
+# (`.comp_solve_refit()`)? Its fit gives the length of one panel, so its
+# panels must share one length along each side: a block, a cell whose
+# panels collapse into a panel area (spanning, mismatched or partly freed)
+# and a faceted cell with panels of free size are left as fitted.
+.comp_refit_panel_one <- function(pl, gm) {
+  if (.comp_block(pl) || is.null(pl$lay) || any(gm$region$collapsed)) {
+    return(FALSE)
+  }
+  same <- function(units, at) {
+    w <- .unit_parts(units)$weight[at]
+    length(unique(w)) <= 1L
+  }
+  same(pl$lay$widths, pl$lay$panel_col) &&
+    same(.lay_heights(pl$lay), pl$lay$panel_row)
+}
+
 # The aligned composition solved by `run(plans)` (`.comp_solve()`), its
 # date cells asked once more for the panels the solve gave them: `redo`
 # (from `.comp_plans()`) gets each cell's drawn panel (mm, w / h, on the
@@ -909,7 +927,7 @@ NULL
 # came.
 .comp_solve_refit <- function(run, plans, redo, page, ctx) {
   coll <- ctx$overrun
-  fields <- c("dropped", "still", "where")
+  fields <- c("dropped", "still", "where", "caps")
   # (a solve with its conditions held back and the drops it collected)
   held <- function(plans) {
     before <- if (!is.null(coll)) mget(fields, envir = coll)
@@ -934,8 +952,8 @@ NULL
     }
     grid_mm <- .comp_grid_mm(solved$glo, one)
     lapply(seq_along(solved$plans), function(i) {
-      if (!.comp_block(solved$plans[[i]])) {
-        unname(.comp_cell_panel_mm(solved$glo, i, grid_mm, "panels"))
+      if (.comp_refit_panel_one(solved$plans[[i]], solved$glo$map[[i]])) {
+        unname(.comp_cell_panel_mm(solved$glo, i, grid_mm, "panel"))
       }
     })
   }
