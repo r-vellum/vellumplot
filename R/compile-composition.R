@@ -1569,14 +1569,17 @@ NULL
 # insets). A nested composition is laid out on its block as on a page,
 # without an outer margin of its own and with the room past the block as
 # the room its end tick labels may overhang into (the `trim` and
-# `trim_room` of its placement).
+# `trim_room` of its placement), and the distance from its block's top and
+# bottom edges to the page's (`page_room` of its placement, from the
+# figure's own, `page_room`, mm).
 .comp_block_draw <- function(
   scene,
   pl,
   glo,
   i,
   null_mm = NULL,
-  m = c(0, 0, 0, 0)
+  m = c(0, 0, 0, 0),
+  page_room = c(0, 0)
 ) {
   box <- .comp_block_box(glo, i, null_mm, m)
   scene <- vellum::vl_push(
@@ -1605,6 +1608,14 @@ NULL
     return(vellum::vl_pop(scene))
   }
   pl$place <- .comp_block_place(pl, box)
+  if (!is.null(null_mm) && all(is.finite(null_mm))) {
+    h <- .comp_grid_mm(glo, null_mm)$h
+    h[is.na(h)] <- 0
+    pl$place$page_room <- c(
+      page_room[1] + m[1] + sum(h[seq_len(box$rows[1] - 1L)]),
+      page_room[2] + m[3] + sum(h[-seq_len(box$rows[2])])
+    )
+  }
   place <- .comp_nested_refit(pl, box)
   scene <- .draw_composition(
     scene,
@@ -2901,6 +2912,11 @@ NULL
   if (any(room > 0)) {
     attr(m, "overhang") <- unname(room[c("top", "right", "bottom", "left")])
   }
+  # (how far its box's top and bottom edges are from the page's: 0 on a
+  # page of its own, the rest of its parent's figure for a nested one,
+  # which a y title centred on its panels may reach into)
+  page_room <- place$page_room %||% c(0, 0)
+  attr(m, "page_room") <- page_room
   # End tick labels of the cells on the figure's edge get the room the margin
   # and the tracks outside them cannot give, as a single plot's do:
   # the spacer widens the margin frame, so no grid index moves.
@@ -3096,7 +3112,7 @@ NULL
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (.comp_block(pl) && isTRUE(pl$drawn)) {
-      scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m)
+      scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m, page_room)
     }
   }
   for (i in seq_along(plans)) {
@@ -3724,17 +3740,19 @@ NULL
     # can be and keep its ink on the page, as a lone plot's
     # (`.ytitle_need()`): its room and twice the nearer of the heights from
     # the rows to the page's top and bottom edges (the figure margin
-    # included), its own margins included
+    # included, and for a nested composition the rest of the page past its
+    # block, `page_room`), its own margins included
     y_reach <- function(el) {
       rg <- gm$region$rows
       end <- top_of[length(top_of)]
       tm <- .el_margin(el)
+      pr <- attr(m, "page_room") %||% c(0, 0)
       rows_h -
         .margin_v(el) +
         2 *
           min(
-            top_of[rg[1]] + m[1] + tm[1],
-            end - top_of[rg[2] + 1L] + m[3] + tm[3]
+            top_of[rg[1]] + m[1] + pr[1] + tm[1],
+            end - top_of[rg[2] + 1L] + m[3] + pr[2] + tm[3]
           )
     }
     # a y title (`sec`: the secondary one) along the panel rows
