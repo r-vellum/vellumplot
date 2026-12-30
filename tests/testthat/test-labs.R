@@ -249,6 +249,54 @@ test_that("a NULL or empty title, subtitle, caption or tag keeps no band, as no 
   expect_near(box(fig), box(comp), 0.01)
 })
 
+test_that("a NULL or empty axis title keeps no track, as a blank axis title element does", {
+  p <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
+  box <- function(q) {
+    pn <- drawn_panels(layout_scene(q))
+    unlist(pn[, c("x0", "x1", "y0", "y1")])
+  }
+  blank_x <- box(p |> theme(axis.title.x = element_blank()))
+  blank_y <- box(p |> theme(axis.title.y = element_blank()))
+  for (v in list(NULL, "")) {
+    expect_near(box(labs(p, x = v)), blank_x, 0.01, info = deparse(v))
+    expect_near(box(labs(p, y = v)), blank_y, 0.01, info = deparse(v))
+    expect_near(
+      box(scale_x_continuous(p, name = v)),
+      blank_x,
+      0.01,
+      info = deparse(v)
+    )
+  }
+  # the panel grows into the room a title took
+  expect_gt(blank_x[["y1"]], box(p)[["y1"]])
+  expect_lt(blank_y[["x0"]], box(p)[["x0"]])
+
+  # secondary axes: a NULL or empty name keeps no room for its title
+  p2 <- p |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "top")) |>
+    scale_y_continuous(sec.axis = dup_axis(name = "right"))
+  blank_2 <- box(
+    p2 |>
+      theme(
+        axis.title.x.top = element_blank(),
+        axis.title.y.right = element_blank()
+      )
+  )
+  for (v in list(NULL, "")) {
+    q <- p |>
+      scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = v)) |>
+      scale_y_continuous(sec.axis = dup_axis(name = v))
+    expect_near(box(q), blank_2, 0.01, info = deparse(v))
+  }
+
+  # likewise in composition cells
+  comp <- function(a) vconcat(a, p, width = 4, height = 5)
+  blank_cell <- box(comp(p |> theme(axis.title.x = element_blank())))
+  for (v in list(NULL, "")) {
+    expect_near(box(comp(labs(p, x = v))), blank_cell, 0.01, info = deparse(v))
+  }
+})
+
 test_that("labs() typesets a plotmath expression via vl_plotmath()", {
   p <- cars_pts() |>
     labs(x = expression(alpha^2), y = quote(beta[i]), title = "Plain")
