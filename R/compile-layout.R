@@ -430,29 +430,31 @@ NULL
   out
 }
 
-# Do the x tick labels `labs`, wrapped to budgets `wrap_mm` (one per label,
-# NA for one kept on one line), stay off their neighbours' ticks as drawn:
-# every word of a wrapped label, after `.hyphenate_label()` broke the words
-# it can, no wider than twice its budget? A word that cannot be broken (too
-# short to hyphenate, a number or code, or too long for `.HYPHEN_MAX_LINES`
-# pieces) stays whole on its line; one that wide reaches past the
-# neighbouring ticks and overprints their labels, which a wrapped axis does
-# not thin. Such labels keep one line instead, and thin where they collide
-# (`.x_labels_collide()`). A word a little wider than its budget reaches
-# only into the gap beside it, and the labels wrap. Rich labels wrap as
-# they always have.
+# Does wrapping the x tick labels `labs` to budgets `wrap_mm` (one per
+# label, NA for one kept on one line) narrow every label it must: is each
+# label wider than its budget broken, at its spaces or by
+# `.hyphenate_label()`, into words narrower than the whole label? A label
+# that is one word the wrap cannot break (too short to hyphenate, a number
+# or code, or too long for `.HYPHEN_MAX_LINES` pieces) stays as wide as it
+# is and overprints its neighbours, which a wrapped axis does not thin.
+# Such labels keep one line instead, and thin where they collide
+# (`.x_labels_collide()`). Rich labels wrap as they always have.
 .x_wrap_narrows <- function(labs, el, wrap_mm) {
   if (!.any_wrap(wrap_mm) || !is.character(labs)) {
     return(TRUE)
   }
   wrap_mm <- rep_len(wrap_mm, length(labs))
   for (i in which(is.finite(wrap_mm) & wrap_mm > 0 & !is.na(labs))) {
+    whole <- .el_strwidth(labs[[i]], el, features = .TNUM)
+    if (whole <= wrap_mm[[i]]) {
+      next
+    }
     l <- .hyphenate_label(labs[[i]], el, wrap_mm[[i]])
     words <- strsplit(l, "\\s+", perl = TRUE)[[1]]
     words <- words[nzchar(words)]
     if (
       length(words) &&
-        max(.el_strwidth(words, el, features = .TNUM)) > 2 * wrap_mm[[i]]
+        max(.el_strwidth(words, el, features = .TNUM)) >= whole - 0.01
     ) {
       return(FALSE)
     }

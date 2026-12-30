@@ -152,26 +152,38 @@
       cat(lines, sep = "\n")
     Output
       container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=none xlab=long page=narrow titles=tags interact=tooltip anim=none
-      warning: Not enough width for the panels: left out the cell secondary y axes, cell y-axis titles, cell y tick labels (with their ticks), cell legends, and cell x tick labels (with their ticks).
+      warning: Not enough width for the panels: left out the cell secondary y axes, cell y-axis titles, and cell y tick labels (with their ticks).
       i Make the plot (or its composition cell) wider to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
+      cell-1-axis-x-3
       cell-1-axis-title-x
+      cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g2}
+      cell-2-axis-x-8
       cell-2-axis-title-x
+      cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-x: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-x: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
       text <root>: A | B
       key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
+      key legend:color (6)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-x-8 (no meta)
+      model cell-2-legend (no meta)
       meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
       meta cell-2:p1-1:l1: tooltip=32 legend=32 join=32
+      meta legend:color: tooltip=6 legend_for=6
       lint scales: cell-1 color(3); cell-2 color(3)
 
 # case 05: container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=selection anim=none
@@ -3051,8 +3063,6 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=wrap legend=right sec=none coord=cartesian marginal=none inset=none xlab=xlong page=tall titles=none interact=none anim=none
-      warning: Not enough width for the panels: left out the x tick labels (with their ticks).
-      i Make the plot (or its composition cell) wider to keep them.
       plot
         plot-background
         panel-area
@@ -3060,6 +3070,9 @@
           panel-1-2 {layer-1-point-g2}
           panel-1-3 {layer-1-point-g3}
           axis-y-2
+          axis-x-3
+          axis-x-5
+          axis-x-7
           strip-1-1
           strip-1-2
           strip-1-3
@@ -3084,6 +3097,9 @@
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
       model axis-y-2 (no meta)
+      model axis-x-3 (no meta)
+      model axis-x-5 (no meta)
+      model axis-x-7 (no meta)
       model strip-1-1 (no meta)
       model strip-1-2 (no meta)
       model strip-1-3 (no meta)
