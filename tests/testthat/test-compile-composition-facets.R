@@ -392,3 +392,38 @@ test_that("a facet_grid beside a facet_wrap with a tall legend or marginals keep
     expect_near(strip_gaps(s, 2), 0, 0.01)
   }
 })
+
+test_that("a cell with marginal plots beside faceted cells keeps its panel and they collapse theirs", {
+  fg <- fc_plot() |> facet_grid(am ~ vs)
+  fw <- fc_plot() |> facet_wrap(~gear, nrow = 2)
+  m <- fc_plot() |> add_marginal()
+  mt <- fc_plot() |> add_marginal(sides = "t")
+  mr <- fc_plot() |> add_marginal(sides = "r")
+  cases <- list(
+    list(comp = hconcat(m, fg, fw, width = 9, height = 4), edges = c("t", "b")),
+    list(
+      comp = hconcat(fg, fw, mt, width = 9, height = 4),
+      edges = c("t", "b")
+    ),
+    list(comp = vconcat(m, fg, fw, width = 5, height = 9), edges = c("l", "r")),
+    list(comp = vconcat(fg, mr, fw, width = 5, height = 9), edges = c("l", "r"))
+  )
+  for (k in seq_along(cases)) {
+    comp <- cases[[k]]$comp
+    marg <- which(vapply(comp@plots, function(p) !is.null(p@marginal), NA))
+    collapse <- .comp_cell_collapse(comp, .comp_cell_modes(comp))
+    expect_false(any(collapse[[marg]]), info = k)
+    s <- layout_scene(comp)
+    expect_identical(
+      off_page(s, comp@width, comp@height),
+      character(),
+      info = k
+    )
+    pn <- drawn_panels(s)
+    e <- cases[[k]]$edges
+    for (j in setdiff(1:3, marg)) {
+      expect_true(any(collapse[[j]]), info = k)
+      expect_near(drawn_cell(pn, j)[e], drawn_cell(pn, marg)[e], 0.01, info = k)
+    }
+  }
+})

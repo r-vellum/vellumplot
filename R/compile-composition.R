@@ -155,8 +155,12 @@ NULL
 # aligned panel by panel, a tie going to the smallest count (a faceted plot's
 # panels collapse into one panel area, where a plain one beside it would align
 # with nothing), and the cells with another count are left out
-# (`.comp_cell_collapse()`). Leaving a cell out of a row can change its column's
-# count, so the rule runs until no cell moves. A cell left out whose kept
+# (`.comp_cell_collapse()`). A composition row (or column) holding a cell with
+# marginal plots (`add_marginal()`, one panel only) keeps that cell's count: its
+# marginal tracks are flexible tracks beside its panel, which a collapsed panel
+# area could not hold, so its faceted neighbours collapse instead. Leaving a
+# cell out of a row can change its column's count, so the rule runs until no
+# cell moves. A cell left out whose kept
 # row-mates and column-mates all have its counts (or that has none left) then
 # aligns again, one at a time, until none does. A cell whose design area spans
 # several rows (columns) shares no panel row (column) with its neighbours, its
@@ -201,6 +205,7 @@ NULL
     },
     logical(2)
   )
+  marg <- vapply(comp@plots[al], function(p) !is.null(p@marginal), NA)
   keep <- rep(TRUE, length(al))
   repeat {
     moved <- FALSE
@@ -210,7 +215,11 @@ NULL
         in_k <- which(keep & !span[d, ] & cell[d, ] == k)
         v <- dims[d, in_k]
         n <- table(v)
-        win <- min(as.numeric(names(n)[n == max(n)]))
+        win <- if (any(marg[in_k])) {
+          dims[d, in_k[marg[in_k]][1]]
+        } else {
+          min(as.numeric(names(n)[n == max(n)]))
+        }
         out <- in_k[v != win]
         if (length(out)) {
           keep[out] <- FALSE
