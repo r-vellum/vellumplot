@@ -1209,7 +1209,8 @@ NULL
 # stack in the panel's row of its column's track (left / right), or a
 # horizontal row in the panel's column of its row's track (top / bottom),
 # justified along the panel edge by `legend.justification` -- or inside the
-# panel. Named "legend-panel-<row>-<col>" (scoped like the plot's legend).
+# panel, at the box and position its plan fitted to that panel
+# (`.plan_fit_inside()`). Named "legend-panel-<row>-<col>" (scoped like the plot's legend).
 .dp_draw_panel_legends <- function(scene, lay, rt) {
   pl <- lay$panel_legends
   if (is.null(pl)) {
@@ -1227,7 +1228,11 @@ NULL
       scene <- .draw_legend_inside(
         scene,
         list(
-          legend_inside = pl$inside,
+          legend_inside = if (is.null(pl$inside_pos[[i]])) {
+            pl$inside
+          } else {
+            list(pos = pl$inside_pos[[i]], just = pl$inside$just)
+          },
           panel_row = lay$panel_row[r],
           panel_col = lay$panel_col[c],
           R = 1L,

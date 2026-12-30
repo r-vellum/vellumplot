@@ -811,49 +811,133 @@ NULL
 
 # Plan `plan` with its inside legend fitted to the panel area it is placed
 # in (`area`, mm, w / h: all the panels of a faceted plot with the tracks
-# between them, the box the legend is positioned against;
-# `.legend_inside_fit()`), and moved back inside that area where its
-# justification pushes it past an edge (`.legend_inside_clamp()`). A legend
+# between them, the box the legend is positioned against), and each
+# per-panel legend drawn inside its panel (`guide_legend(position =
+# "panel")` with an inside position) fitted to its own panel's box
+# (`.lay_one_panel_mm()`), as `.legend_inside_place()` fits one. A legend
 # that does not fit even wrapped with small keys is left out of the plan
-# (its layout's inside group and its guides), and `inside_legend_dropped`
-# names the directions it ran short in, for the overrun warning. A legend
-# that fits as it is keeps its box and position, and one placed outside the
-# panel area on purpose (`.legend_inside_outside()`) is left as it is. NULL
-# `area` (an unknown box) leaves the plan as it is.
+# (its layout's inside group or its panel's guides, and its guides once no
+# legend draws them), and `inside_legend_dropped` names the directions it
+# ran short in, for the overrun warning, which names it once however many
+# panels gave theirs up. NULL `area` (an unknown box) leaves the plan as it
+# is.
 .plan_fit_inside <- function(plan, area) {
   lay <- plan$lay
+  if (is.null(area) || !all(is.finite(area))) {
+    return(plan)
+  }
+  gone <- character()
+  kept <- character()
+  dirs <- character()
   inside <- lay$legend_groups$inside
-  if (
-    is.null(area) ||
-      !all(is.finite(area)) ||
-      is.null(lay$legend_inside) ||
-      !length(inside)
-  ) {
-    return(plan)
+  if (!is.null(lay$legend_inside) && length(inside)) {
+    # (NULL: placed outside the panel area on purpose, left as it is)
+    fit <- .legend_inside_place(inside, plan$rt, lay$legend_inside, area)
+    if (!is.null(fit) && is.null(fit$box)) {
+      gone <- c(gone, vapply(inside, .guide_key, ""))
+      lay$legend_groups$inside <- list()
+      lay["legend_inside_box"] <- list(NULL)
+      dirs <- union(dirs, fit$dirs)
+    } else if (!is.null(fit)) {
+      lay$legend_inside_box <- fit$box
+      lay$legend_inside$pos <- fit$pos
+    }
   }
-  li <- lay$legend_inside
-  natural <- .legend_inside_box(inside, plan$rt)
-  if (.legend_inside_outside(li$pos, li$just, natural, area)) {
-    return(plan)
+  pl <- lay$panel_legends
+  if (!is.null(pl) && identical(pl$side, "inside") && !is.null(pl$inside)) {
+    pl$inside_pos <- vector("list", length(pl$guides))
+    for (i in seq_along(pl$guides)) {
+      g <- pl$guides[[i]]
+      if (!length(g)) {
+        next
+      }
+      one <- .lay_one_panel_mm(lay, area, pl$at[[i]][1], pl$at[[i]][2])
+      fit <- if (!is.null(one)) .legend_inside_place(g, plan$rt, pl$inside, one)
+      if (is.null(fit)) {
+        kept <- c(kept, vapply(g, .guide_key, ""))
+      } else if (is.null(fit$box)) {
+        gone <- c(gone, vapply(g, .guide_key, ""))
+        pl$guides[i] <- list(list())
+        pl$inside_boxes[i] <- list(NULL)
+        dirs <- union(dirs, fit$dirs)
+      } else {
+        kept <- c(kept, vapply(g, .guide_key, ""))
+        pl$inside_boxes[[i]] <- fit$box
+        pl$inside_pos[[i]] <- fit$pos
+      }
+    }
+    lay$panel_legends <- pl
   }
-  fit <- .legend_inside_fit(inside, plan$rt, area)
-  if (is.null(fit$box)) {
-    gone <- vapply(inside, .guide_key, "")
-    lay$legend_groups$inside <- list()
-    lay["legend_inside_box"] <- list(NULL)
+  gone <- setdiff(gone, kept)
+  if (length(gone)) {
     plan$guides <- Filter(function(g) !.guide_key(g) %in% gone, plan$guides)
-    plan$inside_legend_dropped <- fit$dirs
-  } else {
-    lay$legend_inside_box <- fit$box
-    lay$legend_inside$pos <- .legend_inside_clamp(
-      li$pos,
-      li$just,
-      fit$box,
-      area
-    )
+  }
+  if (length(dirs)) {
+    plan$inside_legend_dropped <- dirs
   }
   plan$lay <- lay
   plan
+}
+
+# An inside legend holding `guides`, placed at `li` (`.legend_inside()`:
+# its position and justification), fitted to the box `area` (mm, w / h) it
+# is placed against (`.legend_inside_fit()`), and moved back inside it
+# where its justification pushes it past an edge (`.legend_inside_clamp()`).
+# Returns its box and position (`box`, `pos`), `box` NULL with the
+# directions it runs short in (`dirs`) when it does not fit even wrapped
+# with small keys, or NULL for a legend placed outside the box on purpose
+# (`.legend_inside_outside()`), which is left as it is. A legend that fits
+# as it is keeps its box and position.
+.legend_inside_place <- function(guides, rt, li, area) {
+  natural <- .legend_inside_box(guides, rt)
+  if (.legend_inside_outside(li$pos, li$just, natural, area)) {
+    return(NULL)
+  }
+  fit <- .legend_inside_fit(guides, rt, area)
+  if (is.null(fit$box)) {
+    return(list(box = NULL, dirs = fit$dirs))
+  }
+  list(
+    box = fit$box,
+    pos = .legend_inside_clamp(li$pos, li$just, fit$box, area)
+  )
+}
+
+# The size (mm, w / h) of the panel at row `r`, column `c` of the panel
+# grid of layout `lay`, whose panel area (first panel track to last, the
+# tracks between them included) is `area` (mm, w / h): the room the fixed
+# tracks between the panels leave, shared by the panels' null weights.
+# NULL when it cannot be known.
+.lay_one_panel_mm <- function(lay, area, r, c) {
+  one <- function(units, first, last, k, total) {
+    p <- .unit_parts(units[seq(first, last)])
+    w <- p$weight
+    if (!(k %in% seq_along(w)) || w[k] <= 0) {
+      return(NA_real_)
+    }
+    fixed <- sum(p$mm[w == 0], na.rm = TRUE)
+    (total - fixed) * w[k] / sum(w)
+  }
+  out <- c(
+    w = one(
+      lay$widths,
+      lay$panel_col[1],
+      lay$panel_col[lay$C],
+      lay$panel_col[c] - lay$panel_col[1] + 1L,
+      area[["w"]]
+    ),
+    h = one(
+      .lay_heights(lay),
+      lay$panel_row[1],
+      lay$panel_row[lay$R],
+      lay$panel_row[r] - lay$panel_row[1] + 1L,
+      area[["h"]]
+    )
+  )
+  if (!all(is.finite(out)) || any(out <= 0)) {
+    return(NULL)
+  }
+  out
 }
 
 # The room (mm, w / h) the tracks of layout `lay` take outside its panels

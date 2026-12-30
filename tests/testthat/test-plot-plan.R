@@ -1031,3 +1031,95 @@ test_that("a cell's inside legend left out is reported once when a date cell bes
     })
   }
 })
+
+# --- a per-panel inside legend fits its own panel -----------------------------
+
+# `pp_twenty()` faceted into four panels with its legend repeated inside
+# each panel (`guide_legend(position = "panel")` with an inside position),
+# with small legend text so that it fits a small panel wrapped.
+pp_panel_inside <- function(labels = letters[1:20], size = 6) {
+  pp_twenty(labels) |>
+    facet_wrap(~ (x - 1) %% 4) |>
+    guides(color = guide_legend(position = "panel")) |>
+    theme(
+      legend.position = "inside",
+      legend.text = element_text(size = size),
+      legend.title = element_text(size = size)
+    )
+}
+
+# For each drawn panel of scene `s`, its box (px), how many of the legend
+# texts `labels` have their centre in it, and those texts' ink box.
+pp_panel_legend_inks <- function(s, labels) {
+  tx <- drawn_text(s)
+  tx <- tx[tx$label %in% labels, , drop = FALSE]
+  pn <- drawn_panels(s)
+  pn <- pn[
+    grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name) &
+      !grepl("legend", pn$name),
+    ,
+    drop = FALSE
+  ]
+  cx <- (tx$ink_x0 + tx$ink_x1) / 2
+  cy <- (tx$ink_y0 + tx$ink_y1) / 2
+  lapply(seq_len(nrow(pn)), function(j) {
+    hit <- cx >= pn$x0[j] & cx <= pn$x1[j] & cy >= pn$y0[j] & cy <= pn$y1[j]
+    list(
+      panel = c(l = pn$x0[j], r = pn$x1[j], t = pn$y0[j], b = pn$y1[j]),
+      n = sum(hit),
+      ink = if (any(hit)) {
+        c(
+          l = min(tx$ink_x0[hit]),
+          r = max(tx$ink_x1[hit]),
+          t = min(tx$ink_y0[hit]),
+          b = max(tx$ink_y1[hit])
+        )
+      }
+    )
+  })
+}
+
+test_that("a per-panel inside legend wraps to fit its own panel", {
+  labs <- c("grp", letters[1:20])
+  p <- pp_panel_inside()
+  s <- layout_scene(S7::set_props(p, width = 5, height = 4))
+  expect_identical(scene_warnings(s), character())
+  inks <- pp_panel_legend_inks(s, labs)
+  expect_length(inks, 4L)
+  # every label of every panel's legend is drawn, inside that panel
+  expect_identical(sum(vapply(inks, `[[`, 0L, "n")), 4L * length(labs))
+  for (k in inks) {
+    expect_identical(k$n, length(labs))
+    pp_expect_inside(k$ink, k$panel)
+  }
+  expect_length(off_page(s, 5, 4), 0L)
+})
+
+test_that("a composition cell's per-panel inside legends fit their panels", {
+  labs <- c("grp", letters[1:20])
+  tall <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(y = "a tall\nneighbour\ntitle")
+  s <- layout_scene(
+    S7::set_props(hconcat(tall, pp_panel_inside()), width = 7, height = 4)
+  )
+  expect_identical(scene_warnings(s), character())
+  inks <- pp_panel_legend_inks(s, labs)
+  inks <- Filter(function(k) k$n > 0L, inks)
+  expect_length(inks, 4L)
+  for (k in inks) {
+    expect_identical(k$n, length(labs))
+    pp_expect_inside(k$ink, k$panel)
+  }
+  expect_length(off_page(s, 7, 4), 0L)
+})
+
+test_that("per-panel inside legends too large for their panels are left out with one warning", {
+  long <- sprintf("a rather long level name %02d", 1:20)
+  p <- pp_panel_inside(long, size = 11)
+  s <- layout_scene(S7::set_props(p, width = 3, height = 2.5))
+  w <- scene_warnings(s)
+  expect_length(grep("left\\s+out\\s+the\\s+legend", w), 1L)
+  expect_length(intersect(drawn_text(s)$label, c("grp", long)), 0L)
+  expect_length(off_page(s, 3, 2.5), 0L)
+})
