@@ -1040,6 +1040,33 @@ the width the grid gives its legend, centred on its panel columns
 Why: a legend that runs off the page loses keys, and one key per row
 under narrow panels makes a tall legend that takes the panels’ height.
 
+### A legend inside the panels stays inside them
+
+ggplot2 draws a legend placed inside the panels
+(`legend.position = "inside"`, `legend.position.inside = c(x, y)`, the
+older `legend.position = c(x, y)` or
+`guide_legend(position = "inside")`) at its own size, with its
+`legend.justification` point on the position, so on a small plot or
+composition cell it runs past the panels, over a neighbouring cell or
+off the page, and a justification that points away from the panel’s
+middle hangs it over the edge. vellumplot fits the legend to the panel
+area it is placed in (all the panels of a faceted plot, the box ggplot2
+positions it against): a legend too tall or wide wraps its keys into
+more columns, as a legend beside the panels does, then shrinks its keys
+to the height of a label line, and one that still does not fit is left
+out with the warning a legend beside the panels gives. A legend that
+fits but whose justification would hang it over an edge moves just far
+enough to sit inside. A legend fits when its keys, title and labels do:
+its outer `legend.margin` may hang over the edge, so a legend that fits
+as it is keeps its size and place. A legend placed wholly outside the
+panel area, by a position below 0 or above 1 or by a position on an edge
+justified away from the panels (`legend.position.inside = c(1, 0.5)`
+with `legend.justification = c(0, 0.5)`), is left where it is, as in
+ggplot2.
+
+Why: a legend that runs off the page or over another plot hides what it
+covers and loses keys, with no sign that anything went wrong.
+
 ### Row strip labels read up
 
 The row strips of
