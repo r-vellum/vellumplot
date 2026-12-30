@@ -1387,3 +1387,344 @@ test_that("a faceted cell whose panel grid differs from its neighbour's lines it
   # a plain first cell, on any page)
   expect_gt(checked, 4L)
 })
+
+test_that("a faceted plot spanning design columns wraps its x labels to its drawn panels", {
+  skip_on_cran()
+  cars <- c(
+    "Mazda RX4 Wagon",
+    "Hornet Sportabout",
+    "Cadillac Fleetwood",
+    "Lincoln Continental"
+  )
+  d <- transform(mtcars, car = factor(rep(cars, 8)))
+  plain <- function(x, y) {
+    vplot(mtcars) |> mark_point(x = .data[[x]], y = .data[[y]])
+  }
+  sp <- vplot(d) |>
+    mark_point(x = car, y = mpg) |>
+    facet_wrap(~gear, scales = "free_y")
+  gap <- .TICK_WRAP_GAP_MM / 25.4 * 96
+  for (w in c(8.5, 9, 9.5)) {
+    comp <- concat(
+      plain("hp", "qsec"),
+      plain("disp", "drat"),
+      sp,
+      design = "AB\nCC",
+      width = w,
+      height = 6
+    )
+    s <- layout_scene(comp)
+    pn <- drawn_panels(s)
+    pn <- pn[startsWith(pn$name, "cell-3-panel-"), , drop = FALSE]
+    expect_identical(nrow(pn), 3L)
+    tx <- drawn_text(s)
+    tx <- tx[
+      gsub("[-\n]", "", tx$label) %in% gsub(" ", "", cars),
+      ,
+      drop = FALSE
+    ]
+    # every panel draws all four labels, wrapped to fit beside each other
+    # ...
+    expect_identical(nrow(tx), 12L, info = paste("width", w))
+    # ... and neighbours keep the wrap gap between them: wrapped to a panel
+    # wider than drawn, they would crowd each other
+    for (k in seq_len(nrow(pn))) {
+      lab <- tx[
+        tx$x0 >= pn$x0[k] - gap & tx$x1 <= pn$x1[k] + gap,
+        ,
+        drop = FALSE
+      ]
+      lab <- lab[order(lab$x0), , drop = FALSE]
+      expect_identical(nrow(lab), 4L, info = paste("width", w, "panel", k))
+      expect_true(
+        all(lab$x0[-1] - lab$x1[-4] >= gap - 0.01),
+        info = paste("width", w, "panel", k)
+      )
+    }
+  }
+})
+
+test_that("wrapped x labels take at most half the page height", {
+  skip_on_cran()
+  labs <- c(
+    "North East Region",
+    "South West Region",
+    "Central Highland Region",
+    "Far North Territory",
+    "Deep South Coast"
+  )
+  df <- data.frame(g = factor(labs, levels = labs), v = 1:5)
+  margin <- .resolve_theme(NULL)[["plot.margin"]]
+  # the height (px) of the x labels' row, whether they wrap, and the page
+  # height less its margins (px) of the plot `h` inches tall
+  row_at <- function(h) {
+    s <- layout_scene(
+      vplot(df, width = 2.5, height = h) |>
+        mark_bar(x = g, y = v, stat = "identity")
+    )
+    pn <- scene_panels(s)
+    ax <- pn[startsWith(pn$name, "axis-x"), , drop = FALSE]
+    tx <- drawn_text(s)
+    # (a label wrapped at a space or hyphenated within a word)
+    one_line <- gsub("\n", " ", gsub("-\n", "", tx$label))
+    lab <- tx[one_line %in% labs, , drop = FALSE]
+    c(
+      row = ax$py1[[1]] - ax$py0[[1]],
+      wrapped = any(grepl("\n", lab$label)),
+      avail = h * 96 - (margin[[1]] + margin[[3]]) / 25.4 * 96
+    )
+  }
+  tall <- row_at(8)
+  expect_equal(tall[["wrapped"]], 1)
+  # pages from one where the wrapped row would take two thirds of the
+  # height to one where it takes two fifths: they wrap only from half on
+  hs <- seq(tall[["row"]] / 0.66, tall[["row"]] / 0.42, length.out = 14) / 96
+  rows <- vapply(hs, row_at, numeric(3))
+  wrapped <- rows["wrapped", ] == 1
+  expect_true(any(wrapped) && !all(wrapped))
+  expect_true(all(
+    rows["row", wrapped] <= 0.5 * rows["avail", wrapped] + 0.5
+  ))
+})
+
+test_that("a plot or composition short of height drops its bands in the drop table's order", {
+  skip_on_cran()
+  # what is drawn of the caption, subtitle, title, x title and x tick
+  # labels, in the order they are dropped, and of a nested composition's
+  # x titles
+  drawn <- function(x, h) {
+    tx <- drawn_text(layout_scene(S7::set_props(x, width = 4, height = h)))
+    c(
+      caption = "A caption" %in% tx$label,
+      subtitle = "A subtitle" %in% tx$label,
+      title = "A title" %in% tx$label,
+      x_title = "The x title" %in% tx$label,
+      x_labels = any(c("2", "3", "4", "5") %in% tx$label),
+      inner_x_title = "Inner x title" %in% tx$label
+    )
+  }
+  # a band is dropped only after every band before it in the order:
+  # what is drawn is the order's tail
+  in_order <- function(x, kinds) {
+    hs <- seq(0.4, 2.4, by = 0.05)
+    got <- vapply(hs, function(h) drawn(x, h)[kinds], logical(length(kinds)))
+    tail_ok <- apply(got, 2, function(d) !is.unsorted(as.integer(d)))
+    expect_true(all(tail_ok), info = paste(hs[!tail_ok], collapse = ", "))
+    # (the sweep runs from all of them drawn to some of them dropped)
+    expect_true(all(got[, length(hs)]))
+    expect_false(all(got[, 1]))
+    # each drop frees its band's room: some page drops the first band only
+    # while the last is drawn, not every band at once
+    expect_true(any(!got[1, ] & got[length(kinds), ]))
+  }
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(x = "The x title")
+  in_order(
+    labs(p, title = "A title", subtitle = "A subtitle", caption = "A caption"),
+    c("caption", "subtitle", "title", "x_title", "x_labels")
+  )
+  in_order(
+    compose_annotation(
+      hconcat(p, p),
+      title = "A title",
+      subtitle = "A subtitle",
+      caption = "A caption"
+    ),
+    c("caption", "subtitle", "title")
+  )
+  # the figure's bands go before the rows of the cells of a nested
+  # composition drawn as a block
+  q <- vplot(mtcars) |>
+    mark_point(x = hp, y = qsec) |>
+    labs(x = "Inner x title")
+  in_order(
+    compose_annotation(
+      hconcat(p, vconcat(q, q)),
+      title = "A title",
+      subtitle = "A subtitle",
+      caption = "A caption"
+    ),
+    c("caption", "subtitle", "title", "inner_x_title")
+  )
+})
+
+test_that("an inset scoped to a composition cell is drawn inside that cell", {
+  skip_on_cran()
+  checked <- 0L
+  for (i in seq_along(lm_all)) {
+    case <- lm_all[[i]]
+    if (
+      case$inset == "none" &&
+        !case$container %in% c("inset_cell2", "inset_shared_cond")
+    ) {
+      next
+    }
+    if (case$anim != "none" || case$container %in% c("single", "as_mark")) {
+      next
+    }
+    pg <- lm_page(case)
+    s <- layout_scene(S7::set_props(
+      lm_build(case),
+      width = pg[1],
+      height = pg[2]
+    ))
+    pn <- scene_panels(s)
+    is_inset <- grepl("^cell-[0-9]+-inset-", pn$name)
+    ins <- pn[grepl("^cell-[0-9]+-inset-[0-9]+-plot-background$", pn$name), ]
+    for (j in seq_len(nrow(ins))) {
+      # the inset's centre inside the boxes its cell draws (panels, strips,
+      # axes and legend; px): a small inset keeps a size of its own that may
+      # reach past them
+      k <- sub("^(cell-[0-9]+-).*", "\\1", ins$name[[j]])
+      cell <- pn[startsWith(pn$name, k) & !is_inset, , drop = FALSE]
+      expect_gt(nrow(cell), 0L)
+      mx <- (ins$px0[[j]] + ins$px1[[j]]) / 2
+      my <- (ins$py0[[j]] + ins$py1[[j]]) / 2
+      expect_true(
+        mx >= min(cell$px0) &&
+          mx <= max(cell$px1) &&
+          my >= min(cell$py0) &&
+          my <= max(cell$py1),
+        info = paste(lm_ids[[i]], ins$name[[j]])
+      )
+      checked <- checked + 1L
+    }
+  }
+  expect_gt(checked, 2L)
+})
+
+test_that("secondary x tick labels of a narrow plot thin so they keep apart", {
+  skip_on_cran()
+  p <- vplot(mtcars) |>
+    mark_point(x = hp * 1e6, y = mpg) |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "twice"))
+  for (w in c(1.2, 1.6, 2, 3)) {
+    s <- layout_scene(S7::set_props(p, width = w, height = 3))
+    pan <- scene_panel(s, "panel-1-1")
+    tx <- drawn_text(s)
+    # the tick labels above the panel
+    top <- tx[tx$y1 <= pan$py0 & grepl("^[0-9e+.,]+$", tx$label), ]
+    top <- top[order(top$x0), , drop = FALSE]
+    expect_gt(nrow(top), 0L)
+    if (nrow(top) > 1L) {
+      expect_true(
+        all(top$x0[-1] > top$x1[-nrow(top)]),
+        info = paste("width", w)
+      )
+    }
+  }
+})
+
+test_that("an inset conditioning on a selection its cells share takes its own unit in the tag", {
+  skip_on_cran()
+  i <- which(vapply(
+    lm_all,
+    function(case) case$container == "inset_shared_cond",
+    logical(1)
+  ))
+  expect_length(i, 1L)
+  case <- lm_all[[i]]
+  pg <- lm_page(case)
+  s <- layout_scene(S7::set_props(
+    lm_build(case),
+    width = pg[1],
+    height = pg[2]
+  ))
+  el <- vellum::vl_scene_model(s)$elements
+  tags <- unlist(lapply(el$meta, function(m) m$cond))
+  tags <- unique(tags[!is.na(tags)])
+  # the cell's marks and the inset's each prefix the shared tag with their
+  # unit, so a selection in one does not dim the other's marks by mistake
+  expect_true(any(startsWith(tags, "cell-2:inset-1:")))
+  expect_true(all(grepl("^cell-[0-9]+(:inset-[0-9]+)?:", tags)))
+})
+
+test_that("an inset over a short cell lays its titles out in its own box", {
+  skip_on_cran()
+  pa <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pc <- vplot(mtcars) |>
+    mark_histogram(x = mpg, bins = 8) |>
+    labs(x = "inset x title", y = "inset y title")
+  for (comp in list(
+    concat(pa, inset(pa, pc), ncol = 1, width = 6, height = 6),
+    concat(pa, inset(pa, pc), ncol = 1, width = 6, height = 4)
+  )) {
+    s <- layout_scene(comp)
+    box <- scene_panel(s, "cell-2-inset-1-plot-background")
+    expect_identical(nrow(box), 1L)
+    tx <- drawn_text(s)
+    tx <- tx[tx$label %in% c("inset x title", "inset y title"), ]
+    # what the inset keeps of its titles fits inside its box: laid out on
+    # the page instead, it would keep a y title taller than its panel
+    expect_true(all(
+      tx$x0 >= box$px0 - 0.5 &
+        tx$x1 <= box$px1 + 0.5 &
+        tx$y0 >= box$py0 - 0.5 &
+        tx$y1 <= box$py1 + 0.5
+    ))
+  }
+})
+
+test_that("a composition short of width drops its cells' y axes and its collected legend in the drop table's order", {
+  skip_on_cran()
+  p <- vplot(transform(mtcars, cyl_f = factor(cyl))) |>
+    mark_point(x = wt, y = mpg, color = cyl_f) |>
+    labs(y = "The y title")
+  ws <- seq(0.8, 3.2, by = 0.1)
+  # what is drawn of the cells' y titles and y tick labels and of the
+  # collected legend, in the order they are dropped
+  got <- vapply(
+    ws,
+    function(w) {
+      tx <- drawn_text(layout_scene(
+        hconcat(p, p, guides = "collect", width = w, height = 3)
+      ))
+      c(
+        y_title = "The y title" %in% tx$label,
+        y_labels = any(c("15", "20", "25", "30", "35") %in% tx$label),
+        legend = "cyl_f" %in% tx$label
+      )
+    },
+    logical(3)
+  )
+  tail_ok <- apply(got, 2, function(d) !is.unsorted(as.integer(d)))
+  expect_true(all(tail_ok), info = paste(ws[!tail_ok], collapse = ", "))
+  expect_true(all(got[, length(ws)]))
+  # each drop frees its room: some page drops the y titles while it keeps
+  # the legend, not everything at once
+  expect_true(any(!got["y_title", ] & got["legend", ]))
+  expect_false(all(got[, 1]))
+})
+
+test_that("a plot drawn as a mark lays its titles out in its own box", {
+  skip_on_cran()
+  sub <- vplot(mtcars) |>
+    mark_histogram(x = mpg, bins = 8) |>
+    labs(x = "sub x title", y = "sub y title")
+  for (h in c(20, 25, 30)) {
+    host <- vplot(
+      data.frame(x = c(0, 10), y = c(0, 10)),
+      width = 6,
+      height = 4
+    ) |>
+      mark_point(x = x, y = y) |>
+      annotate("grob", x = 5, y = 5, grob = sub, width = 40, height = h)
+    s <- layout_scene(host)
+    box <- scene_panel(s, "mark-1-plot-background")
+    expect_identical(nrow(box), 1L)
+    tx <- drawn_text(s)
+    tx <- tx[grepl("^sub", tx$label), , drop = FALSE]
+    # laid out on a page of its own instead, it would keep a y title on one
+    # line taller than its panel
+    expect_true(
+      all(
+        tx$x0 >= box$px0 - 0.5 &
+          tx$x1 <= box$px1 + 0.5 &
+          tx$y0 >= box$py0 - 0.5 &
+          tx$y1 <= box$py1 + 0.5
+      ),
+      info = paste(h, "mm")
+    )
+  }
+})
