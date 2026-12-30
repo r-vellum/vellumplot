@@ -392,3 +392,69 @@ test_that("a facet_grid beside a facet_wrap with a tall legend or marginals keep
     expect_near(strip_gaps(s, 2), 0, 0.01)
   }
 })
+
+test_that("a cell with marginal plots beside faceted cells keeps its panel and they collapse theirs", {
+  fg <- fc_plot() |> facet_grid(am ~ vs)
+  fw <- fc_plot() |> facet_wrap(~gear, nrow = 2)
+  m <- fc_plot() |> add_marginal()
+  mt <- fc_plot() |> add_marginal(sides = "t")
+  mr <- fc_plot() |> add_marginal(sides = "r")
+  cases <- list(
+    list(comp = hconcat(m, fg, fw, width = 9, height = 4), edges = c("t", "b")),
+    list(
+      comp = hconcat(fg, fw, mt, width = 9, height = 4),
+      edges = c("t", "b")
+    ),
+    list(comp = vconcat(m, fg, fw, width = 5, height = 9), edges = c("l", "r")),
+    list(comp = vconcat(fg, mr, fw, width = 5, height = 9), edges = c("l", "r"))
+  )
+  for (k in seq_along(cases)) {
+    comp <- cases[[k]]$comp
+    marg <- which(vapply(comp@plots, function(p) !is.null(p@marginal), NA))
+    collapse <- .comp_cell_collapse(comp, .comp_cell_modes(comp))
+    expect_false(any(collapse[[marg]]), info = k)
+    s <- layout_scene(comp)
+    expect_identical(
+      off_page(s, comp@width, comp@height),
+      character(),
+      info = k
+    )
+    pn <- drawn_panels(s)
+    e <- cases[[k]]$edges
+    for (j in setdiff(1:3, marg)) {
+      expect_true(any(collapse[[j]]), info = k)
+      expect_near(drawn_cell(pn, j)[e], drawn_cell(pn, marg)[e], 0.01, info = k)
+    }
+  }
+})
+
+test_that("a marginal plot keeps faceted neighbours panel by panel in the direction its marginal adds no track", {
+  fg <- fc_plot() |> facet_grid(am ~ vs)
+  fw <- fc_plot() |> facet_wrap(~gear, nrow = 2)
+  mt <- fc_plot() |> add_marginal(sides = "t")
+  mr <- fc_plot() |> add_marginal(sides = "r")
+  # the edges (px) of cell `k`'s panel rows (`"y"`) or columns (`"x"`)
+  edges <- function(pn, k, xy) {
+    p <- pn[startsWith(pn$name, sprintf("cell-%d-panel-", k)), , drop = FALSE]
+    lo <- if (xy == "y") p$y0 else p$x0
+    hi <- if (xy == "y") p$y1 else p$x1
+    sort(unique(round(c(lo, hi), 2)))
+  }
+  cases <- list(
+    hconcat_right = list(hconcat(mr, fg, fw, width = 9, height = 4), "y"),
+    vconcat_top_grids = list(vconcat(mt, fg, fg, width = 5, height = 9), "x"),
+    vconcat_top = list(vconcat(mt, fg, fw, width = 5, height = 9), "x")
+  )
+  for (nm in names(cases)) {
+    comp <- cases[[nm]][[1]]
+    collapse <- .comp_cell_collapse(comp, .comp_cell_modes(comp))
+    # the faceted cells keep their panel grids, the marginal plot's panel
+    # area gives way
+    expect_false(any(collapse[[2]]), info = nm)
+    expect_false(any(collapse[[3]]), info = nm)
+    pn <- drawn_panels(layout_scene(comp))
+    xy <- cases[[nm]][[2]]
+    expect_length(edges(pn, 2, xy), 4L)
+    expect_near(edges(pn, 2, xy), edges(pn, 3, xy), 0.01, info = nm)
+  }
+})
