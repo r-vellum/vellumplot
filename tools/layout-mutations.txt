@@ -1,7 +1,9 @@
 # Refactor slips the layout safety net must catch (tools/layout-mutations.R).
 # One per line: ID|description|files (space-separated)|perl -0 substitution.
 # A slip that changes only a layout constant (M17) shows in the macOS ink
-# hash and the corpus, not in the font-free structure. A slip that moves a
+# hash and the corpus, not in the font-free structure; the relation test of
+# wrapped x labels taking at most half the page height catches it on any
+# system. A slip that moves a
 # box without changing the structure needs a relation test of the matrix
 # (a relation between drawn boxes that holds with any fonts) to be caught
 # on Linux CI, where the ink is not checked: `--shared-only` runs only what
@@ -11,11 +13,20 @@
 #
 # M01-M19, F01, F03: slips in the drawers, scopes, drop order and legends.
 #   M07 and M08 swap two kinds of the drop table (`.DROP_TABLE`); M09
-#   patches the figure frame's loop over it (`.frame_drop_steps()`).
+#   patches the figure frame's loop over it (`.frame_drop_steps()`). The
+#   per-system snapshots of the short cases catch them, and on any system
+#   the relation test of a plot or composition short of height dropping its
+#   bands in the drop table's order. F03 names a nested composition's inset
+#   after the cell before it: the per-system snapshots of the cases with an
+#   inset over a cell catch it, and on any system the relation test of an
+#   inset drawn inside the cell its scope names.
 # P04-P06: scope slips (shared condition tags not stamped on insets, a mark
 #   plot's scope ignoring its host, the mark-plot counter kept per compile,
 #   not per plot), caught by the matrix cases "mark_in_cell" and
-#   "inset_shared_cond" and the structure's "cond:" line.
+#   "inset_shared_cond" and the structure's "cond:" line. The
+#   "inset_shared_cond" case is kept per system, so P04 is caught on any
+#   system by the relation test of the inset taking its own unit in the
+#   shared tag.
 # N01-N04: slips of the draw contexts (R/context.R); N01 and N04 patch the
 #   aligned cells' draw loop of `.draw_composition()` (not the blocks' loop
 #   before it); N03 is caught by the matrix case "nested_compile".
@@ -30,7 +41,10 @@
 #   a missing track not padded, cells drawn from plans that keep the legends
 #   they gave up, and the fixed tracks left out of the grid; S05 and S06 plan
 #   an inset and a plot drawn as a mark on their own page instead of their
-#   box, caught by the matrix's inset and as_mark cases.
+#   box, caught by the matrix's inset and as_mark cases. The inset cases
+#   are kept per system: the relation tests of an inset over a short cell
+#   and of a plot drawn as a mark laying their titles out in their own box
+#   catch S05 and S06 on any system.
 # T01-T09: slips of the one layout solve (R/layout-solve.R): a plot's or a
 #   composition's drops read from a stale list instead of the drop table
 #   (T01, T06), the drop arithmetic freeing no room (T02), the secondary
@@ -39,9 +53,15 @@
 #   (T05), the drop arithmetic reading the largest panel instead of
 #   the smallest (T07), the aligned collected legend wrapped to no height
 #   (T08), and aligned-cell thinning ignoring the room on the cell's left
-#   (T09). The matrix case of unequal row heights on a short page catches
-#   T07; the relation test of a collected legend wrapping into columns on
-#   the page catches T08. The matrix case of long numbers in side-by-side
+#   (T09). The relation test of a plot short of height dropping its bands
+#   in order catches T02 (some page drops the caption alone), that of a
+#   composition short of width dropping its cells' y axes and its legend in
+#   order T06, that of a composition dropping its bands before the rows of
+#   a nested composition drawn as a block T05, and that of a narrow plot's
+#   secondary x labels keeping apart T03. The matrix case of unequal row
+#   heights on a short page catches T07;
+#   the relation test of a collected legend wrapping into columns on the
+#   page catches T08. The matrix case of long numbers in side-by-side
 #   cells ("thin_unbreakable"), which cannot wrap and thin, catches T09 in
 #   its per-system snapshot, and its relation test (labels keep clear of
 #   the cell on their left) on any system.
@@ -51,8 +71,9 @@
 #   region (D02). D02 fails the relation test of the matrix's "span" cases
 #   (a spanning panel lines up with the panels of the rows and columns it
 #   spans) on any system, and their ink. D01 moves no panel edge, only the
-#   labels a faceted spanning cell wraps to its panels: the ink of the
-#   faceted "span" case catches it, on macOS only.
+#   labels a faceted spanning cell wraps to its panels: the relation test of
+#   a faceted plot spanning design columns (it wraps its x labels as the
+#   plot alone does on panels as wide) catches it on any system.
 # D03: a faceted cell whose panel grid differs from its neighbours' merging
 #   its panels one by one instead of collapsing them into one panel area:
 #   its neighbour's panel then lines up with its first panel only. The

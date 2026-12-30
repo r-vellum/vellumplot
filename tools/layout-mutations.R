@@ -27,10 +27,10 @@
 #   --gallery DIR  passed on to the corpus render (see layout-corpus.R).
 #
 # Run it on macOS outside CI to see the ink column; elsewhere it shows "-".
-# Every slip should fail at least one structure snapshot or relation test; a
-# slip that only changes a layout constant (M17) should fail the ink or the
-# corpus, and one in a track model that no output shows yet (R03) the plan's
-# and the compositions' unit tests (`unit`, test-plot-plan.R, test-compile-composition.R).
+# Every slip should fail at least one structure snapshot or relation test,
+# also with --shared-only, and one in a track model that no output shows yet
+# (R03) the plan's and the compositions' unit tests (`unit`,
+# test-plot-plan.R, test-compile-composition.R).
 
 args <- commandArgs(trailingOnly = TRUE)
 script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])
