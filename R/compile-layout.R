@@ -687,7 +687,8 @@ NULL
 # `width` mm when the band wraps (`.track_h_band()`); its track index, NA
 # for no label.
 .frame_band_row <- function(H, rt, kind, label, width = NA_real_) {
-  if (is.null(label)) {
+  # (an empty string is no band either: it has nothing to draw)
+  if (is.null(label) || (is.character(label) && identical(c(label), ""))) {
     return(NA_integer_)
   }
   w <- if (.BANDS[[kind]]$wraps) width else NA_real_
