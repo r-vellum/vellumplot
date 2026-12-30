@@ -1376,6 +1376,9 @@ NULL
   # breaks calls the fit)
   fit_ctx <- NULL
   spacing <- NULL
+  # (the least panel length (mm) the candidates that fit without their
+  # own layout are known to have, by their breaks)
+  lows <- new.env(parent = emptyenv())
   fit <- function(breaks, labels, domain) {
     if (is.null(fit_ctx)) {
       fit_ctx <<- list(if (is.function(ctx)) ctx() else ctx)
@@ -1438,6 +1441,7 @@ NULL
       )
       if (!is.null(ends) && fits_at(stand_in - sum(ends))) {
         if (pair_clear(stand_in - sum(ends))) {
+          lows[[paste(breaks, collapse = " ")]] <- stand_in - sum(ends)
           return(TRUE)
         }
         if (!pair_clear(stand_in)) {
@@ -1470,6 +1474,11 @@ NULL
       shift[[if (horiz) 1L else 2L]]
   }
   attr(fit, "side") <- if (horiz) 1L else 2L
+  # (a lower bound on that length for candidate `breaks`, NA where the fit
+  # measured none without laying the panel out)
+  attr(fit, "panel_low") <- function(breaks) {
+    lows[[paste(breaks, collapse = " ")]] %||% NA_real_
+  }
   fit
 }
 
@@ -1490,6 +1499,7 @@ NULL
   }
   picks <- rec$picks %||% list()
   panel_mm <- attr(fit, "panel_mm")
+  panel_low <- attr(fit, "panel_low")
   picks[[aes]] <- list(
     breaks = auto$breaks,
     labels = auto$labels,
@@ -1497,6 +1507,9 @@ NULL
     side = attr(fit, "side"),
     panel = if (is.function(panel_mm)) {
       function() panel_mm(as.numeric(auto$breaks), auto$labels, domain)
+    },
+    panel_low = if (is.function(panel_low)) {
+      function() panel_low(as.numeric(auto$breaks))
     }
   )
   rec$picks <- picks

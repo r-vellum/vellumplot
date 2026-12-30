@@ -813,6 +813,20 @@ NULL
       next
     }
     k <- p$side
+    # (a pick that fitted with its end labels off the panel bounds its
+    # panel from below: where even that bound asks for no other breaks,
+    # the panel is not laid out again)
+    low <- if (is.function(p$panel_low)) p$panel_low() else NA_real_
+    if (is.finite(low)) {
+      most <- drawn[[k]] - low
+      if (!isTRUE(most >= .FIT_REDO_MM)) {
+        next
+      }
+      far <- p$again(replace(c(0, 0), k, most))
+      if (identical(as.numeric(far$breaks), as.numeric(p$breaks))) {
+        next
+      }
+    }
     longer <- drawn[[k]] - p$panel()
     if (!isTRUE(longer >= .FIT_REDO_MM)) {
       next
