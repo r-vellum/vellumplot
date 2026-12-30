@@ -953,13 +953,55 @@ test_that("an inside legend's outer margin and end key-row gaps may hang over th
   rt <- plan$rt
   m <- .legend_metrics(rt)
   box <- .legend_inside_box(guides, rt)
+  i <- .legend_inside_inset(box)
+  # (titled: the half gap hangs below its last key row only)
+  expect_identical(i[["t"]], m$margin[1])
+  expect_identical(i[["b"]], m$margin[3] + m$row_gap / 2)
   inner <- c(
-    w = box[[1]] - m$margin[2] - m$margin[4],
-    h = box[[2]] - m$margin[1] - m$margin[3] - m$row_gap
+    w = box[[1]] - i[["l"]] - i[["r"]],
+    h = box[[2]] - i[["b"]] - i[["t"]]
   )
   kept <- .legend_inside_fit(guides, rt, inner + 0.001)
   expect_identical(kept$box[1:2], box[1:2])
   # (a little less room than that wraps it)
   wrapped <- .legend_inside_fit(guides, rt, inner - c(0, 1))
   expect_false(identical(wrapped$box[1:2], box[1:2]))
+})
+
+test_that("an inside legend that fits only by its empty edges is placed with its ink inside", {
+  labs <- c("grp", letters[1:20])
+  drawn <- 0L
+  for (h in c(1.46, 1.54, 1.62, 1.8, 2)) {
+    for (y in c(0, 1)) {
+      p <- pp_twenty() |>
+        theme(
+          legend.position = "inside",
+          legend.direction = "horizontal",
+          legend.position.inside = c(0.5, y)
+        ) |>
+        S7::set_props(width = 3, height = h)
+      s <- layout_scene(p)
+      # (on the shortest pages it may not fit at all, and goes)
+      if (length(intersect(drawn_text(s)$label, labs))) {
+        drawn <- drawn + 1L
+        pp_expect_inside(pp_legend_ink(s, labs), pp_area(s))
+      } else {
+        expect_match(scene_warnings(s), "left out the legend", all = FALSE)
+      }
+    }
+  }
+  expect_gt(drawn, 0L)
+})
+
+test_that("an inside legend whose drawn part sits past the panel edge is left where it is", {
+  d <- transform(pp_mt, n = factor(cyl, labels = c("four", "six", "eight")))
+  pp_expect_unfitted(
+    vplot(d) |>
+      mark_point(x = wt, y = mpg, color = n) |>
+      theme(
+        legend.position = c(1, 0.5),
+        legend.justification = c(0.1, 0.5),
+        plot.margin = c(2, 21, 2, 2)
+      )
+  )
 })

@@ -833,7 +833,7 @@ NULL
   }
   li <- lay$legend_inside
   natural <- .legend_inside_box(inside, plan$rt)
-  if (.legend_inside_outside(li$pos, li$just, unlist(natural[1:2]), area)) {
+  if (.legend_inside_outside(li$pos, li$just, natural, area)) {
     return(plan)
   }
   fit <- .legend_inside_fit(inside, plan$rt, area)
@@ -848,9 +848,8 @@ NULL
     lay$legend_inside$pos <- .legend_inside_clamp(
       li$pos,
       li$just,
-      unlist(fit$box[1:2]),
-      area,
-      fit$box$pack$m$margin
+      fit$box,
+      area
     )
   }
   plan$lay <- lay
