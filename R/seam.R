@@ -1210,7 +1210,8 @@ NULL
 # horizontal row in the panel's column of its row's track (top / bottom),
 # justified along the panel edge by `legend.justification` -- or inside the
 # panel, at the box and position its plan fitted to that panel
-# (`.plan_fit_inside()`). Named "legend-panel-<row>-<col>" (scoped like the plot's legend).
+# (`.plan_fit_inside()`). Named "legend-panel-<row>-<col>" (scoped like the
+# plot's legend).
 .dp_draw_panel_legends <- function(scene, lay, rt) {
   pl <- lay$panel_legends
   if (is.null(pl)) {

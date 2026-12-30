@@ -304,7 +304,8 @@ NULL
 #'   `"top"` aligns a legend right of a panel with the panel's top). With an
 #'   inside position they sit inside each panel, and each fits its own
 #'   panel as an inside legend fits the panel area; where they are left
-#'   out, one warning says so.
+#'   out, one warning says so. One placed outside its panel on purpose
+#'   keeps its size and place, so it may cover the neighbouring panel.
 #'   `panel.border` (an [element_rect()], blank by default) frames each
 #'   panel, drawn over its marks; as in ggplot2 4.0 its fill is ignored.
 #'   It is clipped to the panel, so half its stroke shows, and a

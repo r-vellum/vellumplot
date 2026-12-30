@@ -1123,3 +1123,29 @@ test_that("per-panel inside legends too large for their panels are left out with
   expect_length(intersect(drawn_text(s)$label, c("grp", long)), 0L)
   expect_length(off_page(s, 3, 2.5), 0L)
 })
+
+test_that("a per-panel inside legend justified past its panel's edge moves back inside it", {
+  p <- cars_by_cyl() |>
+    guides(color = guide_legend(position = "panel")) |>
+    facet_wrap(~am) |>
+    theme(legend.position = c(0.95, 0.95), legend.justification = c(0, 0))
+  s <- layout_scene(S7::set_props(p, width = 6, height = 4))
+  labs <- c("cyl_f", "4", "6", "8")
+  tx <- drawn_text(s)
+  pn <- drawn_panels(s)
+  pn <- pn[!grepl("legend", pn$name), , drop = FALSE]
+  for (j in seq_len(nrow(pn))) {
+    # (the legend texts whose centre lies in this panel, the x tick labels
+    # below it left out)
+    cx <- (tx$ink_x0 + tx$ink_x1) / 2
+    cy <- (tx$ink_y0 + tx$ink_y1) / 2
+    hit <- tx$label %in%
+      labs &
+      cx >= pn$x0[j] &
+      cx <= pn$x1[j] &
+      cy >= pn$y0[j] &
+      cy <= pn$y1[j]
+    expect_identical(sort(tx$label[hit]), sort(labs))
+  }
+  expect_length(off_page(s, 6, 4), 0L)
+})
