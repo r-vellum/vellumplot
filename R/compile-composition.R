@@ -584,6 +584,9 @@ NULL
   collect <- identical(comp@guides, "collect")
   n <- length(comp@plots)
   builds <- vector("list", n)
+  # (the messages of the warnings and messages each cell's first build
+  # raised, which a build after the solve does not repeat)
+  seen <- vector("list", n)
   given <- vector("list", n)
   outside <- if (collect) vector("list", n)
   for (i in seq_len(n)) {
@@ -606,7 +609,7 @@ NULL
       next
     }
     so_far <- if (collect) unname(.pool_guides(outside[seq_len(i - 1L)]))
-    builds[i] <- list(.plan_build(
+    first <- .comp_conditions_seen(.plan_build(
       plot_of(i),
       scope_of(i) %||% .scope_root(),
       ctx,
@@ -622,6 +625,8 @@ NULL
         room = !up
       )
     ))
+    builds[i] <- list(first$value)
+    seen[[i]] <- first$seen
     if (collect && gives(i)) {
       outside[i] <- list(.build_outside_guides(builds[[i]]))
     }
@@ -654,7 +659,7 @@ NULL
       )
     })
   }
-  plan_of <- function(i) {
+  plan_of <- function(i, build = builds[[i]]) {
     keys <- keys_of(i)
     if (nested[[i]]) {
       return(.comp_nested_plan(
@@ -666,11 +671,11 @@ NULL
     }
     pl <- if (identical(modes[[i]], "aligned")) {
       .comp_cell_across(
-        .plan_solve(builds[[i]], collected = keys, solve = FALSE),
+        .plan_solve(build, collected = keys, solve = FALSE),
         pages[[i]]
       )
     } else {
-      .comp_block_plan(builds[[i]], keys)
+      .comp_block_plan(build, keys)
     }
     if (inset_plot[[i]]) {
       pl$insets <- list(
@@ -735,8 +740,245 @@ NULL
         plans[[i]] <- plan_of(i)
       }
     }
+    # The grid those boxes came from is provisional, and each pick was
+    # judged on the panel its own layout of the box gives it: the solve's
+    # end-tick spacer and drops can leave the drawn panel about a
+    # millimetre longer, which near a threshold leaves a cell fewer date
+    # labels than its drawn panel holds. Once solved, the composition asks
+    # again of each such cell (`redo()`, `.comp_solve_refit()`).
+    redo <- function(drawn) {
+      again <- integer()
+      out <- plans
+      for (i in refit) {
+        d <- .comp_fit_drawn(builds[[i]], drawn[[i]])
+        if (is.null(d)) {
+          next
+        }
+        old <- builds[[i]]$ctx$layout$fit
+        build <- .comp_refit(
+          builds[[i]],
+          plot_of(i),
+          scope_of(i),
+          ctx,
+          pages[[i]],
+          list(
+            page = old$page,
+            collected = keys_of(i),
+            shift = (old$shift %||% c(0, 0)) + d
+          ),
+          seen = seen[[i]]
+        )
+        if (!identical(build, builds[[i]])) {
+          out[[i]] <- plan_of(i, build)
+          again <- c(again, i)
+        }
+      }
+      if (length(again)) {
+        structure(out, again = again)
+      }
+    }
+    return(list(plans = plans, guides = guides, redo = redo))
   }
   list(plans = plans, guides = guides)
+}
+
+# The least difference (mm) between a date cell's drawn panel and the one
+# its breaks were fitted to that asks its breaks again after the solve
+# (`.comp_solve_refit()`), as `.comp_fit_terms()` keeps a build for a box
+# that differs by less.
+.FIT_REDO_MM <- 0.5
+
+# The shift (mm, w / h) build `build` is fitted again with for its drawn
+# panel `drawn` (mm, w / h), or NULL to keep it: each date axis it fitted
+# (`.fit_record()`) whose drawn panel is longer than the one the fit gave
+# its breaks by `.FIT_REDO_MM` or more picks again with its panel longer
+# by the difference, and shifts there only when that picks other breaks.
+# A drawn panel shorter than the fit's thins the labels the drawer finds
+# colliding, as a lone plot's does.
+.comp_fit_drawn <- function(build, drawn) {
+  picks <- build$ctx$fit_read$picks
+  if (
+    !length(picks) ||
+      is.null(drawn) ||
+      !all(is.finite(drawn)) ||
+      !.known_page(build$ctx$layout$fit$page)
+  ) {
+    return(NULL)
+  }
+  prev <- .ctx_bind(build$ctx)
+  on.exit(.ctx_bind(prev), add = TRUE)
+  d <- c(0, 0)
+  for (p in picks) {
+    if (!is.function(p$panel) || is.null(p$side)) {
+      next
+    }
+    k <- p$side
+    # (a pick that fitted with its end labels off the panel bounds its
+    # panel from below: where even that bound asks for no other breaks,
+    # the panel is not laid out again)
+    low <- if (is.function(p$panel_low)) p$panel_low() else NA_real_
+    if (is.finite(low)) {
+      most <- drawn[[k]] - low
+      if (!isTRUE(most >= .FIT_REDO_MM)) {
+        next
+      }
+      far <- p$again(replace(c(0, 0), k, most))
+      if (identical(as.numeric(far$breaks), as.numeric(p$breaks))) {
+        next
+      }
+    }
+    longer <- drawn[[k]] - p$panel()
+    if (!isTRUE(longer >= .FIT_REDO_MM)) {
+      next
+    }
+    dk <- replace(c(0, 0), k, longer)
+    again <- p$again(dk)
+    if (
+      !identical(as.numeric(again$breaks), as.numeric(p$breaks)) ||
+        !identical(as.character(again$labels), as.character(p$labels))
+    ) {
+      d[[k]] <- longer
+    }
+  }
+  if (any(d != 0)) d
+}
+
+# Do the date breaks of build `build` hold on its drawn panel `drawn` (mm,
+# w / h): is no drawn panel shorter than the one its fit gave its breaks
+# by `.FIT_REDO_MM` or more? So a cell fitted again for its drawn panel
+# (`.comp_solve_refit()`) keeps that build only where its new labels fit
+# the panel they are drawn on.
+.comp_fit_holds <- function(build, drawn) {
+  picks <- build$ctx$fit_read$picks
+  if (!length(picks) || is.null(drawn) || !all(is.finite(drawn))) {
+    return(TRUE)
+  }
+  prev <- .ctx_bind(build$ctx)
+  on.exit(.ctx_bind(prev), add = TRUE)
+  for (p in picks) {
+    if (is.function(p$panel) && !is.null(p$side)) {
+      if (isTRUE(drawn[[p$side]] - p$panel() <= -.FIT_REDO_MM)) {
+        return(FALSE)
+      }
+    }
+  }
+  TRUE
+}
+
+# The value of `expr` (`value`) and the messages of the warnings and
+# messages it raised (`seen`), which go on as they are.
+.comp_conditions_seen <- function(expr) {
+  h <- .comp_hold(expr, muffle = FALSE)
+  list(value = h$value, seen = vapply(h$conds, conditionMessage, ""))
+}
+
+# The value of `expr` (`value`) and the warnings and messages it raised
+# (`conds`, in order), held back from the caller unless `muffle` is FALSE.
+.comp_hold <- function(expr, muffle = TRUE) {
+  got <- new.env(parent = emptyenv())
+  got$conds <- list()
+  keep <- function(cnd, restart) {
+    got$conds[[length(got$conds) + 1L]] <- cnd
+    if (muffle) invokeRestart(restart)
+  }
+  value <- withCallingHandlers(
+    expr,
+    warning = function(w) keep(w, "muffleWarning"),
+    message = function(m) keep(m, "muffleMessage")
+  )
+  list(value = value, conds = got$conds)
+}
+
+# Raise the warnings and messages `conds` (`.comp_hold()`) again, in order.
+.comp_raise <- function(conds) {
+  for (cnd in conds) {
+    if (inherits(cnd, "warning")) warning(cnd) else message(cnd)
+  }
+}
+
+# Is aligned cell plan `pl`, placed in the grid as `gm`, one whose drawn
+# panel the date-break fit can be asked about after the solve
+# (`.comp_solve_refit()`)? Its fit gives the length of one panel, so its
+# panels must share one length along each side: a block, a cell whose
+# panels collapse into a panel area (spanning, mismatched or partly freed)
+# and a faceted cell with panels of free size are left as fitted.
+.comp_refit_panel_one <- function(pl, gm) {
+  if (.comp_block(pl) || is.null(pl$lay) || any(gm$region$collapsed)) {
+    return(FALSE)
+  }
+  same <- function(units, at) {
+    w <- .unit_parts(units)$weight[at]
+    length(unique(w)) <= 1L
+  }
+  same(pl$lay$widths, pl$lay$panel_col) &&
+    same(.lay_heights(pl$lay), pl$lay$panel_row)
+}
+
+# The aligned composition solved by `run(plans)` (`.comp_solve()`), its
+# date cells asked once more for the panels the solve gave them: `redo`
+# (from `.comp_plans()`) gets each cell's drawn panel (mm, w / h, on the
+# `page` in inches) and returns the plans with the cells whose breaks
+# change there built again (their indices as attribute `again`), or NULL.
+# Then the composition is solved again from those plans, once and never
+# more, and that solve stands when every rebuilt cell's new breaks hold on
+# the panel it now draws (`.comp_fit_holds()`). The warnings, messages and
+# collected drops (in the compile context `ctx`) of the solve that does
+# not stand are set aside; those of the one that does are raised as they
+# came.
+.comp_solve_refit <- function(run, plans, redo, page, ctx) {
+  coll <- ctx$overrun
+  fields <- c("dropped", "still", "where", "caps")
+  # (a solve with its conditions held back and the drops it collected)
+  held <- function(plans) {
+    before <- if (!is.null(coll)) mget(fields, envir = coll)
+    h <- .comp_hold(run(plans))
+    after <- if (!is.null(coll)) mget(fields, envir = coll)
+    if (!is.null(coll)) {
+      list2env(before, envir = coll)
+    }
+    list(solved = h$value, conds = h$conds, after = after)
+  }
+  stand <- function(h) {
+    if (!is.null(coll)) {
+      list2env(h$after, envir = coll)
+    }
+    .comp_raise(h$conds)
+    h$solved
+  }
+  drawn_of <- function(solved) {
+    one <- .comp_null_mm(solved$glo, solved$m, page)
+    if (!all(is.finite(one)) || !all(one > 0)) {
+      return(NULL)
+    }
+    grid_mm <- .comp_grid_mm(solved$glo, one)
+    lapply(seq_along(solved$plans), function(i) {
+      if (.comp_refit_panel_one(solved$plans[[i]], solved$glo$map[[i]])) {
+        unname(.comp_cell_panel_mm(solved$glo, i, grid_mm, "panel"))
+      }
+    })
+  }
+  first <- held(plans)
+  drawn <- drawn_of(first$solved)
+  if (is.null(drawn)) {
+    return(stand(first))
+  }
+  # (the warnings only the cells' new builds raise count with the second
+  # solve)
+  rebuilt <- .comp_hold(redo(drawn))
+  again <- rebuilt$value
+  if (is.null(again)) {
+    return(stand(first))
+  }
+  second <- held(again)
+  second$conds <- c(rebuilt$conds, second$conds)
+  drawn2 <- drawn_of(second$solved)
+  holds <- !is.null(drawn2) &&
+    all(vapply(
+      attr(again, "again"),
+      function(i) .comp_fit_holds(again[[i]]$build, drawn2[[i]]),
+      NA
+    ))
+  stand(if (holds) second else first)
 }
 
 # Aligned cell plan `pl`, laid out on no page, with the most a guide laid
@@ -2206,6 +2448,15 @@ NULL
   }
   figcaption_row <- bottom$caption_row
 
+  # (the flexible tracks among grid tracks `from`..`to`: the panel tracks
+  # a panel area spanning them sits on, not the gaps and axis tracks
+  # between them)
+  w_flex <- .unit_parts(.tk_units(W))$weight > 0
+  h_flex <- .unit_parts(.tk_units(H))$weight > 0
+  flex_in <- function(flex, ends) {
+    ix <- seq(ends[1], ends[2])
+    ix[flex[ix]]
+  }
   map <- lapply(seq_along(plans), function(i) {
     e <- cell[[i]]
     cmap <- own_map(i, "col", gcol)
@@ -2252,8 +2503,8 @@ NULL
       last_row = max(grow[[e$r + e$rs - 1L]]),
       # the grid tracks its panel area covers, which the solve sizes its
       # panels from (`.comp_cell_panel_mm()`): its first and last panel
-      # row and column, the tracks its panels sit on (every track of a
-      # panel area spanning several columns or rows, `collapsed`, with its
+      # row and column, the tracks its panels sit on (the flexible tracks
+      # of a panel area spanning several columns or rows, `collapsed`, with its
       # own tracks between its panels, `inner_mm`, and its panels'
       # `weights`), and the sides it lays out itself rather than sharing
       # the grid's tracks there (`own`, `.comp_own_sides()`), where its
@@ -2262,12 +2513,12 @@ NULL
         rows = rrows,
         cols = rcols,
         panel_rows = if (span[["row"]]) {
-          seq(prows[1], prows[2])
+          flex_in(h_flex, prows)
         } else {
           rmap[lay$panel_row]
         },
         panel_cols = if (span[["col"]]) {
-          seq(pcols[1], pcols[2])
+          flex_in(w_flex, pcols)
         } else {
           cmap[lay$panel_col]
         },
@@ -2917,17 +3168,26 @@ NULL
   # and the tracks outside them cannot give, as a single plot's do:
   # the spacer widens the margin frame, so no grid index moves.
   if (!is.null(page)) {
-    solved <- .comp_solve(
-      comp,
-      plans,
-      rt0,
-      figguides,
-      m,
-      page,
-      avail_h,
-      avail_w,
-      pool = collect && !isTRUE(place$up)
-    )
+    run <- function(plans) {
+      .comp_solve(
+        comp,
+        plans,
+        rt0,
+        figguides,
+        m,
+        page,
+        avail_h,
+        avail_w,
+        pool = collect && !isTRUE(place$up)
+      )
+    }
+    # (a date cell whose drawn panel holds other breaks than the
+    # provisional grid's is built again once, `.comp_solve_refit()`)
+    solved <- if (is.function(cp$redo)) {
+      .comp_solve_refit(run, plans, cp$redo, page, ctx)
+    } else {
+      run(plans)
+    }
     comp <- solved$comp
     plans <- solved$plans
     glo <- solved$glo
@@ -4262,6 +4522,18 @@ NULL
     }
     dropped <- union(dropped, lab)
     dirs <- union(dirs, g$dir %||% "row")
+  }
+  # (a cell's legend inside its panels fits the cell's panel area, or goes,
+  # as a lone plot's does, `.plan_fit_inside()`)
+  mm <- .comp_grid_mm(lay$glo, .comp_null_mm(lay$glo, lay$m, page))
+  for (i in which(!vapply(thinned, .comp_block, NA))) {
+    area <- .comp_cell_panel_mm(lay$glo, i, mm, "region") -
+      .lay_outer_mm(thinned[[i]]$lay, .comp_own_sides(thinned[[i]]))
+    thinned[[i]] <- .plan_fit_inside(thinned[[i]], area)
+    if (length(thinned[[i]]$inside_legend_dropped)) {
+      dropped <- union(dropped, .overrun_label("legend_cols", box = "cell"))
+      dirs <- union(dirs, thinned[[i]]$inside_legend_dropped)
+    }
   }
   .overrun_report(dropped, solved$still, dirs = dirs, skipped = solved$skipped)
   .comp_panel_legends_report(lay$plans)

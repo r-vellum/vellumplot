@@ -1156,7 +1156,7 @@ compose_annotation <- function(
 # and they changed; else `build` as it is. So only a cell with fitted date
 # breaks pays the second build, which repeats none of the first's warnings
 # and messages (`.comp_rebuild_quietly()`).
-.comp_refit <- function(build, p, scope, ctx, page, fit) {
+.comp_refit <- function(build, p, scope, ctx, page, fit, seen = NULL) {
   if (is.null(build) || !isTRUE(build$ctx$fit_read$yes)) {
     return(build)
   }
@@ -1177,7 +1177,8 @@ compose_annotation <- function(
     return(build)
   }
   .comp_rebuild_quietly(
-    .plan_build(p, scope %||% .scope_root(), ctx, page = page, fit = fit)
+    .plan_build(p, scope %||% .scope_root(), ctx, page = page, fit = fit),
+    seen
   )
 }
 
@@ -1240,12 +1241,16 @@ compose_annotation <- function(
 
 # The value of `expr`, a cell built again for other fit terms
 # (`.comp_refit()`), without the warnings and messages its build raises:
-# the first build of the same data and layers raised them already.
-.comp_rebuild_quietly <- function(expr) {
+# the first build of the same data and layers raised them already. With
+# `seen`, the messages the first build raised (`.comp_conditions_seen()`),
+# only those go quiet: a build after the solve, whose new breaks can raise
+# a warning of their own, lets that one through.
+.comp_rebuild_quietly <- function(expr, seen = NULL) {
+  quiet <- function(cnd) is.null(seen) || conditionMessage(cnd) %in% seen
   withCallingHandlers(
     expr,
-    warning = function(w) invokeRestart("muffleWarning"),
-    message = function(m) invokeRestart("muffleMessage")
+    warning = function(w) if (quiet(w)) invokeRestart("muffleWarning"),
+    message = function(m) if (quiet(m)) invokeRestart("muffleMessage")
   )
 }
 

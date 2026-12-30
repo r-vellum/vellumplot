@@ -278,3 +278,50 @@ test_that("spanning and collapsed cells name their axes by the grid's tracks, as
   expect_true(axes(comp, 1, "y") %in% ys)
   expect_false(anyDuplicated(ys) > 0L)
 })
+
+test_that("a collected legend beside a spanning cell weighs only the panel tracks it spans against its width", {
+  d <- data.frame(
+    x = 1:30,
+    y = 1:30,
+    f = factor(sprintf("level %02d long name", 1:30))
+  )
+  a <- vplot(d) |> mark_point(x = x, y = y, color = f)
+  b <- vplot(d) |> mark_point(x = x, y = y)
+  gone <- function(comp) {
+    any(grepl(
+      "figure legend",
+      scene_warnings(layout_scene(comp)),
+      fixed = TRUE
+    ))
+  }
+  # the spanning cell's panel lies over the gap and the axis tracks of the
+  # column it spans into, which do not shrink as the legend widens: the
+  # legend goes on the same pages as beside cells of one column each,
+  # whose panel tracks are the same
+  for (w in seq(9, 12, by = 0.25)) {
+    expect_identical(
+      gone(concat(
+        a,
+        b,
+        b,
+        b,
+        design = "AAB\nCDB",
+        guides = "collect",
+        width = w,
+        height = 2.5
+      )),
+      gone(concat(
+        a,
+        b,
+        b,
+        b,
+        b,
+        design = "ABC\nDEC",
+        guides = "collect",
+        width = w,
+        height = 2.5
+      )),
+      info = w
+    )
+  }
+})

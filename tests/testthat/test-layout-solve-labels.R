@@ -605,6 +605,55 @@ test_that("x tick labels close enough to be thinned wrap instead", {
   }
 })
 
+test_that("x tick labels whose words a wrap cannot break keep one line and thin rather than overprint", {
+  kw <- paste0("Pneumonoultra", letters[1:8], "volcanosis")
+  p <- vplot(data.frame(k = factor(kw, levels = kw), v = 1:8)) |>
+    mark_bar(x = k, y = v)
+  # the drawn x tick labels of scene `s`, left to right
+  x_labels <- function(s) {
+    tx <- drawn_text(s)
+    tx <- tx[tx$label %in% kw, , drop = FALSE]
+    tx[order(tx$x0), , drop = FALSE]
+  }
+  scenes <- list(
+    lone_2in = {
+      q <- p
+      q@width <- 2
+      q@height <- 2.2
+      list(s = layout_scene(q), w = 2, h = 2.2)
+    },
+    lone_4in = {
+      q <- p
+      q@width <- 4
+      q@height <- 2.2
+      list(s = layout_scene(q), w = 4, h = 2.2)
+    },
+    hconcat = list(
+      s = layout_scene(hconcat(p, p, p, width = 6, height = 2.2)),
+      w = 6,
+      h = 2.2
+    )
+  )
+  for (nm in names(scenes)) {
+    sc <- scenes[[nm]]
+    xl <- x_labels(sc$s)
+    n <- nrow(xl)
+    # each kept label on one line, clear of the next one and of the page edge
+    if (n > 1L) {
+      expect_true(all(xl$x0[-1] >= xl$x1[-n] - 0.5), info = nm)
+    }
+    expect_identical(off_page(sc$s, sc$w, sc$h), character(), info = nm)
+    # not every label is kept: they were thinned
+    expect_lt(n, if (nm == "hconcat") 24L else 8L)
+  }
+  # the solve does not mark them wrapped
+  lay <- solved_plan(p, page = c(4, 2.2))$lay
+  expect_false(.any_wrap(lay$xwrap_mm))
+  # labels whose words can break still wrap
+  lay <- solved_plan(lb_bars(4, 2.2))$lay
+  expect_true(.any_wrap(lay$xwrap_mm))
+})
+
 test_that("kept y tick labels of a short facet_grid() do not overlap", {
   el <- .resolve_theme(.theme_default())[["axis.text.y"]]
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
