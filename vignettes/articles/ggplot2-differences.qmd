@@ -909,9 +909,9 @@ hangs it over the edge. vellumplot fits the legend to the panel area it is
 placed in (all the panels of a faceted plot, the box ggplot2 positions it
 against): a legend too tall or wide wraps its keys into more columns, as a
 legend beside the panels does (legends set side by side with `legend.box =
-"horizontal"` wrap into rows, as a legend above the panels does), then shrinks its keys to the height of a
-label line, and one that still does not fit is left out with the warning
-a legend beside the panels gives. A legend that fits but whose
+"horizontal"` wrap into rows, as a legend above the panels does), then
+shrinks its keys to the height of a label line, and one that still does
+not fit is left out with the warning a legend beside the panels gives. A legend that fits but whose
 justification would hang it over an edge moves just far enough to sit
 inside. A legend fits when its keys, title and labels do: its outer
 `legend.margin` may hang over the edge, so a legend that fits as it is
