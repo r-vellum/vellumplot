@@ -413,7 +413,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=grid legend=right sec=none coord=flip marginal=none inset=none xlab=long page=short titles=titles interact=none anim=none
-      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell horizontal axis titles, cell horizontal tick labels (with their ticks), and cell vertical tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell horizontal axis titles, cell horizontal tick labels (with their ticks), and cell legends.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
@@ -422,21 +422,23 @@
       cell-1-panel-2-1
       cell-1-panel-2-2 {layer-1-point-g3}
       cell-1-panel-2-3 {layer-1-point-g4}
+      cell-1-axis-y-5
+      cell-1-axis-y-8
       cell-1-strip-col-1
       cell-1-strip-col-2
       cell-1-strip-col-3
       cell-1-strip-row-1
       cell-1-strip-row-2
       cell-1-axis-title-y
-      cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g5}
       cell-2-panel-1-2 {layer-1-point-g6}
       cell-2-panel-2-1 {layer-1-point-g7}
+      cell-2-axis-y-5
+      cell-2-axis-y-8
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
       cell-2-axis-title-y
-      cell-2-legend
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
       text cell-1-strip-col-1: 3
       text cell-1-strip-col-2: 4
@@ -444,12 +446,10 @@
       text cell-1-strip-row-1: 0
       text cell-1-strip-row-2: 1
       text cell-1-axis-title-y: wt
-      text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-strip-1-1: 3
       text cell-2-strip-1-2: 4
       text cell-2-strip-2-1: 5
       text cell-2-axis-title-y: hp
-      text cell-2-legend: cyl_f | 4 | 6 | 8
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
@@ -468,12 +468,13 @@
       model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-axis-y-5 (no meta)
+      model cell-1-axis-y-8 (no meta)
       model cell-1-strip-col-1 (no meta)
       model cell-1-strip-col-2 (no meta)
       model cell-1-strip-col-3 (no meta)
       model cell-1-strip-row-1 (no meta)
       model cell-1-strip-row-2 (no meta)
-      model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
@@ -483,10 +484,11 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-axis-y-5 (no meta)
+      model cell-2-axis-y-8 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
-      model cell-2-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
 
 # case 09: container=indep facet=none legend=collect sec=none coord=polar marginal=none inset=panel xlab=short page=short titles=tags interact=tooltip anim=none

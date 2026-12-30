@@ -415,7 +415,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=grid legend=right sec=none coord=flip marginal=none inset=none xlab=long page=short titles=titles interact=none anim=none
-      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell horizontal axis titles, cell horizontal tick labels (with their ticks), and cell vertical tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell horizontal axis titles, and cell horizontal tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
@@ -424,6 +424,8 @@
       cell-1-panel-2-1
       cell-1-panel-2-2 {layer-1-point-g3}
       cell-1-panel-2-3 {layer-1-point-g4}
+      cell-1-axis-y-5
+      cell-1-axis-y-8
       cell-1-strip-col-1
       cell-1-strip-col-2
       cell-1-strip-col-3
@@ -434,6 +436,8 @@
       cell-2-panel-1-1 {layer-1-point-g5}
       cell-2-panel-1-2 {layer-1-point-g6}
       cell-2-panel-2-1 {layer-1-point-g7}
+      cell-2-axis-y-5
+      cell-2-axis-y-8
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -470,6 +474,8 @@
       model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-axis-y-5 (no meta)
+      model cell-1-axis-y-8 (no meta)
       model cell-1-strip-col-1 (no meta)
       model cell-1-strip-col-2 (no meta)
       model cell-1-strip-col-3 (no meta)
@@ -485,6 +491,8 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-axis-y-5 (no meta)
+      model cell-2-axis-y-8 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -3661,7 +3669,7 @@
       case 05 e4b1da546e1bd2ea503969c45ce396ec
       case 06 cad7a1999a3941b3ea23f2451d5c2b60
       case 07 c9207ae0fad1c606abb6b5ba2313f9fd
-      case 08 7e4e8c023bb3021a54b4850a0cff66d2
+      case 08 fbe75c3193e28a22818b5005e683d25b
       case 09 9644557831054822ae9c53d7807fe79c
       case 10 d53cbeee4b802bec7e2695a5991253ef
       case 11 b22b85f66836597b76dd2f9d2b4605d4
@@ -3698,7 +3706,7 @@
       case 42 c922dca316e6feba1369cbab863c0073 0cbf27f453498cd6bfb9311b7dd95fef
       case 43 de8d500d0cb5a22b68dca4d7f082b38f
       case 44 9120810fda214de0bbfca5dcf4e212b7
-      case 45 8aca7e67a78c6dacafe5f05214b2caf0
+      case 45 e4b6f338aef79e3068e8975e87e8bd55
       case 46 1148ed02fea070b3d8b70848ea8bcecc
       case 47 7dc88352834b4e2686f66dfe38047e49
       case 48 13843883b7597a04f0bc5481439017e3
