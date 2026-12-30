@@ -1270,7 +1270,8 @@ test_that("a too-short composition first un-wraps secondary x labels", {
     height = 3.32
   )
   expect_true(all(sec_wrapped(p)))
-  p@height <- 2.52
+  # (the secondary axis has no title, so it keeps no title track)
+  p@height <- 2.42
   expect_no_warning(w <- sec_wrapped(p))
   # (on one line the six labels collide on the narrow panel, so they thin
   # like primary labels)
