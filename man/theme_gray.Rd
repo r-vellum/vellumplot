@@ -84,7 +84,11 @@ once, from the whole plot, and keeps it there in every frame. Legends
 drawn beside each facet panel
 (\code{guide_legend(position = "panel")}) sit on the side \code{legend.position}
 names, justified along the panel edge by \code{legend.justification} (e.g.
-\code{"top"} aligns a legend right of a panel with the panel's top).
+\code{"top"} aligns a legend right of a panel with the panel's top). With an
+inside position they sit inside each panel, and each fits its own
+panel as an inside legend fits the panel area; where they are left
+out, one warning says so. One placed outside its panel on purpose
+keeps its size and place, so it may cover the neighbouring panel.
 \code{panel.border} (an \code{\link[=element_rect]{element_rect()}}, blank by default) frames each
 panel, drawn over its marks; as in ggplot2 4.0 its fill is ignored.
 It is clipped to the panel, so half its stroke shows, and a

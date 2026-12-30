@@ -919,6 +919,9 @@ keeps its size and place. A legend placed wholly outside the panel area,
 by a position below 0 or above 1 or by a position on an edge justified
 away from the panels (`legend.position.inside = c(1, 0.5)` with
 `legend.justification = c(0, 0.5)`), is left where it is, as in ggplot2.
+Legends repeated inside each facet panel (`guide_legend(position =
+"panel")` with an inside position) fit each one its own panel the same
+way, and those left out give one warning between them.
 
 Why: a legend that runs off the page or over another plot hides what it
 covers and loses keys, with no sign that anything went wrong.
