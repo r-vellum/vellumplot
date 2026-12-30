@@ -252,3 +252,50 @@ test_that("a spanning plot that keeps its aspect, is freed or has marginals take
   expect_near(b$x0, cc$x0, 0.05)
   expect_near(b$x1, cc$x1, 0.05)
 })
+
+test_that("a collected legend beside a spanning cell weighs only the panel tracks it spans against its width", {
+  d <- data.frame(
+    x = 1:30,
+    y = 1:30,
+    f = factor(sprintf("level %02d long name", 1:30))
+  )
+  a <- vplot(d) |> mark_point(x = x, y = y, color = f)
+  b <- vplot(d) |> mark_point(x = x, y = y)
+  gone <- function(comp) {
+    any(grepl(
+      "figure legend",
+      scene_warnings(layout_scene(comp)),
+      fixed = TRUE
+    ))
+  }
+  # the spanning cell's panel lies over the gap and the axis tracks of the
+  # column it spans into, which do not shrink as the legend widens: the
+  # legend goes on the same pages as beside cells of one column each,
+  # whose panel tracks are the same
+  for (w in seq(9, 12, by = 0.25)) {
+    expect_identical(
+      gone(concat(
+        a,
+        b,
+        b,
+        b,
+        design = "AAB\nCDB",
+        guides = "collect",
+        width = w,
+        height = 2.5
+      )),
+      gone(concat(
+        a,
+        b,
+        b,
+        b,
+        b,
+        design = "ABC\nDEC",
+        guides = "collect",
+        width = w,
+        height = 2.5
+      )),
+      info = w
+    )
+  }
+})
