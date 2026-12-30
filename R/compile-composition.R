@@ -1197,7 +1197,11 @@ NULL
   # the grid's; and where its own tracks sit in them)
   side <- function(own, grid, map, first, collapsed, lo, hi, d) {
     if (!collapsed) {
-      return(list(units = grid, at = map - first + 1L))
+      return(list(
+        units = grid,
+        at = map - first + 1L,
+        names = first - 1L + seq_along(grid)
+      ))
     }
     at <- if (d == "col") lay$panel_col else lay$panel_row
     sd <- rg$own[if (d == "col") c("l", "r") else c("t", "b")]
@@ -1208,13 +1212,18 @@ NULL
       region[[if (d == "col") "w" else "h"]],
       rg$inner_mm[[d]]
     )
+    # (its own tracks by the grid track each merged into; one between its
+    # panels merged into none and is numbered past the grid's tracks)
+    n_grid <- length(if (d == "col") glo$widths else glo$heights)
+    k <- seq_along(own)
     list(
       units = c(
         vellum::vl_unit(lo, "mm"),
         own,
         vellum::vl_unit(hi, "mm")
       ),
-      at = seq_along(own) + 1L
+      at = k + 1L,
+      names = c(NA, ifelse(is.na(map), n_grid + k + 1L, map), NA)
     )
   }
   cols <- side(
@@ -1263,6 +1272,9 @@ NULL
     rows$units,
     cols$units
   )
+  # (its axes are named by the grid's tracks, as the other aligned cells'
+  # are, not by the tracks of its own viewport)
+  placed$axis_names <- list(row = rows$names, col = cols$names)
   # (a panel's size: the grid's `null` unit in a direction it shares the
   # grid's tracks, its own panels' share of the region in the other)
   per <- NULL

@@ -750,6 +750,13 @@ NULL
   vscale <- dp$vscale
   hshared <- dp$hshared
   vshared <- dp$vshared
+  # (the row and column an axis drawn at layout row `r` and column `c` is
+  # named by: the composition grid's, for a cell drawn on tracks of its
+  # own, `.comp_region_draw()`)
+  nm <- lay$axis_names
+  name_at <- function(r, c) {
+    if (!is.null(nm)) c(nm$row[r], nm$col[c])
+  }
   if (built$free_y) {
     for (i in seq_along(built$panels)) {
       p <- built$panels[[i]]
@@ -763,7 +770,8 @@ NULL
         warp_v(vscale(p)),
         rt,
         keep = lay$y_keep_panels[[i]],
-        free = .axis_per_panel(built, "y")
+        free = .axis_per_panel(built, "y"),
+        name_at = name_at(lay$panel_row[p$r], lay$ylabels_col[p$c])
       )
     }
   } else {
@@ -774,7 +782,8 @@ NULL
         lay$ylabels_col[1],
         warp_v(vshared),
         rt,
-        keep = lay$y_keep
+        keep = lay$y_keep,
+        name_at = name_at(lay$panel_row[r], lay$ylabels_col[1])
       )
     }
   }
@@ -791,7 +800,8 @@ NULL
         warp_h(hscale(p)),
         rt,
         keep = lay$x_keep_panels[[i]],
-        free = .axis_per_panel(built, "x")
+        free = .axis_per_panel(built, "x"),
+        name_at = name_at(lay$xlabels_row[p$r], lay$panel_col[p$c])
       )
     }
   } else {
@@ -843,7 +853,8 @@ NULL
         rt,
         lay$xwrap_mm,
         keep = lay$x_keep,
-        at = if (up) c(1L, 1L)
+        at = if (up) c(1L, 1L),
+        name_at = name_at(lay$xlabels_row[1], lay$panel_col[cc])
       )
       if (up) {
         scene <- vellum::vl_pop(vellum::vl_pop(scene))
@@ -918,7 +929,8 @@ NULL
         sec$sc,
         rt,
         keep = sec$keep,
-        at = if (left) c(1L, 1L)
+        at = if (left) c(1L, 1L),
+        name_at = name_at(lay$panel_row[r], lay$y2labels_col)
       )
       if (left) {
         scene <- vellum::vl_pop(vellum::vl_pop(scene))
@@ -935,7 +947,8 @@ NULL
         sec$sc,
         rt,
         lay$x2wrap_mm %||% NA_real_,
-        keep = sec$keep
+        keep = sec$keep,
+        name_at = name_at(lay$x2labels_row, lay$panel_col[cc])
       )
     }
   }

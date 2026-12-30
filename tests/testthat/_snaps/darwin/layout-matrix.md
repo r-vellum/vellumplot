@@ -828,9 +828,9 @@
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-panel-1-2 {layer-1-point-g2}
       cell-1-panel-1-3 {layer-1-point-g3}
-      cell-1-axis-x-4
-      cell-1-axis-x-6
-      cell-1-axis-x-8
+      cell-1-axis-x-3
+      cell-1-axis-x-10
+      cell-1-axis-x-12
       cell-1-strip-1-1
       cell-1-strip-1-2
       cell-1-strip-1-3
@@ -884,9 +884,9 @@
       model cell-1-panel-1-3 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
-      model cell-1-axis-x-4 (no meta)
-      model cell-1-axis-x-6 (no meta)
-      model cell-1-axis-x-8 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-x-10 (no meta)
+      model cell-1-axis-x-12 (no meta)
       model cell-1-strip-1-1 (no meta)
       model cell-1-strip-1-2 (no meta)
       model cell-1-strip-1-3 (no meta)
@@ -1415,12 +1415,12 @@
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-panel-1-2 {layer-1-point-g3}
       cell-2-panel-2-1 {layer-1-point-g4}
-      cell-2-axis-y-5
       cell-2-axis-y-8
-      cell-2-axis-x-3
-      cell-2-axis-x-5
-      cell-2-axis-x2-3
-      cell-2-axis-x2-5
+      cell-2-axis-y-19
+      cell-2-axis-x-8
+      cell-2-axis-x-10
+      cell-2-axis-x2-8
+      cell-2-axis-x2-10
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -1462,12 +1462,12 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-axis-y-5 (no meta)
       model cell-2-axis-y-8 (no meta)
-      model cell-2-axis-x-3 (no meta)
-      model cell-2-axis-x-5 (no meta)
-      model cell-2-axis-x2-3 (no meta)
-      model cell-2-axis-x2-5 (no meta)
+      model cell-2-axis-y-19 (no meta)
+      model cell-2-axis-x-8 (no meta)
+      model cell-2-axis-x-10 (no meta)
+      model cell-2-axis-x2-8 (no meta)
+      model cell-2-axis-x2-10 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -2338,10 +2338,10 @@
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-panel-1-2 {layer-1-point-g3}
       cell-2-panel-2-1 {layer-1-point-g4}
-      cell-2-axis-y-3
-      cell-2-axis-y-6
-      cell-2-axis-x-3
-      cell-2-axis-x-5
+      cell-2-axis-y-7
+      cell-2-axis-y-16
+      cell-2-axis-x-10
+      cell-2-axis-x-12
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -2381,10 +2381,10 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-axis-y-3 (no meta)
-      model cell-2-axis-y-6 (no meta)
-      model cell-2-axis-x-3 (no meta)
-      model cell-2-axis-x-5 (no meta)
+      model cell-2-axis-y-7 (no meta)
+      model cell-2-axis-y-16 (no meta)
+      model cell-2-axis-x-10 (no meta)
+      model cell-2-axis-x-12 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -2728,9 +2728,9 @@
       cell-1-panel-2-1
       cell-1-panel-2-2 {layer-1-point-g3}
       cell-1-panel-2-3 {layer-1-point-g4}
-      cell-1-axis-x-4
-      cell-1-axis-x-6
-      cell-1-axis-x-8
+      cell-1-axis-x-3
+      cell-1-axis-x-11
+      cell-1-axis-x-13
       cell-1-strip-col-1
       cell-1-strip-col-2
       cell-1-strip-col-3
@@ -2781,9 +2781,9 @@
       model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-axis-x-4 (no meta)
-      model cell-1-axis-x-6 (no meta)
-      model cell-1-axis-x-8 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-x-11 (no meta)
+      model cell-1-axis-x-13 (no meta)
       model cell-1-strip-col-1 (no meta)
       model cell-1-strip-col-2 (no meta)
       model cell-1-strip-col-3 (no meta)
@@ -3021,8 +3021,8 @@
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-panel-1-2 {layer-1-point-g3}
       cell-2-panel-2-1 {layer-1-point-g4}
-      cell-2-axis-y-3
-      cell-2-axis-y-6
+      cell-2-axis-y-5
+      cell-2-axis-y-14
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -3046,8 +3046,8 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-axis-y-3 (no meta)
-      model cell-2-axis-y-6 (no meta)
+      model cell-2-axis-y-5 (no meta)
+      model cell-2-axis-y-14 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -3335,8 +3335,8 @@
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-3-panel-1-1 {layer-1-point-g3}
-      cell-3-axis-y-4
-      cell-3-axis-x-4
+      cell-3-axis-y-14
+      cell-3-axis-x-3
       cell-3-axis-title-y
       cell-3-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1
@@ -3362,8 +3362,8 @@
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[1, 5] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 5] grid=TRUE/TRUE
-      model cell-3-axis-y-4 (no meta)
-      model cell-3-axis-x-4 (no meta)
+      model cell-3-axis-y-14 (no meta)
+      model cell-3-axis-x-3 (no meta)
       lint scales: cell-1 color(5); cell-2 color(5); cell-3 color(5)
       lint legends: legend(5+5+5)
 
@@ -3540,8 +3540,8 @@
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-3-panel-1-1 {layer-1-point-g3}
-      cell-3-axis-y-4
-      cell-3-axis-x-4
+      cell-3-axis-y-12
+      cell-3-axis-x-3
       cell-3-axis-title-y
       cell-3-axis-title-x
       cell-3-legend
@@ -3567,8 +3567,8 @@
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-3-axis-y-4 (no meta)
-      model cell-3-axis-x-4 (no meta)
+      model cell-3-axis-y-12 (no meta)
+      model cell-3-axis-x-3 (no meta)
       model cell-3-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3)
 
@@ -3579,7 +3579,7 @@
     Output
       container=span facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h2.2 titles=none interact=none anim=none span=ab_ac
       cell-1-panel-1-1 {layer-1-point-g1}
-      cell-1-axis-y-2
+      cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
@@ -3606,7 +3606,7 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-axis-y-2 (no meta)
+      model cell-1-axis-y-4 (no meta)
       model cell-1-axis-x-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
@@ -3634,7 +3634,7 @@
       cell-1-axis-title-x
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
-      cell-2-axis-x-4
+      cell-2-axis-x-8
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-2-legend
@@ -3653,7 +3653,7 @@
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-2-axis-y-4 (no meta)
-      model cell-2-axis-x-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
       model cell-2-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
 
@@ -3674,7 +3674,7 @@
       case 10 d53cbeee4b802bec7e2695a5991253ef
       case 11 b22b85f66836597b76dd2f9d2b4605d4
       case 12 cf1f01f062e5e6ae8fe0e3c1906148d3
-      case 13 69ced32923cd977b1148633f0a299a1a
+      case 13 671b5d9452af260b399c29a080752bfe
       case 14 855f5438a6da38d824a474125b68a7e0
       case 15 7c80c49be06e48611843f9b0df72ad71
       case 16 2aa4bede04cbd4a99509d34891081720
@@ -3689,7 +3689,7 @@
       case 25 94f9836a60eb65fd02d439131c80ca4a
       case 26 eaa0cec1b689f0926ac5f5961eef526c
       case 27 a2e6d164037c6121b2457956d5f855d6
-      case 28 b00ad87657154fcf856212eeb9887b51
+      case 28 c933c6ad97e5f20b44496657c5f5eeb6
       case 29 5d7713f1a37aebd32c3232e91b42d39e
       case 30 0877d05a0946e2f486a0d6cd803ed44b
       case 31 e4d39774d6ff63e8957d01e6fb83a487
@@ -3706,7 +3706,7 @@
       case 42 c922dca316e6feba1369cbab863c0073 0cbf27f453498cd6bfb9311b7dd95fef
       case 43 de8d500d0cb5a22b68dca4d7f082b38f
       case 44 9120810fda214de0bbfca5dcf4e212b7
-      case 45 e4b6f338aef79e3068e8975e87e8bd55
+      case 45 f7e8b4b0d3bcca05df49e4f8bf585436
       case 46 1148ed02fea070b3d8b70848ea8bcecc
       case 47 7dc88352834b4e2686f66dfe38047e49
       case 48 13843883b7597a04f0bc5481439017e3
@@ -3714,7 +3714,7 @@
       case 50 d235b6e4f649f9023d750ca9cc7c33e7
       case 51 3d1e2e499653e5d482f8076371c93c37
       case 52 69eb9cff0489c18f72d6b561bd7e635d
-      case 53 bdfd6396206724ff7aaba962aa0c00ee
+      case 53 3d84b5eef7eebbe9b5bcbe0d5094660c
       case 54 444691eedcf9bb625436d3b3912f853e b94b7db7d15cc017d715a3aec1dde2fa
       case 55 57c30eee23343363710b66876abb7b98
       case 56 92f6e27ccdff652a6f19c933e1bdda22 d8380958dd1dc17e536045da0af942ad
@@ -3737,7 +3737,7 @@
       case 73 755d6f93b88a795b77a9c6029bf31177
       case 74 99072a214360726c293eccdbd55f4c27
       case 75 2e2a83dfa81941cc5b397ca26482df2c
-      case 76 121ebd7c528e1e53cab6b3e5a7a27465
+      case 76 d3674683ff7f1e065aa1abac0e27b79e
       case 77 053b776f9b5f4f631306bf7ab58dc5a9
       case 78 c8636710eb388ce548df48ddfaa82623
       case 79 16e79cdf86635aad56430cfb318efbb9
@@ -3751,14 +3751,14 @@
       case 87 440729c861023db1a8b9b91cccfd6fd2
       case 88 cf15491184063d8079238fa9f021f8f5 eb58480ff25ed49b55011edaec902ec9
       case 89 7cf20e7992ea2255a6f66104e64ee083
-      case 90 6f1824521c92ecc3107299d3f50197b4
+      case 90 0a301b1d94e7dc2a901967f05af5467d
       case 91 904783a17adf10a05e92f37cc724de3f
       case 92 28bf7feac467e3dc87d38042bcb215bb
       case 93 69649e9256ee02a17756cfc52191e0e8
       case 94 f39180630db8bc434daa00928e86659b
-      case 95 4202b11c3115a39c1cfdf4c6afe592ea
+      case 95 447fc9b22f87fbb3667a79755292666e
       case 96 53bb4a1ad63410fc06b296645e2d0bc2
-      case 97 3536558440831f3bd9875a17453e510e
+      case 97 ddf02bb0a256160724ef197722ad01ec
       case 98 19f8b734f7aaddd6de81bde566117a67
       case 99 cfd16f195402bcc335ca790eabae4c46
       case 100 52539330b3df68216fdf6c15e44573ea
@@ -3767,15 +3767,15 @@
       case 103 5a9c6ba66885b7ca9cf37336b104001c
       case 104 75c23d025d488817a3f9fad734e2c4f1
       case 105 9b2891de56c31dff5b358e2c6ed3a394
-      case 106 606f33ef562700e932f1d725ede39995
-      case 107 189f83b19fb2df088317a44870367c1c
-      case 108 f7a6fef7926d4ae59d620989ec189d2d
-      case 109 0b617b6a2c77740b6a7b966dbbe41cf0
-      case 110 f1e705cc41d974c9ddd14eb2fff40603
-      case 111 06b6ff46b57dffb94e60f1a3dee58d9e
-      case 112 e300ef099a85db65841d6e10bc23a9ac
-      case 113 810ee4e526b34e22958afd0b5c674dfb
-      case 114 3ee3d63623caab6fad57199b8897bc7a
-      case 115 1c99ff7db4583fc7c99e0cd693da5a0d
-      case 116 e1ea3ebab9c8d46b7af69abefed5eaf8
+      case 106 735e466c8c0e5090964ab66eb16f7b23
+      case 107 88971c2b06b2dc1ec9bddcc9f6fa4aab
+      case 108 1018c0b85bc74cf9bd59a91309c51039
+      case 109 4930ee76bbccec6f7fcfc4ee463cfdcf
+      case 110 409a18dec1bddf2d412a724e26bc2bb7
+      case 111 58edee218033e181fe972abe7b04bd2d
+      case 112 df0047d1c15d2c7de3c0a09451fe8420
+      case 113 9562bbd9375f816096982b1053597301
+      case 114 f113f884e584fe6c07ce58d3872c9950
+      case 115 f8b3d63ccac75d878c0c181cc723b9ec
+      case 116 90add44f2cc3f42ba88c04213e82e3fc
 
