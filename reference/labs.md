@@ -35,10 +35,11 @@ labs(
 
 - title, subtitle, caption, tag:
 
-  Plot-level text (or `NULL` to leave unset). In an animation, the
-  title, subtitle and caption may embed frame variables such as
-  `"{closest_state}"` or `"{round(frame_time)}"` (see *Frame variables*
-  in
+  Plot-level text. `NULL` leaves it out, with no room kept for it, as in
+  ggplot2, and passed explicitly removes one set before; an empty string
+  `""` keeps no room either. In an animation, the title, subtitle and
+  caption may embed frame variables such as `"{closest_state}"` or
+  `"{round(frame_time)}"` (see *Frame variables* in
   [`animate()`](https://r-vellum.github.io/vellumplot/reference/animate.md)).
 
 - x, y, size:

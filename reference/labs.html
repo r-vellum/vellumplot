@@ -108,7 +108,9 @@ in a band below. Repeated <code>labs()</code> calls merge, with later values win
 
 
 <dt id="arg-title-subtitle-caption-tag">title, subtitle, caption, tag<a class="anchor" aria-label="anchor" href="#arg-title-subtitle-caption-tag"></a></dt>
-<dd><p>Plot-level text (or <code>NULL</code> to leave unset).
+<dd><p>Plot-level text. <code>NULL</code> leaves it out,
+with no room kept for it, as in ggplot2, and passed explicitly removes
+one set before; an empty string <code>""</code> keeps no room either.
 In an animation, the title, subtitle and caption may embed frame variables
 such as <code>"{closest_state}"</code> or <code>"{round(frame_time)}"</code> (see <em>Frame
 variables</em> in <code><a href="animate.html">animate()</a></code>).</p></dd>
