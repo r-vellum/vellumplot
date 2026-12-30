@@ -18,10 +18,13 @@ compose_annotation(
 \arguments{
 \item{plot}{A \code{PlotComposition} (from \code{\link[=concat]{concat()}} / \code{\link[=hconcat]{hconcat()}} / \code{\link[=vconcat]{vconcat()}}).}
 
-\item{title, subtitle, caption}{Figure-level text (or \code{NULL}).}
+\item{title, subtitle, caption}{Figure-level text. \code{NULL} passed explicitly
+removes one set before, as in \code{\link[=labs]{labs()}}; leave the argument out to keep
+it. An empty string \code{""} keeps no room either.}
 
-\item{tag_levels}{Auto-tag style: \code{"A"}, \code{"a"}, \code{"1"}, \code{"i"}, or \code{"I"}
-(\code{NULL} = no tags).}
+\item{tag_levels}{Auto-tag style: \code{"A"}, \code{"a"}, \code{"1"}, \code{"i"}, or \code{"I"}.
+\code{NULL} passed explicitly removes tags set before; leave it out to keep
+them.}
 
 \item{tag_prefix, tag_suffix}{Strings wrapped around each tag.}
 
@@ -29,7 +32,7 @@ compose_annotation(
 screen readers and other assistive technology, as \code{\link[=labs]{labs()}} sets it on a
 plot. It replaces the summary vellumplot writes itself (see
 \code{\link[=plot_alt]{plot_alt()}}) and goes into the exported SVG's \verb{<desc>} and the tagged
-PDF's Figure \code{Alt}.}
+PDF's Figure \code{Alt}. \code{NULL} passed explicitly removes one set before.}
 }
 \value{
 The modified \code{PlotComposition}.
@@ -39,6 +42,11 @@ Add figure-level text (a \code{title}, \code{subtitle}, \code{caption}) spanning
 composition, and/or auto-tag the sub-plots (\code{A}, \code{B}, \code{C}, …). Because every
 \code{PlotComposition} carries its own annotation, this works at any nesting level
 (unlike patchwork, where annotation is top-level only).
+}
+\details{
+Repeated \code{compose_annotation()} calls merge: each changes only the
+arguments it is given. Up to vellumplot 0.31, a \code{NULL} kept the value set
+before, so \code{compose_annotation(title = NULL)} left the title as it was.
 }
 \examples{
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
