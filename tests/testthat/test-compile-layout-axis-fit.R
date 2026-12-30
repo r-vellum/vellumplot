@@ -835,3 +835,267 @@ test_that("the pooled scale of a free date axis is not fitted", {
     expect_true(any(vapply(panel_domains, identical, NA, d)))
   }
 })
+
+# A year of dates every third day, and plots of it with a wide y axis and
+# a plain one, for the composition refits after the solve.
+refit_year <- data.frame(
+  d = as.Date("2000-01-01") + seq(0, 360, by = 3),
+  v = cos(seq(0, 360, by = 3) / 40)
+)
+
+# The x labels under each panel of scene `s` whose name matches `cell`
+# (one list per panel: labels, their left and right edges, px) and the
+# panels' widths (mm).
+refit_x_labels <- function(s, cell) {
+  pn <- vellum::vl_scene_model(s)$panels
+  pn <- pn[grepl(cell, pn$name), , drop = FALSE]
+  tx <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+  mid <- (tx$x0 + tx$x1) / 2
+  lapply(seq_len(nrow(pn)), function(j) {
+    on <- tx$y0 >= pn$y1[j] &
+      tx$y0 <= pn$y1[j] + 14 &
+      mid >= pn$x0[j] - 1 &
+      mid <= pn$x1[j] + 1
+    l <- tx[on, , drop = FALSE]
+    l <- l[order(l$x0), , drop = FALSE]
+    list(
+      n = nrow(l),
+      x0 = l$x0,
+      x1 = l$x1,
+      w = (pn$x1[j] - pn$x0[j]) / 96 * 25.4
+    )
+  })
+}
+
+test_that("a date cell whose drawn panel holds denser breaks than its fit draws them, as a lone plot of that panel does", {
+  skip_on_cran()
+  wide <- vplot(refit_year) |> mark_line(x = d, y = v * 1e5)
+  plain <- vplot(refit_year) |> mark_line(x = d, y = v)
+  holds <- vellumplot:::.comp_fit_holds
+  # the composition at width `w`, and whether the plain cell was built
+  # again after the solve and that solve stood
+  at <- function(w) {
+    kept <- FALSE
+    local_mocked_bindings(.comp_fit_holds = function(build, drawn) {
+      r <- holds(build, drawn)
+      kept <<- kept || (r && identical(build$spec, plain))
+      r
+    })
+    s <- suppressWarnings(vellum::as_vellum_scene(
+      hconcat(wide, plain, width = w, height = 3)
+    ))
+    list(s = s, kept = kept)
+  }
+  count <- function(s) refit_x_labels(s, "^cell-2-panel-1-1$")[[1]]$n
+  # The refit runs near a width where the plain cell's breaks change,
+  # which this machine's font metrics place: found on a coarse sweep,
+  # then searched finely around each change.
+  coarse <- seq(5.5, 7.5, by = 0.1)
+  n <- vapply(coarse, function(w) count(at(w)$s), 1L)
+  fine <- unique(unlist(lapply(which(diff(n) != 0), function(j) {
+    seq(coarse[j] - 0.1, coarse[j + 1] + 0.1, by = 0.01)
+  })))
+  expect_gt(length(fine), 0L)
+  stood <- 0L
+  first_fit <- function(w) {
+    local_mocked_bindings(.comp_fit_drawn = function(build, drawn) NULL)
+    count(suppressWarnings(vellum::as_vellum_scene(
+      hconcat(wide, plain, width = w, height = 3)
+    )))
+  }
+  for (w in fine) {
+    r <- at(w)
+    if (!r$kept) {
+      next
+    }
+    stood <- stood + 1L
+    # the plain cell, built again for its drawn panel, draws denser breaks
+    # than its first fit gave it there, and none of them collide
+    got <- refit_x_labels(r$s, "^cell-2-panel-1-1$")[[1]]
+    expect_gt(got$n, first_fit(w), label = paste("labels at", w, "in"))
+    if (got$n > 1L) {
+      expect_true(all(got$x0[-1] - got$x1[-got$n] >= 0), info = paste(w))
+    }
+  }
+  # near a width where its breaks change, a rebuild stands somewhere
+  expect_gt(stood, 0L)
+})
+
+test_that("a faceted date cell is asked about one panel's length, so its labels do not collide", {
+  skip_on_cran()
+  yr3 <- rbind(
+    transform(refit_year, g = "a"),
+    transform(refit_year, g = "b"),
+    transform(refit_year, g = "c")
+  )
+  wide <- vplot(refit_year) |> mark_line(x = d, y = v * 1e5)
+  fw <- function(...) {
+    vplot(yr3) |> mark_line(x = d, y = v) |> facet_wrap(~g, ...)
+  }
+  cases <- list(
+    list(fw(ncol = 3), 6),
+    list(fw(ncol = 2), 7),
+    # a faceted cell whose panels collapse beside a plain one
+    list(fw(ncol = 1), 6)
+  )
+  for (j in seq_along(cases)) {
+    cs <- cases[[j]]
+    info <- paste("case", j, "at", cs[[2]], "in")
+    s <- suppressWarnings(vellum::as_vellum_scene(
+      hconcat(wide, cs[[1]], width = cs[[2]], height = 3)
+    ))
+    panels <- refit_x_labels(s, "^cell-2-panel-")
+    for (p in panels) {
+      if (p$n > 1L) {
+        expect_true(all(p$x0[-1] - p$x1[-p$n] >= 0), info = info)
+      }
+    }
+  }
+  # a 3-column wrap draws the labels a lone wrap with panels that wide does
+  s <- suppressWarnings(vellum::as_vellum_scene(
+    hconcat(wide, fw(ncol = 3), width = 6, height = 3)
+  ))
+  first <- refit_x_labels(s, "^cell-2-panel-1-1$")[[1]]
+  q <- fw(ncol = 3)
+  want <- local({
+    w <- first$w * 3 / 25.4 + 1.5
+    for (it in 1:6) {
+      q@width <- w
+      q@height <- 3
+      r <- refit_x_labels(
+        suppressWarnings(vellum::as_vellum_scene(q)),
+        "^panel-1-1$"
+      )[[1]]
+      if (abs(r$w - first$w) < 0.05) {
+        break
+      }
+      w <- w + 3 * (first$w - r$w) / 25.4
+    }
+    expect_lt(abs(r$w - first$w), 0.05)
+    r$n
+  })
+  expect_identical(first$n, want)
+})
+
+test_that("a date cell's fit asks for other breaks on a drawn panel past its threshold, and they hold only on a panel that long", {
+  wide <- vplot(refit_year) |> mark_line(x = d, y = v * 1e5)
+  plain <- vplot(refit_year) |> mark_line(x = d, y = v)
+  # the plain cell's build as the composition asks about it
+  seen <- NULL
+  asked <- vellumplot:::.comp_fit_drawn
+  local_mocked_bindings(.comp_fit_drawn = function(build, drawn) {
+    if (identical(build$spec, plain)) {
+      seen <<- list(build = build, drawn = drawn)
+    }
+    asked(build, drawn)
+  })
+  suppressWarnings(vellum::as_vellum_scene(
+    hconcat(wide, plain, width = 6, height = 3)
+  ))
+  expect_false(is.null(seen))
+  b <- seen$build
+  p <- b$ctx$fit_read$picks$x
+  prev <- vellumplot:::.ctx_bind(b$ctx)
+  fitted <- p$panel()
+  # the least extra length (mm) on which its fit picks other breaks
+  step <- seq(0.5, 60, by = 0.25)
+  changes <- vapply(
+    step,
+    function(d) {
+      !identical(as.numeric(p$again(c(d, 0))$breaks), as.numeric(p$breaks))
+    },
+    NA
+  )
+  vellumplot:::.ctx_bind(prev)
+  expect_true(any(changes))
+  past <- step[which(changes)[1]]
+  drawn <- seen$drawn
+  # a drawn panel just past that length asks for a shift of its excess,
+  # one short of it asks for none
+  d <- .comp_fit_drawn(b, replace(drawn, 1, fitted + past + 0.1))
+  expect_false(is.null(d))
+  expect_near(d[[1]], past + 0.1, 0.01)
+  expect_null(.comp_fit_drawn(b, replace(drawn, 1, fitted + 0.25)))
+  # its breaks hold on a panel as long as the one it was fitted to, not
+  # on one a millimetre shorter
+  expect_true(.comp_fit_holds(b, replace(drawn, 1, fitted)))
+  expect_false(.comp_fit_holds(b, replace(drawn, 1, fitted - 1)))
+})
+
+test_that("a date cell asked again after the solve is drawn from its rebuild when that solve stands", {
+  wide <- vplot(refit_year) |> mark_line(x = d, y = v * 1e5)
+  plain <- vplot(refit_year) |> mark_line(x = d, y = v)
+  comp <- hconcat(wide, plain, width = 6, height = 3)
+  count <- function(s) refit_x_labels(s, "^cell-2-panel-1-1$")[[1]]$n
+  as_fitted <- count(suppressWarnings(vellum::as_vellum_scene(comp)))
+  # the plain cell told that its panel is far longer than its fit's
+  shifted <- function(stands) {
+    local_mocked_bindings(
+      .comp_fit_drawn = function(build, drawn) {
+        if (identical(build$spec, plain)) c(40, 0)
+      },
+      .comp_fit_holds = function(build, drawn) stands
+    )
+    count(suppressWarnings(vellum::as_vellum_scene(comp)))
+  }
+  # rebuilt for a longer panel, it draws denser breaks when the second
+  # solve stands, and its first breaks when it does not
+  expect_gt(shifted(TRUE), as_fitted)
+  expect_identical(shifted(FALSE), as_fitted)
+})
+
+test_that("a date cell's rebuild after the solve warns with the solve that stands", {
+  ctx <- list(overrun = NULL)
+  run <- function(plans) {
+    warning(paste("solve of", plans[[1]]$tag))
+    list(glo = list(map = list(list())), m = c(0, 0, 0, 0), plans = plans)
+  }
+  redo <- function(drawn) {
+    warning("only the rebuild")
+    structure(list(list(tag = "rebuild", build = NULL)), again = 1L)
+  }
+  warned <- function(stands) {
+    local_mocked_bindings(
+      .comp_null_mm = function(...) c(w = 1, h = 1),
+      .comp_grid_mm = function(...) NULL,
+      .comp_cell_panel_mm = function(...) c(w = 10, h = 10),
+      .comp_refit_panel_one = function(...) TRUE,
+      .comp_fit_holds = function(build, drawn) stands
+    )
+    got <- character()
+    out <- withCallingHandlers(
+      .comp_solve_refit(run, list(list(tag = "first")), redo, c(6, 3), ctx),
+      warning = function(w) {
+        got <<- c(got, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    list(got = got, tag = out$plans[[1]]$tag)
+  }
+  second <- warned(TRUE)
+  expect_identical(second$tag, "rebuild")
+  expect_identical(second$got, c("only the rebuild", "solve of rebuild"))
+  first <- warned(FALSE)
+  expect_identical(first$tag, "first")
+  expect_identical(first$got, "solve of first")
+})
+
+test_that("a date cell built again after the solve warns only for what its first build did not", {
+  year <- data.frame(
+    d = as.Date("2000-01-01") + seq(0, 360, by = 3),
+    v = c(NA, cos(seq(3, 360, by = 3) / 40))
+  )
+  wide <- vplot(year) |> mark_line(x = d, y = v * 1e5)
+  plain <- vplot(year) |> mark_line(x = d, y = v)
+  got <- character()
+  withCallingHandlers(
+    vellum::as_vellum_scene(hconcat(wide, plain, width = 6.5, height = 3)),
+    warning = function(w) {
+      got <<- c(got, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  # each cell's removed row is reported once, however often it is built
+  expect_length(grep("^Removed", got), 2L)
+})
