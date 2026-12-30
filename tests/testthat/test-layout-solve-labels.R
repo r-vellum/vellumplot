@@ -221,6 +221,95 @@ test_that("a y title with a word longer than the panels is left out rather than 
   expect_true(is.finite(solved_plan(p)$lay$ytitle_wrap_mm))
 })
 
+test_that("a composition cell's y title with a word longer than its reach is left out rather than run off the page", {
+  long <- "Supercalifragilisticexpialidocious"
+  cp <- function(title, ...) {
+    vplot(transform(mtcars, fcyl = factor(cyl))) |>
+      mark_point(x = wt, y = mpg, ...) |>
+      labs(y = title, caption = "A caption")
+  }
+  cases <- list(
+    hconcat = list(hconcat(cp(long), cp("b"), width = 6, height = 1), 6, 1),
+    vconcat = list(vconcat(cp("b"), cp(long), width = 4, height = 2), 4, 2),
+    spanning = list(
+      concat(
+        cp(long),
+        cp("b"),
+        cp("b"),
+        design = "AB\nAC",
+        width = 6,
+        height = 1.2
+      ),
+      6,
+      1.2
+    ),
+    marginal = list(
+      hconcat(add_marginal(cp(long)), cp("b"), width = 6, height = 1.2),
+      6,
+      1.2
+    ),
+    side_legend = list(
+      hconcat(cp(long, color = fcyl), cp("b"), width = 6, height = 1),
+      6,
+      1
+    )
+  )
+  for (nm in names(cases)) {
+    k <- cases[[nm]]
+    s <- layout_scene(k[[1]])
+    expect_identical(off_page(s, k[[2]], k[[3]]), character(), info = nm)
+    expect_false(long %in% drawn_text(s)$label, info = nm)
+    # said so, as for a lone plot
+    expect_match(
+      scene_warnings(s),
+      "left\\s+out[\\s\\S]*y-axis\\s+title",
+      perl = TRUE,
+      all = FALSE,
+      info = nm
+    )
+  }
+  # nested: the nested cell reaches to the page's edges too, so an
+  # overlong word goes as in a flat composition
+  s <- layout_scene(vconcat(
+    cp("b"),
+    hconcat(cp("b"), cp(long)),
+    width = 6,
+    height = 1.5
+  ))
+  expect_identical(off_page(s, 6, 1.5), character())
+  expect_false(long %in% drawn_text(s)$label)
+  # a short title that runs past the panels but stays on the page is kept
+  s <- layout_scene(hconcat(cp("mpg"), cp("b"), width = 6, height = 1))
+  expect_true("mpg" %in% drawn_text(s)$label)
+  expect_identical(off_page(s, 6, 1), character())
+  # and so is one in a nested composition, which may reach past its block
+  # as far as the page's edges
+  nested <- list(
+    list(
+      hconcat(cp("a"), vconcat(cp("b"), cp("mpg")), width = 6, height = 0.8),
+      "mpg"
+    ),
+    list(
+      vconcat(
+        cp("a"),
+        hconcat(cp("b"), cp("Fuelconsumption")),
+        width = 6,
+        height = 3
+      ),
+      "Fuelconsumption"
+    )
+  )
+  for (k in nested) {
+    s <- layout_scene(k[[1]])
+    expect_true(k[[2]] %in% drawn_text(s)$label, info = k[[2]])
+    expect_identical(
+      off_page(s, k[[1]]@width, k[[1]]@height),
+      character(),
+      info = k[[2]]
+    )
+  }
+})
+
 test_that("an aspect-locked panel that would collapse frees rows or warns", {
   # the extent of an aspect-locked panel follows the binding direction
   tk <- data.frame(

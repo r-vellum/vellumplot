@@ -1304,7 +1304,9 @@ test_that("a too-short aligned composition keeps secondary y axes", {
   p <- hconcat(sec_y() |> labs(x = "weight"), sec_plain(), height = 0.62)
   expect_warning(txt <- sec_text(p), "cell\\s+x-axis\\s+titles")
   expect_false("weight" %in% txt)
-  expect_true("RIGHTY" %in% txt)
+  # (its title, longer than the page is tall, is left out rather than run
+  # off the page)
+  expect_false("RIGHTY" %in% txt)
   nm <- suppressWarnings(sec_vp_names(p))
   expect_true(any(grepl("^cell-1-axis-y2-", nm)))
 })
