@@ -213,6 +213,16 @@ NULL
   )
 }
 
+# The element an axis title with name `name` is sized with: blank when the
+# name is NULL or "", so an axis without a title keeps no track for it, not
+# even its margins, as `theme(axis.title.x = element_blank())` keeps none.
+.axis_title_el <- function(el, name) {
+  if (is.null(name) || (is.character(name) && identical(c(name), ""))) {
+    return(element_blank())
+  }
+  el
+}
+
 # Size of a text gutter/band track from a resolved theme element: the measured
 # text extent in the element's font plus `pad_mm`, or zero when the element is
 # blank (so the track collapses).
@@ -2581,7 +2591,7 @@ NULL
   yt_el <- if (.track_dropped(dropped_tracks, "axis-y-title")) {
     element_blank()
   } else {
-    rt[["axis.title.y"]]
+    .axis_title_el(rt[["axis.title.y"]], vsc$name)
   }
   ytitle_w <- function(ytitle_wrap_mm) {
     if (is.finite(ytitle_wrap_mm) && !.is_blank(yt_el)) {
@@ -2618,7 +2628,7 @@ NULL
   xt_el <- if (.track_dropped(dropped_tracks, "axis-x-title")) {
     element_blank()
   } else {
-    rt[["axis.title.x"]]
+    .axis_title_el(rt[["axis.title.x"]], hsc$name)
   }
   xt <- .track_h(xt_el, hsc$name, .margin_v(xt_el))
   # Secondary axes (opposite edge): a right-column pair for the vertical scale's
@@ -2662,7 +2672,7 @@ NULL
   }
   y2title_w <- function(y2title_wrap_mm) {
     if (has_y_sec) {
-      el2 <- rt[["axis.title.y.right"]]
+      el2 <- .axis_title_el(rt[["axis.title.y.right"]], y_sec$name)
       if (is.finite(y2title_wrap_mm) && !.is_blank(el2)) {
         # (wrapped to the panels' height, as the primary is)
         w <- .measure_mm(
@@ -2696,7 +2706,7 @@ NULL
     )
   }
   x2t <- if (has_x_sec) {
-    el2 <- rt[["axis.title.x.top"]]
+    el2 <- .axis_title_el(rt[["axis.title.x.top"]], x_sec$name)
     .track_h(el2, x_sec$name, .margin_v(el2))
   }
   # (a secondary axis whose labels the layout solve gave back keeps its

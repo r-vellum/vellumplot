@@ -20,7 +20,9 @@ NULL
 #'   In an animation, the title, subtitle and caption may embed frame variables
 #'   such as `"{closest_state}"` or `"{round(frame_time)}"` (see *Frame
 #'   variables* in [animate()]).
-#' @param x,y,size Axis / legend title overrides for those aesthetics.
+#' @param x,y,size Axis / legend title overrides for those aesthetics. An
+#'   axis title passed as `NULL` or `""` is left out with no room kept for it,
+#'   as `theme(axis.title.x = element_blank())` keeps none.
 #' @param color,colour Colour-scale title override; `colour` is an alias for
 #'   `color`.
 #' @param fill Fill-scale title override. `color` and `fill` are separate

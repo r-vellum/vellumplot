@@ -1547,7 +1547,7 @@
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7}
-          cell-2-axis-x-3
+          cell-2-axis-x-4
       pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
@@ -1564,7 +1564,7 @@
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/FALSE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/FALSE
-      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-x-4 (no meta)
       lint scales: cell-1-inset-1 none; cell-1 fill(3); cell-2 fill(3)
 
 # case 31: container=indep facet=none legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=mid titles=none interact=selection anim=none
@@ -3620,20 +3620,20 @@
     Output
       case 01 d611739dca8a1df6434c1fa9f032ef62
       case 02 09ecf55a59364fa25d6032fee00e63f9
-      case 03 ceb6b7db40215d21e450413a04b972b4
-      case 04 bc41f4b2bf31e03712d27277a90b40b2
+      case 03 17207c050847aeeb5297d4a09cb62876
+      case 04 a02ccd7cdeac9ed3f6968c7a4c7c3ec8
       case 05 e4b1da546e1bd2ea503969c45ce396ec
       case 06 e824c2ed047d4f6913ab36dc289844ae
-      case 07 c9207ae0fad1c606abb6b5ba2313f9fd
+      case 07 13937f272979177d3c4e8a51f50b0ff2
       case 08 fbe75c3193e28a22818b5005e683d25b
       case 09 9644557831054822ae9c53d7807fe79c
-      case 10 efbafb3cbaa5cdc6cb4a935ad9e7411e
+      case 10 d53cbeee4b802bec7e2695a5991253ef
       case 11 b22b85f66836597b76dd2f9d2b4605d4
-      case 12 cf1f01f062e5e6ae8fe0e3c1906148d3
+      case 12 60c4724f6b537bc4df0c5bde348e026d
       case 13 cdfa18ee8bd20352a8167a1800565532
       case 14 855f5438a6da38d824a474125b68a7e0
       case 15 7c80c49be06e48611843f9b0df72ad71
-      case 16 2aa4bede04cbd4a99509d34891081720
+      case 16 f13b7409178fc8afe2f560e27c12e0f2
       case 17 7a89006d3aa233285cdd96bc190af348
       case 18 5449d84a3d988362087072b4ee112dd1
       case 19 551a6793858634f7c9cdaaed5862696c 56b4fd80a8482a46702fe298bdb86507
@@ -3647,7 +3647,7 @@
       case 27 a2e6d164037c6121b2457956d5f855d6
       case 28 c933c6ad97e5f20b44496657c5f5eeb6
       case 29 5d7713f1a37aebd32c3232e91b42d39e
-      case 30 0877d05a0946e2f486a0d6cd803ed44b
+      case 30 b9dd144176c5033b492116e3366ca3a4
       case 31 e4d39774d6ff63e8957d01e6fb83a487
       case 32 5beb33eccdf5f3ede57f0a7f201b0302
       case 33 70c3873524d853b9ff19eb9b84b76ac3
@@ -3673,9 +3673,9 @@
       case 53 3d84b5eef7eebbe9b5bcbe0d5094660c
       case 54 444691eedcf9bb625436d3b3912f853e b94b7db7d15cc017d715a3aec1dde2fa
       case 55 57c30eee23343363710b66876abb7b98
-      case 56 92f6e27ccdff652a6f19c933e1bdda22 d8380958dd1dc17e536045da0af942ad
+      case 56 62c23842d1b12ff0425c54e91267e2af f042ff14c5a620a7518910bae6f7ec1a
       case 57 ee19379d37a79d27ef66e55962089b69
-      case 58 d06720b2b1e879975eee1a4b10000e24
+      case 58 3abf2db91e1f3b3a514ba9ba2a63258c
       case 59 ef3f05fef99caac118aad54252c5e71f
       case 60 c9001d7779683d216d38b7face150daf
       case 61 659e268905ebc899e47c0f166339bc3e 139859ac6e70b5e8aa8d8f8b401ebae0
@@ -3694,8 +3694,8 @@
       case 74 99072a214360726c293eccdbd55f4c27
       case 75 2e2a83dfa81941cc5b397ca26482df2c
       case 76 d3674683ff7f1e065aa1abac0e27b79e
-      case 77 b8a258a685519163342ce5d41cc9dd6e
-      case 78 77a746433706a43b5d75472610312c6d
+      case 77 053b776f9b5f4f631306bf7ab58dc5a9
+      case 78 c8636710eb388ce548df48ddfaa82623
       case 79 16e79cdf86635aad56430cfb318efbb9
       case 80 220cb045a01227da3ef33af763e137ae
       case 81 220cb045a01227da3ef33af763e137ae
@@ -3716,7 +3716,7 @@
       case 96 53bb4a1ad63410fc06b296645e2d0bc2
       case 97 ddf02bb0a256160724ef197722ad01ec
       case 98 19f8b734f7aaddd6de81bde566117a67
-      case 99 60e3cd60eff9338fd63f488537a80193
+      case 99 cfd16f195402bcc335ca790eabae4c46
       case 100 52539330b3df68216fdf6c15e44573ea
       case 101 51a3d75a51abe1291ac66463bb99d69e
       case 102 51a3d75a51abe1291ac66463bb99d69e
