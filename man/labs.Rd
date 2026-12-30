@@ -30,7 +30,9 @@ In an animation, the title, subtitle and caption may embed frame variables
 such as \code{"{closest_state}"} or \code{"{round(frame_time)}"} (see \emph{Frame
 variables} in \code{\link[=animate]{animate()}}).}
 
-\item{x, y, size}{Axis / legend title overrides for those aesthetics.}
+\item{x, y, size}{Axis / legend title overrides for those aesthetics. An
+axis title passed as \code{NULL} or \code{""} is left out with no room kept for it,
+as \code{theme(axis.title.x = element_blank())} keeps none.}
 
 \item{color, colour}{Colour-scale title override; \code{colour} is an alias for
 \code{color}.}
