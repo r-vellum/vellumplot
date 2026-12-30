@@ -4028,11 +4028,12 @@ NULL
         }
       }
     }
-    # Does cell `j` draw a y title (`sec`: a secondary one) in the same
-    # column as this cell's, so the two titles share the height between
-    # their panel rows? A block lays its titles out itself and does not
-    # count, nor does a title left out.
-    titled <- function(j, sec) {
+    # How far past its panel rows (mm, each way) the y title (`sec`: the
+    # secondary one) of cell `j` runs, when it sits in the same column as
+    # this cell's: centred on its rows, as wrapped so far, its longest word
+    # included. NA for no such title: another column, a block (which lays
+    # its titles out itself), or a title not drawn or left out.
+    overhang <- function(j, sec) {
       pj <- plans[[j]]
       cj <- glo$map[[j]]$cell
       ci <- gm$cell
@@ -4042,7 +4043,7 @@ NULL
         cj$c == ci$c
       }
       if (j == i || !same || .comp_block(pj)) {
-        return(FALSE)
+        return(NA_real_)
       }
       sc <- if (sec) pj$vshared$sec else pj$vshared
       el <- pj$rt[[if (sec) "axis.title.y.right" else "axis.title.y"]]
@@ -4053,12 +4054,21 @@ NULL
         isTRUE(pj$ytitle_dropped) ||
           .track_dropped(pj$dropped_tracks, "axis-y-title")
       }
-      !gone &&
-        !is.null(sc$name) &&
-        !identical(sc$name, "") &&
-        !.is_blank(el) &&
-        length(col) == 1L &&
-        !is.na(col)
+      if (
+        gone ||
+          is.null(sc$name) ||
+          identical(sc$name, "") ||
+          .is_blank(el) ||
+          length(col) != 1L ||
+          is.na(col)
+      ) {
+        return(NA_real_)
+      }
+      rj <- glo$map[[j]]$region$rows
+      room_j <- top_of[rj[2] + 1L] - top_of[rj[1]] - .margin_v(el)
+      wrap <- (pj$wraps %||% .comp_no_wraps())[[if (sec) "y2" else "y"]]
+      ext <- .ytitle_extent(sc$name, el, wrap)
+      max((max(ext$len, ext$word) - room_j) / 2, 0)
     }
     # how long a y title (element `el`; `sec`: the secondary one) centred
     # on the cell's panel rows can be and keep its ink on the page, as a
@@ -4067,8 +4077,9 @@ NULL
     # margin included, and for a nested composition the rest of the page
     # past its block, `page_room`), its own margins included. Where a cell
     # above or below in the same column draws a y title on the same side,
-    # the two share the height between their panel rows: each reaches half
-    # of it, so their titles do not run into each other.
+    # the two share the height between their panel rows: this one reaches
+    # what the neighbour's title leaves of it, and at least half, so the
+    # titles do not run into each other.
     y_reach <- function(el, sec = FALSE) {
       rg <- gm$region$rows
       end <- top_of[length(top_of)]
@@ -4076,15 +4087,17 @@ NULL
       pr <- attr(m, "page_room") %||% c(0, 0)
       up <- top_of[rg[1]] + m[1] + pr[1]
       down <- end - top_of[rg[2] + 1L] + m[3] + pr[2]
+      share <- function(gap, o) max(gap / 2, gap - o)
       for (j in seq_along(plans)) {
-        if (!titled(j, sec)) {
+        o <- overhang(j, sec)
+        if (is.na(o)) {
           next
         }
         rj <- glo$map[[j]]$region$rows
         if (rj[2] < rg[1]) {
-          up <- min(up, (top_of[rg[1]] - top_of[rj[2] + 1L]) / 2)
+          up <- min(up, share(top_of[rg[1]] - top_of[rj[2] + 1L], o))
         } else if (rj[1] > rg[2]) {
-          down <- min(down, (top_of[rj[1]] - top_of[rg[2] + 1L]) / 2)
+          down <- min(down, share(top_of[rj[1]] - top_of[rg[2] + 1L], o))
         }
       }
       rows_h - .margin_v(el) + 2 * min(up + tm[1], down + tm[3])
