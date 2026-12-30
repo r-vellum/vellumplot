@@ -687,15 +687,22 @@ vconcat <- function(
 #' (unlike patchwork, where annotation is top-level only).
 #'
 #' @param plot A `PlotComposition` (from [concat()] / [hconcat()] / [vconcat()]).
-#' @param title,subtitle,caption Figure-level text (or `NULL`).
-#' @param tag_levels Auto-tag style: `"A"`, `"a"`, `"1"`, `"i"`, or `"I"`
-#'   (`NULL` = no tags).
+#' @param title,subtitle,caption Figure-level text. `NULL` passed explicitly
+#'   removes one set before, as in [labs()]; leave the argument out to keep
+#'   it. An empty string `""` keeps no room either.
+#' @param tag_levels Auto-tag style: `"A"`, `"a"`, `"1"`, `"i"`, or `"I"`.
+#'   `NULL` passed explicitly removes tags set before; leave it out to keep
+#'   them.
 #' @param tag_prefix,tag_suffix Strings wrapped around each tag.
 #' @param alt A text alternative (alt text) describing the whole figure for
 #'   screen readers and other assistive technology, as [labs()] sets it on a
 #'   plot. It replaces the summary vellumplot writes itself (see
 #'   [plot_alt()]) and goes into the exported SVG's `<desc>` and the tagged
-#'   PDF's Figure `Alt`.
+#'   PDF's Figure `Alt`. `NULL` passed explicitly removes one set before.
+#' @details
+#' Repeated `compose_annotation()` calls merge: each changes only the
+#' arguments it is given. Up to vellumplot 0.31, a `NULL` kept the value set
+#' before, so `compose_annotation(title = NULL)` left the title as it was.
 #' @return The modified `PlotComposition`.
 #' @seealso [theme()], which also accepts a composition to set the figure-level
 #'   chrome (title bands, collected legend, panel spacing, tags).
@@ -724,8 +731,12 @@ compose_annotation <- function(
       "{.arg alt} must be a single string, not {.obj_type_friendly {alt}}."
     )
   }
+  # Only the arguments actually passed change the composition: an explicit
+  # NULL removes a value set before (`modifyList()` drops a NULL entry), as
+  # `labs(title = NULL)` does on a plot, and an argument left out keeps it.
+  passed <- names(match.call())[-1L]
   over <- list(title = title, subtitle = subtitle, caption = caption, alt = alt)
-  over <- over[!vapply(over, is.null, logical(1))]
+  over <- over[intersect(names(over), passed)]
   plot@labels <- utils::modifyList(plot@labels, over)
   if (!is.null(tag_levels)) {
     plot@tag <- list(
@@ -733,6 +744,8 @@ compose_annotation <- function(
       prefix = tag_prefix,
       suffix = tag_suffix
     )
+  } else if ("tag_levels" %in% passed) {
+    plot@tag <- NULL
   }
   plot
 }

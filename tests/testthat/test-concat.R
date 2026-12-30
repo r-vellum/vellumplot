@@ -87,6 +87,48 @@ test_that("compose_annotation sets figure labels and tag spec", {
   expect_error(compose_annotation(a, title = "x"), "PlotComposition")
 })
 
+test_that("compose_annotation() removes a value passed as NULL and keeps one left out", {
+  comp <- hconcat(p_xy(), p_xy(hp, mpg)) |>
+    compose_annotation(
+      title = "T",
+      subtitle = "S",
+      caption = "C",
+      tag_levels = "A",
+      alt = "Two scatter plots."
+    )
+  # an argument left out keeps the value set before
+  kept <- compose_annotation(comp, subtitle = "S2")
+  expect_identical(kept@labels$title, "T")
+  expect_identical(kept@labels$subtitle, "S2")
+  expect_identical(kept@labels$caption, "C")
+  expect_identical(kept@labels$alt, "Two scatter plots.")
+  expect_identical(kept@tag$levels, "A")
+  # an explicit NULL removes it, as `labs(title = NULL)` does on a plot
+  for (nm in c("title", "subtitle", "caption", "alt")) {
+    gone <- do.call(
+      compose_annotation,
+      stats::setNames(list(comp, NULL), c("plot", nm))
+    )
+    expect_null(gone@labels[[nm]], info = nm)
+    others <- setdiff(c("title", "subtitle", "caption", "alt"), nm)
+    expect_identical(gone@labels[others], comp@labels[others], info = nm)
+  }
+  expect_null(compose_annotation(comp, tag_levels = NULL)@tag)
+  # and the removed title keeps no band: the cells sit where a composition
+  # without one has them
+  box <- function(x) {
+    pn <- drawn_panels(layout_scene(x))
+    unlist(pn[, c("x0", "x1", "y0", "y1")])
+  }
+  plain <- hconcat(p_xy(), p_xy(hp, mpg), width = 6, height = 3)
+  titled <- compose_annotation(plain, title = "T", caption = "C")
+  expect_near(
+    box(compose_annotation(titled, title = NULL, caption = NULL)),
+    box(plain),
+    0.01
+  )
+})
+
 test_that("auto-tag formatting covers the styles", {
   fmt <- function(n, lvl, ...) {
     vellumplot:::.format_tags(n, list(levels = lvl, ...))
