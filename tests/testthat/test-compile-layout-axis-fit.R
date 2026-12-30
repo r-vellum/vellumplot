@@ -835,3 +835,84 @@ test_that("the pooled scale of a free date axis is not fitted", {
     expect_true(any(vapply(panel_domains, identical, NA, d)))
   }
 })
+
+test_that("a date cell whose drawn panel is longer than its fit's draws as many labels as a lone plot of that panel", {
+  skip_on_cran()
+  year <- data.frame(
+    d = as.Date("2000-01-01") + seq(0, 360, by = 3),
+    v = cos(seq(0, 360, by = 3) / 40)
+  )
+  wide <- vplot(year) |> mark_line(x = d, y = v * 1e5)
+  plain <- vplot(year) |> mark_line(x = d, y = v)
+  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")
+  # the x labels under panel `name` of scene `s`, and its width (mm)
+  x_labels <- function(s, name) {
+    pn <- vellum::vl_scene_model(s)$panels
+    pp <- pn[pn$name == name, ][1, ]
+    tx <- nodes(s)
+    tx <- tx[tx$kind == "text" & !is.na(tx$label), ]
+    mid <- (tx$x0 + tx$x1) / 2
+    list(
+      n = sum(
+        tx$y0 >= pp$y1 &
+          tx$y0 <= pp$y1 + 10 &
+          mid >= pp$x0 - 20 &
+          mid <= pp$x1 + 20
+      ),
+      w = (pp$x1 - pp$x0) / 96 * 25.4
+    )
+  }
+  # the labels a lone plot `q` draws on a panel `len` mm wide
+  lone <- function(q, len) {
+    q@height <- 3
+    w <- len / 25.4 + 1
+    for (it in 1:4) {
+      q@width <- w
+      r <- x_labels(suppressWarnings(vellum::as_vellum_scene(q)), "panel-1-1")
+      if (abs(r$w - len) < 0.05) {
+        break
+      }
+      w <- w + (len - r$w) / 25.4
+    }
+    r$n
+  }
+  checked <- 0L
+  for (w in seq(6, 7, by = 0.1)) {
+    s <- suppressWarnings(vellum::as_vellum_scene(
+      hconcat(wide, plain, width = w, height = 3)
+    ))
+    got <- x_labels(s, "cell-2-panel-1-1")
+    want <- lone(plain, got$w)
+    # (a width where the lone plot's count changes within half a
+    # millimetre is left out: which side of it a font's metrics fall on
+    # decides)
+    if (
+      got$n != want &&
+        !(lone(plain, got$w - 0.5) == want && lone(plain, got$w + 0.5) == want)
+    ) {
+      next
+    }
+    checked <- checked + 1L
+    expect_identical(got$n, want, info = paste(w, "in"))
+  }
+  expect_gt(checked, 5L)
+})
+
+test_that("a date cell built again after the solve warns only for what its first build did not", {
+  year <- data.frame(
+    d = as.Date("2000-01-01") + seq(0, 360, by = 3),
+    v = c(NA, cos(seq(3, 360, by = 3) / 40))
+  )
+  wide <- vplot(year) |> mark_line(x = d, y = v * 1e5)
+  plain <- vplot(year) |> mark_line(x = d, y = v)
+  got <- character()
+  withCallingHandlers(
+    vellum::as_vellum_scene(hconcat(wide, plain, width = 6.5, height = 3)),
+    warning = function(w) {
+      got <<- c(got, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  # each cell's removed row is reported once, however often it is built
+  expect_length(grep("^Removed", got), 2L)
+})

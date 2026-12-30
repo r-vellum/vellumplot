@@ -1455,26 +1455,49 @@ NULL
   attr(fit, "shifted") <- function(d) {
     .axis_label_fit(spec, aes, fit_ctx[[1]] %||% ctx, shift + d, sizes)
   }
+  # (the panel length (mm) the fit gives candidate `breaks` / `labels`
+  # over `domain`, and the panel side it runs along, 1 for the width)
+  attr(fit, "panel_mm") <- function(breaks, labels, domain) {
+    .axis_fit_panel_mm(
+      spec,
+      rt,
+      horiz,
+      (fit_ctx[[1]] %||% (if (is.function(ctx)) ctx() else ctx)),
+      domain,
+      breaks,
+      labels
+    ) +
+      shift[[if (horiz) 1L else 2L]]
+  }
+  attr(fit, "side") <- if (horiz) 1L else 2L
   fit
 }
 
 # Keep, in the plot context's fit record, the date breaks `auto` picked for
-# position aesthetic `aes` by fit `fit` (`.axis_label_fit()`) and how to
-# pick them again with every panel length `d` mm (w / h) longer:
-# `again(d)` calls `.pretty_time_breaks()` through `pick(fit)` with the
-# shifted fit. A composition reads it to tell whether a cell fitted to one
-# box picks other breaks on another (`.comp_fit_terms()`).
-.fit_record <- function(aes, auto, fit, pick) {
+# position aesthetic `aes` by fit `fit` (`.axis_label_fit()`) over `domain`
+# and how to pick them again with every panel length `d` mm (w / h)
+# longer: `again(d)` calls `.pretty_time_breaks()` through `pick(fit)`
+# with the shifted fit. `panel()` is the panel length (mm) the fit gave
+# the breaks it picked, along panel side `side` (1 the width, 2 the
+# height). A composition reads it to tell whether a cell fitted to one box
+# picks other breaks on another (`.comp_fit_terms()`), or on the panel it
+# is drawn on (`.comp_solve_refit()`).
+.fit_record <- function(aes, auto, fit, pick, domain = NULL) {
   rec <- .ctx_plot()$fit_read
   shifted <- attr(fit, "shifted")
   if (is.null(rec) || is.null(shifted)) {
     return(invisible())
   }
   picks <- rec$picks %||% list()
+  panel_mm <- attr(fit, "panel_mm")
   picks[[aes]] <- list(
     breaks = auto$breaks,
     labels = auto$labels,
-    again = function(d) pick(shifted(d))
+    again = function(d) pick(shifted(d)),
+    side = attr(fit, "side"),
+    panel = if (is.function(panel_mm)) {
+      function() panel_mm(as.numeric(auto$breaks), auto$labels, domain)
+    }
   )
   rec$picks <- picks
   invisible()
@@ -1794,9 +1817,15 @@ NULL
     } else {
       auto <- .pretty_time_breaks(brng, raw, domain, dlabels, fit)
       if (!is.null(fit)) {
-        .fit_record(aesthetic, auto, fit, function(f) {
-          .pretty_time_breaks(brng, raw, domain, dlabels, f)
-        })
+        .fit_record(
+          aesthetic,
+          auto,
+          fit,
+          function(f) {
+            .pretty_time_breaks(brng, raw, domain, dlabels, f)
+          },
+          domain = domain
+        )
       }
       auto$breaks
     }
