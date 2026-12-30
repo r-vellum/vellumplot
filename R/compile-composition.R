@@ -2194,6 +2194,15 @@ NULL
   }
   figcaption_row <- bottom$caption_row
 
+  # (the flexible tracks among grid tracks `from`..`to`: the panel tracks
+  # a panel area spanning them sits on, not the gaps and axis tracks
+  # between them)
+  w_flex <- .unit_parts(.tk_units(W))$weight > 0
+  h_flex <- .unit_parts(.tk_units(H))$weight > 0
+  flex_in <- function(flex, ends) {
+    ix <- seq(ends[1], ends[2])
+    ix[flex[ix]]
+  }
   map <- lapply(seq_along(plans), function(i) {
     e <- cell[[i]]
     cmap <- own_map(i, "col", gcol)
@@ -2240,8 +2249,8 @@ NULL
       last_row = max(grow[[e$r + e$rs - 1L]]),
       # the grid tracks its panel area covers, which the solve sizes its
       # panels from (`.comp_cell_panel_mm()`): its first and last panel
-      # row and column, the tracks its panels sit on (every track of a
-      # panel area spanning several columns or rows, `collapsed`, with its
+      # row and column, the tracks its panels sit on (the flexible tracks
+      # of a panel area spanning several columns or rows, `collapsed`, with its
       # own tracks between its panels, `inner_mm`, and its panels'
       # `weights`), and the sides it lays out itself rather than sharing
       # the grid's tracks there (`own`, `.comp_own_sides()`), where its
@@ -2250,12 +2259,12 @@ NULL
         rows = rrows,
         cols = rcols,
         panel_rows = if (span[["row"]]) {
-          seq(prows[1], prows[2])
+          flex_in(h_flex, prows)
         } else {
           rmap[lay$panel_row]
         },
         panel_cols = if (span[["col"]]) {
-          seq(pcols[1], pcols[2])
+          flex_in(w_flex, pcols)
         } else {
           cmap[lay$panel_col]
         },
