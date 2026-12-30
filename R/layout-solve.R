@@ -670,10 +670,15 @@ NULL
 # wide, collide where they could wrap (`.x_wrap_budget()` would wrap them)?
 # Labels the layout keeps on one line all the same (wrapped they would take
 # too much of the height, or the box ran short) then thin by the overlap rule
-# (`.axis_keep(collide = TRUE)`), rather than overprint.
-.x_labels_collide <- function(sc, rt, panel_mm, rot = 0) {
-  el <- rt[["axis.text.x"]]
-  if (!.x_wrap_allowed(sc, rt, rot) || !.axis_shows_labels(sc)) {
+# (`.axis_keep(collide = TRUE)`), rather than overprint. `top` measures a
+# secondary axis's labels in their own element (`axis.text.x.top`).
+.x_labels_collide <- function(sc, rt, panel_mm, rot = 0, top = FALSE) {
+  el <- .x_text_el(rt, top)
+  if (
+    !.x_wrap_allowed(sc, rt, rot) ||
+      !.axis_shows_labels(sc) ||
+      .is_blank(el)
+  ) {
     return(FALSE)
   }
   .any_wrap(.x_wrap_budget(
@@ -842,11 +847,21 @@ NULL
       y = pmin(c(lo_y, hi_y), room$y)
     )
   }
-  keep_x <- function(sc, rot, wrap, rm, pair = FALSE, budget = NA_real_) {
+  # (`top`: the secondary axis, whose labels draw in `axis.text.x.top`)
+  keep_x <- function(
+    sc,
+    rot,
+    wrap,
+    rm,
+    pair = FALSE,
+    budget = NA_real_,
+    top = FALSE
+  ) {
+    el <- .x_text_el(rt, top)
     if (wrap) {
       keep <- .x_wrapped_keep(
         sc,
-        rt[["axis.text.x"]],
+        el,
         budget,
         short[["w"]],
         rm$x
@@ -857,13 +872,14 @@ NULL
     }
     .axis_keep(
       sc,
-      rt[["axis.text.x"]],
+      el,
       rot,
       pmm[["w"]],
       "x",
       if (wrap) NA_real_ else short[["w"]],
       rm$x,
-      collide = !wrap && .x_labels_collide(sc, rt, short[["w"]], rot),
+      collide = !wrap &&
+        .x_labels_collide(sc, rt, short[["w"]], rot, top = top),
       pair = pair && !wrap
     )
   }
@@ -920,7 +936,8 @@ NULL
         wrapped[["x2"]],
         rm,
         pair,
-        budget = wrap_mm[["x2"]]
+        budget = wrap_mm[["x2"]],
+        top = TRUE
       )
     }
     if (isTRUE(built$free_x)) {

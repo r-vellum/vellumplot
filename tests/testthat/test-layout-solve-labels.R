@@ -783,11 +783,45 @@ test_that("wrapped x tick labels with a word wider than their slot thin rather t
     expect_lt(n, sc$n)
     expect_true(all(grepl("\n", xl$label, fixed = TRUE)), info = nm)
   }
+  # in the hconcat(), a label that would reach into the other cell is left
+  # out: the left cell's labels end before the right cell's y tick labels
+  s <- scenes$hconcat$s
+  pn <- drawn_panels(s)
+  gap <- c(drawn_cell(pn, 1)[["r"]], drawn_cell(pn, 2)[["l"]])
+  tx <- drawn_text(s)
+  y_ticks <- tx[grepl("^[0-9]+$", tx$label) & tx$x0 > gap[1] & tx$x1 < gap[2], ]
+  expect_gt(nrow(y_ticks), 0L)
+  xl <- x_labels(s)
+  left <- xl[(xl$x0 + xl$x1) / 2 < mean(gap), , drop = FALSE]
+  expect_true(all(left$x1 <= min(y_ticks$x0) + 0.5))
   # wide enough for every label once wrapped (the long word hyphenated),
   # none is left out
   xl <- x_labels(layout_scene(sized(12, 3)))
   expect_identical(nrow(xl), 8L)
   expect_true(all(xl$x0[-1] >= xl$x1[-8] - 0.5))
+})
+
+test_that("wrapped secondary x tick labels are measured in their own, larger font", {
+  kw <- paste0("Pneumonoultra ", letters[1:6], " volcano")
+  sec <- function(w, size) {
+    vplot(mtcars, width = w, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_x_continuous(
+        sec.axis = sec_axis(~., breaks = 1:6 * 0.7 + 1, labels = kw)
+      ) |>
+      theme(axis.text.x.top = element_text(size = size))
+  }
+  for (k in list(c(5, 14), c(6, 18))) {
+    s <- layout_scene(sec(k[[1]], k[[2]]))
+    tx <- drawn_text(s)
+    tx <- tx[grepl("Pneumonoultra", tx$label, fixed = TRUE), , drop = FALSE]
+    tx <- tx[order(tx$x0), , drop = FALSE]
+    n <- nrow(tx)
+    info <- paste(k, collapse = " in, size ")
+    expect_gt(n, 1L, label = info)
+    expect_lt(n, 6L, label = info)
+    expect_true(all(tx$x0[-1] >= tx$x1[-n] - 0.5), info = info)
+  }
 })
 
 test_that("kept y tick labels of a short facet_grid() do not overlap", {

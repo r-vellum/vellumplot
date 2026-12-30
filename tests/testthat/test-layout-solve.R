@@ -752,17 +752,27 @@ test_that("a nested aligned composition wraps its long x labels", {
   wrapped <- ticks_wrapped(p)
   # every cell's labels wrap now, the nested ones too; where a word is
   # wider than its slot, the wrapped labels thin rather than overlap
-  expect_gt(length(wrapped), 0L)
+  apart <- function(p) {
+    tx <- drawn_text(layout_scene(p))
+    tx <- tx[grepl("Pneu", tx$label, fixed = TRUE), , drop = FALSE]
+    for (y in unique(round(tx$y0))) {
+      row <- tx[round(tx$y0) == y, , drop = FALSE]
+      row <- row[order(row$x0), , drop = FALSE]
+      n <- nrow(row)
+      expect_true(n < 2L || all(row$x0[-1] >= row$x1[-n] - 0.5))
+    }
+  }
+  # (each of the three cells keeps more than one label)
+  expect_gt(length(wrapped), 6L)
   expect_lte(length(wrapped), 24L)
   expect_true(all(wrapped))
-  tx <- drawn_text(layout_scene(p))
-  tx <- tx[grepl("Pneu", tx$label, fixed = TRUE), , drop = FALSE]
-  for (y in unique(round(tx$y0))) {
-    row <- tx[round(tx$y0) == y, , drop = FALSE]
-    row <- row[order(row$x0), , drop = FALSE]
-    n <- nrow(row)
-    expect_true(n < 2L || all(row$x0[-1] >= row$x1[-n] - 0.5))
-  }
+  apart(p)
+  # on a page wide enough for the words, every label is kept, wrapped
+  p@width <- 12
+  wrapped <- ticks_wrapped(p)
+  expect_length(wrapped, 24L)
+  expect_true(all(wrapped))
+  apart(p)
 })
 
 test_that("labels too tall to wrap stay on one line, not sliver panels", {
@@ -772,12 +782,18 @@ test_that("labels too tall to wrap stay on one line, not sliver panels", {
   # on one line and thin, and the panels keep their height
   wrapped <- ticks_wrapped(p)
   # (the nested cells keep their thinned labels on one line, how many
-  # depending on the fonts; the right-hand cell still wraps its labels,
-  # thinned where, with the fonts at hand, a word is wider than its slot)
+  # depending on the fonts)
   expect_gt(sum(!wrapped), 0L)
   expect_lte(sum(!wrapped), 8L)
-  expect_gt(sum(wrapped), 0L)
-  expect_lte(sum(wrapped), 8L)
+  # the right-hand cell, a normal size, still wraps its labels: every one
+  # it keeps is wrapped, and it keeps at least half of them (thinned where,
+  # with the fonts at hand, a word is wider than its slot)
+  tx <- drawn_text(layout_scene(p))
+  tx <- tx[grepl("Pneu", tx$label, fixed = TRUE), , drop = FALSE]
+  right <- tx[tx$x0 > p@width * 96 / 2, , drop = FALSE]
+  expect_gte(nrow(right), 4L)
+  expect_true(all(grepl("\n", right$label)))
+  expect_identical(sum(wrapped), nrow(right))
   h <- panel_heights(p)
   expect_true(all(h[c("cell-1-panel-1-1", "cell-2-panel-1-1")] > 50))
   # a single plot of a normal size still wraps them (the cap is loose)
