@@ -3720,6 +3720,23 @@ NULL
         }
       }
     }
+    # how long a y title (element `el`) centred on the cell's panel rows
+    # can be and keep its ink on the page, as a lone plot's
+    # (`.ytitle_need()`): its room and twice the nearer of the heights from
+    # the rows to the page's top and bottom edges (the figure margin
+    # included), its own margins included
+    y_reach <- function(el) {
+      rg <- gm$region$rows
+      end <- top_of[length(top_of)]
+      tm <- .el_margin(el)
+      rows_h -
+        .margin_v(el) +
+        2 *
+          min(
+            top_of[rg[1]] + m[1] + tm[1],
+            end - top_of[rg[2] + 1L] + m[3] + tm[3]
+          )
+    }
     # a y title (`sec`: the secondary one) along the panel rows
     y_fit <- function(name, el, sec) {
       col <- if (sec) pl$lay$y2title_col else pl$lay$ytitle_col
@@ -3741,11 +3758,15 @@ NULL
       if (room <= 0) {
         return("drop")
       }
-      # (on one line, as a lone plot first measures it)
-      if (.ytitle_verdict(.ytitle_extent(name, el), room) == "fits") {
+      # (on one line, as a lone plot first measures it; a word longer than
+      # its reach would run off the page, `.ytitle_verdict()`)
+      reach <- y_reach(el)
+      if (.ytitle_verdict(.ytitle_extent(name, el), room, reach) == "fits") {
         return(NULL)
       }
-      if (.ytitle_verdict(.ytitle_extent(name, el, room), room) == "fits") {
+      if (
+        .ytitle_verdict(.ytitle_extent(name, el, room), room, reach) == "fits"
+      ) {
         room
       } else {
         "drop"
