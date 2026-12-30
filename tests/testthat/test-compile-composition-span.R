@@ -289,9 +289,9 @@ test_that("a collected legend beside a spanning cell weighs only the panel track
   b <- vplot(d) |> mark_point(x = x, y = y)
   gone <- function(comp) {
     any(grepl(
-      "figure legend",
+      "figure\\s+legend",
       scene_warnings(layout_scene(comp)),
-      fixed = TRUE
+      perl = TRUE
     ))
   }
   # the spanning cell's panel lies over the gap and the axis tracks of the

@@ -1330,12 +1330,11 @@ test_that("a plot spanning design rows or columns lines its panel up with theirs
     pg <- lm_page(case)
     layout_scene(S7::set_props(lm_build(case), width = pg[1], height = pg[2]))
   }
-  # each cell's panels (first to last), left, right, top and bottom
+  # each cell's drawn panels (first to last), left, right, top and bottom
   box <- function(s, k) {
-    pn <- scene_panels(s)
-    pn <- pn[grepl(sprintf("^cell-%d-panel-", k), pn$name), , drop = FALSE]
-    expect_gt(nrow(pn), 0L)
-    c(l = min(pn$x0), r = max(pn$x1), t = min(pn$y0), b = max(pn$y1))
+    pn <- drawn_panels(s)
+    expect_true(any(startsWith(pn$name, sprintf("cell-%d-panel-", k))))
+    drawn_cell(pn, k)
   }
   # "AB\nCC", plain and faceted: C from A's left edge to B's right one
   for (facet in c("none", "wrap")) {
