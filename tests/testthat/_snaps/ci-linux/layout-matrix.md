@@ -909,7 +909,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=grid legend=collect sec=both coord=cartesian marginal=none inset=panel xlab=long page=mid titles=tags interact=none anim=none
-      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell secondary y axes, cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell secondary y axes, cell y-axis title, cell legends, cell secondary y-axis title, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
@@ -929,7 +929,6 @@
       cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g5}
       cell-2-axis-y-15
-      cell-2-axis-title-y
       cell-1-inset-1
         cell-1-inset-1-plot
           cell-1-inset-1-plot-background
@@ -939,8 +938,6 @@
       cell-3-axis-y-4
       cell-3-axis-x-3
       cell-3-axis-y2-4
-      cell-3-axis-title-y
-      cell-3-axis-title-y2
       cell-4-panel-1-1 {layer-1-point-g8}
       cell-4-axis-y-12
       cell-4-axis-x-3
@@ -955,9 +952,6 @@
       text cell-1-strip-row-2: 1
       text cell-1-axis-title-y: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
-      text cell-2-axis-title-y: qsec
-      text cell-3-axis-title-y: drat
-      text cell-3-axis-title-y2: drat
       text cell-4-axis-title-y: hp
       text cell-4-axis-title-y2: hp
       text <root>: A | B
@@ -1331,7 +1325,7 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=inside sec=y coord=cartesian marginal=none inset=none xlab=short page=short titles=tags interact=none anim=none
-      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell y-axis title, and cell secondary y-axis title.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
@@ -1344,16 +1338,12 @@
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-14
       cell-2-axis-y2-14
-      cell-2-axis-title-y
-      cell-2-axis-title-y2
       cell-2-legend-inside-anchor
         cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-y2: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
-      text cell-2-axis-title-y: qsec
-      text cell-2-axis-title-y2: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
       text <root>: A | B
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
@@ -2250,7 +2240,7 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=none xlab=short page=short titles=tags interact=selection anim=none
-      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), and cell legends.
+      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell legends, and cell y-axis title.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
@@ -2260,10 +2250,8 @@
       cell-1-axis-title-y
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-16
-      cell-2-axis-title-y
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
-      text cell-2-axis-title-y: qsec
       text <root>: A | B
       key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
