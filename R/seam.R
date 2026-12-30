@@ -1734,6 +1734,151 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   list(pack$width, pack$height, pack = pack)
 }
 
+# The extent (mm) of what an inside legend box `box` (`.legend_inside_box()`)
+# draws, from the left, right, bottom and top of the box: inside its outer
+# `legend.margin`, and inside the half key-row gap below its last key row
+# and above its first, which hold nothing (each key row's pitch holds a
+# whole gap, `.guide_height_mm()`). A title on top of a guide fills the
+# box's top edge, and a guide other than keys (a colour bar, bins) has no
+# such gap.
+.legend_inside_inset <- function(box) {
+  pack <- box$pack
+  m <- pack$m
+  keys <- all(vapply(
+    pack$guides,
+    function(g) {
+      !g$kind %in%
+        c(
+          "color_continuous",
+          "color_steps",
+          "color_bivariate",
+          "size_nested"
+        ) &&
+        !isTRUE(g$sc$bins)
+    },
+    NA
+  ))
+  titled <- isTRUE(m$show_title) &&
+    any(vapply(pack$guides, function(g) !is.null(g$sc$name), NA))
+  gap <- if (keys) m$row_gap / 2 else 0
+  c(
+    l = m$margin[4],
+    r = m$margin[2],
+    b = m$margin[3] + gap,
+    t = m$margin[1] + if (titled) 0 else gap
+  )
+}
+
+# An inside legend holding `guides` fitted to the panel area it is placed
+# in (`area`, mm, w / h): kept at its own size where it fits, else its keys
+# wrapped into columns as a legend beside the panels wraps them to its
+# height (`.legend_pack()`), else wrapped with its keys shrunk to the
+# height of a label line, the smallest that still shortens a key row (a
+# row is never shorter than its label, `.guide_height_mm()`). A legend fits
+# when what it draws does (`.legend_inside_inset()`): the empty room around
+# that may hang over the panels' edge, as it did before legends were
+# fitted. Returns the box (`.legend_inside_box()`), or NULL when it does
+# not fit even then, with the directions it runs short in (`dirs`: "row"
+# too tall, "col" too wide).
+.legend_inside_fit <- function(guides, rt, area) {
+  m <- .legend_metrics(rt)
+  over <- function(b) {
+    i <- .legend_inside_inset(b)
+    c(
+      row = b[[2]] - i[["b"]] - i[["t"]] > area[["h"]] + 0.01,
+      col = b[[1]] - i[["l"]] - i[["r"]] > area[["w"]] + 0.01
+    )
+  }
+  box <- .legend_inside_box(guides, rt)
+  if (!any(over(box))) {
+    return(list(box = box))
+  }
+  packed <- function(m) {
+    pack <- .legend_pack(
+      guides,
+      rt,
+      "vertical",
+      area[["h"]],
+      m = m,
+      across = area[["w"]] + m$margin[2] + m$margin[4]
+    )
+    list(pack$width, pack$height, pack = pack)
+  }
+  box <- packed(m)
+  if (!any(over(box))) {
+    return(list(box = box))
+  }
+  small <- m
+  small$key <- min(m$key, m$text_h)
+  small$key_w <- min(m$key_w, m$text_h)
+  small$key_h <- min(m$key_h, m$text_h)
+  box <- packed(small)
+  if (!any(over(box))) {
+    return(list(box = box))
+  }
+  list(box = NULL, dirs = names(which(over(box))))
+}
+
+# The extent (mm, from the panel area's left and bottom: x0, x1, y0, y1)
+# of what an inside legend at `at` (panel-area fractions, x / y), justified
+# at `just`, draws from its box `box` (`.legend_inside_box()`,
+# `.legend_inside_inset()`), on the panel area `area` (mm, w / h).
+.legend_inside_extent <- function(at, just, box, area) {
+  i <- .legend_inside_inset(box)
+  x0 <- at[1] * area[[1]] - just[1] * box[[1]]
+  y0 <- at[2] * area[[2]] - just[2] * box[[2]]
+  c(
+    x0 = x0 + i[["l"]],
+    x1 = x0 + box[[1]] - i[["r"]],
+    y0 = y0 + i[["b"]],
+    y1 = y0 + box[[2]] - i[["t"]]
+  )
+}
+
+# Is an inside legend at `at` (panel-area fractions, x / y), justified at
+# `just`, holding the box `box` (`.legend_inside_box()`) placed outside the
+# panel area (`area`, mm, w / h) on purpose: its position off the area
+# (below 0 or above 1), or what it draws (`.legend_inside_extent()`) wholly
+# past an edge along either axis (`c(1, 0.5)` justified `c(0, 0.5)` sits
+# just right of the panels, as in ggplot2)? Such a legend is neither
+# fitted nor moved.
+.legend_inside_outside <- function(at, just, box, area) {
+  e <- .legend_inside_extent(at, just, box, area)
+  any(at < 0 | at > 1) ||
+    e[["x0"]] >= area[[1]] - 0.01 ||
+    e[["x1"]] <= 0.01 ||
+    e[["y0"]] >= area[[2]] - 0.01 ||
+    e[["y1"]] <= 0.01
+}
+
+# The position `at` (panel-area fractions, x / y) of an inside legend
+# holding the box `box` (`.legend_inside_box()`), justified at `just`,
+# moved just far enough that what it draws (`.legend_inside_extent()`)
+# stays inside the panel area (`area`, mm, w / h). An axis along which it
+# does not fit keeps its position.
+.legend_inside_clamp <- function(at, just, box, area) {
+  e <- .legend_inside_extent(at, just, box, area)
+  lo <- e[c("x0", "y0")]
+  hi <- e[c("x1", "y1")]
+  for (k in 1:2) {
+    a <- area[[k]]
+    if (!is.finite(a) || a <= 0 || hi[[k]] - lo[[k]] > a + 1e-6) {
+      next
+    }
+    shift <- if (lo[[k]] < 0) {
+      -lo[[k]]
+    } else if (hi[[k]] > a) {
+      a - hi[[k]]
+    } else {
+      0
+    }
+    if (abs(shift) > 1e-6) {
+      at[k] <- at[k] + shift / a
+    }
+  }
+  at
+}
+
 # An inside legend (theme(legend.position = "inside" / c(x, y))): a vertical
 # legend box over the panel area, its justification point at the position
 # (both in fractions of the panel area). A 1 mm anchor viewport sits at the

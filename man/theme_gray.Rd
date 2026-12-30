@@ -61,7 +61,18 @@ one of \code{"right"} (default), \code{"left"}, \code{"top"}, \code{"bottom"}, \
 \code{legend.position.inside = c(x, y)} (fractions of the panel area; the older
 \code{legend.position = c(x, y)} works too), its \code{legend.justification} point
 (\code{c(x, y)} or words such as \code{c("right", "top")}, defaulting to the
-position) on that spot. \code{"auto"} puts the legend inside the panels at a
+position) on that spot. An inside legend stays inside the panel area (all
+the panels of a faceted plot, or of a composition cell): one too large
+for it wraps its keys into more columns, then shrinks its keys to the
+height of a label line, and one that still does not fit is left out with
+a warning, as a legend beside the panels is; one whose justification
+would hang it past an edge moves back inside. Its outer
+\code{legend.margin} may still hang over the edge. A legend placed wholly
+outside the panel area (a position below 0 or above 1, or e.g.
+\code{c(1, 0.5)} justified \code{c(0, 0.5)}) is left where it is. ggplot2 keeps
+every legend's own size and place, so there it can run off the panels
+or the page.
+\code{"auto"} puts the legend inside the panels at a
 spot their marks leave empty: a corner, else the middle of an edge,
 else any clear spot, keeping 1 mm clear of the ink; where no spot is
 clear it goes on the right. A faceted plot's legend is placed on the
