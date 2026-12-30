@@ -955,6 +955,7 @@ NULL
 # whose panels collapse in direction `dir` (`pl$collapse`,
 # `.comp_cell_collapse()`) merges as a spanning cell does.
 .comp_cell_tracks <- function(pl, e, dir, k) {
+  pl <- .comp_top_strip(pl, dir)
   first <- if (dir == "col") e$c else e$r
   n <- if (dir == "col") e$cs else e$rs
   own_side <- .comp_own_sides(pl)[
@@ -995,6 +996,30 @@ NULL
     tk[tk$dir != dir, , drop = FALSE],
     own[keep, , drop = FALSE]
   )
+  pl
+}
+
+# Cell plan `pl` with its facet_wrap() strip above its first panel row
+# (`strip-wrap#1`, or `strip-wrap-outside#1` outside a secondary axis)
+# named as a facet_grid()'s column strips, for the merge of direction
+# `dir`. Both lie in the same place, between the first panel row and the
+# axis or title above it, so a grid beside a wrap shares one strip track
+# with it and its strips touch its panels, rather than the two kinds
+# stacking above both.
+.comp_top_strip <- function(pl, dir) {
+  if (dir != "row") {
+    return(pl)
+  }
+  tk <- pl$tracks
+  wrap <- tk$dir == "row" &
+    tk$k == 1L &
+    tk$id %in% c("strip-wrap", "strip-wrap-outside")
+  if (!any(wrap, na.rm = TRUE)) {
+    return(pl)
+  }
+  wrap <- wrap & !is.na(wrap)
+  tk$id[wrap] <- sub("strip-wrap", "strip-col", tk$id[wrap], fixed = TRUE)
+  pl$tracks <- tk
   pl
 }
 

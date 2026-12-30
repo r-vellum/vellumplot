@@ -816,3 +816,65 @@ test_that("a masked panel keeps its border inside the panel, masked with the mar
     )
   }
 })
+
+test_that("the scene model's panel box is the drawn panel background, not its marks' extent", {
+  skip_on_cran()
+  pt <- function(x = "wt", y = "mpg") {
+    vplot(transform(mtcars, fcyl = factor(cyl))) |>
+      mark_point(x = .data[[x]], y = .data[[y]])
+  }
+  a <- pt() |> labs(title = "a title")
+  b <- pt("hp", "disp") |> labs(x = "a longer x-axis title")
+  plots <- list(
+    # edge panels whose points reach past the panel into the strip gap
+    wrap = S7::set_props(
+      pt() |> facet_wrap(~gear, ncol = 1),
+      width = 3,
+      height = 2
+    ),
+    # strips on top and right
+    grid = S7::set_props(
+      pt() |> facet_grid(am ~ cyl),
+      width = 4,
+      height = 3
+    ),
+    small_cell = hconcat(
+      pt(),
+      pt("hp", "disp") |> labs(x = "a long x title\nover two lines"),
+      pt("qsec", "drat"),
+      width = 5,
+      height = 1.6
+    ),
+    collapsed = hconcat(
+      a,
+      b,
+      pt() |> facet_wrap(~cyl, ncol = 1),
+      width = 9,
+      height = 4
+    ),
+    span = concat(
+      pt("hp", "qsec"),
+      pt("disp", "drat"),
+      pt() |>
+        facet_wrap(~gear, scales = "free_y") |>
+        labs(caption = "A caption"),
+      design = "AB\nCC",
+      width = 6,
+      height = 5
+    )
+  )
+  for (nm in names(plots)) {
+    s <- suppressWarnings(vellum::as_vellum_scene(plots[[nm]]))
+    pn <- scene_panels(s)
+    pn <- pn[grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
+    pn <- pn[order(pn$name), , drop = FALSE]
+    drawn <- drawn_panels(s)
+    expect_identical(pn$name, drawn$name, info = nm)
+    expect_near(
+      pn[, c("px0", "py0", "px1", "py1")],
+      drawn[, c("x0", "y0", "x1", "y1")],
+      0.5,
+      info = nm
+    )
+  }
+})

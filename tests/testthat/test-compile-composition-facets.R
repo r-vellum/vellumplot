@@ -307,3 +307,88 @@ test_that("a collapsed faceted cell whose strips outgrow its panel area on a sma
     pn$x1[startsWith(pn$name, "cell-3-")] <= drawn_cell(pn, 1)[["r"]] + 0.01
   ))
 })
+
+# The gap (px) between the top of each first-row panel of cell `k` of scene
+# `s` and the bottom of the filled rect (its strip) right above it.
+strip_gaps <- function(s, k) {
+  pn <- drawn_panels(s)
+  p <- pn[startsWith(pn$name, sprintf("cell-%d-panel-1-", k)), , drop = FALSE]
+  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  r <- nodes[nodes$kind == "rect" & nodes$has_fill, , drop = FALSE]
+  vapply(
+    seq_len(nrow(p)),
+    function(j) {
+      above <- r[
+        r$x0 >= p$x0[j] - 0.01 &
+          r$x1 <= p$x1[j] + 0.01 &
+          r$y1 <= p$y0[j] + 0.01,
+        ,
+        drop = FALSE
+      ]
+      p$y0[j] - max(above$y1)
+    },
+    1
+  )
+}
+
+test_that("a facet_grid beside a facet_wrap shares one strip track with it", {
+  fg <- fc_plot() |> facet_grid(am ~ vs)
+  fw <- fc_plot() |> facet_wrap(~gear, nrow = 2)
+  s <- layout_scene(hconcat(fg, fw, width = 9, height = 5))
+  pn <- drawn_panels(s)
+  expect_near(drawn_cell(pn, 1)[["t"]], drawn_cell(pn, 2)[["t"]], 0.01)
+  # both cells' strips touch their panels: no second strip row stacked
+  # between the grid's strips and its panels
+  expect_near(strip_gaps(s, 1), 0, 0.01)
+  expect_near(strip_gaps(s, 2), 0, 0.01)
+  # so the panels are as tall as those of two facet_wrap()s side by side
+  ww <- drawn_panels(layout_scene(hconcat(fw, fw, width = 9, height = 5)))
+  h <- function(pn) drawn_cell(pn, 2)[["b"]] - drawn_cell(pn, 2)[["t"]]
+  expect_gte(h(pn), h(ww) - 0.01)
+  # a spanning grid's strips share the wrap's track in its first row
+  sp <- layout_scene(concat(
+    fg,
+    fw,
+    fc_plot(),
+    design = "AB\nAC",
+    width = 9,
+    height = 6
+  ))
+  pn <- drawn_panels(sp)
+  expect_near(drawn_cell(pn, 1)[["t"]], drawn_cell(pn, 2)[["t"]], 0.01)
+  expect_near(strip_gaps(sp, 1), 0, 0.01)
+  expect_near(strip_gaps(sp, 2), 0, 0.01)
+})
+
+test_that("a facet_grid beside a facet_wrap with a tall legend or marginals keeps its strips on its panels and the page", {
+  fg <- fc_plot() |> facet_grid(am ~ vs)
+  fw <- vplot(transform(mtcars, carb_f = factor(carb))) |>
+    mark_point(x = wt, y = mpg, color = carb_f) |>
+    facet_wrap(~gear, nrow = 2)
+  for (wh in list(c(9, 5), c(6, 3))) {
+    s <- suppressMessages(layout_scene(hconcat(
+      fg,
+      fw,
+      width = wh[1],
+      height = wh[2]
+    )))
+    info <- paste(wh, collapse = "x")
+    expect_identical(off_page(s, wh[1], wh[2]), character(), info = info)
+    pn <- drawn_panels(s)
+    expect_near(
+      drawn_cell(pn, 1)[["t"]],
+      drawn_cell(pn, 2)[["t"]],
+      0.01,
+      info = info
+    )
+    expect_near(strip_gaps(s, 1), 0, 0.01, info = info)
+  }
+  pm <- fc_plot() |> add_marginal(type = "density")
+  for (f in list(fg, fw)) {
+    s <- suppressMessages(layout_scene(hconcat(pm, f, width = 9, height = 5)))
+    expect_identical(off_page(s, 9, 5), character())
+    pn <- drawn_panels(s)
+    expect_near(drawn_cell(pn, 1)[["t"]], drawn_cell(pn, 2)[["t"]], 0.01)
+    expect_near(strip_gaps(s, 2), 0, 0.01)
+  }
+})
