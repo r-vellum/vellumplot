@@ -76,24 +76,25 @@ set_theme(
   `c("right", "top")`, defaulting to the position) on that spot. An
   inside legend stays inside the panel area (all the panels of a faceted
   plot, or of a composition cell): one too large for it wraps its keys
-  into more columns, then shrinks its keys to the height of a label
-  line, and one that still does not fit is left out with a warning, as a
-  legend beside the panels is; one whose justification would hang it
-  past an edge moves back inside. Its outer `legend.margin` may still
-  hang over the edge. A legend placed wholly outside the panel area (a
-  position below 0 or above 1, or e.g. `c(1, 0.5)` justified
-  `c(0, 0.5)`) is left where it is. ggplot2 keeps every legend's own
-  size and place, so there it can run off the panels or the page.
-  `"auto"` puts the legend inside the panels at a spot their marks leave
-  empty: a corner, else the middle of an edge, else any clear spot,
-  keeping 1 mm clear of the ink; where no spot is clear it goes on the
-  right. A faceted plot's legend is placed on the panel area as a whole,
-  so an empty facet slot can take it. ggplot2 has no `"auto"`; this
-  follows matplotlib's `loc = "best"`. A plot in a composition has its
-  auto legend on the right; an animation places it once, from the whole
-  plot, and keeps it there in every frame. Legends drawn beside each
-  facet panel (`guide_legend(position = "panel")`) sit on the side
-  `legend.position` names, justified along the panel edge by
+  into more columns (legends set side by side with
+  `legend.box = "horizontal"` wrap into rows), then shrinks its keys to
+  the height of a label line, and one that still does not fit is left
+  out with a warning, as a legend beside the panels is; one whose
+  justification would hang it past an edge moves back inside. Its outer
+  `legend.margin` may still hang over the edge. A legend placed wholly
+  outside the panel area (a position below 0 or above 1, or e.g.
+  `c(1, 0.5)` justified `c(0, 0.5)`) is left where it is. ggplot2 keeps
+  every legend's own size and place, so there it can run off the panels
+  or the page. `"auto"` puts the legend inside the panels at a spot
+  their marks leave empty: a corner, else the middle of an edge, else
+  any clear spot, keeping 1 mm clear of the ink; where no spot is clear
+  it goes on the right. A faceted plot's legend is placed on the panel
+  area as a whole, so an empty facet slot can take it. ggplot2 has no
+  `"auto"`; this follows matplotlib's `loc = "best"`. A plot in a
+  composition has its auto legend on the right; an animation places it
+  once, from the whole plot, and keeps it there in every frame. Legends
+  drawn beside each facet panel (`guide_legend(position = "panel")`) sit
+  on the side `legend.position` names, justified along the panel edge by
   `legend.justification` (e.g. `"top"` aligns a legend right of a panel
   with the panel's top). With an inside position they sit inside each
   panel, and each fits its own panel as an inside legend fits the panel
