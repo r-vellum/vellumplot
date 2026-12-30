@@ -72,8 +72,8 @@
 #   (a spanning panel lines up with the panels of the rows and columns it
 #   spans) on any system, and their ink. D01 moves no panel edge, only the
 #   labels a faceted spanning cell wraps to its panels: the relation test of
-#   a faceted plot spanning design columns (its wrapped x labels keep the
-#   wrap gap between them) catches it on any system.
+#   a faceted plot spanning design columns (it wraps its x labels as the
+#   plot alone does on panels as wide) catches it on any system.
 # D03: a faceted cell whose panel grid differs from its neighbours' merging
 #   its panels one by one instead of collapsing them into one panel area:
 #   its neighbour's panel then lines up with its first panel only. The

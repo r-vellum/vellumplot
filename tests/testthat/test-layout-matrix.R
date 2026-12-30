@@ -1403,8 +1403,35 @@ test_that("a faceted plot spanning design columns wraps its x labels to its draw
   sp <- vplot(d) |>
     mark_point(x = car, y = mpg) |>
     facet_wrap(~gear, scales = "free_y")
-  gap <- .TICK_WRAP_GAP_MM / 25.4 * 96
-  for (w in c(8.5, 9, 9.5)) {
+  # the drawn width (px) of the first panel and the x tick labels drawn
+  # under each panel of scene `s`, its panels' names starting `prefix`
+  # (the labels as drawn, wrapped lines and all)
+  panels_of <- function(s, prefix) {
+    pn <- drawn_panels(s)
+    pn <- pn[startsWith(pn$name, prefix), , drop = FALSE]
+    pn <- pn[order(pn$x0), , drop = FALSE]
+    tx <- drawn_text(s)
+    one_line <- gsub("\\s", "", gsub("-\n", "", tx$label), perl = TRUE)
+    tx <- tx[one_line %in% gsub(" ", "", cars), , drop = FALSE]
+    labs <- lapply(seq_len(nrow(pn)), function(k) {
+      mid <- (tx$x0 + tx$x1) / 2
+      l <- tx[mid >= pn$x0[k] & mid <= pn$x1[k], , drop = FALSE]
+      l$label[order(l$x0)]
+    })
+    list(w = pn$x1[1] - pn$x0[1], labels = labs)
+  }
+  # a lone plot's panel width grows linearly with the page: the page that
+  # draws the faceted plot alone with panels `w` px wide
+  lone <- function(width) {
+    panels_of(
+      layout_scene(S7::set_props(sp, width = width, height = 3)),
+      "panel-"
+    )
+  }
+  a <- lone(6)$w
+  b <- lone(8)$w
+  checked <- 0L
+  for (w in seq(7.5, 10, by = 0.5)) {
     comp <- concat(
       plain("hp", "qsec"),
       plain("disp", "drat"),
@@ -1413,35 +1440,17 @@ test_that("a faceted plot spanning design columns wraps its x labels to its draw
       width = w,
       height = 6
     )
-    s <- layout_scene(comp)
-    pn <- drawn_panels(s)
-    pn <- pn[startsWith(pn$name, "cell-3-panel-"), , drop = FALSE]
-    expect_identical(nrow(pn), 3L)
-    tx <- drawn_text(s)
-    tx <- tx[
-      gsub("[-\n]", "", tx$label) %in% gsub(" ", "", cars),
-      ,
-      drop = FALSE
-    ]
-    # every panel draws all four labels, wrapped to fit beside each other
-    # ...
-    expect_identical(nrow(tx), 12L, info = paste("width", w))
-    # ... and neighbours keep the wrap gap between them: wrapped to a panel
-    # wider than drawn, they would crowd each other
-    for (k in seq_len(nrow(pn))) {
-      lab <- tx[
-        tx$x0 >= pn$x0[k] - gap & tx$x1 <= pn$x1[k] + gap,
-        ,
-        drop = FALSE
-      ]
-      lab <- lab[order(lab$x0), , drop = FALSE]
-      expect_identical(nrow(lab), 4L, info = paste("width", w, "panel", k))
-      expect_true(
-        all(lab$x0[-1] - lab$x1[-4] >= gap - 0.01),
-        info = paste("width", w, "panel", k)
-      )
-    }
+    cell <- panels_of(layout_scene(comp), "cell-3-panel-")
+    alone <- lone(6 + (cell$w - a) / (b - a) * 2)
+    expect_near(alone$w, cell$w, 0.5, info = paste("width", w))
+    # the spanning cell wraps its labels as the plot alone does on panels
+    # as wide: wrapped to the panels' estimate in the solve, which would
+    # count the tracks between them as panel, they would break less
+    expect_identical(cell$labels, alone$labels, info = paste("width", w))
+    checked <- checked + any(grepl("\n", unlist(cell$labels)))
   }
+  # (the labels wrap at some of these widths)
+  expect_gt(checked, 0L)
 })
 
 test_that("wrapped x labels take at most half the page height", {
@@ -1599,21 +1608,25 @@ test_that("secondary x tick labels of a narrow plot thin so they keep apart", {
   p <- vplot(mtcars) |>
     mark_point(x = hp * 1e6, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "twice"))
-  for (w in c(1.2, 1.6, 2, 3)) {
+  # (on the narrowest pages they thin to one label or go with their row)
+  pairs <- 0L
+  for (w in c(1.2, 1.6, 2, 2.5, 3)) {
     s <- layout_scene(S7::set_props(p, width = w, height = 3))
     pan <- scene_panel(s, "panel-1-1")
     tx <- drawn_text(s)
     # the tick labels above the panel
     top <- tx[tx$y1 <= pan$py0 & grepl("^[0-9e+.,]+$", tx$label), ]
     top <- top[order(top$x0), , drop = FALSE]
-    expect_gt(nrow(top), 0L)
     if (nrow(top) > 1L) {
       expect_true(
         all(top$x0[-1] > top$x1[-nrow(top)]),
         info = paste("width", w)
       )
+      pairs <- pairs + 1L
     }
   }
+  # neighbouring labels are drawn on some of these pages
+  expect_gt(pairs, 0L)
 })
 
 test_that("an inset conditioning on a selection its cells share takes its own unit in the tag", {
