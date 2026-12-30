@@ -1526,7 +1526,7 @@
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7}
-          cell-2-axis-x-3
+          cell-2-axis-x-4
       pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
@@ -1543,7 +1543,7 @@
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/FALSE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/FALSE
-      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-x-4 (no meta)
       lint scales: cell-1-inset-1 none; cell-1 fill(3); cell-2 fill(3)
 
 # case 31: container=indep facet=none legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=mid titles=none interact=selection anim=none
