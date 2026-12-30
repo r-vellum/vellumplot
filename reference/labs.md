@@ -44,7 +44,9 @@ labs(
 
 - x, y, size:
 
-  Axis / legend title overrides for those aesthetics.
+  Axis / legend title overrides for those aesthetics. An axis title
+  passed as `NULL` or `""` is left out with no room kept for it, as
+  `theme(axis.title.x = element_blank())` keeps none.
 
 - color, colour:
 
