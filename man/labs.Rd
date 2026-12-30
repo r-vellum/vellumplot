@@ -23,7 +23,9 @@ labs(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{title, subtitle, caption, tag}{Plot-level text (or \code{NULL} to leave unset).
+\item{title, subtitle, caption, tag}{Plot-level text. \code{NULL} leaves it out,
+with no room kept for it, as in ggplot2, and passed explicitly removes
+one set before; an empty string \code{""} keeps no room either.
 In an animation, the title, subtitle and caption may embed frame variables
 such as \code{"{closest_state}"} or \code{"{round(frame_time)}"} (see \emph{Frame
 variables} in \code{\link[=animate]{animate()}}).}

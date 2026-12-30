@@ -963,6 +963,18 @@ loses its 2.75 pt on the panel side. Why: vellumplot's margins do not
 inherit from a parent element (see above), so the element's default is the
 only margin an `NA` side can mean.
 
+### An empty title keeps no room
+
+`labs(title = "")` (and an empty `subtitle`, `caption` or `tag`, or an
+empty `compose_annotation()` title, subtitle or caption) leaves the band
+out, as `NULL` does in both packages. ggplot2 keeps an empty title's line
+and margins, so `ggtitle("")` is a way to leave a gap above the panel
+there.
+
+Why: an empty band has nothing to draw, and on a small page its room
+comes out of the panel. To keep a gap above the panel, widen the plot's
+top margin instead (`theme(plot.margin =)`).
+
 ### A plot given a size keeps it when printed
 
 Printing a plot lays it out for the device it is drawn in, like ggplot2:

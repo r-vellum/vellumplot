@@ -14,7 +14,9 @@ NULL
 #' the mapping.
 #'
 #' @param plot A [PlotSpec].
-#' @param title,subtitle,caption,tag Plot-level text (or `NULL` to leave unset).
+#' @param title,subtitle,caption,tag Plot-level text. `NULL` leaves it out,
+#'   with no room kept for it, as in ggplot2, and passed explicitly removes
+#'   one set before; an empty string `""` keeps no room either.
 #'   In an animation, the title, subtitle and caption may embed frame variables
 #'   such as `"{closest_state}"` or `"{round(frame_time)}"` (see *Frame
 #'   variables* in [animate()]).
@@ -79,9 +81,18 @@ labs <- function(
   supplied <- c(intersect(names(candidates), passed), if (color_passed) "color")
   over <- candidates[unique(supplied)]
   # An explicitly-passed NULL blanks the label ("" also blanks it downstream).
+  # The title, subtitle, caption and tag have no default to blank: NULL
+  # removes them (`modifyList()` drops a NULL entry), so no band is kept.
   env <- environment()
+  bands <- c("title", "subtitle", "caption", "tag")
   over <- Map(
-    function(v, nm) if (is.null(v)) "" else .labs_value(v, nm, call = env),
+    function(v, nm) {
+      if (!is.null(v)) {
+        .labs_value(v, nm, call = env)
+      } else if (!nm %in% bands) {
+        ""
+      }
+    },
     over,
     names(over)
   )
