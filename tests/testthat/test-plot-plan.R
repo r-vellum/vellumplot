@@ -808,12 +808,10 @@ test_that("an inside legend that fits keeps its size and place", {
     pp_base() |>
       theme(legend.position = c(0.9, 0.9), legend.justification = c(1, 1))
   )
-  # (its keys reach to within a key-row gap of the panel's height: only the
-  # empty margins and gaps around them hang over the edges)
   pp_expect_unfitted(
     pp_twenty(as.character(1:20)) |>
       theme(legend.position = "inside") |>
-      S7::set_props(width = 6, height = 5)
+      S7::set_props(width = 6, height = 8)
   )
   pp_expect_unfitted(
     hconcat(pp_base(), pp_base() |> theme(legend.position = "inside"))
@@ -944,4 +942,24 @@ test_that("an inside legend shrinks its keys only when wrapping alone does not f
   none <- .legend_inside_fit(guides, rt, c(w = inner_w(small) / 2, h = h))
   expect_null(none$box)
   expect_identical(none$dirs, "col")
+})
+
+test_that("an inside legend's outer margin and end key-row gaps may hang over the panels", {
+  plan <- .plan_plot(
+    pp_twenty() |> theme(legend.position = "inside"),
+    ctx = NULL
+  )
+  guides <- plan$lay$legend_groups$inside
+  rt <- plan$rt
+  m <- .legend_metrics(rt)
+  box <- .legend_inside_box(guides, rt)
+  inner <- c(
+    w = box[[1]] - m$margin[2] - m$margin[4],
+    h = box[[2]] - m$margin[1] - m$margin[3] - m$row_gap
+  )
+  kept <- .legend_inside_fit(guides, rt, inner + 0.001)
+  expect_identical(kept$box[1:2], box[1:2])
+  # (a little less room than that wraps it)
+  wrapped <- .legend_inside_fit(guides, rt, inner - c(0, 1))
+  expect_false(identical(wrapped$box[1:2], box[1:2]))
 })
