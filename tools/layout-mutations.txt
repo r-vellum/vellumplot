@@ -121,7 +121,7 @@ R03|secondary x labels track missing from the track model|R/plot-plan.R|s/  name
 R04|facet spacing added once, not per gap|R/compile-layout.R|s/    if \(c < C\) \.tk_add\(W, gap\)\n  \}/    if (c == 1L && C > 1L) .tk_add(W, gap)\n  }/
 S01|merged track takes the first cell's size, not the largest|R/compile-composition.R|s/units\[\[at\]\] <- \.umax\(list\(units\[\[at\]\], own\[tk\$index\[t\]\]\)\)/units[[at]] <- units[[at]] %||% own[tk\$index[t]]/
 S02|a track a cell lacks is not padded (its tracks placed by position)|R/compile-composition.R|s/    pos <- match\(keys\[\[j\]\], order_keys\)\n/    pos <- seq_along(keys[[j]])\n/
-S03|aligned cells drawn from plans that keep the legends they gave up|R/compile-composition.R|s/\.plan_solve\(builds\[\[i\]\], collected = keys, solve = FALSE\)/.plan_solve(builds[[i]], collected = NULL, solve = FALSE)/
+S03|aligned cells drawn from plans that keep the legends they gave up|R/compile-composition.R|s/\.plan_solve\(build, collected = keys, solve = FALSE\)/.plan_solve(build, collected = NULL, solve = FALSE)/
 S04|merged grid keeps only the tracks its cells have (no fixed skeleton)|R/compile-composition.R|s/  skeleton <- paste0\(\.COMP_SKELETON\[\[dir\]\], "#1"\)\n/  skeleton <- character()\n/
 S05|inset planned on the page instead of its box|R/concat.R|s/  plan <- \.plan_solve\(build, page = box_of\(\)\)\n  # A fixed/  plan <- .plan_solve(build, page = NULL)\n  # A fixed/
 S06|plot drawn as a mark planned on its own page instead of its box|R/compile-marks-basic.R|s/        page = c\(w_mm, h_mm\) \/ 25\.4,\n//
