@@ -1725,6 +1725,10 @@ NULL
 # track is named `room-<side>` and merges no cell's track.
 .comp_own_room <- function(mg, plans, cell, ids, dir, k) {
   sides <- if (dir == "col") c("l", "r") else c("t", "b")
+  owns <- vapply(ids, function(i) any(.comp_own_sides(plans[[i]])[sides]), NA)
+  if (!any(owns)) {
+    return(mg)
+  }
   p <- .unit_parts(do.call(c, mg$units))
   # (a flexible track holds none of it: its share is the panels')
   fixed <- ifelse(p$weight > 0 | is.na(p$mm), 0, p$mm)
@@ -2504,7 +2508,15 @@ NULL
 # other flexible track can give room, or when `avail` or a fixed track's
 # size is unknown.
 .comp_grow_regions <- function(u, map, dir, avail) {
-  if (!is.finite(avail) || !length(u)) {
+  inner <- vapply(
+    map,
+    function(gm) {
+      isTRUE(gm$region$collapsed[[dir]]) &&
+        isTRUE(gm$region$inner_mm[[dir]] > 0)
+    },
+    NA
+  )
+  if (!is.finite(avail) || !length(u) || !any(inner)) {
     return(u)
   }
   p <- .unit_parts(do.call(c, u))
