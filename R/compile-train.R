@@ -1441,7 +1441,8 @@ NULL
       )
       if (!is.null(ends) && fits_at(stand_in - sum(ends))) {
         if (pair_clear(stand_in - sum(ends))) {
-          lows[[paste(as.numeric(breaks), collapse = " ")]] <- stand_in - sum(ends)
+          lows[[paste(as.numeric(breaks), collapse = " ")]] <- stand_in -
+            sum(ends)
           return(TRUE)
         }
         if (!pair_clear(stand_in)) {

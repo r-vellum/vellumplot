@@ -889,12 +889,10 @@ test_that("a date cell whose drawn panel holds denser breaks than its fit draws 
   skip_on_cran()
   wide <- vplot(refit_year) |> mark_line(x = d, y = v * 1e5)
   plain <- vplot(refit_year) |> mark_line(x = d, y = v)
-  # the widths where a cell was built again after the solve and that
-  # solve stood, found from this machine's metrics
-  stood <- numeric()
-  checked <- 0L
   holds <- vellumplot:::.comp_fit_holds
-  for (w in seq(5.5, 7, by = 0.05)) {
+  # the composition at width `w`, and whether a cell was built again
+  # after the solve and that solve stood
+  at <- function(w) {
     kept <- FALSE
     local_mocked_bindings(.comp_fit_holds = function(build, drawn) {
       r <- holds(build, drawn)
@@ -904,12 +902,28 @@ test_that("a date cell whose drawn panel holds denser breaks than its fit draws 
     s <- suppressWarnings(vellum::as_vellum_scene(
       hconcat(wide, plain, width = w, height = 3)
     ))
-    if (!kept) {
+    list(s = s, kept = kept)
+  }
+  count <- function(s) refit_x_labels(s, "^cell-2-panel-1-1$")[[1]]$n
+  # The refit runs near a width where the plain cell's breaks change,
+  # which this machine's font metrics place: found on a coarse sweep,
+  # then searched finely around each change.
+  coarse <- seq(5.5, 7.5, by = 0.1)
+  n <- vapply(coarse, function(w) count(at(w)$s), 1L)
+  fine <- unique(unlist(lapply(which(diff(n) != 0), function(j) {
+    seq(coarse[j] - 0.1, coarse[j + 1] + 0.1, by = 0.02)
+  })))
+  expect_gt(length(fine), 0L)
+  stood <- 0L
+  checked <- 0L
+  for (w in fine) {
+    r <- at(w)
+    if (!r$kept) {
       next
     }
-    stood <- c(stood, w)
+    stood <- stood + 1L
     for (k in 1:2) {
-      got <- refit_x_labels(s, sprintf("^cell-%d-panel-1-1$", k))[[1]]
+      got <- refit_x_labels(r$s, sprintf("^cell-%d-panel-1-1$", k))[[1]]
       want <- refit_lone(list(wide, plain)[[k]], got$w)
       # (a count the lone plot changes within half a millimetre is left
       # to the font's metrics, as is one whose lone page cannot be found
@@ -925,8 +939,10 @@ test_that("a date cell whose drawn panel holds denser breaks than its fit draws 
       expect_identical(got$n, want, info = paste(w, "in, cell", k))
     }
   }
-  # the refit after the solve ran and stood at some width, and was checked
-  expect_gt(length(stood), 0L)
+  # (the refit's wiring is checked with any fonts by the tests below)
+  if (stood == 0L) {
+    skip("these fonts put no refit threshold in the widths searched")
+  }
   expect_gt(checked, 0L)
 })
 
@@ -984,6 +1000,28 @@ test_that("a faceted date cell is asked about one panel's length, so its labels 
     r$n
   })
   expect_identical(first$n, want)
+})
+
+test_that("a date cell asked again after the solve is drawn from its rebuild when that solve stands", {
+  wide <- vplot(refit_year) |> mark_line(x = d, y = v * 1e5)
+  plain <- vplot(refit_year) |> mark_line(x = d, y = v)
+  comp <- hconcat(wide, plain, width = 6, height = 3)
+  count <- function(s) refit_x_labels(s, "^cell-2-panel-1-1$")[[1]]$n
+  as_fitted <- count(suppressWarnings(vellum::as_vellum_scene(comp)))
+  # the plain cell told that its panel is far longer than its fit's
+  shifted <- function(stands) {
+    local_mocked_bindings(
+      .comp_fit_drawn = function(build, drawn) {
+        if (identical(build$spec, plain)) c(40, 0)
+      },
+      .comp_fit_holds = function(build, drawn) stands
+    )
+    count(suppressWarnings(vellum::as_vellum_scene(comp)))
+  }
+  # rebuilt for a longer panel, it draws denser breaks when the second
+  # solve stands, and its first breaks when it does not
+  expect_gt(shifted(TRUE), as_fitted)
+  expect_identical(shifted(FALSE), as_fitted)
 })
 
 test_that("a date cell's rebuild after the solve warns with the solve that stands", {
