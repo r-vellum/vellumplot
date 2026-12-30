@@ -4028,24 +4028,66 @@ NULL
         }
       }
     }
-    # how long a y title (element `el`) centred on the cell's panel rows
-    # can be and keep its ink on the page, as a lone plot's
-    # (`.ytitle_need()`): its room and twice the nearer of the heights from
-    # the rows to the page's top and bottom edges (the figure margin
-    # included, and for a nested composition the rest of the page past its
-    # block, `page_room`), its own margins included
-    y_reach <- function(el) {
+    # Does cell `j` draw a y title (`sec`: a secondary one) in the same
+    # column as this cell's, so the two titles share the height between
+    # their panel rows? A block lays its titles out itself and does not
+    # count, nor does a title left out.
+    titled <- function(j, sec) {
+      pj <- plans[[j]]
+      cj <- glo$map[[j]]$cell
+      ci <- gm$cell
+      same <- if (sec) {
+        cj$c + (cj$cs %||% 1L) == ci$c + (ci$cs %||% 1L)
+      } else {
+        cj$c == ci$c
+      }
+      if (j == i || !same || .comp_block(pj)) {
+        return(FALSE)
+      }
+      sc <- if (sec) pj$vshared$sec else pj$vshared
+      el <- pj$rt[[if (sec) "axis.title.y.right" else "axis.title.y"]]
+      col <- if (sec) pj$lay$y2title_col else pj$lay$ytitle_col
+      gone <- if (sec) {
+        isTRUE(pj$y2title_dropped)
+      } else {
+        isTRUE(pj$ytitle_dropped) ||
+          .track_dropped(pj$dropped_tracks, "axis-y-title")
+      }
+      !gone &&
+        !is.null(sc$name) &&
+        !identical(sc$name, "") &&
+        !.is_blank(el) &&
+        length(col) == 1L &&
+        !is.na(col)
+    }
+    # how long a y title (element `el`; `sec`: the secondary one) centred
+    # on the cell's panel rows can be and keep its ink on the page, as a
+    # lone plot's (`.ytitle_need()`): its room and twice the nearer of the
+    # heights from the rows to the page's top and bottom edges (the figure
+    # margin included, and for a nested composition the rest of the page
+    # past its block, `page_room`), its own margins included. Where a cell
+    # above or below in the same column draws a y title on the same side,
+    # the two share the height between their panel rows: each reaches half
+    # of it, so their titles do not run into each other.
+    y_reach <- function(el, sec = FALSE) {
       rg <- gm$region$rows
       end <- top_of[length(top_of)]
       tm <- .el_margin(el)
       pr <- attr(m, "page_room") %||% c(0, 0)
-      rows_h -
-        .margin_v(el) +
-        2 *
-          min(
-            top_of[rg[1]] + m[1] + pr[1] + tm[1],
-            end - top_of[rg[2] + 1L] + m[3] + pr[2] + tm[3]
-          )
+      up <- top_of[rg[1]] + m[1] + pr[1]
+      down <- end - top_of[rg[2] + 1L] + m[3] + pr[2]
+      for (j in seq_along(plans)) {
+        if (!titled(j, sec)) {
+          next
+        }
+        rj <- glo$map[[j]]$region$rows
+        if (rj[2] < rg[1]) {
+          up <- min(up, (top_of[rg[1]] - top_of[rj[2] + 1L]) / 2)
+        } else if (rj[1] > rg[2]) {
+          down <- min(down, (top_of[rj[1]] - top_of[rg[2] + 1L]) / 2)
+        }
+      }
+      rows_h - .margin_v(el) + 2 * min(up + tm[1], down + tm[3])
     }
     # a y title (`sec`: the secondary one) along the panel rows
     y_fit <- function(name, el, sec) {
@@ -4070,7 +4112,7 @@ NULL
       }
       # (on one line, as a lone plot first measures it; a word longer than
       # its reach would run off the page, `.ytitle_verdict()`)
-      reach <- y_reach(el)
+      reach <- y_reach(el, sec)
       if (.ytitle_verdict(.ytitle_extent(name, el), room, reach) == "fits") {
         return(NULL)
       }
