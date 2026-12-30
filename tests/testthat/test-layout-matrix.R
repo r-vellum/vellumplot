@@ -1156,12 +1156,9 @@ test_that("no cell's legend draws over another cell's text or panels", {
   skip_on_cran()
   skip_if_not_installed("xml2")
   skip_if_not_installed("sf")
-  # (a legend inside the panels keeps its own size however small they get,
-  # as a lone plot's does and as ggplot2's does, so on a short page it
-  # spills over its panel's edges; only the legends beside or below the
-  # panels are checked)
-  beside <- vapply(lm_all, function(case) case$legend != "inside", NA)
-  clashes <- unlist(lapply(which(beside), function(i) {
+  # (a legend inside the panels fits its cell's panel area, so it is
+  # checked with the legends beside and below them)
+  clashes <- unlist(lapply(seq_along(lm_all), function(i) {
     res <- lm_render(lm_ids[[i]], lm_all[[i]])
     if (length(res$clashes)) paste0(lm_ids[[i]], ": ", res$clashes)
   }))

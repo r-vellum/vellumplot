@@ -659,3 +659,171 @@ test_that("faceted polar panels are shaped for the smallest rim among them", {
   # the panel with the short labels keeps a wider rim of its own
   expect_gt(max(rims), plan$lay$polar_rmax + 0.1)
 })
+
+# --- an inside legend fits the panel area it is placed in ---------------------
+
+# A scatter of 20 points coloured by 20 one-letter levels, titled "grp".
+pp_twenty <- function(labels = letters[1:20]) {
+  d <- data.frame(x = 1:20, y = 1:20, k = factor(labels, levels = labels))
+  vplot(d) |> mark_point(x = x, y = y, color = k) |> labs(color = "grp")
+}
+
+# The ink box (px) of the legend text `labels` drawn in scene `s`.
+pp_legend_ink <- function(s, labels) {
+  tx <- drawn_text(s)
+  tx <- tx[tx$label %in% labels, , drop = FALSE]
+  c(
+    l = min(tx$ink_x0),
+    r = max(tx$ink_x1),
+    t = min(tx$ink_y0),
+    b = max(tx$ink_y1)
+  )
+}
+
+# Is the box `ink` (`pp_legend_ink()`) inside the panel area `area`
+# (`drawn_cell()`, or the edges of a lone plot's drawn panels)?
+pp_expect_inside <- function(ink, area) {
+  expect_gte(ink[["l"]], area[["l"]] - 0.5)
+  expect_lte(ink[["r"]], area[["r"]] + 0.5)
+  expect_gte(ink[["t"]], area[["t"]] - 0.5)
+  expect_lte(ink[["b"]], area[["b"]] + 0.5)
+}
+
+pp_area <- function(s) {
+  pn <- drawn_panels(s)
+  c(l = min(pn$x0), r = max(pn$x1), t = min(pn$y0), b = max(pn$y1))
+}
+
+test_that("an inside legend taller than its panel wraps its keys into columns inside it", {
+  p <- pp_twenty() |> theme(legend.position = "inside")
+  s <- layout_scene(S7::set_props(p, width = 3, height = 2))
+  expect_identical(scene_warnings(s), character())
+  labs <- c("grp", letters[1:20])
+  expect_setequal(intersect(drawn_text(s)$label, labs), labs)
+  pp_expect_inside(pp_legend_ink(s, labs), pp_area(s))
+  # (one column of 20 keys would be several times the panel's height)
+  ink <- pp_legend_ink(s, letters[1:20])
+  expect_gt(ink[["r"]] - ink[["l"]], 3 * (ink[["b"]] - ink[["t"]]) / 4)
+})
+
+test_that("a composition cell's inside legend wraps into the cell's panel area", {
+  q <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  inner <- pp_twenty() |> theme(legend.position = "inside")
+  s <- layout_scene(S7::set_props(hconcat(q, inner), width = 6, height = 2))
+  expect_identical(scene_warnings(s), character())
+  labs <- c("grp", letters[1:20])
+  pp_expect_inside(pp_legend_ink(s, labs), drawn_cell(drawn_panels(s), 2))
+})
+
+test_that("a faceted plot's inside legend fits the area of all its panels", {
+  p <- pp_twenty() |>
+    facet_wrap(~ x > 10) |>
+    theme(legend.position = "inside")
+  s <- layout_scene(S7::set_props(p, width = 4, height = 2.2))
+  expect_identical(scene_warnings(s), character())
+  labs <- c("grp", letters[1:20])
+  area <- pp_area(s)
+  ink <- pp_legend_ink(s, labs)
+  pp_expect_inside(ink, area)
+  # (wider than one panel: it spans the gap between them)
+  pn <- drawn_panels(s)
+  expect_gt(ink[["r"]] - ink[["l"]], max(pn$x1 - pn$x0))
+})
+
+test_that("an inside legend justified past the panel area's edge moves back inside it", {
+  d <- transform(pp_mt, n = factor(cyl, labels = c("four", "six", "eight")))
+  p <- vplot(d) |> mark_point(x = wt, y = mpg, color = n)
+  labs <- c("four", "six", "eight")
+  # right/top justification at c(0.95, 0.95) keeps it inside as it is
+  s <- layout_scene(
+    S7::set_props(
+      p |>
+        theme(legend.position = c(0.95, 0.95), legend.justification = c(1, 1)),
+      width = 4,
+      height = 3
+    )
+  )
+  area <- pp_area(s)
+  ink <- pp_legend_ink(s, labs)
+  pp_expect_inside(ink, area)
+  # the left/bottom justification would hang it past the top right corner
+  s2 <- layout_scene(
+    S7::set_props(
+      p |>
+        theme(legend.position = c(0.95, 0.95), legend.justification = c(0, 0)),
+      width = 4,
+      height = 3
+    )
+  )
+  ink2 <- pp_legend_ink(s2, labs)
+  pp_expect_inside(ink2, pp_area(s2))
+  # (pushed flush with the right and top edges, as far as the right/top
+  # justified one sits at 5% in from them)
+  expect_gt(ink2[["r"]], ink[["r"]])
+  expect_lt(ink2[["t"]], ink[["t"]])
+})
+
+test_that("an inside legend too large for its panel area is left out with a warning", {
+  long <- sprintf("a rather long level name %02d", 1:20)
+  p <- pp_twenty(long) |> theme(legend.position = "inside")
+  s <- layout_scene(S7::set_props(p, width = 3, height = 2))
+  expect_match(
+    scene_warnings(s),
+    "Not enough .* for the panels: left out the legend",
+    all = FALSE
+  )
+  expect_length(intersect(drawn_text(s)$label, c("grp", long)), 0L)
+  # in a composition cell, as the cells' side legends are
+  q <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  s <- layout_scene(S7::set_props(hconcat(q, p), width = 6, height = 2))
+  expect_match(scene_warnings(s), "left out the cell legends", all = FALSE)
+  expect_length(intersect(drawn_text(s)$label, c("grp", long)), 0L)
+})
+
+test_that("an inside legend that fits keeps its size and place", {
+  as_is <- function(plan, area) plan
+  for (p in list(
+    pp_base() |> theme(legend.position = "inside"),
+    pp_base() |>
+      theme(legend.position = c(0.9, 0.9), legend.justification = c(1, 1)),
+    pp_twenty(as.character(1:20)) |>
+      theme(legend.position = "inside") |>
+      S7::set_props(width = 6, height = 5),
+    hconcat(pp_base(), pp_base() |> theme(legend.position = "inside"))
+  )) {
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
+    local_mocked_bindings(.plan_fit_inside = as_is)
+    ref <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
+    expect_identical(svg, ref)
+    local_mocked_bindings(.plan_fit_inside = .plan_fit_inside)
+  }
+})
+
+test_that("an inside legend shrinks its keys only when wrapping alone does not fit", {
+  plan <- .plan_plot(
+    pp_twenty() |> theme(legend.position = "inside"),
+    ctx = NULL
+  )
+  guides <- plan$lay$legend_groups$inside
+  rt <- plan$rt
+  m <- .legend_metrics(rt)
+  wrapped <- function(m, h) {
+    .legend_pack(guides, rt, "vertical", h - m$margin[1] - m$margin[3], m = m)
+  }
+  h <- 40
+  big <- wrapped(m, h)
+  small_m <- m
+  small_m$key <- small_m$key_w <- small_m$key_h <- min(m$key, m$text_h)
+  small <- wrapped(small_m, h)
+  # (the 4 mm default key is taller than a label line, so shrinking it
+  # narrows the legend)
+  expect_lt(small$width, big$width)
+  roomy <- .legend_inside_fit(guides, rt, c(w = big$width + 0.1, h = h))
+  expect_identical(roomy$box$pack$m$key, m$key)
+  tight <- .legend_inside_fit(guides, rt, c(w = small$width + 0.1, h = h))
+  expect_identical(tight$box$pack$m$key, min(m$key, m$text_h))
+  expect_lte(tight$box[[1]], small$width + 0.1)
+  none <- .legend_inside_fit(guides, rt, c(w = small$width / 2, h = h))
+  expect_null(none$box)
+  expect_identical(none$dirs, "col")
+})

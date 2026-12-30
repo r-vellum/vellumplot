@@ -4226,6 +4226,17 @@ NULL
     dropped <- union(dropped, lab)
     dirs <- union(dirs, g$dir %||% "row")
   }
+  # (a cell's legend inside its panels fits the cell's panel area, or goes,
+  # as a lone plot's does, `.plan_fit_inside()`)
+  mm <- .comp_grid_mm(lay$glo, .comp_null_mm(lay$glo, lay$m, page))
+  for (i in which(!vapply(thinned, .comp_block, NA))) {
+    area <- .comp_cell_panel_mm(lay$glo, i, mm, "region")
+    thinned[[i]] <- .plan_fit_inside(thinned[[i]], area)
+    if (length(thinned[[i]]$inside_legend_dropped)) {
+      dropped <- union(dropped, .overrun_label("legend_cols", box = "cell"))
+      dirs <- union(dirs, thinned[[i]]$inside_legend_dropped)
+    }
+  }
   .overrun_report(dropped, solved$still, dirs = dirs, skipped = solved$skipped)
   .comp_panel_legends_report(lay$plans)
   list(

@@ -1734,6 +1734,77 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   list(pack$width, pack$height, pack = pack)
 }
 
+# An inside legend holding `guides` fitted to the panel area it is placed
+# in (`area`, mm, w / h): kept at its own size where it fits, else its keys
+# wrapped into columns as a legend beside the panels wraps them to its
+# height (`.legend_pack()`), else wrapped with its keys shrunk to the
+# height of a label line, the smallest that still shortens a key row (a
+# row is never shorter than its label, `.guide_height_mm()`). Returns the
+# box (`.legend_inside_box()`), or NULL when it does not fit even then,
+# with the directions it runs short in (`dirs`: "row" too tall, "col" too
+# wide).
+.legend_inside_fit <- function(guides, rt, area) {
+  box <- .legend_inside_box(guides, rt)
+  fits <- function(b) {
+    b[[1]] <= area[["w"]] + 0.01 && b[[2]] <= area[["h"]] + 0.01
+  }
+  if (fits(box)) {
+    return(list(box = box))
+  }
+  m <- .legend_metrics(rt)
+  packed <- function(m) {
+    pack <- .legend_pack(
+      guides,
+      rt,
+      "vertical",
+      area[["h"]] - m$margin[1] - m$margin[3],
+      m = m,
+      across = area[["w"]]
+    )
+    list(pack$width, pack$height, pack = pack)
+  }
+  box <- packed(m)
+  if (fits(box)) {
+    return(list(box = box))
+  }
+  small <- m
+  small$key <- min(m$key, m$text_h)
+  small$key_w <- min(m$key_w, m$text_h)
+  small$key_h <- min(m$key_h, m$text_h)
+  box <- packed(small)
+  if (fits(box)) {
+    return(list(box = box))
+  }
+  list(
+    box = NULL,
+    dirs = c(
+      if (box[[2]] > area[["h"]] + 0.01) "row",
+      if (box[[1]] > area[["w"]] + 0.01) "col"
+    )
+  )
+}
+
+# The position `at` (panel-area fractions, x / y) of an inside legend of
+# size `box` (mm, w / h) justified at `just`, moved just far enough that the
+# legend stays inside the panel area (`area`, mm, w / h). Only a position
+# on the panel area (0 to 1) moves: one off it puts the legend outside on
+# purpose.
+.legend_inside_clamp <- function(at, just, box, area) {
+  for (k in 1:2) {
+    a <- area[[k]]
+    s <- box[[k]]
+    if (at[k] < 0 || at[k] > 1 || !is.finite(a) || a <= 0 || s > a) {
+      next
+    }
+    lo <- at[k] * a - just[k] * s
+    kept <- min(max(lo, 0), a - s)
+    if (abs(kept - lo) > 1e-6) {
+      at[k] <- (kept + just[k] * s) / a
+    }
+  }
+  at
+}
+
 # An inside legend (theme(legend.position = "inside" / c(x, y))): a vertical
 # legend box over the panel area, its justification point at the position
 # (both in fractions of the panel area). A 1 mm anchor viewport sits at the
