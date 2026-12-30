@@ -416,6 +416,8 @@ NULL
     out$dropped_tracks <- lay$dropped_tracks %||% character()
     out$wrap_x <- wrap_x
     out$solved <- solve
+    # (an inside legend fits the panel area it is placed in, on a known box)
+    out <- .plan_fit_inside(out, .lay_panel_area_mm(out$lay, page, rt))
     structure(out, class = "vellumplot_plot_plan")
   }
   if (!solve) {
@@ -613,8 +615,15 @@ NULL
     )
     dirs <- union(dirs, c("row", "col"))
   }
+  out <- plan(lay, c(page_w, page_h), dropped)
+  # (an inside legend too large for the panel area even squeezed is left
+  # out, and said so with the rows)
+  if (length(out$inside_legend_dropped)) {
+    told <- union(told, .overrun_label("legend_cols", box = box))
+    dirs <- union(dirs, out$inside_legend_dropped)
+  }
   .overrun_report(told, still, box, dirs, solved$skipped)
-  plan(lay, c(page_w, page_h), dropped)
+  out
 }
 
 # Does a polar plot (`co`, its built panels `built`, theme `rt`) on panels
@@ -798,6 +807,110 @@ NULL
     })
   }
   lay
+}
+
+# Plan `plan` with its inside legend fitted to the panel area it is placed
+# in (`area`, mm, w / h: all the panels of a faceted plot with the tracks
+# between them, the box the legend is positioned against;
+# `.legend_inside_fit()`), and moved back inside that area where its
+# justification pushes it past an edge (`.legend_inside_clamp()`). A legend
+# that does not fit even wrapped with small keys is left out of the plan
+# (its layout's inside group and its guides), and `inside_legend_dropped`
+# names the directions it ran short in, for the overrun warning. A legend
+# that fits as it is keeps its box and position, and one placed outside the
+# panel area on purpose (`.legend_inside_outside()`) is left as it is. NULL
+# `area` (an unknown box) leaves the plan as it is.
+.plan_fit_inside <- function(plan, area) {
+  lay <- plan$lay
+  inside <- lay$legend_groups$inside
+  if (
+    is.null(area) ||
+      !all(is.finite(area)) ||
+      is.null(lay$legend_inside) ||
+      !length(inside)
+  ) {
+    return(plan)
+  }
+  li <- lay$legend_inside
+  natural <- .legend_inside_box(inside, plan$rt)
+  if (.legend_inside_outside(li$pos, li$just, natural, area)) {
+    return(plan)
+  }
+  fit <- .legend_inside_fit(inside, plan$rt, area)
+  if (is.null(fit$box)) {
+    gone <- vapply(inside, .guide_key, "")
+    lay$legend_groups$inside <- list()
+    lay["legend_inside_box"] <- list(NULL)
+    plan$guides <- Filter(function(g) !.guide_key(g) %in% gone, plan$guides)
+    plan$inside_legend_dropped <- fit$dirs
+  } else {
+    lay$legend_inside_box <- fit$box
+    lay$legend_inside$pos <- .legend_inside_clamp(
+      li$pos,
+      li$just,
+      fit$box,
+      area
+    )
+  }
+  plan$lay <- lay
+  plan
+}
+
+# The room (mm, w / h) the tracks of layout `lay` take outside its panels
+# on the sides `own` (t, r, b, l, a logical vector): what an aligned cell
+# that lays those sides out itself holds inside its panel region
+# (`.comp_own_sides()`), around the panels its inside legend is drawn on.
+.lay_outer_mm <- function(lay, own) {
+  w <- .unit_parts(lay$widths)$mm
+  h <- .unit_parts(.lay_heights(lay))$mm
+  side <- function(x, idx) sum(x[idx], na.rm = TRUE)
+  c(
+    w = (if (own[["l"]]) side(w, seq_len(min(lay$panel_col) - 1L)) else 0) +
+      (if (own[["r"]]) side(w, -seq_len(max(lay$panel_col))) else 0),
+    h = (if (own[["t"]]) side(h, seq_len(min(lay$panel_row) - 1L)) else 0) +
+      (if (own[["b"]]) side(h, -seq_len(max(lay$panel_row))) else 0)
+  )
+}
+
+# The size (mm, w / h) of the panel area of layout `lay` drawn on a `page`
+# (inches, w / h): from its first panel track to its last, the strips, axes
+# and spacing between the panels included, the box an inside legend is
+# positioned against. NULL when it cannot be known (no page, or no room
+# left for the panels).
+.lay_panel_area_mm <- function(lay, page, rt) {
+  if (
+    is.null(page) ||
+      length(page) != 2L ||
+      !all(is.finite(page)) ||
+      is.null(lay$panel_row)
+  ) {
+    return(NULL)
+  }
+  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
+  wu <- as_list(lay$widths)
+  hu <- as_list(lay$heights)
+  one <- .panel_mm(wu, hu, page[1], page[2], rt, isTRUE(lay$respect))
+  if (!all(is.finite(one))) {
+    return(NULL)
+  }
+  span <- function(units, idx, one) {
+    sum(vapply(
+      units[idx],
+      function(u) {
+        w <- .null_weight(u)
+        if (w > 0) {
+          w * one
+        } else {
+          tryCatch(vellum::vl_convert(u, "mm"), error = function(e) 0)
+        }
+      },
+      0
+    ))
+  }
+  c(
+    w = span(wu, seq(lay$panel_col[1], lay$panel_col[lay$C]), one[["w"]]),
+    h = span(hu, seq(lay$panel_row[1], lay$panel_row[lay$R]), one[["h"]])
+  )
 }
 
 # An aligned cell's plan (`solve = FALSE`) whose spec, built panels or theme

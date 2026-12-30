@@ -424,7 +424,42 @@ NULL
   if (!.x_wrap_fits(rt, sc$labels, out, avail_h, tick, top = top)) {
     return(NA_real_)
   }
+  if (!.x_wrap_narrows(sc$labels, .x_text_el(rt, top), out)) {
+    return(NA_real_)
+  }
   out
+}
+
+# Does wrapping the x tick labels `labs` to budgets `wrap_mm` (one per
+# label, NA for one kept on one line) narrow every label it must: is each
+# label wider than its budget broken, at its spaces or by
+# `.hyphenate_label()`, into words narrower than the whole label? A label
+# that is one word the wrap cannot break (too short to hyphenate, a number
+# or code, or too long for `.HYPHEN_MAX_LINES` pieces) stays as wide as it
+# is and overprints its neighbours, which a wrapped axis does not thin.
+# Such labels keep one line instead, and thin where they collide
+# (`.x_labels_collide()`). Rich labels wrap as they always have.
+.x_wrap_narrows <- function(labs, el, wrap_mm) {
+  if (!.any_wrap(wrap_mm) || !is.character(labs)) {
+    return(TRUE)
+  }
+  wrap_mm <- rep_len(wrap_mm, length(labs))
+  for (i in which(is.finite(wrap_mm) & wrap_mm > 0 & !is.na(labs))) {
+    whole <- .el_strwidth(labs[[i]], el, features = .TNUM)
+    if (whole <= wrap_mm[[i]]) {
+      next
+    }
+    l <- .hyphenate_label(labs[[i]], el, wrap_mm[[i]])
+    words <- strsplit(l, "\\s+", perl = TRUE)[[1]]
+    words <- words[nzchar(words)]
+    if (
+      length(words) &&
+        max(.el_strwidth(words, el, features = .TNUM)) >= whole - 0.01
+    ) {
+      return(FALSE)
+    }
+  }
+  TRUE
 }
 
 # A run of CJK characters (Han, kana, Hangul, full-width forms): text that
@@ -687,7 +722,8 @@ NULL
 # `width` mm when the band wraps (`.track_h_band()`); its track index, NA
 # for no label.
 .frame_band_row <- function(H, rt, kind, label, width = NA_real_) {
-  if (is.null(label)) {
+  # (an empty string is no band either: it has nothing to draw)
+  if (is.null(label) || (is.character(label) && identical(c(label), ""))) {
     return(NA_integer_)
   }
   w <- if (.BANDS[[kind]]$wraps) width else NA_real_

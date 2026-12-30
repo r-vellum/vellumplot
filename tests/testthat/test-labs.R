@@ -218,6 +218,37 @@ test_that("labs(x = NULL) blanks the axis title; an unpassed arg is untouched", 
   expect_identical(labs(p, colour = NULL)@labels$color, "") # alias, explicit NULL
 })
 
+test_that("a NULL or empty title, subtitle, caption or tag keeps no band, as no labs() does", {
+  p <- vplot(mtcars, width = 4, height = 2) |> mark_point(x = wt, y = mpg)
+  box <- function(q) {
+    pn <- drawn_panels(layout_scene(q))
+    unlist(pn[, c("x0", "x1", "y0", "y1")])
+  }
+  none <- box(p)
+  for (nm in c("title", "subtitle", "caption", "tag")) {
+    for (v in list(NULL, "")) {
+      q <- do.call(labs, stats::setNames(list(p, v), c("plot", nm)))
+      expect_near(box(q), none, 0.01, info = paste(nm, deparse(v)))
+    }
+    # an explicit NULL removes a label set before
+    set <- do.call(labs, stats::setNames(list(p, "A label"), c("plot", nm)))
+    unset <- do.call(labs, stats::setNames(list(set, NULL), c("plot", nm)))
+    expect_null(unset@labels[[nm]], info = nm)
+    expect_near(box(unset), none, 0.01, info = nm)
+  }
+  # likewise in a composition cell and for the figure's own bands
+  comp <- hconcat(p, p, width = 8, height = 2)
+  cell <- hconcat(
+    p,
+    p |> labs(caption = NULL, title = ""),
+    width = 8,
+    height = 2
+  )
+  fig <- compose_annotation(comp, title = "", caption = "")
+  expect_near(box(cell), box(comp), 0.01)
+  expect_near(box(fig), box(comp), 0.01)
+})
+
 test_that("labs() typesets a plotmath expression via vl_plotmath()", {
   p <- cars_pts() |>
     labs(x = expression(alpha^2), y = quote(beta[i]), title = "Plain")

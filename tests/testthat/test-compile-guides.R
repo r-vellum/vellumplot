@@ -194,8 +194,12 @@ test_that("a capped line with minor ticks reaches the outermost minor tick", {
 })
 
 test_that("wrapped tick labels reserve the height of the tallest wrap", {
-  lay <- layout_of(bars())
-  skip_if_not(vellumplot:::.any_wrap(lay$xwrap_mm))
+  # (eight car names, which wrap: among all 32 a one-word name such as
+  # "Valiant" is wider than its tick's share, which no wrap narrows, so
+  # those keep one line and thin)
+  b8 <- vplot(cars[1:8, ]) |> mark_bar(x = model, y = mpg)
+  lay <- layout_of(b8)
+  expect_true(vellumplot:::.any_wrap(lay$xwrap_mm))
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "axis.text.x"
   ]]
@@ -210,7 +214,7 @@ test_that("wrapped tick labels reserve the height of the tallest wrap", {
       "mm"
     )
   }
-  sc <- vellumplot:::.build_panels(bars())$scales$x
+  sc <- vellumplot:::.build_panels(b8)$scales$x
   tallest <- max(mapply(h, sc$labels, lay$xwrap_mm))
   row_mm <- vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm")
   expect_gte(row_mm, tallest)

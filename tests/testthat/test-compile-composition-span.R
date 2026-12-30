@@ -252,3 +252,76 @@ test_that("a spanning plot that keeps its aspect, is freed or has marginals take
   expect_near(b$x0, cc$x0, 0.05)
   expect_near(b$x1, cc$x1, 0.05)
 })
+
+test_that("spanning and collapsed cells name their axes by the grid's tracks, as their neighbours do", {
+  a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  axes <- function(comp, k, xy) {
+    pn <- scene_panels(layout_scene(comp))
+    re <- sprintf("^cell-%d-axis-%s-([0-9]+)$", k, xy)
+    as.integer(sub(re, "\\1", grep(re, pn$name, value = TRUE)))
+  }
+  # a cell spanning two rows: its y axis is named by its first panel row,
+  # the row of the cell beside its top
+  rows <- concat(a, a, a, design = "AB\nAC", width = 6, height = 4)
+  expect_identical(axes(rows, 1, "y"), axes(rows, 2, "y"))
+  # spanning two columns: its x axis by the column of the cell below its
+  # left end
+  cols <- concat(a, a, a, design = "AA\nBC", width = 6, height = 4)
+  expect_identical(axes(cols, 1, "x"), axes(cols, 2, "x"))
+  # a faceted cell whose panel rows collapse: its first panel row is the
+  # plain cell's, the panel rows inside its panel area are numbered past
+  # the grid's tracks, each its own
+  fw <- a |> facet_wrap(~cyl, ncol = 1)
+  comp <- hconcat(a, fw, width = 8, height = 4)
+  ys <- axes(comp, 2, "y")
+  expect_length(ys, 3L)
+  expect_true(axes(comp, 1, "y") %in% ys)
+  expect_false(anyDuplicated(ys) > 0L)
+})
+
+test_that("a collected legend beside a spanning cell weighs only the panel tracks it spans against its width", {
+  d <- data.frame(
+    x = 1:30,
+    y = 1:30,
+    f = factor(sprintf("level %02d long name", 1:30))
+  )
+  a <- vplot(d) |> mark_point(x = x, y = y, color = f)
+  b <- vplot(d) |> mark_point(x = x, y = y)
+  gone <- function(comp) {
+    any(grepl(
+      "figure legend",
+      scene_warnings(layout_scene(comp)),
+      fixed = TRUE
+    ))
+  }
+  # the spanning cell's panel lies over the gap and the axis tracks of the
+  # column it spans into, which do not shrink as the legend widens: the
+  # legend goes on the same pages as beside cells of one column each,
+  # whose panel tracks are the same
+  for (w in seq(9, 12, by = 0.25)) {
+    expect_identical(
+      gone(concat(
+        a,
+        b,
+        b,
+        b,
+        design = "AAB\nCDB",
+        guides = "collect",
+        width = w,
+        height = 2.5
+      )),
+      gone(concat(
+        a,
+        b,
+        b,
+        b,
+        b,
+        design = "ABC\nDEC",
+        guides = "collect",
+        width = w,
+        height = 2.5
+      )),
+      info = w
+    )
+  }
+})

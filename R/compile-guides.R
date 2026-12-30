@@ -839,7 +839,9 @@ NULL
 # `free = TRUE` -- a free facet scale, drawn per panel -- names it by both
 # tracks, "axis-y-<row>-<col>" / "axis-x-<row>-<col>", since the panels of
 # one layout row (column) each draw their own y (x) axis there and would
-# otherwise share a name.
+# otherwise share a name. `name_at` gives the row and column the name
+# carries where they are not `row` and `col` (an aligned composition cell
+# drawn on tracks of its own names its axes by the grid's tracks).
 .draw_axis <- function(
   scene,
   row,
@@ -852,8 +854,11 @@ NULL
   keep = NULL,
   at = NULL,
   scope = .plot_scope(),
-  free = FALSE
+  free = FALSE,
+  name_at = NULL
 ) {
+  nrow_ <- name_at[1] %||% row
+  ncol_ <- name_at[2] %||% col
   # The axis honours its `guide_axis()` (angle, dodging, overlap, cap) or
   # `guide_none()`, a secondary axis its own (`.attach_sec_guide()`).
   # (a secondary axis whose labels the layout solve gave back draws none)
@@ -894,9 +899,9 @@ NULL
     # panel-adjacent (right) edge; labels right-justified in the left gutter
     list(
       nm = if (free) {
-        sprintf("axis-y-%d-%d", row, col)
+        sprintf("axis-y-%d-%d", nrow_, ncol_)
       } else {
-        sprintf("axis-y-%d", row)
+        sprintf("axis-y-%d", nrow_)
       },
       seg = c(1, 0, 1, 1),
       seed = 9L,
@@ -906,7 +911,7 @@ NULL
   } else if (is_y && sec) {
     # panel-adjacent (left) edge; labels left-justified in the right gutter
     list(
-      nm = sprintf("axis-y2-%d", row),
+      nm = sprintf("axis-y2-%d", nrow_),
       seg = c(0, 0, 0, 1),
       seed = 11L,
       lx = 0.04,
@@ -916,9 +921,9 @@ NULL
     # panel-adjacent (top) edge; labels top-justified in the bottom gutter
     list(
       nm = if (free) {
-        sprintf("axis-x-%d-%d", row, col)
+        sprintf("axis-x-%d-%d", nrow_, ncol_)
       } else {
-        sprintf("axis-x-%d", col)
+        sprintf("axis-x-%d", ncol_)
       },
       seg = c(0, 1, 1, 1),
       seed = 8L,
@@ -928,7 +933,7 @@ NULL
   } else {
     # panel-adjacent (bottom) edge; labels bottom-justified in the top gutter
     list(
-      nm = sprintf("axis-x2-%d", col),
+      nm = sprintf("axis-x2-%d", ncol_),
       seg = c(0, 0, 1, 0),
       seed = 12L,
       ly = 0.18,
@@ -1195,7 +1200,8 @@ NULL
   rt,
   keep = NULL,
   scope = .plot_scope(),
-  free = FALSE
+  free = FALSE,
+  name_at = NULL
 ) {
   .draw_axis(
     scene,
@@ -1206,7 +1212,8 @@ NULL
     "y",
     keep = keep,
     scope = scope,
-    free = free
+    free = free,
+    name_at = name_at
   )
 }
 
@@ -1224,7 +1231,8 @@ NULL
   keep = NULL,
   scope = .plot_scope(),
   free = FALSE,
-  at = NULL
+  at = NULL,
+  name_at = NULL
 ) {
   .draw_axis(
     scene,
@@ -1237,7 +1245,8 @@ NULL
     keep = keep,
     at = at,
     scope = scope,
-    free = free
+    free = free,
+    name_at = name_at
   )
 }
 
@@ -1492,7 +1501,8 @@ NULL
   rt,
   scope = .plot_scope(),
   keep = NULL,
-  at = NULL
+  at = NULL,
+  name_at = NULL
 ) {
   .draw_axis(
     scene,
@@ -1504,7 +1514,8 @@ NULL
     sec = TRUE,
     keep = keep,
     at = at,
-    scope = scope
+    scope = scope,
+    name_at = name_at
   )
 }
 
@@ -1519,7 +1530,8 @@ NULL
   rt,
   wrap_mm = NA_real_,
   scope = .plot_scope(),
-  keep = NULL
+  keep = NULL,
+  name_at = NULL
 ) {
   .draw_axis(
     scene,
@@ -1531,7 +1543,8 @@ NULL
     sec = TRUE,
     wrap_mm = wrap_mm,
     keep = keep,
-    scope = scope
+    scope = scope,
+    name_at = name_at
   )
 }
 
