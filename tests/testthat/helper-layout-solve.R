@@ -32,10 +32,14 @@ drawn_text <- function(s) {
 
 scene_panels <- function(s) vellum::vl_scene_model(s)$panels
 
+# The scene model's panel rows: `x0..y1` is the extent of a panel's
+# elements, which reaches past the panel where a mark pokes out of its clip
+# (a point on an edge facet panel); `px0..py1` is the panel viewport's box.
+
 # The panel boxes (px) of every panel of scene `s` as drawn, by name: each
-# panel's background, the largest filled rect inside its box in the scene
-# model (the model's box of an edge facet panel, or of a small aligned
-# cell's, reaches past it), or that box where the panel draws none.
+# panel's background, the largest filled rect inside its elements' extent in
+# the scene model, or that extent where the panel draws none. In `x0..y1`,
+# so tests that read the extent's columns read the drawn box instead.
 drawn_panels <- function(s) {
   pn <- scene_panels(s)
   pn <- pn[grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
