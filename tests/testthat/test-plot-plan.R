@@ -1005,3 +1005,29 @@ test_that("an inside legend whose drawn part sits past the panel edge is left wh
       )
   )
 })
+
+test_that("a cell's inside legend left out is reported once when a date cell beside it is refitted", {
+  year <- data.frame(
+    d = as.Date("2000-01-01") + seq(0, 360, by = 3),
+    v = cos(seq(0, 360, by = 3) / 40)
+  )
+  dated <- vplot(year) |> mark_line(x = d, y = v)
+  long <- sprintf("a rather long level name %02d", 1:20)
+  big <- pp_twenty(long) |> theme(legend.position = "inside")
+  comp <- hconcat(dated, big, width = 6, height = 2)
+  for (stands in c(TRUE, FALSE)) {
+    local({
+      # (the date cell told its drawn panel is far longer than its fit's,
+      # so it is built again and the composition solved a second time)
+      local_mocked_bindings(
+        .comp_fit_drawn = function(build, drawn) {
+          if (identical(build$spec, dated)) c(40, 0)
+        },
+        .comp_fit_holds = function(build, drawn) stands
+      )
+      got <- layout_warnings(suppressMessages(vellum::as_vellum_scene(comp)))
+      expect_length(grep("left out the cell legends", got$warnings), 1L)
+      expect_length(intersect(drawn_text(got$value)$label, long), 0L)
+    })
+  }
+})
