@@ -310,10 +310,10 @@ test_that("a plot freed with type panel on the left with the wider axis keeps it
     expect_length(off_page(s, w, 6), 0L)
     # its axis title sits left of its own labels, on the page
     tx <- drawn_text(s)
-    expect_lt(
-      max(tx$x1[tx$label == "over two lines"]),
-      drawn_cell(pn, 2)[["l"]]
-    )
+    title <- tx[grepl("over two lines", tx$label, fixed = TRUE), ]
+    expect_identical(nrow(title), 1L)
+    expect_lt(title$x1, drawn_cell(pn, 2)[["l"]])
+    expect_gte(title$x0, 0)
   }
   # side by side, the freed cell's column takes the room for its axis from
   # the panels of both, which stay equal
