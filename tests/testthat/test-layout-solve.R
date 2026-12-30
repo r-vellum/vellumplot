@@ -750,9 +750,19 @@ test_that("a nested aligned composition wraps its long x labels", {
   p <- hconcat(vconcat(b, b), b)
   p@height <- 6
   wrapped <- ticks_wrapped(p)
-  expect_length(wrapped, 24L)
-  # every cell's labels wrap now, the nested ones too
+  # every cell's labels wrap now, the nested ones too; where a word is
+  # wider than its slot, the wrapped labels thin rather than overlap
+  expect_gt(length(wrapped), 0L)
+  expect_lte(length(wrapped), 24L)
   expect_true(all(wrapped))
+  tx <- drawn_text(layout_scene(p))
+  tx <- tx[grepl("Pneu", tx$label, fixed = TRUE), , drop = FALSE]
+  for (y in unique(round(tx$y0))) {
+    row <- tx[round(tx$y0) == y, , drop = FALSE]
+    row <- row[order(row$x0), , drop = FALSE]
+    n <- nrow(row)
+    expect_true(n < 2L || all(row$x0[-1] >= row$x1[-n] - 0.5))
+  }
 })
 
 test_that("labels too tall to wrap stay on one line, not sliver panels", {

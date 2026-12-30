@@ -691,12 +691,12 @@ NULL
 # except where a word is wider (one too short to hyphenate, or too long for
 # `.HYPHEN_MAX_LINES` pieces): that word keeps a line of its own, and the
 # label is as wide as its widest drawn line. Such labels can overlap their
-# neighbours; then the axis thins by the overlap rule (`.regular_keep()`),
-# with each label as wide as its widest line and `.TICK_WRAP_GAP_MM`
-# between labels, as the budgets keep them; a thinned label also keeps
-# inside `room` (mm beyond the panel's left and right edge, as for
-# `.axis_keep()`), so it does not reach into a neighbouring cell. Labels
-# whose lines all fit their budgets cannot overlap and are kept. Rich
+# neighbours, or reach past `room` (mm beyond the panel's left and right
+# edge, as for `.axis_keep()`) into a neighbouring cell; then the axis thins
+# by the overlap rule (`.regular_keep()`), with each label as wide as its
+# widest line and `.TICK_WRAP_GAP_MM` between labels, as the budgets keep
+# them, and a label reaching past its room is left out. Labels whose widest
+# lines neither overlap nor leave their room are kept as wrapped. Rich
 # labels wrap as they always have.
 .x_wrapped_keep <- function(sc, el, wrap_mm, panel_mm, room = c(Inf, Inf)) {
   labs <- sc$labels
@@ -734,6 +734,15 @@ NULL
   centre <- (b - dom[1]) / diff(dom) * panel_mm
   out <- centre - size / 2 < -room[1] - 1e-9 |
     centre + size / 2 > panel_mm + room[2] + 1e-9
+  # (labels whose widest lines do not overlap, and none reaching out of
+  # its room, are left as wrapped)
+  ok <- which(is.finite(centre))
+  o <- ok[order(centre[ok])]
+  hit <- centre[o[-1]] - size[o[-1]] / 2 <
+    centre[o[-length(o)]] + size[o[-length(o)]] / 2 - 0.01
+  if (!any(hit) && !any(out, na.rm = TRUE)) {
+    return(NULL)
+  }
   centre[out] <- NA_real_
   # (labels exactly as wide as their budgets just touch the gap: a small
   # tolerance keeps them)

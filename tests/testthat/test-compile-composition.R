@@ -1206,8 +1206,16 @@ test_that("long secondary x labels wrap in an aligned cell", {
   }
   g <- walk(vellum::vl_as_scene_spec(vellum::as_vellum_scene(comp)))
   g <- Filter(function(z) any(grepl("Pneu", unlist(z$label))), g)
-  expect_length(g, 6L)
+  # (a word such as "volcano" is wider than its slot, so the wrapped labels
+  # thin rather than overlap)
+  expect_gt(length(g), 0L)
+  expect_lte(length(g), 6L)
   expect_true(all(vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)))
+  tx <- drawn_text(layout_scene(comp))
+  tx <- tx[grepl("Pneu", tx$label, fixed = TRUE), , drop = FALSE]
+  tx <- tx[order(tx$x0), , drop = FALSE]
+  n <- nrow(tx)
+  expect_true(n < 2L || all(tx$x0[-1] >= tx$x1[-n] - 0.5))
 })
 
 # The long secondary x labels of `sec_wrap_plot()`, wrapped or not.
