@@ -100,12 +100,15 @@ composition, and/or auto-tag the sub-plots (<code>A</code>, <code>B</code>, <cod
 
 
 <dt id="arg-title-subtitle-caption">title, subtitle, caption<a class="anchor" aria-label="anchor" href="#arg-title-subtitle-caption"></a></dt>
-<dd><p>Figure-level text (or <code>NULL</code>).</p></dd>
+<dd><p>Figure-level text. <code>NULL</code> passed explicitly
+removes one set before, as in <code><a href="labs.html">labs()</a></code>; leave the argument out to keep
+it. An empty string <code>""</code> keeps no room either.</p></dd>
 
 
 <dt id="arg-tag-levels">tag_levels<a class="anchor" aria-label="anchor" href="#arg-tag-levels"></a></dt>
-<dd><p>Auto-tag style: <code>"A"</code>, <code>"a"</code>, <code>"1"</code>, <code>"i"</code>, or <code>"I"</code>
-(<code>NULL</code> = no tags).</p></dd>
+<dd><p>Auto-tag style: <code>"A"</code>, <code>"a"</code>, <code>"1"</code>, <code>"i"</code>, or <code>"I"</code>.
+<code>NULL</code> passed explicitly removes tags set before; leave it out to keep
+them.</p></dd>
 
 
 <dt id="arg-tag-prefix-tag-suffix">tag_prefix, tag_suffix<a class="anchor" aria-label="anchor" href="#arg-tag-prefix-tag-suffix"></a></dt>
@@ -117,12 +120,18 @@ composition, and/or auto-tag the sub-plots (<code>A</code>, <code>B</code>, <cod
 screen readers and other assistive technology, as <code><a href="labs.html">labs()</a></code> sets it on a
 plot. It replaces the summary vellumplot writes itself (see
 <code><a href="plot_alt.html">plot_alt()</a></code>) and goes into the exported SVG's <code>&lt;desc&gt;</code> and the tagged
-PDF's Figure <code>Alt</code>.</p></dd>
+PDF's Figure <code>Alt</code>. <code>NULL</code> passed explicitly removes one set before.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The modified <code>PlotComposition</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Repeated <code>compose_annotation()</code> calls merge: each changes only the
+arguments it is given. Up to vellumplot 0.31, a <code>NULL</code> kept the value set
+before, so <code>compose_annotation(title = NULL)</code> left the title as it was.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
