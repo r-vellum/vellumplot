@@ -152,38 +152,30 @@
       cat(lines, sep = "\n")
     Output
       container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=none xlab=long page=narrow titles=tags interact=tooltip anim=none
-      warning: Not enough width for the panels: left out the cell secondary y axes, cell y-axis titles, and cell y tick labels (with their ticks).
+      warning: Not enough width for the panels: left out the cell secondary y axes, cell y-axis titles, cell y tick labels (with their ticks), and cell legends.
       i Make the plot (or its composition cell) wider to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-x-3
       cell-1-axis-title-x
-      cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-x-8
       cell-2-axis-title-x
-      cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-x: wt
-      text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-x: hp
-      text cell-2-legend: cyl_f | 4 | 6 | 8
       text <root>: A | B
       key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
-      key legend:color (6)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
       model cell-1-axis-x-3 (no meta)
-      model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-2-axis-x-8 (no meta)
-      model cell-2-legend (no meta)
       meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
       meta cell-2:p1-1:l1: tooltip=32 legend=32 join=32
-      meta legend:color: tooltip=6 legend_for=6
       lint scales: cell-1 color(3); cell-2 color(3)
 
 # case 05: container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=selection anim=none
@@ -3665,7 +3657,7 @@
       case 01 d611739dca8a1df6434c1fa9f032ef62
       case 02 09ecf55a59364fa25d6032fee00e63f9
       case 03 ceb6b7db40215d21e450413a04b972b4
-      case 04 a02ccd7cdeac9ed3f6968c7a4c7c3ec8
+      case 04 2fc28674c3e2c2e9aab548b79214d455
       case 05 e4b1da546e1bd2ea503969c45ce396ec
       case 06 cad7a1999a3941b3ea23f2451d5c2b60
       case 07 c9207ae0fad1c606abb6b5ba2313f9fd
@@ -3760,7 +3752,7 @@
       case 96 53bb4a1ad63410fc06b296645e2d0bc2
       case 97 3536558440831f3bd9875a17453e510e
       case 98 19f8b734f7aaddd6de81bde566117a67
-      case 99 cfd16f195402bcc335ca790eabae4c46
+      case 99 bad1c6ebee03cc860af9978f8ead5375
       case 100 52539330b3df68216fdf6c15e44573ea
       case 101 51a3d75a51abe1291ac66463bb99d69e
       case 102 51a3d75a51abe1291ac66463bb99d69e

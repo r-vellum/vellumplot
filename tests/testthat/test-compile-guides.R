@@ -194,8 +194,11 @@ test_that("a capped line with minor ticks reaches the outermost minor tick", {
 })
 
 test_that("wrapped tick labels reserve the height of the tallest wrap", {
-  lay <- layout_of(bars())
-  skip_if_not(vellumplot:::.any_wrap(lay$xwrap_mm))
+  # (eight car names: each word fits beside its neighbours, so they wrap;
+  # all 32 are too close for their words and keep one line)
+  b8 <- vplot(cars[1:8, ]) |> mark_bar(x = model, y = mpg)
+  lay <- layout_of(b8)
+  expect_true(vellumplot:::.any_wrap(lay$xwrap_mm))
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "axis.text.x"
   ]]
@@ -210,7 +213,7 @@ test_that("wrapped tick labels reserve the height of the tallest wrap", {
       "mm"
     )
   }
-  sc <- vellumplot:::.build_panels(bars())$scales$x
+  sc <- vellumplot:::.build_panels(b8)$scales$x
   tallest <- max(mapply(h, sc$labels, lay$xwrap_mm))
   row_mm <- vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm")
   expect_gte(row_mm, tallest)
@@ -451,11 +454,11 @@ test_that("labels wrap only when neighbours collide, keeping a gap", {
     mark_line(x = t, y = y)
   expect_false(vellumplot:::.any_wrap(layout_of(dates)$xwrap_mm))
   # with uneven breaks only the colliding labels wrap, each to its own
-  # neighbour distance
+  # neighbour distance (wide enough for each word, which no wrap breaks)
   u <- vplot(data.frame(x = c(0, 100), y = 1:2), width = 5) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(
-      breaks = c(0, 2, 50, 100),
+      breaks = c(0, 8, 50, 100),
       labels = c("zero point", "two units", "fifty units", "one hundred units")
     )
   w <- layout_of(u)$xwrap_mm

@@ -431,16 +431,16 @@ NULL
 }
 
 # Do the x tick labels `labs`, wrapped to budgets `wrap_mm` (one per label,
-# NA for one kept on one line), each fit their budget as drawn: every word
-# of a wrapped label, after `.hyphenate_label()` broke the words it can, no
-# wider than its budget and half the gap a wrapped label keeps from its
-# neighbours (`.TICK_WRAP_GAP_MM`), so neighbours as long stay apart by the
-# other half? A word that cannot be broken (too short to
-# hyphenate, a number or code, or too long for `.HYPHEN_MAX_LINES` pieces)
-# stays whole on its line and would overprint its neighbours, which a
-# wrapped axis does not thin; such labels keep one line instead, and thin
-# where they collide (`.x_labels_collide()`). Rich labels wrap as they
-# always have.
+# NA for one kept on one line), stay off their neighbours' ticks as drawn:
+# every word of a wrapped label, after `.hyphenate_label()` broke the words
+# it can, no wider than twice its budget? A word that cannot be broken (too
+# short to hyphenate, a number or code, or too long for `.HYPHEN_MAX_LINES`
+# pieces) stays whole on its line; one that wide reaches past the
+# neighbouring ticks and overprints their labels, which a wrapped axis does
+# not thin. Such labels keep one line instead, and thin where they collide
+# (`.x_labels_collide()`). A word a little wider than its budget reaches
+# only into the gap beside it, and the labels wrap. Rich labels wrap as
+# they always have.
 .x_wrap_narrows <- function(labs, el, wrap_mm) {
   if (!.any_wrap(wrap_mm) || !is.character(labs)) {
     return(TRUE)
@@ -452,8 +452,7 @@ NULL
     words <- words[nzchar(words)]
     if (
       length(words) &&
-        max(.el_strwidth(words, el, features = .TNUM)) >
-          wrap_mm[[i]] + .TICK_WRAP_GAP_MM / 2
+        max(.el_strwidth(words, el, features = .TNUM)) > 2 * wrap_mm[[i]]
     ) {
       return(FALSE)
     }

@@ -650,7 +650,7 @@ test_that("x tick labels whose words a wrap cannot break keep one line and thin 
   lay <- solved_plan(p, page = c(4, 2.2))$lay
   expect_false(.any_wrap(lay$xwrap_mm))
   # labels whose words can break still wrap
-  lay <- solved_plan(lb_bars())$lay
+  lay <- solved_plan(lb_bars(4, 2.2))$lay
   expect_true(.any_wrap(lay$xwrap_mm))
 })
 
