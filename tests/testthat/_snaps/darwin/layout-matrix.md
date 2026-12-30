@@ -2250,7 +2250,7 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=none xlab=short page=short titles=tags interact=selection anim=none
-      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), and cell legends.
+      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell legends, and cell y-axis title.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
@@ -2260,10 +2260,8 @@
       cell-1-axis-title-y
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-16
-      cell-2-axis-title-y
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
-      text cell-2-axis-title-y: qsec
       text <root>: A | B
       key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
@@ -3663,7 +3661,7 @@
       case 41 0c8f0fa0150d3d0f1a9fec6c1675f4b1
       case 42 c922dca316e6feba1369cbab863c0073 0cbf27f453498cd6bfb9311b7dd95fef
       case 43 de8d500d0cb5a22b68dca4d7f082b38f
-      case 44 9120810fda214de0bbfca5dcf4e212b7
+      case 44 7aa6bc23ed62e1faa7bc4dfc5863f159
       case 45 4133f54cf9bc0b3fff1fe5a568e31651
       case 46 1148ed02fea070b3d8b70848ea8bcecc
       case 47 7dc88352834b4e2686f66dfe38047e49
