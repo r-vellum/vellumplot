@@ -1791,7 +1791,9 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 # An inside legend holding `guides` fitted to the panel area it is placed
 # in (`area`, mm, w / h): kept at its own size where it fits, else its keys
 # wrapped into columns as a legend beside the panels wraps them to its
-# height (`.legend_pack()`), else wrapped with its keys shrunk to the
+# height (`.legend_pack()`), or its guides set side by side
+# (`legend.box = "horizontal"`) wrapped into rows of its width as a legend
+# above the panels wraps them, else wrapped with its keys shrunk to the
 # height of a label line, the smallest that still shortens a key row (a
 # row is never shorter than its label, `.guide_height_mm()`). A legend fits
 # when what it draws does (`.legend_inside_inset()`): the empty room around
@@ -1812,14 +1814,23 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   if (!any(over(box))) {
     return(list(box = box))
   }
+  # (a row of guides, `legend.box = "horizontal"`, wraps into rows of the
+  # area's width, its guides splitting their keys to its height; a column
+  # of them wraps into columns of its height)
+  row_box <- identical(m$box, "horizontal")
   packed <- function(m) {
     pack <- .legend_pack(
       guides,
       rt,
       "vertical",
-      area[["h"]],
+      if (row_box) area[["w"]] + m$margin[2] + m$margin[4] else area[["h"]],
       m = m,
-      across = area[["w"]] + m$margin[2] + m$margin[4]
+      across = if (row_box) {
+        area[["h"]] + m$margin[1] + m$margin[3]
+      } else {
+        area[["w"]] + m$margin[2] + m$margin[4]
+      },
+      along_box = TRUE
     )
     list(pack$width, pack$height, pack = pack)
   }

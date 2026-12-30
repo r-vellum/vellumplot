@@ -1437,7 +1437,10 @@ NULL
 # theme's `legend.box` (`m$box`) may stack them the other way, a row of
 # guides beside the panels or a column of them above or below, which wraps
 # into no further columns (rows) and splits no keys, as the room `avail`
-# and `across` run the other way.
+# and `across` run the other way. `along_box = TRUE` reads `avail` and
+# `across` along and across the stacking of `legend.box` instead, so a row
+# of guides wraps into rows of `avail` mm of width: an inside legend's,
+# which has no side of the panels to run along and so wraps either way.
 # Returns a `vellumplot_legend_pack`: `orient` (the direction the guides
 # stack in), `side_orient` (the direction of the legend's place), the
 # metrics `m`, the packed
@@ -1457,12 +1460,13 @@ NULL
   fit = TRUE,
   m = .legend_metrics(rt),
   collected = FALSE,
-  across = Inf
+  across = Inf,
+  along_box = FALSE
 ) {
   guides <- .guides_directed(guides, m, orient)
   guides <- .check_bar_label_position(guides, orient, collected, m)
   box <- m$box %||% orient
-  if (!identical(box, orient)) {
+  if (!identical(box, orient) && !along_box) {
     avail <- Inf
     across <- Inf
   }
