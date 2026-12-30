@@ -668,6 +668,16 @@ pp_twenty <- function(labels = letters[1:20]) {
   vplot(d) |> mark_point(x = x, y = y, color = k) |> labs(color = "grp")
 }
 
+# The same with small legend text, so that its legend fits a 3 x 2 in plot
+# wrapped, whatever the fonts measure.
+pp_twenty_small <- function() {
+  pp_twenty() |>
+    theme(
+      legend.text = element_text(size = 6),
+      legend.title = element_text(size = 6)
+    )
+}
+
 # The ink box (px) of the legend text `labels` drawn in scene `s`.
 pp_legend_ink <- function(s, labels) {
   tx <- drawn_text(s)
@@ -695,7 +705,7 @@ pp_area <- function(s) {
 }
 
 test_that("an inside legend taller than its panel wraps its keys into columns inside it", {
-  p <- pp_twenty() |> theme(legend.position = "inside")
+  p <- pp_twenty_small() |> theme(legend.position = "inside")
   s <- layout_scene(S7::set_props(p, width = 3, height = 2))
   expect_identical(scene_warnings(s), character())
   labs <- c("grp", letters[1:20])
@@ -708,7 +718,7 @@ test_that("an inside legend taller than its panel wraps its keys into columns in
 
 test_that("a composition cell's inside legend wraps into the cell's panel area", {
   q <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  inner <- pp_twenty() |> theme(legend.position = "inside")
+  inner <- pp_twenty_small() |> theme(legend.position = "inside")
   s <- layout_scene(S7::set_props(hconcat(q, inner), width = 6, height = 2))
   expect_identical(scene_warnings(s), character())
   labs <- c("grp", letters[1:20])
