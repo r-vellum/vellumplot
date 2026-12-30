@@ -316,7 +316,7 @@ test_that("y titles of cells stacked in a column share the height between them",
     vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(y = title, x = NULL)
   }
   # the ink boxes of the drawn y titles of scene `s`, top to bottom
-  y_titles <- function(s, labels) {
+  y_titles <- function(s, labels = word) {
     tx <- drawn_text(s)
     tx <- tx[tx$label %in% labels, , drop = FALSE]
     tx[order(tx$y0), , drop = FALSE]
@@ -332,25 +332,25 @@ test_that("y titles of cells stacked in a column share the height between them",
       3
     ),
     two_short = list(vconcat(cp(word), cp(word), width = 4, height = 2), 4, 2),
+    # (A over C in the first column, B spanning both rows beside them)
     spanning = list(
       concat(
         cp(word),
         cp("b"),
         cp(word),
-        cp("b"),
-        design = "AB\nCD",
+        design = "AB\nCB",
         width = 6,
-        height = 2
+        height = 2.5
       ),
       6,
-      2
+      2.5
     ),
     marginal = list(
       vconcat(add_marginal(cp(word)), cp(word), width = 4, height = 2.5),
       4,
       2.5
     ),
-    nested = list(
+    nested_beside = list(
       hconcat(
         vconcat(cp(word), cp(word), cp(word)),
         cp("b"),
@@ -359,23 +359,72 @@ test_that("y titles of cells stacked in a column share the height between them",
       ),
       6,
       3
+    ),
+    # a nested composition above or below a cell: its titles and the
+    # cell's share the height between them too
+    nested_above = list(
+      vconcat(vconcat(cp(word), cp(word)), cp(word), width = 4, height = 3),
+      4,
+      3
+    ),
+    nested_below = list(
+      vconcat(cp(word), vconcat(cp(word), cp(word)), width = 4, height = 3),
+      4,
+      3
     )
   )
   for (nm in names(cases)) {
     k <- cases[[nm]]
     s <- layout_scene(k[[1]])
-    expect_true(apart(y_titles(s, word)), info = nm)
+    expect_true(apart(y_titles(s)), info = nm)
     expect_identical(off_page(s, k[[2]], k[[3]]), character(), info = nm)
   }
   # a title that runs past its panels, alone in its column, still reaches
   # as far as the page's edges
   for (h in c(2, 2.5)) {
     s <- layout_scene(vconcat(cp(NULL), cp(word), width = 4, height = h))
-    lone <- y_titles(s, word)
+    lone <- y_titles(s)
     expect_identical(nrow(lone), 1L)
     expect_identical(off_page(s, 4, h), character())
     expect_lt(lone$y0, drawn_cell(drawn_panels(s), 2)[["t"]])
   }
+  # and so does one beside a nested composition whose plots draw no y title
+  s <- layout_scene(vconcat(
+    vconcat(cp(NULL), cp(NULL)),
+    cp(word),
+    width = 4,
+    height = 2.5
+  ))
+  expect_identical(nrow(y_titles(s)), 1L)
+  # a title left out bounds no other: of three stacked titles too long for
+  # a short page, the top one, which nothing else reaches, is kept
+  for (h in c(2.1, 2.2)) {
+    s <- layout_scene(vconcat(
+      cp(word),
+      cp(word),
+      cp(word),
+      width = 4,
+      height = h
+    ))
+    expect_identical(nrow(y_titles(s)), 1L, info = h)
+    expect_identical(off_page(s, 4, h), character(), info = h)
+  }
+  # a short title beside its own panels leaves the height between the
+  # cells to its neighbour, whose long word needs more than half of it
+  s <- layout_scene(vconcat(cp("mpg"), cp(word), width = 4, height = 2.2))
+  both <- y_titles(s, c("mpg", word))
+  expect_identical(sort(both$label), sort(c("mpg", word)))
+  expect_true(apart(both))
+  # titles of a nested composition above a cell whose title fits beside
+  # its own panels keep the room the cell does not need
+  s <- layout_scene(vconcat(
+    vconcat(cp(word), cp(word)),
+    cp(word),
+    width = 4,
+    height = 4
+  ))
+  expect_identical(nrow(y_titles(s)), 2L)
+  expect_true(apart(y_titles(s)))
   # titles that fit beside their own panels are all kept
   s <- layout_scene(vconcat(
     cp(word),
@@ -384,8 +433,8 @@ test_that("y titles of cells stacked in a column share the height between them",
     width = 4,
     height = 6
   ))
-  expect_identical(nrow(y_titles(s, word)), 3L)
-  expect_true(apart(y_titles(s, word)))
+  expect_identical(nrow(y_titles(s)), 3L)
+  expect_true(apart(y_titles(s)))
 })
 
 test_that("an aspect-locked panel that would collapse frees rows or warns", {

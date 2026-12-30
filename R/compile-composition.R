@@ -1845,7 +1845,9 @@ NULL
 # the room its end tick labels may overhang into (the `trim` and
 # `trim_room` of its placement), and the distance from its block's top and
 # bottom edges to the page's (`page_room` of its placement, from the
-# figure's own, `page_room`, mm).
+# figure's own, `page_room`, mm), less what the y titles of the cells
+# above and below it in its column take (`plans`, the cells' plans,
+# `.comp_block_title_caps()`).
 .comp_block_draw <- function(
   scene,
   pl,
@@ -1853,7 +1855,8 @@ NULL
   i,
   null_mm = NULL,
   m = c(0, 0, 0, 0),
-  page_room = c(0, 0)
+  page_room = c(0, 0),
+  plans = NULL
 ) {
   box <- .comp_block_box(glo, i, null_mm, m)
   scene <- vellum::vl_push(
@@ -1889,6 +1892,13 @@ NULL
       page_room[1] + m[1] + sum(h[seq_len(box$rows[1] - 1L)]),
       page_room[2] + m[3] + sum(h[-seq_len(box$rows[2])])
     )
+    # (but not into the titles of the cells above or below it)
+    if (!is.null(plans)) {
+      pl$place$page_room <- pmin(
+        pl$place$page_room,
+        .comp_block_title_caps(plans, glo, i, h)
+      )
+    }
   }
   place <- .comp_nested_refit(pl, box)
   scene <- .draw_composition(
@@ -3404,7 +3414,16 @@ NULL
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (.comp_block(pl) && isTRUE(pl$drawn)) {
-      scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m, page_room)
+      scene <- .comp_block_draw(
+        scene,
+        pl,
+        glo,
+        i,
+        one$mm,
+        m,
+        page_room,
+        plans
+      )
     }
   }
   for (i in seq_along(plans)) {
@@ -3752,6 +3771,124 @@ NULL
   c(lo, hi)
 }
 
+# The y title (`sec`: the secondary one) cell plan `pl` draws: its name and
+# element, or NULL for none: a block (which lays its titles out itself),
+# no name, a blank element, no title track, or a title the solve left out.
+.comp_cell_ytitle <- function(pl, sec) {
+  if (.comp_block(pl)) {
+    return(NULL)
+  }
+  sc <- if (sec) pl$vshared$sec else pl$vshared
+  el <- pl$rt[[if (sec) "axis.title.y.right" else "axis.title.y"]]
+  col <- if (sec) pl$lay$y2title_col else pl$lay$ytitle_col
+  gone <- if (sec) {
+    isTRUE(pl$y2title_dropped)
+  } else {
+    isTRUE(pl$ytitle_dropped) ||
+      .track_dropped(pl$dropped_tracks, "axis-y-title")
+  }
+  if (
+    is.null(sc) ||
+      gone ||
+      is.null(sc$name) ||
+      identical(sc$name, "") ||
+      .is_blank(el) ||
+      length(col) != 1L ||
+      is.na(col)
+  ) {
+    return(NULL)
+  }
+  list(name = sc$name, el = el)
+}
+
+# May composition `x` (a nested block's) draw a y title: holds it a plot
+# whose y title is not blanked (`labs(y = NULL)` or `""`)? A spacer draws
+# none; anything else may.
+.comp_may_title_y <- function(x) {
+  if (S7::S7_inherits(x, PlotComposition)) {
+    return(any(vapply(x@plots, .comp_may_title_y, NA)))
+  }
+  if (S7::S7_inherits(x, Spacer)) {
+    return(FALSE)
+  }
+  if (S7::S7_inherits(x, PlotSpec)) {
+    return(!identical(x@labels$y, ""))
+  }
+  TRUE
+}
+
+# The composition column a y title (`sec`: a secondary one) of a cell at
+# `cell` (its grid position) sits beside: its first column, or its last
+# for a secondary title.
+.comp_ytitle_col <- function(cell, sec) {
+  if (sec) cell$c + (cell$cs %||% 1L) - 1L else cell$c
+}
+
+# The height between two y titles' panel rows (`gap`, mm) that one of
+# them may run into when the other's ink runs `other` mm into it: all of
+# it when the other's ink stays beside its own rows, else what the other
+# leaves, and at least half, less half of `.YTITLE_GAP_MM`, so the two
+# inks keep a hair apart however the grid settles once laid out again.
+.ytitle_share <- function(gap, other) {
+  if (other <= 0) {
+    return(gap)
+  }
+  max(gap / 2, gap - other) - .YTITLE_GAP_MM / 2
+}
+
+# The height (mm) kept between the inks of two y titles stacked in a column.
+.YTITLE_GAP_MM <- 0.5
+
+# How far the ink of a y title (`t`: its `name` and element `el`) on panel
+# rows `rows_h` mm tall runs past them (mm, `up` and `down`), wrapped to
+# `wrap` mm (NA: one line): centred on the rows less its own margins, its
+# longest word included.
+.comp_ytitle_overshoot <- function(t, rows_h, wrap = NA_real_) {
+  ext <- .ytitle_extent(t$name, t$el, wrap)
+  over <- (max(ext$len, ext$word) - (rows_h - .margin_v(t$el))) / 2
+  tm <- .el_margin(t$el)
+  c(up = max(over - tm[1], 0), down = max(over - tm[3], 0))
+}
+
+# How far the y titles of the nested composition in block `i` of the grid
+# `glo` may run past the block's top and bottom edges (mm; `h`, the grid's
+# row heights): into the height between the block and the panel rows of
+# the nearest cell above or below it in the same column that keeps a y
+# title on that side, as far as that title's ink leaves free
+# (`.ytitle_share()`; the cell was given at least half of it,
+# `.comp_wrap_titles()`); Inf where no such cell is.
+.comp_block_title_caps <- function(plans, glo, i, h) {
+  gi <- glo$map[[i]]
+  caps <- c(Inf, Inf)
+  between <- function(a, b) if (b >= a) sum(h[a:b]) else 0
+  for (j in seq_along(plans)) {
+    if (j == i) {
+      next
+    }
+    gj <- glo$map[[j]]
+    rj <- gj$region$rows
+    for (sec in c(FALSE, TRUE)) {
+      t <- .comp_cell_ytitle(plans[[j]], sec)
+      if (
+        is.null(t) ||
+          .comp_ytitle_col(gj$cell, sec) != .comp_ytitle_col(gi$cell, sec)
+      ) {
+        next
+      }
+      wrap <- (plans[[j]]$wraps %||% .comp_no_wraps())[[if (sec) "y2" else "y"]]
+      o <- .comp_ytitle_overshoot(t, between(rj[1], rj[2]), wrap)
+      if (rj[2] < gi$first_row) {
+        gap <- between(rj[2] + 1L, gi$first_row - 1L)
+        caps[1] <- min(caps[1], .ytitle_share(gap, o[["down"]]))
+      } else if (rj[1] > gi$last_row) {
+        gap <- between(gi$last_row + 1L, rj[1] - 1L)
+        caps[2] <- min(caps[2], .ytitle_share(gap, o[["up"]]))
+      }
+    }
+  }
+  pmax(caps, 0)
+}
+
 # An aligned composition's cells with their axis titles wrapped to their
 # room in the grid `glo`, on a `page` (inches) inside the margin `m` (mm), as
 # a lone plot's titles wrap (`.build_layout()`), in one of three stages
@@ -3931,6 +4068,145 @@ NULL
     }
     list(w = room)
   }
+  # The y titles (`sec`: the secondary ones) of the cells: for cell `i`,
+  # its name, element, panel rows (grid tracks), their height and the
+  # composition column it sits beside, or NULL for none
+  # (`.comp_cell_ytitle()`).
+  y_title <- function(i, sec) {
+    t <- .comp_cell_ytitle(plans[[i]], sec)
+    rows_h <- if (!is.null(t)) {
+      .comp_cell_panel_mm(glo, i, grid_mm, "region")[["h"]]
+    }
+    if (is.null(t) || !is.finite(rows_h) || rows_h <= 0) {
+      return(NULL)
+    }
+    gm <- glo$map[[i]]
+    c(
+      t,
+      list(
+        rows = gm$region$rows,
+        rows_h = rows_h,
+        col = .comp_ytitle_col(gm$cell, sec)
+      )
+    )
+  }
+  # How far the ink of title `t` (`y_title()`) runs past its panel rows
+  # (`.comp_ytitle_overshoot()`) as fit `f` draws it (NULL: one line, a
+  # number: the width it wraps to).
+  y_overshoot <- function(t, f) {
+    .comp_ytitle_overshoot(t, t$rows_h, if (is.numeric(f)) f else NA_real_)
+  }
+  # How a y title fits (`.ytitle_verdict()`): NULL on one line, the room
+  # it wraps to, or "drop". `reach` is how long it can be centred on its
+  # rows and keep its ink on the page and off its neighbours' titles: its
+  # room and twice the nearer of the heights it may run into above and
+  # below, its own margins included (`.ytitle_need()`).
+  y_verdict <- function(t, up, down) {
+    room <- t$rows_h - .margin_v(t$el)
+    if (room <= 0) {
+      return("drop")
+    }
+    tm <- .el_margin(t$el)
+    reach <- t$rows_h - .margin_v(t$el) + 2 * min(up + tm[1], down + tm[3])
+    if (.ytitle_verdict(.ytitle_extent(t$name, t$el), room, reach) == "fits") {
+      return(NULL)
+    }
+    ext <- .ytitle_extent(t$name, t$el, room)
+    if (.ytitle_verdict(ext, room, reach) == "fits") room else "drop"
+  }
+  # The fits of the y titles on one side (`sec`), one per cell (NULL for a
+  # cell with no title, or one that fits on one line), decided together.
+  # A title may run past its panel rows up to the page's edge (the figure
+  # margin included, and for a nested composition the rest of the page
+  # past its block, `page_room`). Where a cell above or below in the same
+  # column keeps a title too, the two share the height between their panel
+  # rows: this one may run into what the other's ink leaves of it, and at
+  # least half, so the titles do not run into each other. Titles that go
+  # however the neighbours fit (too long for the page) go first; then, one
+  # at a time in cell order, a title that does not fit beside the titles
+  # still kept goes, and the rest are judged again without it, so a title
+  # that is left out bounds no other.
+  y_fits_of <- function(sec) {
+    n <- length(plans)
+    titles <- lapply(seq_len(n), y_title, sec = sec)
+    has <- !vapply(titles, is.null, NA)
+    nested <- which(vapply(
+      plans,
+      function(pl) {
+        .comp_block(pl) &&
+          !is.null(pl$nested) &&
+          .comp_may_title_y(pl$nested)
+      },
+      NA
+    ))
+    fits <- vector("list", n)
+    if (!any(has)) {
+      return(fits)
+    }
+    end <- top_of[length(top_of)]
+    pr <- attr(m, "page_room") %||% c(0, 0)
+    edge <- function(t) {
+      c(
+        up = top_of[t$rows[1]] + m[1] + pr[1],
+        down = end - top_of[t$rows[2] + 1L] + m[3] + pr[2]
+      )
+    }
+    judge <- function(i, kept) {
+      t <- titles[[i]]
+      room <- edge(t)
+      # (a nested composition in the same column lays its own titles out
+      # later and may run them past its block into what this title leaves
+      # of the height between them, `.comp_block_title_caps()`: this one
+      # gets half of it)
+      for (j in nested) {
+        gj <- glo$map[[j]]
+        if (.comp_ytitle_col(gj$cell, sec) != t$col) {
+          next
+        }
+        if (gj$last_row < t$rows[1]) {
+          gap <- top_of[t$rows[1]] - top_of[gj$last_row + 1L]
+          room[["up"]] <- min(room[["up"]], .ytitle_share(gap, Inf))
+        } else if (gj$first_row > t$rows[2]) {
+          gap <- top_of[gj$first_row] - top_of[t$rows[2] + 1L]
+          room[["down"]] <- min(room[["down"]], .ytitle_share(gap, Inf))
+        }
+      }
+      for (j in which(kept)) {
+        tj <- titles[[j]]
+        if (j == i || tj$col != t$col) {
+          next
+        }
+        o <- y_overshoot(tj, fits[[j]])
+        if (tj$rows[2] < t$rows[1]) {
+          gap <- top_of[t$rows[1]] - top_of[tj$rows[2] + 1L]
+          room[["up"]] <- min(room[["up"]], .ytitle_share(gap, o[["down"]]))
+        } else if (tj$rows[1] > t$rows[2]) {
+          gap <- top_of[tj$rows[1]] - top_of[t$rows[2] + 1L]
+          room[["down"]] <- min(room[["down"]], .ytitle_share(gap, o[["up"]]))
+        }
+      }
+      y_verdict(t, room[["up"]], room[["down"]])
+    }
+    kept <- has
+    for (i in which(has)) {
+      fits[i] <- list(judge(i, rep(FALSE, n)))
+    }
+    kept <- has & !vapply(fits, identical, NA, "drop")
+    for (pass in seq_len(n)) {
+      now <- fits
+      for (i in which(kept)) {
+        now[i] <- list(judge(i, kept))
+      }
+      gone <- which(kept & vapply(now, identical, NA, "drop"))
+      if (!length(gone)) {
+        break
+      }
+      kept[gone[1]] <- FALSE
+      fits[gone[1]] <- list("drop")
+    }
+    fits
+  }
+  y_fits <- if (what == "y") list(y = y_fits_of(FALSE), y2 = y_fits_of(TRUE))
   # (the plans as they enter the stage, side legends and all)
   entered <- plans
   leg_gone <- integer()
@@ -4028,124 +4304,9 @@ NULL
         }
       }
     }
-    # How far past its panel rows (mm, each way) the y title (`sec`: the
-    # secondary one) of cell `j` runs, when it sits in the same column as
-    # this cell's: centred on its rows, as wrapped so far, its longest word
-    # included. NA for no such title: another column, a block (which lays
-    # its titles out itself), or a title not drawn or left out.
-    overhang <- function(j, sec) {
-      pj <- plans[[j]]
-      cj <- glo$map[[j]]$cell
-      ci <- gm$cell
-      same <- if (sec) {
-        cj$c + (cj$cs %||% 1L) == ci$c + (ci$cs %||% 1L)
-      } else {
-        cj$c == ci$c
-      }
-      if (j == i || !same || .comp_block(pj)) {
-        return(NA_real_)
-      }
-      sc <- if (sec) pj$vshared$sec else pj$vshared
-      el <- pj$rt[[if (sec) "axis.title.y.right" else "axis.title.y"]]
-      col <- if (sec) pj$lay$y2title_col else pj$lay$ytitle_col
-      gone <- if (sec) {
-        isTRUE(pj$y2title_dropped)
-      } else {
-        isTRUE(pj$ytitle_dropped) ||
-          .track_dropped(pj$dropped_tracks, "axis-y-title")
-      }
-      if (
-        gone ||
-          is.null(sc$name) ||
-          identical(sc$name, "") ||
-          .is_blank(el) ||
-          length(col) != 1L ||
-          is.na(col)
-      ) {
-        return(NA_real_)
-      }
-      rj <- glo$map[[j]]$region$rows
-      room_j <- top_of[rj[2] + 1L] - top_of[rj[1]] - .margin_v(el)
-      wrap <- (pj$wraps %||% .comp_no_wraps())[[if (sec) "y2" else "y"]]
-      ext <- .ytitle_extent(sc$name, el, wrap)
-      max((max(ext$len, ext$word) - room_j) / 2, 0)
-    }
-    # how long a y title (element `el`; `sec`: the secondary one) centred
-    # on the cell's panel rows can be and keep its ink on the page, as a
-    # lone plot's (`.ytitle_need()`): its room and twice the nearer of the
-    # heights from the rows to the page's top and bottom edges (the figure
-    # margin included, and for a nested composition the rest of the page
-    # past its block, `page_room`), its own margins included. Where a cell
-    # above or below in the same column draws a y title on the same side,
-    # the two share the height between their panel rows: this one reaches
-    # what the neighbour's title leaves of it, and at least half, so the
-    # titles do not run into each other.
-    y_reach <- function(el, sec = FALSE) {
-      rg <- gm$region$rows
-      end <- top_of[length(top_of)]
-      tm <- .el_margin(el)
-      pr <- attr(m, "page_room") %||% c(0, 0)
-      up <- top_of[rg[1]] + m[1] + pr[1]
-      down <- end - top_of[rg[2] + 1L] + m[3] + pr[2]
-      share <- function(gap, o) max(gap / 2, gap - o)
-      for (j in seq_along(plans)) {
-        o <- overhang(j, sec)
-        if (is.na(o)) {
-          next
-        }
-        rj <- glo$map[[j]]$region$rows
-        if (rj[2] < rg[1]) {
-          up <- min(up, share(top_of[rg[1]] - top_of[rj[2] + 1L], o))
-        } else if (rj[1] > rg[2]) {
-          down <- min(down, share(top_of[rj[1]] - top_of[rg[2] + 1L], o))
-        }
-      }
-      rows_h - .margin_v(el) + 2 * min(up + tm[1], down + tm[3])
-    }
-    # a y title (`sec`: the secondary one) along the panel rows
-    y_fit <- function(name, el, sec) {
-      col <- if (sec) pl$lay$y2title_col else pl$lay$ytitle_col
-      if (
-        !is.finite(rows_h) ||
-          rows_h <= 0 ||
-          .is_blank(el) ||
-          (!sec && .track_dropped(pl$dropped_tracks, "axis-y-title")) ||
-          is.null(name) ||
-          identical(name, "") ||
-          length(col) != 1L ||
-          is.na(col)
-      ) {
-        return(NULL)
-      }
-      # (less its own top and bottom margins, as a lone plot's: margins that
-      # take all the rows leave the title no room, and it goes)
-      room <- rows_h - .margin_v(el)
-      if (room <= 0) {
-        return("drop")
-      }
-      # (on one line, as a lone plot first measures it; a word longer than
-      # its reach would run off the page, `.ytitle_verdict()`)
-      reach <- y_reach(el, sec)
-      if (.ytitle_verdict(.ytitle_extent(name, el), room, reach) == "fits") {
-        return(NULL)
-      }
-      if (
-        .ytitle_verdict(.ytitle_extent(name, el, room), room, reach) == "fits"
-      ) {
-        room
-      } else {
-        "drop"
-      }
-    }
     if (what == "y") {
-      fit$y <- y_fit(pl$vshared$name, pl$rt[["axis.title.y"]], FALSE)
-      if (!is.null(pl$vshared$sec)) {
-        fit$y2 <- y_fit(
-          pl$vshared$sec$name,
-          pl$rt[["axis.title.y.right"]],
-          TRUE
-        )
-      }
+      fit$y <- y_fits$y[[i]]
+      fit$y2 <- y_fits$y2[[i]]
     }
     drop <- character()
     for (k in names(fit)) {
