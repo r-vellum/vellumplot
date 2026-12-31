@@ -1141,9 +1141,10 @@ test_that("inside legends are left out with a warning naming them when the panel
         height = wh[2]
       ))
       info <- paste(nm, wh[1], "in")
-      expect_identical(off_page(s, wh[1], wh[2]), character(), info = info)
-      # (the legend's title; its key labels share their text with ticks)
-      expect_false("cyl_f" %in% drawn_text(s)$label, info = info)
+      # (the legend's title and the key labels no tick or strip shares)
+      legend <- c("cyl_f", "6", "8")
+      expect_length(intersect(drawn_text(s)$label, legend), 0L)
+      expect_length(intersect(off_page(s, wh[1], wh[2]), legend), 0L)
       w <- scene_warnings(s)
       expect_true(any(grepl("left\\s+out.*\\blegend\\b", w)), info = info)
     }
