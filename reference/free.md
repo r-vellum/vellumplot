@@ -41,7 +41,11 @@ free(x, type = c("panel", "label", "space"), side = "trbl")
     and `b`'s panels, and `b`'s left edge sits next to its own y axis.
     Its panel then takes the share of the grid a panel gets less its own
     tracks on the freed sides, so it may come out smaller than its
-    neighbours'.
+    neighbours', as in patchwork. Where that would leave it less than
+    the least panel size, its share grows out of the other rows' or
+    columns' panels, down to their own least size and keeping the ratio
+    of their `widths` or `heights`, before the composition leaves out
+    titles or labels for it.
 
   - `"label"`: the panel stays aligned, but the axis title on each freed
     side sits next to the cell's own tick labels, not at the outer edge
