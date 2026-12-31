@@ -226,7 +226,7 @@ test_that("a NULL or empty title, subtitle, caption or tag keeps no band, as no 
   }
   none <- box(p)
   for (nm in c("title", "subtitle", "caption", "tag")) {
-    for (v in list(NULL, "")) {
+    for (v in list(NULL, "", character(0), c(a = ""), c("", ""))) {
       q <- do.call(labs, stats::setNames(list(p, v), c("plot", nm)))
       expect_near(box(q), none, 0.01, info = paste(nm, deparse(v)))
     }
@@ -257,7 +257,7 @@ test_that("a NULL or empty axis title keeps no track, as a blank axis title elem
   }
   blank_x <- box(p |> theme(axis.title.x = element_blank()))
   blank_y <- box(p |> theme(axis.title.y = element_blank()))
-  for (v in list(NULL, "")) {
+  for (v in list(NULL, "", character(0), c(a = ""), c("", ""))) {
     expect_near(box(labs(p, x = v)), blank_x, 0.01, info = deparse(v))
     expect_near(box(labs(p, y = v)), blank_y, 0.01, info = deparse(v))
     expect_near(
@@ -282,7 +282,7 @@ test_that("a NULL or empty axis title keeps no track, as a blank axis title elem
         axis.title.y.right = element_blank()
       )
   )
-  for (v in list(NULL, "")) {
+  for (v in list(NULL, "", character(0), c(a = ""), c("", ""))) {
     q <- p |>
       scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = v)) |>
       scale_y_continuous(sec.axis = dup_axis(name = v))
@@ -292,8 +292,19 @@ test_that("a NULL or empty axis title keeps no track, as a blank axis title elem
   # likewise in composition cells
   comp <- function(a) vconcat(a, p, width = 4, height = 5)
   blank_cell <- box(comp(p |> theme(axis.title.x = element_blank())))
-  for (v in list(NULL, "")) {
+  for (v in list(NULL, "", character(0), c(a = ""), c("", ""))) {
     expect_near(box(comp(labs(p, x = v))), blank_cell, 0.01, info = deparse(v))
+  }
+})
+
+test_that("an NA axis title keeps its track, as in ggplot2", {
+  p <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
+  box <- function(q) {
+    pn <- drawn_panels(layout_scene(q))
+    unlist(pn[, c("x0", "x1", "y0", "y1")])
+  }
+  for (v in list(NA, NA_character_)) {
+    expect_near(box(labs(p, x = v)), box(p), 0.01, info = deparse(v))
   }
 })
 
