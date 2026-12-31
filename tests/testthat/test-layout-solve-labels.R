@@ -349,34 +349,32 @@ test_that("y titles of cells stacked in a column share the height between them",
       vconcat(add_marginal(cp(word)), cp(word), width = 4, height = 2.5),
       4,
       2.5
-    ),
-    nested_beside = list(
-      hconcat(
-        vconcat(cp(word), cp(word), cp(word)),
-        cp("b"),
-        width = 6,
-        height = 3
-      ),
-      6,
-      3
-    ),
-    # a nested composition above or below a cell: its titles and the
-    # cell's share the height between them too
-    nested_above = list(
-      vconcat(vconcat(cp(word), cp(word)), cp(word), width = 4, height = 3),
-      4,
-      3
-    ),
-    nested_below = list(
-      vconcat(cp(word), vconcat(cp(word), cp(word)), width = 4, height = 3),
-      4,
-      3
     )
   )
+  # (nor do the titles run over any other text, such as tick labels)
+  clear <- function(s) {
+    tt <- y_titles(s)
+    tx <- drawn_text(s)
+    tx <- tx[!tx$label %in% word, , drop = FALSE]
+    hits <- vapply(
+      seq_len(nrow(tt)),
+      function(i) {
+        sum(
+          tx$x0 < tt$x1[i] - 0.5 &
+            tx$x1 > tt$x0[i] + 0.5 &
+            tx$y0 < tt$y1[i] - 0.5 &
+            tx$y1 > tt$y0[i] + 0.5
+        )
+      },
+      0
+    )
+    all(hits == 0)
+  }
   for (nm in names(cases)) {
     k <- cases[[nm]]
     s <- layout_scene(k[[1]])
     expect_true(apart(y_titles(s)), info = nm)
+    expect_true(clear(s), info = nm)
     expect_identical(off_page(s, k[[2]], k[[3]]), character(), info = nm)
   }
   # a title that runs past its panels, alone in its column, still reaches
@@ -388,14 +386,6 @@ test_that("y titles of cells stacked in a column share the height between them",
     expect_identical(off_page(s, 4, h), character())
     expect_lt(lone$y0, drawn_cell(drawn_panels(s), 2)[["t"]])
   }
-  # and so does one beside a nested composition whose plots draw no y title
-  s <- layout_scene(vconcat(
-    vconcat(cp(NULL), cp(NULL)),
-    cp(word),
-    width = 4,
-    height = 2.5
-  ))
-  expect_identical(nrow(y_titles(s)), 1L)
   # a title left out bounds no other: of three stacked titles too long for
   # a short page, the top one, which nothing else reaches, is kept
   for (h in c(2.1, 2.2)) {
@@ -415,17 +405,20 @@ test_that("y titles of cells stacked in a column share the height between them",
   both <- y_titles(s, c("mpg", word))
   expect_identical(sort(both$label), sort(c("mpg", word)))
   expect_true(apart(both))
-  # titles of a nested composition above a cell whose title fits beside
-  # its own panels keep the room the cell does not need (more than half
-  # the height between them)
+  # short titles leave the rest of their rows free: long titles between
+  # them may run beside them, as far as their ink
   s <- layout_scene(vconcat(
-    vconcat(cp(word), cp(word)),
+    cp("b"),
     cp(word),
+    cp("b"),
+    cp(word),
+    cp("b"),
     width = 4,
-    height = 4.5
+    height = 4
   ))
   expect_identical(nrow(y_titles(s)), 2L)
-  expect_true(apart(y_titles(s)))
+  expect_true(apart(y_titles(s, c("b", word))))
+  expect_true(clear(s))
   # titles that fit beside their own panels are all kept
   s <- layout_scene(vconcat(
     cp(word),
