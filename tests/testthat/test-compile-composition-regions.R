@@ -127,10 +127,11 @@ test_that("the panels a collapsed cell takes room from keep the ratio of their h
       expect_near(rg_height(pn, 3) / rg_height(pn, 5), 3, 0.03, info = info)
       expect_gte(rg_height(pn, 5), rg_min_px - 0.2)
       # the collapsed row grew: it is taller than the row of its own
-      # weight, and where the page has the room each of its panels keeps
-      # the floor
+      # weight, and unless the solve reports the panels still short each
+      # of its panels keeps the floor
       expect_gt(rg_height(pn, 1), rg_height(pn, 5) + 5)
-      if (h >= 2.5) {
+      still <- grepl("still\\s+have", paste(scene_warnings(s), collapse = " "))
+      if (!still) {
         expect_true(
           all(rg_panels(pn, 2)$y1 - rg_panels(pn, 2)$y0 >= rg_min_px - 0.2),
           info = info
