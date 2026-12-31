@@ -458,3 +458,20 @@ test_that("a marginal plot keeps faceted neighbours panel by panel in the direct
     expect_near(edges(pn, 2, xy), edges(pn, 3, xy), 0.01, info = nm)
   }
 })
+
+test_that("faceted cells' strip labels that do not fit a tiny page are left out with a warning naming them", {
+  g <- cars_by_cyl() |> facet_grid(vs ~ am, labeller = label_both)
+  wr <- cars_by_cyl() |> facet_wrap(~cyl, labeller = label_both)
+  strips <- c("vs: 0", "vs: 1", "am: 0", "am: 1", "cyl: 4", "cyl: 6", "cyl: 8")
+  for (wh in list(c(0.8, 0.4), c(1.2, 0.24), c(1.2, 0.6), c(1.6, 0.4))) {
+    s <- layout_scene(hconcat(g, wr, width = wh[1], height = wh[2]))
+    info <- paste(wh, collapse = " x ")
+    expect_identical(off_page(s, wh[1], wh[2]), character(), info = info)
+    gone <- setdiff(strips, drawn_text(s)$label)
+    told <- any(grepl(
+      "left\\s+out.*\\bcell\\s+strip\\s+labels\\b",
+      scene_warnings(s)
+    ))
+    expect_identical(told, length(gone) > 0L, info = info)
+  }
+})

@@ -615,6 +615,34 @@ NULL
     )
     dirs <- union(dirs, c("row", "col"))
   }
+  # (on panels with almost no room, a strip label longer than its strip
+  # is left out rather than drawn past the page, and said so with the rows)
+  if (still && length(panel_page) == 2L && all(is.finite(panel_page))) {
+    as_list <- function(u) lapply(seq_along(u), function(i) u[i])
+    hu <- .lay_heights(lay)
+    per_null <- .panel_mm(
+      as_list(lay$widths),
+      as_list(hu),
+      panel_page[1],
+      panel_page[2],
+      rt,
+      isTRUE(lay$respect),
+      overflow = TRUE
+    )
+    pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+    size <- list(
+      w = .track_size_mm(lay$widths, per_null[["w"]]),
+      h = .track_size_mm(hu, per_null[["h"]])
+    )
+    far <- list(w = pm[4] + cumsum(size$w), h = pm[1] + cumsum(size$h))
+    page_mm <- c(w = panel_page[1], h = panel_page[2]) * 25.4
+    gone <- .strip_labels_unfit(lay, built, rt, per_null, far, size, page_mm)
+    if (length(gone)) {
+      lay$strip_labels_dropped <- as.vector(gone)
+      told <- c(told, .overrun_label("strip_labels", box = box))
+      dirs <- union(dirs, attr(gone, "dirs"))
+    }
+  }
   out <- plan(lay, c(page_w, page_h), dropped)
   # (an inside legend too large for the panel area even squeezed is left
   # out, and said so with the rows)
@@ -624,6 +652,127 @@ NULL
   }
   .overrun_report(told, still, box, dirs, solved$skipped)
   out
+}
+
+# The facet strips of a plot (`built`, laid out as `lay`, theme `rt`)
+# whose labels do not fit their strips on the page: a column or wrap
+# strip's label wider than its panel column, a row strip's turned label
+# taller than its panel row (a label wrapped to its strip fits), or a
+# strip whose track ends past the page, where fixed tracks that overrun
+# the page push it. `per_null` is the mm one `null` unit of the panel
+# tracks takes (`w`, `h`; NA or negative where the fixed tracks leave the
+# panels nothing); `far` the far edge (mm from the page's left or top) of
+# each of the layout's width tracks (`w`) and height tracks (`h`), NA
+# where unknown, `size` their sizes (mm) and `page_mm` the page's size
+# (mm, `w`, `h`). Named as
+# `.draw_strips()` names the strips (`strip-col-1`, `strip-row-2`,
+# `strip-1-2`), with the directions they ran short in (`dirs`
+# attribute: "row" for want of height, "col" of width); empty for a plot
+# with no strips or none drawn. Read on
+# panels the solve left with almost no room: there such a label is left
+# out, not drawn off the page.
+.strip_labels_unfit <- function(
+  lay,
+  built,
+  rt,
+  per_null,
+  far,
+  size,
+  page_mm
+) {
+  fa <- built$fa
+  if (is.null(fa) || !fa$type %in% c("wrap", "grid")) {
+    return(character())
+  }
+  # (the panel track `k`'s size, none where the panels have no room)
+  track_mm <- function(units, k, axis) {
+    mm <- .null_weight(units[k]) * per_null[[axis]]
+    if (isTRUE(mm > 0)) mm else 0
+  }
+  wrap_mm <- lay$strip_wrap_mm %||% NA_real_
+  # (the size, mm, label `l` takes along and across a strip drawn with
+  # direction `dir`, wrapped as it draws)
+  label_mm <- function(l, dir) {
+    st <- rt[[paste0("strip.text.", dir)]]
+    rot <- .strip_rot(st, dir)
+    g <- .strip_text_grob(
+      l,
+      rot,
+      .el_gpar_text(st),
+      st,
+      if (dir == "x") wrap_mm else NA_real_
+    )
+    w <- vellum::vl_convert(vellum::vl_grob_width(g), "mm")
+    h <- vellum::vl_convert(vellum::vl_grob_height(g), "mm")
+    if (dir == "x") c(along = w, across = h) else c(along = h, across = w)
+  }
+  out <- character()
+  dirs <- character()
+  # (strip `name` with label `l` and direction `dir`, on a strip `room` mm
+  # long whose track is `strip`): the label is centred on its strip, so
+  # its far edge sits half the room it leaves inside the track's end
+  check <- function(name, l, dir, room, strip) {
+    if (.is_blank(rt[[paste0("strip.text.", dir)]])) {
+      return()
+    }
+    across <- if (dir == "x") "h" else "w"
+    along <- if (dir == "x") "w" else "h"
+    lab <- label_mm(l, dir)
+    leaves <- max(size[[across]][strip] - lab[["across"]], 0)
+    reach <- far[[across]][strip] - leaves / 2
+    # (the direction each reason runs short in: "row" for want of height)
+    short <- c(
+      if (isTRUE(reach > page_mm[[across]] + 0.01)) across,
+      if (lab[["along"]] > room + 0.01) along
+    )
+    if (length(short)) {
+      out <<- c(out, name)
+      dirs <<- union(dirs, c(w = "col", h = "row")[short])
+    }
+  }
+  if (fa$type == "wrap") {
+    for (i in seq_along(built$panels)) {
+      p <- built$panels[[i]]
+      k <- lay$panel_col[p$c]
+      check(
+        sprintf("strip-%d-%d", p$r, p$c),
+        fa$wrap_labels[[i]],
+        "x",
+        track_mm(lay$widths, k, "w"),
+        lay$wrapstrip_row[p$r]
+      )
+    }
+    return(structure(out, dirs = unname(dirs)))
+  }
+  for (cc in seq_along(fa$col_labels)) {
+    k <- lay$panel_col[cc]
+    check(
+      sprintf("strip-col-%d", cc),
+      fa$col_labels[[cc]],
+      "x",
+      track_mm(lay$widths, k, "w"),
+      lay$colstrip_row
+    )
+  }
+  for (r in seq_along(fa$row_labels)) {
+    k <- lay$panel_row[r]
+    check(
+      sprintf("strip-row-%d", r),
+      fa$row_labels[[r]],
+      "y",
+      track_mm(lay$heights, k, "h"),
+      lay$rowstrip_col
+    )
+  }
+  structure(out, dirs = unname(dirs))
+}
+
+# The size (mm) of each of tracks `units`, `null` tracks taking
+# `per_null` mm a weight (none where that is negative or unknown).
+.track_size_mm <- function(units, per_null) {
+  p <- .unit_parts(units)
+  one <- if (isTRUE(per_null > 0)) per_null else 0
+  ifelse(p$weight > 0, p$weight * one, ifelse(is.na(p$mm), 0, p$mm))
 }
 
 # Does a polar plot (`co`, its built panels `built`, theme `rt`) on panels

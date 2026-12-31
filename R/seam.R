@@ -1664,6 +1664,9 @@ NULL
 # the top and rotated row strips down the right.
 .draw_strips <- function(scene, built, lay, rt) {
   fa <- built$fa
+  # (the strips whose labels the solve left out, `.strip_labels_unfit()`,
+  # keep their backgrounds)
+  gone <- lay$strip_labels_dropped %||% character()
   if (fa$type == "wrap") {
     labs <- fa$wrap_labels
     for (i in seq_along(built$panels)) {
@@ -1675,6 +1678,7 @@ NULL
         labs[[i]],
         rt,
         name = sprintf("strip-%d-%d", p$r, p$c),
+        label_out = sprintf("strip-%d-%d", p$r, p$c) %in% gone,
         wrap_mm = lay$strip_wrap_mm %||% NA_real_
       )
     }
@@ -1688,6 +1692,7 @@ NULL
           fa$col_labels[[cc]],
           rt,
           name = sprintf("strip-col-%d", cc),
+          label_out = sprintf("strip-col-%d", cc) %in% gone,
           wrap_mm = lay$strip_wrap_mm %||% NA_real_
         )
       }
@@ -1701,7 +1706,8 @@ NULL
           fa$row_labels[[r]],
           rt,
           dir = "y",
-          name = sprintf("strip-row-%d", r)
+          name = sprintf("strip-row-%d", r),
+          label_out = sprintf("strip-row-%d", r) %in% gone
         )
       }
     }

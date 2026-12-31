@@ -1254,6 +1254,8 @@ NULL
 # is the strip's direction, "x" for a wrap or column strip and "y" for a
 # right-side (row) strip, whose elements (`strip.text.x`,
 # `strip.background.y`, ...) it draws with, turned by `.strip_rot()`.
+# `label_out` draws the background alone (a label the layout solve left
+# out).
 .draw_strip <- function(
   scene,
   row,
@@ -1264,7 +1266,8 @@ NULL
   rowspan = 1,
   colspan = 1,
   name = sprintf("strip-%d-%d", row, col),
-  wrap_mm = NA_real_
+  wrap_mm = NA_real_,
+  label_out = FALSE
 ) {
   # Scoped by composition cell and inset like the panels.
   name <- .scope_name(.plot_scope(), name)
@@ -1287,7 +1290,7 @@ NULL
   }
   st <- rt[[paste0("strip.text.", dir)]]
   rot <- .strip_rot(st, dir)
-  if (!.is_blank(st)) {
+  if (!.is_blank(st) && !label_out) {
     # The text is clipped to the strip, as ggplot2 clips its strips
     # by default (`strip.clip = "inherit"`): a label longer than its panel is
     # cut at the strip's edge instead of running into the next panel or off

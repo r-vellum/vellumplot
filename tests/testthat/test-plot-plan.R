@@ -1145,6 +1145,37 @@ test_that("inside legends are left out with a warning naming them when the panel
   }
 })
 
+test_that("strip labels that do not fit a tiny page are left out with a warning naming them", {
+  cases <- list(
+    grid = cars_by_cyl() |> facet_grid(vs ~ am, labeller = label_both),
+    wrap = cars_by_cyl() |> facet_wrap(~cyl, labeller = label_both)
+  )
+  strips <- list(
+    grid = c("vs: 0", "vs: 1", "am: 0", "am: 1"),
+    wrap = c("cyl: 4", "cyl: 6", "cyl: 8")
+  )
+  sizes <- c(0.3, 0.4, 0.5, 0.6, 0.8)
+  for (nm in names(cases)) {
+    for (w in sizes) {
+      for (h in sizes) {
+        s <- layout_scene(S7::set_props(cases[[nm]], width = w, height = h))
+        info <- paste(nm, w, "x", h, "in")
+        expect_identical(off_page(s, w, h), character(), info = info)
+        gone <- setdiff(strips[[nm]], drawn_text(s)$label)
+        told <- any(grepl(
+          "left\\s+out.*\\bstrip\\s+labels\\b",
+          scene_warnings(s)
+        ))
+        expect_identical(told, length(gone) > 0L, info = info)
+      }
+    }
+    # (on a page with room, every strip label is drawn and none is named)
+    s <- layout_scene(S7::set_props(cases[[nm]], width = 4, height = 3))
+    expect_setequal(intersect(drawn_text(s)$label, strips[[nm]]), strips[[nm]])
+    expect_false(any(grepl("strip", scene_warnings(s))))
+  }
+})
+
 test_that("a per-panel inside legend justified past its panel's edge moves back inside it", {
   p <- cars_by_cyl() |>
     guides(color = guide_legend(position = "panel")) |>

@@ -1304,6 +1304,11 @@ NULL
   if (identical(kind, "polar_labels")) {
     one <- "angle and radius labels"
   }
+  # (facet strip labels take no track of their own either: they go when
+  # the panels have almost no room and a label is longer than its strip)
+  if (identical(kind, "strip_labels")) {
+    one <- "strip labels"
+  }
   switch(
     box,
     cell = .overrun_cells(one),

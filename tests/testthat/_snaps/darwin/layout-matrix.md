@@ -62,7 +62,7 @@
     Output
       container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough height for the panels: left out the cell x tick labels (with their ticks), cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), and inset y-axis title.
+      warning: Not enough height for the panels: left out the cell x tick labels (with their ticks), cell legends, cell strip labels, inset title, inset x-axis title, inset x tick labels (with their ticks), and inset y-axis title.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller, or the inset taller, to keep them.
       cell-1-plot
@@ -97,8 +97,6 @@
       text cell-1-strip-col-1: a
       text cell-1-strip-col-2: b
       text cell-1-strip-col-3: c
-      text cell-1-strip-row-1: north
-      text cell-1-strip-row-2: south
       text cell-1-panel-area: A
       key cell-1:p1-1:l1 (4)
       key cell-1:p1-2:l1 (4)
@@ -2584,7 +2582,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=wrap legend=nested_collect sec=x coord=fixed marginal=none inset=plot xlab=short page=short titles=tags interact=keys anim=none
-      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell y-axis titles, cell y tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell y-axis titles, cell y tick labels (with their ticks), cell strip labels, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       comp-1-legend
@@ -2619,9 +2617,6 @@
           cell-4-axis-title-y
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text comp-1-legend: cyl_f | 4 | 6 | 8
-      text cell-1-strip-1-1: 3
-      text cell-1-strip-1-2: 4
-      text cell-1-strip-1-3: 5
       text comp-3-legend: cyl_f | 4 | 6 | 8
       text cell-4-axis-title-y: hp
       text <root>: A | B
@@ -3621,7 +3616,7 @@
     Output
       case 01 d611739dca8a1df6434c1fa9f032ef62
       case 02 09ecf55a59364fa25d6032fee00e63f9
-      case 03 17207c050847aeeb5297d4a09cb62876
+      case 03 45d74f94cba552c93f8928f0f56538e8
       case 04 bc41f4b2bf31e03712d27277a90b40b2
       case 05 e4b1da546e1bd2ea503969c45ce396ec
       case 06 e824c2ed047d4f6913ab36dc289844ae
@@ -3670,7 +3665,7 @@
       case 49 28625057ddfd1c8b87d29064ed342450
       case 50 d235b6e4f649f9023d750ca9cc7c33e7
       case 51 3d1e2e499653e5d482f8076371c93c37
-      case 52 69eb9cff0489c18f72d6b561bd7e635d
+      case 52 ee5e8d1aebba1791277753fa042af6ac
       case 53 3d84b5eef7eebbe9b5bcbe0d5094660c
       case 54 444691eedcf9bb625436d3b3912f853e b94b7db7d15cc017d715a3aec1dde2fa
       case 55 57c30eee23343363710b66876abb7b98
