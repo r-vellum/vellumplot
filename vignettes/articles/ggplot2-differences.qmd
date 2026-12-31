@@ -948,9 +948,15 @@ makes the strip taller. That holds for panels of a locked shape too
 with once the layout has fixed the panel's shape. Strips that would take
 more than a quarter of the plot's height between them stay on one line,
 clipped, as in ggplot2, and `theme(strip.clip = "off")` keeps one line that
-runs past the strip.
+runs past the strip. On a page so small that the panels have almost no
+room left, a strip label longer than its strip, or one whose strip the
+other rows and columns push past the page edge, is left out (its strip
+background stays) and the warning that lists what the layout left out
+names the strip labels.
 
-Why: a label clipped at both ends of a narrow strip cannot be read.
+Why: a label clipped at both ends of a narrow strip cannot be read, and
+one drawn past the page edge is cut off with no sign that anything went
+wrong.
 
 ### Text margins are millimetres, with vellumplot's own defaults
 

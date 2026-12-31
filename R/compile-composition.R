@@ -5176,6 +5176,37 @@ NULL
       dirs <- union(dirs, thinned[[i]]$inside_legend_dropped)
     }
   }
+  # (on panels with almost no room, a cell's strip label longer than its
+  # strip is left out rather than drawn past the page, as a lone plot's is)
+  if (solved$still) {
+    one <- .comp_null_mm(lay$glo, lay$m, page, overflow = TRUE)
+    # (each grid track's size and where it ends on the page, mm)
+    size <- list(
+      w = .track_size_mm(lay$glo$widths, one[["w"]]),
+      h = .track_size_mm(lay$glo$heights, one[["h"]])
+    )
+    far <- list(w = lay$m[4] + cumsum(size$w), h = lay$m[1] + cumsum(size$h))
+    page_mm <- c(w = page[1], h = page[2]) * 25.4
+    for (i in which(!vapply(thinned, .comp_block, NA))) {
+      pl <- thinned[[i]]
+      gm <- lay$glo$map[[i]]
+      # (the cell's own tracks on the grid: NA for one it lays out itself)
+      out <- .strip_labels_unfit(
+        pl$lay,
+        pl$built,
+        pl$rt,
+        one,
+        list(w = far$w[gm$cmap], h = far$h[gm$rmap]),
+        list(w = size$w[gm$cmap], h = size$h[gm$rmap]),
+        page_mm
+      )
+      if (length(out)) {
+        thinned[[i]]$lay$strip_labels_dropped <- out
+        dropped <- union(dropped, .overrun_label("strip_labels", box = "cell"))
+        dirs <- union(dirs, c("row", "col"))
+      }
+    }
+  }
   .overrun_report(dropped, solved$still, dirs = dirs, skipped = solved$skipped)
   .comp_panel_legends_report(lay$plans)
   list(
