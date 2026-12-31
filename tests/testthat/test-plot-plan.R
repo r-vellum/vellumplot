@@ -1118,6 +1118,33 @@ test_that("per-panel inside legends too large for their panels are left out with
   expect_length(off_page(s, 3, 2.5), 0L)
 })
 
+test_that("inside legends are left out with a warning naming them when the panels have no room", {
+  grid <- cars_by_cyl() |> facet_grid(vs ~ am)
+  cases <- list(
+    per_panel = grid |>
+      guides(color = guide_legend(position = "panel")) |>
+      theme(legend.position = "inside"),
+    faceted = grid |> theme(legend.position = "inside"),
+    single = cars_by_cyl() |> theme(legend.position = "inside")
+  )
+  for (nm in names(cases)) {
+    for (wh in list(c(0.6, 0.6), c(0.4, 0.4))) {
+      s <- layout_scene(S7::set_props(
+        cases[[nm]],
+        width = wh[1],
+        height = wh[2]
+      ))
+      info <- paste(nm, wh[1], "in")
+      # (the legend's title and the key labels no tick or strip shares)
+      legend <- c("cyl_f", "6", "8")
+      expect_length(intersect(drawn_text(s)$label, legend), 0L)
+      expect_length(intersect(off_page(s, wh[1], wh[2]), legend), 0L)
+      w <- scene_warnings(s)
+      expect_true(any(grepl("left\\s+out.*\\blegend\\b", w)), info = info)
+    }
+  }
+})
+
 test_that("a per-panel inside legend justified past its panel's edge moves back inside it", {
   p <- cars_by_cyl() |>
     guides(color = guide_legend(position = "panel")) |>
