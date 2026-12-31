@@ -1438,8 +1438,13 @@ NULL
 # to hold its own tracks and give its smallest panel `.PANEL_MIN_MM`
 # (`need`), less the grid's fixed tracks inside it, which it reaches over.
 # Its panels share that room by their weights, so the floor of the whole
-# area is the least panel's floor scaled by their weights.
-.comp_region_floors <- function(units, map, dir) {
+# area is the least panel's floor scaled by their weights. With the cell
+# plans `plans`, an area whose cell draws a legend inside its panels
+# (`.comp_inside_need()`) needs room for that legend too, as drawn at its
+# own size, so the grid's growth gives it its legend where the other
+# panels can spare the room; the layout solve's track model, which drops
+# rows for the area, counts the panels' floor alone.
+.comp_region_floors <- function(units, map, dir, plans = NULL) {
   p <- .unit_parts(units)
   out <- list()
   for (i in seq_along(map)) {
@@ -1460,13 +1465,39 @@ NULL
     }
     fixed <- sum(p$mm[ix][!flex], na.rm = TRUE)
     panels <- .PANEL_MIN_MM * sum(wts) / min(wts)
+    need <- rg$inner_mm[[dir]] + panels
+    if (!is.null(plans)) {
+      lay <- plans[[i]]$lay
+      legend <- .comp_inside_need(plans[[i]], dir)
+      outer <- .lay_outer_mm(lay, rg$own)[[if (dir == "col") "w" else "h"]]
+      need <- max(need, legend + outer)
+    }
     out[[length(out) + 1L]] <- list(
       cell = i,
       idx = ix[flex],
-      need = rg$inner_mm[[dir]] + panels - fixed
+      need = need - fixed
     )
   }
   out
+}
+
+# The length (mm) along direction `dir` ("col" / "row") of what the legend
+# cell plan `pl` draws inside its panel area takes at its own size
+# (`.legend_inside_box()`, less the room around it that may hang over the
+# panels' edge, `.legend_inside_inset()`); 0 without one.
+.comp_inside_need <- function(pl, dir) {
+  lay <- pl$lay
+  inside <- lay$legend_groups$inside
+  if (is.null(lay$legend_inside) || !length(inside)) {
+    return(0)
+  }
+  box <- .legend_inside_box(inside, pl$rt)
+  i <- .legend_inside_inset(box)
+  if (dir == "col") {
+    box[[1]] - i[["l"]] - i[["r"]]
+  } else {
+    box[[2]] - i[["b"]] - i[["t"]]
+  }
 }
 
 # The `null` unit (mm) at which the smallest of the panel tracks `panel`
@@ -2792,13 +2823,13 @@ NULL
   base_h <- .tk_units(H)
   widths <- .comp_grow_regions(
     base_w,
-    .comp_region_floors(base_w, map, "col"),
+    .comp_region_floors(base_w, map, "col", plans),
     panel_idx(cols, gcol, "panel-col"),
     avail_w
   )
   heights <- .comp_grow_regions(
     base_h,
-    .comp_region_floors(base_h, map, "row"),
+    .comp_region_floors(base_h, map, "row", plans),
     panel_idx(rows, grow, "panel-row"),
     avail_h
   )
@@ -2986,10 +3017,11 @@ NULL
 # tracks they cover: the room the grid grows them by
 # (`.comp_grow_regions()`) comes out of the other tracks, so the solve
 # counts it as a fixed need. Per such area of cell plan `plans[[i]]`, its
-# own tracks inside it, named and ranked for the drops as the cell's
-# (so leaving one out frees its room), and one track without a name for
-# the rest: its panels' floor less the grid's fixed tracks it reaches over
-# and the floor of its flexible tracks. The panels of the grid then come
+# own tracks inside it that the drops can leave out, named and ranked as
+# the cell's (so leaving one out frees its room, up to what the area
+# lacks), and one track without a name for the rest of what it lacks
+# beyond the floor of its flexible tracks: its own tracks and its panels'
+# floor, less the grid's fixed tracks it reaches over. The panels of the grid then come
 # out short (`.panel_extent()`) exactly when the other tracks at their
 # floors leave an area less than it needs. None when every area fits
 # within its tracks' floors.
@@ -3021,6 +3053,20 @@ NULL
     idx <- idx[own$weight[idx] == 0 & !is.na(own$mm[idx])]
     ptk <- pl$tracks[pl$tracks$dir == dir, , drop = FALSE]
     inner <- ptk[match(idx, ptk$index), , drop = FALSE]
+    # (its tracks count in the order the drops take them, each at most what
+    # the area still lacks once those before it went: leaving one out frees
+    # no more than the area needs, and what its tracks that never go hold
+    # stays in the unnamed track, which never goes below 0)
+    ord <- order(inner$drop, na.last = TRUE)
+    take <- numeric(length(idx))
+    left <- extra
+    for (j in ord) {
+      if (is.na(inner$drop[j])) {
+        next
+      }
+      take[j] <- min(own$mm[idx][j], left)
+      left <- left - take[j]
+    }
     n <- length(idx) + 1L
     out[[length(out) + 1L]] <- data.frame(
       dir = rep(dir, n),
@@ -3035,7 +3081,7 @@ NULL
       thin = rep(NA, n),
       overrun = rep(NA_character_, n),
       drop = c(inner$drop, NA_integer_),
-      mm = c(own$mm[idx], extra - sum(own$mm[idx])),
+      mm = c(take, extra - sum(take)),
       null = rep(0, n),
       stringsAsFactors = FALSE
     )

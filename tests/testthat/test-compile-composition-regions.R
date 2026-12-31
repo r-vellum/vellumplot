@@ -74,6 +74,8 @@ test_that("a collapsed faceted cell takes room from the other row's panels befor
   expect_length(scene_warnings(s), 0L)
 })
 
+# (guards the y titles of the rows that give room: they rewrap to the
+# shorter rows or go, rather than run off the page)
 test_that("a collapsed faceted cell that grows leaves the rows that shrink with their titles on the page", {
   a <- rg_plot()
   pb <- rg_plot("hp", "disp") |> labs(y = "two-line\ny title")
@@ -97,26 +99,61 @@ test_that("a collapsed faceted cell that grows leaves the rows that shrink with 
 test_that("the panels a collapsed cell takes room from keep the ratio of their heights", {
   a <- rg_plot()
   p <- rg_plot("qsec", "drat")
-  for (h in c(4, 3, 2.5, 2, 1.75)) {
-    s <- layout_scene(concat(
-      a,
-      rg_f3(),
-      a,
-      p,
-      a,
-      p,
-      ncol = 2,
-      heights = c(1, 3, 1),
-      width = 5,
-      height = h
-    ))
+  # the rows' weights scaled alike, and page heights where the collapsed
+  # row grows past its share
+  cases <- list(
+    list(heights = c(1, 3, 1), h = c(4, 3, 2.5, 2, 1.75)),
+    list(heights = c(2, 6, 2), h = c(4, 2.5, 2)),
+    list(heights = c(0.5, 1.5, 0.5), h = c(4, 2.5, 2))
+  )
+  for (cs in cases) {
+    for (h in cs$h) {
+      s <- layout_scene(concat(
+        a,
+        rg_f3(),
+        a,
+        p,
+        a,
+        p,
+        ncol = 2,
+        heights = cs$heights,
+        width = 5,
+        height = h
+      ))
+      pn <- drawn_panels(s)
+      info <- paste(paste(cs$heights, collapse = ":"), h, "in")
+      # the rows of weights 3 and 1 keep that ratio, and the lighter one
+      # its floor
+      expect_near(rg_height(pn, 3) / rg_height(pn, 5), 3, 0.03, info = info)
+      expect_gte(rg_height(pn, 5), rg_min_px - 0.2)
+      # the collapsed row grew: it is taller than the row of its own
+      # weight, and where the page has the room each of its panels keeps
+      # the floor
+      expect_gt(rg_height(pn, 1), rg_height(pn, 5) + 5)
+      if (h >= 2.5) {
+        expect_true(
+          all(rg_panels(pn, 2)$y1 - rg_panels(pn, 2)$y0 >= rg_min_px - 0.2),
+          info = info
+        )
+      }
+      expect_length(off_page(s, 5, h), 0L)
+    }
+  }
+})
+
+test_that("a collapsed cell whose panels differ in height gives its smallest panel the floor", {
+  a <- rg_plot()
+  p <- rg_plot("qsec", "drat")
+  fs <- rg_plot() |>
+    facet_grid(rows = vars(cyl), scales = "free_y", space = "free_y")
+  for (h in c(3, 2.5)) {
+    s <- layout_scene(concat(a, fs, a, p, ncol = 2, width = 6, height = h))
     pn <- drawn_panels(s)
-    info <- paste(h, "in")
-    # the rows of weights 3 and 1 keep that ratio, and the lighter one its
-    # floor
-    expect_near(rg_height(pn, 3) / rg_height(pn, 5), 3, 0.03, info = info)
-    expect_gte(rg_height(pn, 5), rg_min_px - 0.2)
-    expect_length(off_page(s, 5, h), 0L)
+    f <- rg_panels(pn, 2)
+    # its panels keep their unequal heights, the smallest at the floor
+    expect_gt(max(f$y1 - f$y0), min(f$y1 - f$y0) + 1, label = paste(h, "in"))
+    expect_gte(min(f$y1 - f$y0), rg_min_px - 0.2)
+    expect_length(off_page(s, 6, h), 0L)
   }
 })
 
@@ -136,10 +173,12 @@ test_that("a panel area that holds its own tracks never shrinks on a larger page
     drops <- vapply(got, `[[`, "", "drops")
     same <- drops[-1] == drops[-length(drops)]
     expect_true(any(same))
+    # (within the pixel snapping of the drawn boxes)
     expect_true(
-      all(diff(sizes)[same] >= -0.5),
+      all(diff(sizes)[same] >= -1),
       info = paste(round(sizes), collapse = " ")
     )
+    sizes
   }
   hs <- seq(1.5, 4, by = 0.125)
   # a collapsed cell's panel area
@@ -148,6 +187,12 @@ test_that("a panel area that holds its own tracks never shrinks on a larger page
     function(h) concat(a, rg_f3(), pb, p, ncol = 2, width = 6, height = h),
     function(s) rg_height(drawn_panels(s), 2)
   )
+  # (which grows past the other row's panels, of the same weight, on the
+  # shorter pages of the sweep)
+  pn <- drawn_panels(layout_scene(
+    concat(a, rg_f3(), pb, p, ncol = 2, width = 6, height = 3)
+  ))
+  expect_gt(rg_height(pn, 2), rg_height(pn, 3) + 20)
   # a spanning cell's
   sweep(
     hs,
@@ -156,6 +201,12 @@ test_that("a panel area that holds its own tracks never shrinks on a larger page
     },
     function(s) rg_height(drawn_panels(s), 1)
   )
+  # (its rows, which B and C share, grow past the third row of the same
+  # weight)
+  pn <- drawn_panels(layout_scene(
+    concat(rg_f3(), a, p, a, p, design = "AB\nAC\nDE", width = 6, height = 2.5)
+  ))
+  expect_gt(rg_height(pn, 2), rg_height(pn, 4) + 3)
   # a partly freed cell's panel with its own axis in it, from the page's
   # left margin to its panel's right edge
   sweep(
@@ -285,6 +336,19 @@ test_that("a nested composition with a freed plot keeps its tick labels and gets
     }
     expect_length(off_page(s, w, 2.5), 0L)
   }
+  # on narrower pages it may drop less than it did, but nothing runs off
+  # the page and its panels keep some width
+  for (wh in list(c(2, 4), c(1.5, 3))) {
+    s <- layout_scene(hconcat(
+      vconcat(a, free(rg_long(), side = "l")),
+      p,
+      width = wh[1],
+      height = wh[2]
+    ))
+    expect_identical(off_page(s, wh[1], wh[2]), character())
+    pn <- drawn_panels(s)
+    expect_true(all(pn$x1 > pn$x0 & pn$y1 > pn$y0))
+  }
   # neither a nested composition nor a block asks the grid for room
   comp <- hconcat(
     vconcat(a, free(rg_long(), side = "l")),
@@ -312,6 +376,10 @@ test_that("a nested composition with a freed plot keeps its tick labels and gets
   expect_length(.comp_region_floors(glo$heights, glo$map, "row"), 0L)
 })
 
+# (guards the cells the growth reaches into but does not size: a marginal
+# plot's tracks, a spanning area's alignment and a tall legend beside a
+# grown panel area keep to the page; no mutant of the growth itself is
+# expected to show here)
 test_that("compositions with marginal plots, spanning areas and tall side legends keep to the page", {
   a <- rg_plot()
   pb <- rg_plot("hp", "disp") |> labs(y = "two-line\ny title")
@@ -352,6 +420,49 @@ test_that("compositions with marginal plots, spanning areas and tall side legend
     ))
     expect_near(drawn_cell(pn, 1)[["t"]], drawn_cell(pn, 2)[["t"]], 0.01)
     expect_near(drawn_cell(pn, 1)[["b"]], drawn_cell(pn, 3)[["b"]], 0.01)
+  }
+})
+
+test_that("a freed or collapsed cell keeps its inside legend in its panel area while the other panels can give room", {
+  a <- rg_plot()
+  p <- rg_plot("qsec", "drat")
+  pb <- rg_plot("hp", "disp") |> labs(y = "two-line\ny title")
+  keyed <- vplot(transform(mtcars, g = factor(cyl))) |>
+    mark_point(x = wt, y = mpg, color = g) |>
+    theme(legend.position = "inside")
+  lin <- keyed |> labs(y = "long\ny title")
+  fin <- keyed |> facet_wrap(~am, ncol = 1)
+  cases <- list(
+    list(hconcat(a, free(lin, side = "l"), p, guides = "keep"), 3, 2.5, 2),
+    list(hconcat(a, free(lin, side = "l"), p, guides = "keep"), 3.5, 2.5, 2),
+    list(concat(a, fin, pb, p, ncol = 2, guides = "keep"), 2.5, 2, 2)
+  )
+  for (cs in cases) {
+    x <- cs[[1]]
+    x@width <- cs[[2]]
+    x@height <- cs[[3]]
+    s <- layout_scene(x)
+    info <- paste(cs[[2]], "x", cs[[3]], "in")
+    expect_no_match(
+      paste(scene_warnings(s), collapse = " "),
+      "legend",
+      info = info
+    )
+    # its title and keys are drawn inside the cell's panel area
+    d <- drawn_cell(drawn_panels(s), cs[[4]])
+    tx <- drawn_text(s)
+    keys <- tx[
+      tx$label %in%
+        c("g", "4", "6", "8") &
+        tx$x0 >= d[["l"]] - 0.5 &
+        tx$x1 <= d[["r"]] + 0.5 &
+        tx$y0 >= d[["t"]] - 0.5 &
+        tx$y1 <= d[["b"]] + 0.5,
+      ,
+      drop = FALSE
+    ]
+    expect_setequal(keys$label, c("g", "4", "6", "8"))
+    expect_length(off_page(s, cs[[2]], cs[[3]]), 0L)
   }
 })
 
