@@ -4302,14 +4302,16 @@ NULL
   # column keeps a title too, the two share the height between their panel
   # rows: this one may run into what the other's ink leaves of it, and at
   # least half, so the titles do not run into each other. Titles that go
-  # however the neighbours fit (too long for the page) go first; then, one
-  # at a time in cell order, a title that does not fit beside the titles
-  # still kept goes, and the rest are judged again without it, so a title
-  # that is left out bounds no other. A nested composition (laid out on a
-  # block of its parent, `page_room` past it) leaves its titles unbounded
-  # by each other, as they were: a title it leaves out would narrow its
-  # own grid, moving its tick labels under the titles of its parent's
-  # cells that reach past its block.
+  # however the neighbours fit (too long for the page) go first. The rest
+  # are kept one at a time, those that clash with the fewest others first
+  # (ties in cell order): a title is kept when it and the titles kept so
+  # far all still fit together, so no kept pair overlaps, a title left out
+  # bounds no other, and a long column keeps every other title where
+  # dropping them front to back would keep one. A nested composition (laid
+  # out on a block of its parent, `page_room` past it) leaves its titles
+  # unbounded by each other, as they were: a title it leaves out would
+  # narrow its own grid, moving its tick labels under the titles of its
+  # parent's cells that reach past its block.
   nested <- any((attr(m, "page_room") %||% c(0, 0)) > 0)
   y_fits_of <- function(sec) {
     n <- length(plans)
@@ -4327,7 +4329,8 @@ NULL
         down = end - top_of[t$rows[2] + 1L] + m[3] + pr[2]
       )
     }
-    judge <- function(i, kept) {
+    # (title `i`'s fit beside the titles `kept` as fits `fs` draw them)
+    judge <- function(i, kept, fs) {
       t <- titles[[i]]
       room <- edge(t)
       for (j in which(kept)) {
@@ -4335,7 +4338,7 @@ NULL
         if (j == i || tj$col != t$col) {
           next
         }
-        o <- y_overshoot(tj, fits[[j]])
+        o <- y_overshoot(tj, fs[[j]])
         if (tj$rows[2] < t$rows[1]) {
           gap <- top_of[t$rows[1]] - top_of[tj$rows[2] + 1L]
           room[["up"]] <- min(room[["up"]], .ytitle_share(gap, o[["down"]]))
@@ -4346,22 +4349,56 @@ NULL
       }
       y_verdict(t, room[["up"]], room[["down"]])
     }
-    kept <- has
-    for (i in which(has)) {
-      fits[i] <- list(judge(i, rep(FALSE, n)))
+    is_drop <- function(f) identical(f, "drop")
+    # (the fits of the titles `kept` beside each other, starting from their
+    # fits alone: a wrap a neighbour takes changes how far its ink runs,
+    # so they are judged again on the fits the pass before left)
+    fits_with <- function(kept) {
+      fs <- alone
+      for (pass in 1:2) {
+        now <- fs
+        for (i in which(kept)) {
+          now[i] <- list(judge(i, kept, fs))
+        }
+        fs <- now
+      }
+      fs
     }
-    kept <- has & !vapply(fits, identical, NA, "drop")
-    for (pass in seq_len(if (nested) 0L else n)) {
-      now <- fits
-      for (i in which(kept)) {
-        now[i] <- list(judge(i, kept))
+    alone <- fits
+    for (i in which(has)) {
+      alone[i] <- list(judge(i, rep(FALSE, n), alone))
+    }
+    cand <- has & !vapply(alone, is_drop, NA)
+    if (nested || sum(cand) < 2L) {
+      return(alone)
+    }
+    # (how many of the other titles each one cannot keep beside it)
+    clash <- integer(n)
+    idx <- which(cand)
+    for (a in seq_along(idx)) {
+      for (b in seq_along(idx)[-seq_len(a)]) {
+        i <- idx[a]
+        j <- idx[b]
+        if (titles[[i]]$col != titles[[j]]$col) {
+          next
+        }
+        pair <- seq_len(n) %in% c(i, j)
+        fs <- fits_with(pair)
+        if (is_drop(fs[[i]]) || is_drop(fs[[j]])) {
+          clash[c(i, j)] <- clash[c(i, j)] + 1L
+        }
       }
-      gone <- which(kept & vapply(now, identical, NA, "drop"))
-      if (!length(gone)) {
-        break
+    }
+    kept <- rep(FALSE, n)
+    fits[has] <- list("drop")
+    for (i in idx[order(clash[idx], idx)]) {
+      try_kept <- kept
+      try_kept[i] <- TRUE
+      fs <- fits_with(try_kept)
+      if (!any(vapply(fs[try_kept], is_drop, NA))) {
+        kept <- try_kept
+        fits[kept] <- fs[kept]
       }
-      kept[gone[1]] <- FALSE
-      fits[gone[1]] <- list("drop")
     }
     fits
   }
