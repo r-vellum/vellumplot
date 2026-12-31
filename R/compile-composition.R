@@ -4473,6 +4473,7 @@ NULL
     # side, which they lay out later, running them past their blocks into
     # what this composition's titles leave, `.comp_block_title_caps()`)
     blocks <- which(vapply(plans, .comp_nested_titles, NA, sec = sec))
+    overhang <- (glo$gap_mm %||% 0) / 2
     edge <- function(t) {
       c(
         up = top_of[t$rows[1]] + m[1] + pr[1],
@@ -4484,7 +4485,9 @@ NULL
       t <- titles[[i]]
       room <- edge(t)
       # (a nested composition above or below in the same column: up to its
-      # block, whose own titles take only what this one leaves)
+      # block, less the half of the gap its end tick labels may overhang
+      # into, `.comp_block_box()`; its own titles take only what this one
+      # leaves)
       for (j in blocks) {
         gj <- glo$map[[j]]
         if (.comp_ytitle_col(gj$cell, sec) != t$col) {
@@ -4492,10 +4495,10 @@ NULL
         }
         if (gj$last_row < t$rows[1]) {
           gap <- top_of[t$rows[1]] - top_of[gj$last_row + 1L]
-          room[["up"]] <- min(room[["up"]], gap)
+          room[["up"]] <- min(room[["up"]], gap - overhang)
         } else if (gj$first_row > t$rows[2]) {
           gap <- top_of[gj$first_row] - top_of[t$rows[2] + 1L]
-          room[["down"]] <- min(room[["down"]], gap)
+          room[["down"]] <- min(room[["down"]], gap - overhang)
         }
       }
       for (j in which(kept)) {
