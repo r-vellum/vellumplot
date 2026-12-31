@@ -310,6 +310,127 @@ test_that("a composition cell's y title with a word longer than its reach is lef
   }
 })
 
+test_that("y titles of cells stacked in a column share the height between them", {
+  word <- "Fuelconsumption"
+  cp <- function(title) {
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(y = title, x = NULL)
+  }
+  # the ink boxes of the drawn y titles of scene `s`, top to bottom
+  y_titles <- function(s, labels = word) {
+    tx <- drawn_text(s)
+    tx <- tx[tx$label %in% labels, , drop = FALSE]
+    tx[order(tx$y0), , drop = FALSE]
+  }
+  apart <- function(tx) {
+    n <- nrow(tx)
+    n < 2L || all(tx$y0[-1] >= tx$y1[-n] - 0.5)
+  }
+  cases <- list(
+    three = list(
+      vconcat(cp(word), cp(word), cp(word), width = 4, height = 3),
+      4,
+      3
+    ),
+    two_short = list(vconcat(cp(word), cp(word), width = 4, height = 2), 4, 2),
+    # (A over C in the first column, B spanning both rows beside them)
+    spanning = list(
+      concat(
+        cp(word),
+        cp("b"),
+        cp(word),
+        design = "AB\nCB",
+        width = 6,
+        height = 2.5
+      ),
+      6,
+      2.5
+    ),
+    marginal = list(
+      vconcat(add_marginal(cp(word)), cp(word), width = 4, height = 2.5),
+      4,
+      2.5
+    )
+  )
+  # (nor do the titles run over any other text, such as tick labels)
+  clear <- function(s) {
+    tt <- y_titles(s)
+    tx <- drawn_text(s)
+    tx <- tx[!tx$label %in% word, , drop = FALSE]
+    hits <- vapply(
+      seq_len(nrow(tt)),
+      function(i) {
+        sum(
+          tx$x0 < tt$x1[i] - 0.5 &
+            tx$x1 > tt$x0[i] + 0.5 &
+            tx$y0 < tt$y1[i] - 0.5 &
+            tx$y1 > tt$y0[i] + 0.5
+        )
+      },
+      0
+    )
+    all(hits == 0)
+  }
+  for (nm in names(cases)) {
+    k <- cases[[nm]]
+    s <- layout_scene(k[[1]])
+    expect_true(apart(y_titles(s)), info = nm)
+    expect_true(clear(s), info = nm)
+    expect_identical(off_page(s, k[[2]], k[[3]]), character(), info = nm)
+  }
+  # a title that runs past its panels, alone in its column, still reaches
+  # as far as the page's edges
+  for (h in c(2, 2.5)) {
+    s <- layout_scene(vconcat(cp(NULL), cp(word), width = 4, height = h))
+    lone <- y_titles(s)
+    expect_identical(nrow(lone), 1L)
+    expect_identical(off_page(s, 4, h), character())
+    expect_lt(lone$y0, drawn_cell(drawn_panels(s), 2)[["t"]])
+  }
+  # a title left out bounds no other: of three stacked titles too long for
+  # a short page, the top one, which nothing else reaches, is kept
+  for (h in c(2.1, 2.2)) {
+    s <- layout_scene(vconcat(
+      cp(word),
+      cp(word),
+      cp(word),
+      width = 4,
+      height = h
+    ))
+    expect_identical(nrow(y_titles(s)), 1L, info = h)
+    expect_identical(off_page(s, 4, h), character(), info = h)
+  }
+  # a short title beside its own panels leaves the height between the
+  # cells to its neighbour, whose long word needs more than half of it
+  s <- layout_scene(vconcat(cp("mpg"), cp(word), width = 4, height = 2.2))
+  both <- y_titles(s, c("mpg", word))
+  expect_identical(sort(both$label), sort(c("mpg", word)))
+  expect_true(apart(both))
+  # short titles leave the rest of their rows free: long titles between
+  # them may run beside them, as far as their ink
+  s <- layout_scene(vconcat(
+    cp("b"),
+    cp(word),
+    cp("b"),
+    cp(word),
+    cp("b"),
+    width = 4,
+    height = 4
+  ))
+  expect_identical(nrow(y_titles(s)), 2L)
+  expect_true(apart(y_titles(s, c("b", word))))
+  expect_true(clear(s))
+  # titles that fit beside their own panels are all kept
+  s <- layout_scene(vconcat(
+    cp(word),
+    cp(word),
+    cp(word),
+    width = 4,
+    height = 6
+  ))
+  expect_identical(nrow(y_titles(s)), 3L)
+  expect_true(apart(y_titles(s)))
+})
+
 test_that("an aspect-locked panel that would collapse frees rows or warns", {
   # the extent of an aspect-locked panel follows the binding direction
   tk <- data.frame(
