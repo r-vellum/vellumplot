@@ -4105,14 +4105,20 @@ NULL
 # How far the y titles (`sec`: the secondary ones) of the nested
 # composition in block `i` of the grid `glo` may run past the block's top
 # and bottom edges (mm; `h`, the grid's row heights) towards the nearest
-# cell above and below it in its column (`plans`, the cells' plans): into
-# what a kept y title of that cell leaves of the height between the block
-# and its panel rows (`.ytitle_share()`, that title given at least half
-# of it), half the height between them when it is a nested composition
-# that may draw titles too (which gets the other half), and not past the
-# block beside any other cell, whose tick labels may sit where the
-# block's titles would run; Inf where no cell is (the page's edge bounds
-# them). An empty cell bounds nothing.
+# cell above and below it in its column (`plans`, the cells' plans):
+#
+# * a cell that keeps a y title there: into what that title's ink leaves
+#   of the height between the block and its panel rows, beside its rows
+#   too where its ink ends inside them (`.comp_ytitle_overshoot()`). That
+#   title was laid out first and may take all of it; the two inks may
+#   touch by `.YTITLE_TOUCH_MM`.
+# * another nested composition that may draw titles there: half the
+#   height between them, the other half being its own.
+# * any other cell: not past the block, as the cell's tick labels or
+#   panel may sit where the block's titles would run.
+#
+# Inf where no cell is (the page's edge bounds them); an empty cell bounds
+# nothing.
 .comp_block_title_caps <- function(plans, glo, i, h, sec) {
   gi <- glo$map[[i]]
   col <- .comp_ytitle_col(gi$cell, sec)
@@ -4169,7 +4175,8 @@ NULL
       } else if (!is.null(t)) {
         wrap <- (pj$wraps %||% .comp_no_wraps())[[if (sec) "y2" else "y"]]
         o <- .comp_ytitle_overshoot(t, between(rows[1], rows[2]), wrap)
-        .ytitle_share(gap, max(o[[if (d == "up") "down" else "up"]], 0))
+        max(gap - o[[if (d == "up") "down" else "up"]], 0) +
+          .YTITLE_TOUCH_MM / 2
       } else {
         0
       }
@@ -4445,10 +4452,11 @@ NULL
   # bounds no other, and a long column keeps every other title where
   # dropping them front to back would keep one. A nested composition in
   # the same column lays its titles out later, on its block: this title
-  # leaves it half the height between them, and it runs its own titles
-  # only into what this one leaves (`.comp_block_title_caps()`), so
-  # neither reaches into the other's cells, and a title either leaves out
-  # moves no tick labels under the other's.
+  # may run up to the block's edge but not past it, and the nested
+  # composition runs its own titles only into what this one leaves
+  # (`.comp_block_title_caps()`), so neither reaches into the other's
+  # cells, and a title either leaves out moves no tick labels under the
+  # other's.
   y_fits_of <- function(sec) {
     n <- length(plans)
     titles <- lapply(seq_len(n), y_title, sec = sec)
@@ -4475,8 +4483,8 @@ NULL
     judge <- function(i, kept, fs) {
       t <- titles[[i]]
       room <- edge(t)
-      # (a nested composition above or below in the same column gets half
-      # the height between them)
+      # (a nested composition above or below in the same column: up to its
+      # block, whose own titles take only what this one leaves)
       for (j in blocks) {
         gj <- glo$map[[j]]
         if (.comp_ytitle_col(gj$cell, sec) != t$col) {
@@ -4484,10 +4492,10 @@ NULL
         }
         if (gj$last_row < t$rows[1]) {
           gap <- top_of[t$rows[1]] - top_of[gj$last_row + 1L]
-          room[["up"]] <- min(room[["up"]], .ytitle_share(gap, Inf))
+          room[["up"]] <- min(room[["up"]], gap)
         } else if (gj$first_row > t$rows[2]) {
           gap <- top_of[gj$first_row] - top_of[t$rows[2] + 1L]
-          room[["down"]] <- min(room[["down"]], .ytitle_share(gap, Inf))
+          room[["down"]] <- min(room[["down"]], gap)
         }
       }
       for (j in which(kept)) {
