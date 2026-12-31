@@ -46,12 +46,77 @@ test_that("a long column of stacked y titles keeps every title that fits beside 
   for (k in list(c(4, 4), c(5, 4), c(5, 5))) {
     s <- layout_scene(column(k[1], k[2]))
     info <- paste(k, collapse = " x ")
-    expect_gte(nrow(ytitle_boxes(s)), 2L)
+    expect_gte(nrow(ytitle_boxes(s)), 2L, label = paste("titles kept at", info))
     expect_true(ytitles_clear(s), info = info)
     expect_identical(off_page(s, 4, k[2]), character(), info = info)
   }
   # titles that fit beside their own panels are all kept
   s <- layout_scene(column(4, 6))
   expect_identical(nrow(ytitle_boxes(s)), 4L)
+  expect_true(ytitles_clear(s))
+})
+
+test_that("y titles stacked across nested compositions keep clear of each other and of the tick labels", {
+  a <- function() ytitle_cell(ytitle_word)
+  cases <- list(
+    two_levels = function(h) {
+      vconcat(vconcat(a(), a()), a(), width = 4, height = h)
+    },
+    nested_below = function(h) {
+      vconcat(a(), vconcat(a(), a()), width = 4, height = h)
+    },
+    three_levels = function(h) {
+      vconcat(vconcat(vconcat(a(), a()), a()), a(), width = 4, height = h)
+    },
+    two_nests = function(h) {
+      vconcat(vconcat(a(), a()), vconcat(a(), a()), width = 4, height = h)
+    },
+    # (a nested column beside a flat one)
+    mixed = function(h) {
+      hconcat(
+        vconcat(vconcat(a(), a()), a()),
+        vconcat(a(), a(), a()),
+        width = 6,
+        height = h
+      )
+    },
+    # (an untitled cell under a nested composition: its tick labels sit
+    # where a title track would be)
+    untitled_below = function(h) {
+      vconcat(vconcat(a(), a()), ytitle_cell(NULL), width = 4, height = h)
+    }
+  )
+  for (nm in names(cases)) {
+    for (h in c(2.6, 3, 4)) {
+      s <- layout_scene(cases[[nm]](h))
+      info <- paste(nm, h)
+      w <- if (nm == "mixed") 6 else 4
+      expect_true(ytitles_clear(s), info = info)
+      expect_identical(off_page(s, w, h), character(), info = info)
+    }
+  }
+  # (no title at all would count as clear: on a page with room each keeps
+  # titles)
+  keeps <- list(
+    two_levels = c(4, 2L),
+    nested_below = c(4, 2L),
+    three_levels = c(4, 1L),
+    two_nests = c(4.4, 2L),
+    mixed = c(4, 2L),
+    untitled_below = c(5, 1L)
+  )
+  for (nm in names(keeps)) {
+    k <- keeps[[nm]]
+    s <- layout_scene(cases[[nm]](k[[1]]))
+    expect_gte(
+      nrow(ytitle_boxes(s)),
+      k[[2]],
+      label = paste("titles kept in", nm, "at", k[[1]])
+    )
+    expect_true(ytitles_clear(s), info = nm)
+  }
+  # on a tall page every title fits beside its own panels and is kept
+  s <- layout_scene(cases$two_levels(8))
+  expect_identical(nrow(ytitle_boxes(s)), 3L)
   expect_true(ytitles_clear(s))
 })
