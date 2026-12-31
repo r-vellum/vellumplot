@@ -24,7 +24,11 @@ the tracks its neighbours share: \code{vconcat(a, free(b, side = "l"))}
 lines up the right edges of \code{a}'s and \code{b}'s panels, and \code{b}'s left
 edge sits next to its own y axis. Its panel then takes the share of
 the grid a panel gets less its own tracks on the freed sides, so it
-may come out smaller than its neighbours'.
+may come out smaller than its neighbours', as in patchwork. Where
+that would leave it less than the least panel size, its share grows
+out of the other rows' or columns' panels, down to their own least
+size and keeping the ratio of their \code{widths} or \code{heights}, before the
+composition leaves out titles or labels for it.
 \item \code{"label"}: the panel stays aligned, but the axis title on each freed
 side sits next to the cell's own tick labels, not at the outer edge
 of the tracks its neighbours' wider labels take.

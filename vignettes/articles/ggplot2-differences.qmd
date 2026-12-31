@@ -1164,11 +1164,17 @@ panel by panel; in a tie the smaller count does, so in
 `hconcat(p, p |> facet_wrap(~cyl, ncol = 1))` the faceted plot is the one
 whose panels collapse into one area.
 
-On a page too small for it, the collapsed cell gives up its rows in the
+On a page too small for it, the collapsed cell's panel area first grows
+out of the other rows' (or columns') panels, which keep their least size
+and the ratio of their `heights` (`widths`), until each of its own panels
+has the least size a panel gets. Past that, it gives up its rows in the
 drop order with every other cell, but its inner strips and axes stay: its
 panels squeeze between them, as a lone plot's do, and where even those
 outgrow its panel area they shrink to fit it rather than run past its
-neighbours' panels. patchwork drops nothing.
+neighbours' panels. A spanning cell, and a plot freed with
+`type = "panel"` on some sides (whose own axis sits in its panel area),
+grow the same way. patchwork drops nothing and grows nothing: its
+collapsed and freed panels shrink with the page.
 
 ### A nested composition takes its whole cell area
 

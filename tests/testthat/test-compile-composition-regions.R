@@ -1,0 +1,395 @@
+# A cell whose panel area holds its own tracks (a collapsed faceted cell's
+# strips and axes, a partly freed cell's axis): the grid grows that area to
+# hold them and its panels' floor, out of the other panels down to their
+# floors, and the layout solve counts what it cannot give
+# (`.comp_grow_regions()`, `.comp_floor_tracks()`).
+
+rg_plot <- function(x = "wt", y = "mpg") {
+  vplot(mtcars) |> mark_point(x = .data[[x]], y = .data[[y]])
+}
+rg_f3 <- function() {
+  rg_plot() |> facet_wrap(~cyl, ncol = 1)
+}
+rg_long <- function() {
+  rg_plot("hp", "disp") |>
+    labs(y = "a rather long y axis title\nover two lines")
+}
+# (the least panel size, px)
+rg_min_px <- .PANEL_MIN_MM / 25.4 * 96
+
+# The panels of cell `k` of drawn panels `pn`, top to bottom.
+rg_panels <- function(pn, k) {
+  p <- pn[startsWith(pn$name, sprintf("cell-%d-panel-", k)), , drop = FALSE]
+  p[order(p$y0, p$x0), , drop = FALSE]
+}
+
+# The height (px) of cell `k`'s panel area in drawn panels `pn`.
+rg_height <- function(pn, k) {
+  d <- drawn_cell(pn, k)
+  d[["b"]] - d[["t"]]
+}
+
+test_that("a collapsed faceted cell takes room from the other row's panels before its rows go or its strips shrink", {
+  a <- rg_plot()
+  pb <- rg_plot("hp", "disp") |> labs(y = "two-line\ny title")
+  p <- rg_plot("qsec", "drat")
+  gaps <- function(pn) {
+    f <- rg_panels(pn, 2)
+    f$y0[-1] - f$y1[-nrow(f)]
+  }
+  roomy <- drawn_panels(layout_scene(
+    concat(a, rg_f3(), pb, p, ncol = 2, width = 6, height = 6)
+  ))
+  for (h in c(3, 2.5, 2)) {
+    s <- layout_scene(concat(
+      a,
+      rg_f3(),
+      pb,
+      p,
+      ncol = 2,
+      width = 6,
+      height = h
+    ))
+    pn <- drawn_panels(s)
+    info <- paste(h, "in")
+    # its strips and spacing between its panels keep their size, and each
+    # of its panels keeps the least panel size
+    expect_near(gaps(pn), gaps(roomy), 0.5, info = info)
+    expect_true(
+      all(rg_panels(pn, 2)$y1 - rg_panels(pn, 2)$y0 >= rg_min_px - 0.2),
+      info = info
+    )
+    # the other row gives it room down to its own floor, and its area
+    # still lines up with its neighbour's panel
+    expect_gte(rg_height(pn, 3), rg_min_px - 0.2)
+    expect_near(
+      drawn_cell(pn, 2)[c("t", "b")],
+      drawn_cell(pn, 1)[c("t", "b")],
+      0.01
+    )
+    expect_length(off_page(s, 6, h), 0L)
+  }
+  # where the other row can give all it needs, no row goes
+  s <- layout_scene(concat(a, rg_f3(), pb, p, ncol = 2, width = 6, height = 3))
+  expect_length(scene_warnings(s), 0L)
+})
+
+test_that("a collapsed faceted cell that grows leaves the rows that shrink with their titles on the page", {
+  a <- rg_plot()
+  pb <- rg_plot("hp", "disp") |> labs(y = "two-line\ny title")
+  p <- rg_plot("qsec", "drat")
+  for (h in c(2, 1.75, 1.5)) {
+    s <- layout_scene(concat(
+      a,
+      rg_f3(),
+      pb,
+      p,
+      ncol = 2,
+      width = 6,
+      height = h
+    ))
+    # the y title of the row that gave room wraps to it or goes, and no
+    # text runs off the page
+    expect_identical(off_page(s, 6, h), character(), info = paste(h, "in"))
+  }
+})
+
+test_that("the panels a collapsed cell takes room from keep the ratio of their heights", {
+  a <- rg_plot()
+  p <- rg_plot("qsec", "drat")
+  for (h in c(4, 3, 2.5, 2, 1.75)) {
+    s <- layout_scene(concat(
+      a,
+      rg_f3(),
+      a,
+      p,
+      a,
+      p,
+      ncol = 2,
+      heights = c(1, 3, 1),
+      width = 5,
+      height = h
+    ))
+    pn <- drawn_panels(s)
+    info <- paste(h, "in")
+    # the rows of weights 3 and 1 keep that ratio, and the lighter one its
+    # floor
+    expect_near(rg_height(pn, 3) / rg_height(pn, 5), 3, 0.03, info = info)
+    expect_gte(rg_height(pn, 5), rg_min_px - 0.2)
+    expect_length(off_page(s, 5, h), 0L)
+  }
+})
+
+test_that("a panel area that holds its own tracks never shrinks on a larger page that drops the same", {
+  a <- rg_plot()
+  pb <- rg_plot("hp", "disp") |> labs(y = "two-line\ny title")
+  p <- rg_plot("qsec", "drat")
+  # `size(s)` of each scene of `comp(x)` over `xs`: no smaller on a larger
+  # page whose drops are the same (dropping more frees room, so a smaller
+  # page that drops more may give more)
+  sweep <- function(xs, comp, size) {
+    got <- lapply(xs, function(x) {
+      s <- layout_scene(comp(x))
+      list(size = size(s), drops = paste(scene_warnings(s), collapse = " "))
+    })
+    sizes <- vapply(got, `[[`, 1, "size")
+    drops <- vapply(got, `[[`, "", "drops")
+    same <- drops[-1] == drops[-length(drops)]
+    expect_true(any(same))
+    expect_true(
+      all(diff(sizes)[same] >= -0.5),
+      info = paste(round(sizes), collapse = " ")
+    )
+  }
+  hs <- seq(1.5, 4, by = 0.125)
+  # a collapsed cell's panel area
+  sweep(
+    hs,
+    function(h) concat(a, rg_f3(), pb, p, ncol = 2, width = 6, height = h),
+    function(s) rg_height(drawn_panels(s), 2)
+  )
+  # a spanning cell's
+  sweep(
+    hs,
+    function(h) {
+      concat(rg_f3(), a, p, a, p, design = "AB\nAC\nDE", width = 6, height = h)
+    },
+    function(s) rg_height(drawn_panels(s), 1)
+  )
+  # a partly freed cell's panel with its own axis in it, from the page's
+  # left margin to its panel's right edge
+  sweep(
+    seq(2, 6, by = 0.25),
+    function(w) {
+      hconcat(free(rg_long(), side = "l"), a, p, width = w, height = 3)
+    },
+    function(s) drawn_cell(drawn_panels(s), 1)[["r"]]
+  )
+})
+
+test_that("a plot freed on the left of a narrow composition keeps its tick labels", {
+  a <- rg_plot()
+  for (w in c(1.2, 1.4)) {
+    s <- layout_scene(vconcat(
+      a,
+      free(rg_long(), side = "l"),
+      width = w,
+      height = 2.5
+    ))
+    info <- paste(w, "in")
+    # its own axis takes its room in its panel area, which the drops see:
+    # the titles go, its tick labels stay
+    expect_no_match(
+      paste(scene_warnings(s), collapse = " "),
+      "tick\\s+labels",
+      info = info
+    )
+    pn <- drawn_panels(s)
+    b <- drawn_cell(pn, 2)
+    tx <- drawn_text(s)
+    left <- tx[tx$x1 <= b[["l"]] & tx$y0 >= b[["t"]] & tx$y1 <= b[["b"]], ]
+    expect_gt(nrow(left), 0L)
+    expect_gte(b[["r"]] - b[["l"]], rg_min_px - 0.2)
+    expect_length(off_page(s, w, 2.5), 0L)
+  }
+})
+
+test_that("a plot freed on the left takes its axis out of its own panel area, not its neighbour's", {
+  a <- rg_plot()
+  p <- rg_plot("qsec", "drat")
+  for (wh in list(c(8, 6), c(6, 4))) {
+    w <- wh[1]
+    h <- wh[2]
+    pn <- drawn_panels(layout_scene(
+      vconcat(a, free(rg_long(), side = "l"), width = w, height = h)
+    ))
+    alone <- drawn_panels(layout_scene(vconcat(a, a, width = w, height = h)))
+    info <- paste(w, "x", h, "in")
+    # a's panel stays where it is beside a cell like itself; b's starts
+    # right of it, past b's own wider axis, and both end together
+    expect_near(
+      drawn_cell(pn, 1)[["l"]],
+      drawn_cell(alone, 1)[["l"]],
+      0.01,
+      info = info
+    )
+    expect_gt(drawn_cell(pn, 2)[["l"]], drawn_cell(pn, 1)[["l"]] + 5)
+    expect_near(
+      drawn_cell(pn, 2)[["r"]],
+      drawn_cell(pn, 1)[["r"]],
+      0.01,
+      info = info
+    )
+  }
+  # side by side, its axis comes out of its own column: its panel is
+  # narrower than its neighbours', which keep theirs equal
+  pn <- drawn_panels(layout_scene(
+    hconcat(a, free(rg_long(), side = "l"), p, width = 8, height = 4)
+  ))
+  wd <- function(k) drawn_cell(pn, k)[["r"]] - drawn_cell(pn, k)[["l"]]
+  expect_near(wd(3), wd(1), 0.01)
+  expect_lt(wd(2), wd(1) - 5)
+  expect_near(
+    drawn_cell(pn, 2)[c("t", "b")],
+    drawn_cell(pn, 1)[c("t", "b")],
+    0.01
+  )
+})
+
+test_that("a plot freed on the left beside plain plots keeps its panel above the floor while theirs can give room", {
+  a <- rg_plot()
+  p <- rg_plot("qsec", "drat")
+  for (w in c(2.5, 3, 4, 6)) {
+    s <- layout_scene(
+      hconcat(a, free(rg_long(), side = "l"), p, width = w, height = 3)
+    )
+    pn <- drawn_panels(s)
+    wd <- function(k) drawn_cell(pn, k)[["r"]] - drawn_cell(pn, k)[["l"]]
+    info <- paste(w, "in")
+    # its tops and bottoms match theirs; its panel keeps the floor, and
+    # the plain panels stay equal to each other
+    expect_near(
+      drawn_cell(pn, 2)[c("t", "b")],
+      drawn_cell(pn, 1)[c("t", "b")],
+      0.01,
+      info = info
+    )
+    expect_gte(wd(2), rg_min_px - 0.2)
+    expect_near(wd(3), wd(1), 0.01, info = info)
+    expect_length(off_page(s, w, 3), 0L)
+  }
+})
+
+test_that("a nested composition with a freed plot keeps its tick labels and gets no panel area of its own", {
+  a <- rg_plot()
+  p <- rg_plot("qsec", "drat")
+  for (w in c(2.6, 3, 3.5)) {
+    s <- layout_scene(
+      hconcat(
+        vconcat(a, free(rg_long(), side = "l")),
+        p,
+        width = w,
+        height = 2.5
+      )
+    )
+    info <- paste(w, "in")
+    expect_no_match(
+      paste(scene_warnings(s), collapse = " "),
+      "tick\\s+labels",
+      info = info
+    )
+    pn <- drawn_panels(s)
+    for (k in 1:3) {
+      d <- drawn_cell(pn, k)
+      expect_gte(d[["r"]] - d[["l"]], rg_min_px - 0.2)
+    }
+    expect_length(off_page(s, w, 2.5), 0L)
+  }
+  # neither a nested composition nor a block asks the grid for room
+  comp <- hconcat(
+    vconcat(a, free(rg_long(), side = "l")),
+    rg_plot() |> coord_fixed(),
+    free(rg_long(), side = "l"),
+    width = 6,
+    height = 3
+  )
+  ctx <- .compile_ctx()
+  old <- .ctx_bind(ctx)
+  on.exit(.ctx_bind(old))
+  cp <- .comp_plans(comp, ctx = ctx)
+  glo <- .composition_grid(
+    cp$plans,
+    comp,
+    .resolve_theme(.comp_figure_theme(comp))
+  )
+  cells <- vapply(
+    .comp_region_floors(glo$widths, glo$map, "col"),
+    `[[`,
+    1L,
+    "cell"
+  )
+  expect_identical(cells, 3L)
+  expect_length(.comp_region_floors(glo$heights, glo$map, "row"), 0L)
+})
+
+test_that("compositions with marginal plots, spanning areas and tall side legends keep to the page", {
+  a <- rg_plot()
+  pb <- rg_plot("hp", "disp") |> labs(y = "two-line\ny title")
+  p <- rg_plot("qsec", "drat")
+  leg <- vplot(transform(mtcars, g = factor(rep(1:16, 2)))) |>
+    mark_point(x = wt, y = mpg, color = g)
+  f3leg <- vplot(transform(mtcars, g = factor(rep(1:16, 2)))) |>
+    mark_point(x = wt, y = mpg, color = g) |>
+    facet_wrap(~cyl, ncol = 1)
+  cases <- list(
+    marginal = function() {
+      concat(add_marginal(a, type = "density"), rg_f3(), pb, p, ncol = 2)
+    },
+    span = function() concat(rg_f3(), a, p, design = "AB\nAC"),
+    span_freed = function() {
+      concat(free(rg_long(), side = "l"), a, p, design = "AB\nAC")
+    },
+    tall_legend = function() hconcat(free(leg, side = "l"), a),
+    tall_legend_collapsed = function() concat(a, f3leg, pb, p, ncol = 2)
+  )
+  for (nm in names(cases)) {
+    for (wh in list(c(8, 6), c(6, 4), c(4, 3), c(6, 2), c(3, 2.5))) {
+      x <- cases[[nm]]()
+      x@width <- wh[1]
+      x@height <- wh[2]
+      s <- layout_scene(x)
+      info <- paste(nm, wh[1], "x", wh[2], "in")
+      expect_identical(off_page(s, wh[1], wh[2]), character(), info = info)
+      pn <- drawn_panels(s)
+      pn <- pn[!grepl("legend", pn$name), , drop = FALSE]
+      expect_true(all(pn$x1 > pn$x0 & pn$y1 > pn$y0), info = info)
+    }
+  }
+  # a spanning area lines up with the panels it spans on every page
+  for (h in c(6, 3, 2)) {
+    pn <- drawn_panels(layout_scene(
+      concat(rg_f3(), a, p, design = "AB\nAC", width = 6, height = h)
+    ))
+    expect_near(drawn_cell(pn, 1)[["t"]], drawn_cell(pn, 2)[["t"]], 0.01)
+    expect_near(drawn_cell(pn, 1)[["b"]], drawn_cell(pn, 3)[["b"]], 0.01)
+  }
+})
+
+test_that("a panel area grows only where its share of the grid falls short of its need", {
+  units <- c(
+    vellum::vl_unit(5, "mm"),
+    vellum::vl_unit(1, "null"),
+    vellum::vl_unit(3, "mm"),
+    vellum::vl_unit(1, "null"),
+    vellum::vl_unit(5, "mm")
+  )
+  floors <- list(list(cell = 1L, idx = 2L, need = 40))
+  # (the content is 13 mm of fixed tracks and the flexible room)
+  share <- function(u, avail) {
+    p <- .unit_parts(u)
+    room <- avail - sum(p$mm[p$weight == 0])
+    p$weight * room / sum(p$weight)
+  }
+  # its share holds its need: the tracks are as they were
+  expect_identical(.comp_grow_regions(units, floors, c(2L, 4L), 120), units)
+  # its share falls short: it takes its need, the other track the rest
+  got <- share(.comp_grow_regions(units, floors, c(2L, 4L), 63), 63)
+  expect_near(got[c(2, 4)], c(40, 10), 1e-6)
+  # the other track stops at its floor; the area takes what is left
+  got <- share(.comp_grow_regions(units, floors, c(2L, 4L), 40), 40)
+  expect_near(got[c(2, 4)], c(27 - .PANEL_MIN_MM, .PANEL_MIN_MM), 1e-6)
+  # nothing to take from: unchanged
+  expect_identical(.comp_grow_regions(units, floors, c(2L, 4L), Inf), units)
+  both <- list(list(cell = 1L, idx = c(2L, 4L), need = 40))
+  expect_identical(.comp_grow_regions(units, both, c(2L, 4L), 40), units)
+  # a larger content never gives the area less
+  area <- vapply(
+    seq(20, 140, by = 5),
+    function(avail) {
+      share(.comp_grow_regions(units, floors, c(2L, 4L), avail), avail)[2]
+    },
+    1
+  )
+  # (the weights keep about seven digits)
+  expect_true(all(diff(area) >= -1e-4))
+})

@@ -1430,6 +1430,133 @@ NULL
   )
 }
 
+# The panel areas among the cells of grid map `map` (`.composition_grid()`)
+# that collapse their panels in direction `dir` ("col" / "row"), and so
+# hold their own tracks inside them (`region$inner_mm`), on the grid's
+# tracks `units` of that direction: per such cell (`cell`) the flexible
+# tracks its panel area covers (`idx`) and the mm they must take for it
+# to hold its own tracks and give its smallest panel `.PANEL_MIN_MM`
+# (`need`), less the grid's fixed tracks inside it, which it reaches over.
+# Its panels share that room by their weights, so the floor of the whole
+# area is the least panel's floor scaled by their weights.
+.comp_region_floors <- function(units, map, dir) {
+  p <- .unit_parts(units)
+  out <- list()
+  for (i in seq_along(map)) {
+    rg <- map[[i]]$region
+    wts <- rg$weights[[dir]]
+    if (
+      !isTRUE(rg$collapsed[[dir]]) ||
+        !length(wts) ||
+        !all(is.finite(wts) & wts > 0)
+    ) {
+      next
+    }
+    ends <- if (dir == "col") rg$cols else rg$rows
+    ix <- seq(ends[1], ends[2])
+    flex <- p$weight[ix] > 0
+    if (!any(flex)) {
+      next
+    }
+    fixed <- sum(p$mm[ix][!flex], na.rm = TRUE)
+    panels <- .PANEL_MIN_MM * sum(wts) / min(wts)
+    out[[length(out) + 1L]] <- list(
+      cell = i,
+      idx = ix[flex],
+      need = rg$inner_mm[[dir]] + panels - fixed
+    )
+  }
+  out
+}
+
+# The `null` unit (mm) at which the smallest of the panel tracks `panel`
+# (grid indices) among the tracks `units` gets `.PANEL_MIN_MM`: each
+# flexible track's floor is its weight times it, so the floors keep the
+# tracks' ratios (`widths`, `heights`). NA without panel tracks.
+.comp_floor_unit <- function(units, panel) {
+  w <- .unit_parts(units)$weight[panel]
+  w <- w[w > 0]
+  if (!length(w)) NA_real_ else .PANEL_MIN_MM / min(w)
+}
+
+# The grid tracks `units` of one direction with their flexible tracks
+# weighted again so each panel area of `floors` (`.comp_region_floors()`)
+# takes the mm it needs, on a content length of `avail` mm: the flexible
+# room (`avail` less the fixed tracks) is shared out with each area's
+# tracks taking at least their part of its need (the most any area over
+# them asks), and the other flexible tracks the rest by their weights.
+# Those keep their floors (`.comp_floor_unit()` of the panel tracks
+# `panel`): where the room cannot give every area its need over them,
+# the areas share what is left above the floors in proportion to what
+# they lack, and the solve's drops take the rest
+# (`.comp_track_model()`). An area grows only as far as its need, and
+# only when its share falls short of it; every share grows with
+# `avail`, so a larger page never gives an area less. The tracks come
+# back as they are when no area falls short, the length is unknown, or
+# every flexible track lies under an area (no other track can give
+# room).
+.comp_grow_regions <- function(units, floors, panel, avail) {
+  if (!length(floors) || !is.finite(avail)) {
+    return(units)
+  }
+  p <- .unit_parts(units)
+  w <- p$weight
+  flex <- w > 0
+  phi <- .comp_floor_unit(units, panel)
+  room <- avail - sum(p$mm[!flex], na.rm = TRUE)
+  if (!is.finite(phi) || !is.finite(room) || room <= 0) {
+    return(units)
+  }
+  # (the unit each track's areas ask of it)
+  ask <- numeric(length(w))
+  for (f in floors) {
+    wr <- sum(w[f$idx])
+    if (wr > 0 && is.finite(f$need)) {
+      ask[f$idx] <- pmax(ask[f$idx], f$need / wr)
+    }
+  }
+  other <- flex & ask == 0
+  u <- room / sum(w[flex])
+  if (!any(other) || u >= max(ask)) {
+    return(units)
+  }
+  # The unit of the other tracks with every area at its need: the room
+  # `sum(w * pmax(u, ask))` takes grows with `u`, piecewise linearly.
+  at <- sort(unique(c(0, ask[flex])))
+  took <- vapply(at, function(x) sum(w[flex] * pmax(x, ask[flex])), 1)
+  if (took[1] <= room) {
+    k <- max(which(took <= room))
+    slope <- sum(w[flex & ask <= at[k]])
+    u <- at[k] + (room - took[k]) / slope
+  } else {
+    u <- 0
+  }
+  if (u >= phi) {
+    unit <- pmax(u, ask)
+  } else {
+    # (the other tracks at their floors; the areas share the rest above
+    # theirs by what they lack)
+    lack <- sum(w[flex] * pmax(ask[flex] - phi, 0))
+    lam <- (room - phi * sum(w[flex])) / lack
+    if (!is.finite(lam) || lam <= 0) {
+      return(units)
+    }
+    u <- phi
+    unit <- phi + min(lam, 1) * pmax(ask - phi, 0)
+  }
+  grown <- flex & unit > u
+  do.call(
+    c,
+    lapply(seq_along(units), function(j) {
+      if (grown[[j]]) {
+        vellum::vl_unit(w[[j]] * unit[[j]] / u, "null")
+      } else {
+        units[j]
+      }
+    })
+  )
+}
+
 # Draw aligned cell plan `pl`, cell `i` of the solved grid `glo` whose
 # panel area spans several columns or rows (`.comp_cell_tracks()`), into
 # its area: in a direction its panel area spans, on its own tracks with
@@ -1687,28 +1814,17 @@ NULL
 # labels (`.comp_block_polar_drop()`) is short too, at size 0, so only a step
 # that keeps its labels grows it. A nested composition is short when its own
 # grid is (`.comp_nested_short()`), its plans kept in the environment `cache`
-# between calls. An aligned cell that lays out some sides of direction `dir`
-# itself (`.comp_own_sides()`), or whose panels collapse into one panel area in
-# `dir` (`pl$collapse`), is short too while its panels, which share its region
-# with its own tracks there (or its strips and axes between them), get less than
-# `.PANEL_MIN_MM`: the track model does not see those tracks, so the steps that
-# grow its panels (its own tracks' kinds among them) are taken for it as for a
-# block. Empty when the grid has no such cell or its size is unknown.
+# between calls. An aligned cell whose panel area holds its own tracks (a
+# spanning, mismatched or partly freed cell's) is not a block: the track
+# model counts its need (`.comp_floor_tracks()`). Empty when the grid has no
+# block or its size is unknown.
 .comp_blocks_short <- function(lay, page, dir, kind, cache = new.env()) {
   blocks <- which(vapply(
     lay$plans,
     function(pl) .comp_block(pl) && (!is.null(pl$build) || !is.null(pl$nested)),
     NA
   ))
-  sides <- if (dir == "row") c("t", "b") else c("l", "r")
-  own <- which(vapply(
-    lay$plans,
-    function(pl) {
-      any(.comp_own_sides(pl)[sides]) || isTRUE(pl$collapse[[dir]])
-    },
-    NA
-  ))
-  if (!length(blocks) && !length(own)) {
+  if (!length(blocks)) {
     return(numeric())
   }
   one <- .comp_null_mm(lay$glo, lay$m, page)
@@ -1716,17 +1832,6 @@ NULL
     return(numeric())
   }
   out <- numeric()
-  if (length(own)) {
-    grid_mm <- .comp_grid_mm(lay$glo, one)
-    for (i in own) {
-      pm <- .comp_cell_panel_mm(lay$glo, i, grid_mm)[[
-        if (dir == "row") "h" else "w"
-      ]]
-      if (.panel_short(pm)) {
-        out[[as.character(i)]] <- pm
-      }
-    }
-  }
   for (i in blocks) {
     pl <- lay$plans[[i]]
     box <- .comp_block_box(lay$glo, i, one, lay$m)
@@ -1790,7 +1895,7 @@ NULL
     box$mm[2],
     box$mm[1]
   )
-  tk <- .comp_track_model(glo, cp$plans, comp)
+  tk <- .comp_track_model(glo, cp$plans, comp, floors = TRUE)
   before <- names(.DROP_TABLE)[seq_len(match(kind, names(.DROP_TABLE)) - 1L)]
   st <- list(comp = comp, plans = cp$plans, figguides = figguides)
   steps <- Filter(
@@ -2674,9 +2779,34 @@ NULL
       }
     }
   }
+  # A panel area that holds its own tracks (a spanning, mismatched or
+  # partly freed cell's) grows to hold them and its panels' floor where
+  # its share of the grid would not (`.comp_grow_regions()`): the grid's
+  # other flexible tracks give it room down to their own floors. The
+  # tracks as merged are kept too, which the layout solve's track model
+  # reads (`.comp_track_model()`).
+  panel_idx <- function(mg, g, id) {
+    unlist(Map(function(m, gi) gi[m$id == id], mg, g))
+  }
+  base_w <- .tk_units(W)
+  base_h <- .tk_units(H)
+  widths <- .comp_grow_regions(
+    base_w,
+    .comp_region_floors(base_w, map, "col"),
+    panel_idx(cols, gcol, "panel-col"),
+    avail_w
+  )
+  heights <- .comp_grow_regions(
+    base_h,
+    .comp_region_floors(base_h, map, "row"),
+    panel_idx(rows, grow, "panel-row"),
+    avail_h
+  )
   list(
-    widths = .tk_units(W),
-    heights = .tk_units(H),
+    widths = widths,
+    heights = heights,
+    base_widths = base_w,
+    base_heights = base_h,
     ncol_total = length(W$u),
     map = map,
     tags = ctags,
@@ -2723,8 +2853,13 @@ NULL
 # is `wrapped`, whether its labels `thin`, the first `overrun` and the first
 # (most urgent) `drop` priority. The figure's own tracks have `block` 0: its bands are named
 # `fig-title`, `fig-subtitle` and `fig-caption`, its collected legend
-# `fig-legend`, the rest (gaps, tag bands) have no id.
-.comp_track_model <- function(glo, plans, comp) {
+# `fig-legend`, the rest (gaps, tag bands) have no id. With `floors`, the
+# model the layout solve reads: its `null` weights the tracks' as merged,
+# before the grid grows the panel areas that hold their own tracks
+# (`glo$base_widths`, `.comp_grow_regions()`), and with the rows that count
+# what those areas need beyond their tracks' floors (`.comp_floor_tracks()`,
+# with no grid index).
+.comp_track_model <- function(glo, plans, comp, floors = FALSE) {
   cols <- glo$merged$cols
   rows <- glo$merged$rows
   gcol <- glo$merged$gcol
@@ -2826,13 +2961,86 @@ NULL
     )
   )
   out <- out[order(out$dir, out$index), , drop = FALSE]
-  wp <- .unit_parts(glo$widths)
-  hp <- .unit_parts(glo$heights)
+  widths <- if (floors) glo$base_widths %||% glo$widths else glo$widths
+  heights <- if (floors) glo$base_heights %||% glo$heights else glo$heights
+  wp <- .unit_parts(widths)
+  hp <- .unit_parts(heights)
   col <- out$dir == "col"
   out$mm <- ifelse(col, wp$mm[out$index], hp$mm[out$index])
   out$null <- ifelse(col, wp$weight[out$index], hp$weight[out$index])
+  if (floors) {
+    out <- rbind(
+      out,
+      .comp_floor_tracks(out, widths, glo$map, plans, "col"),
+      .comp_floor_tracks(out, heights, glo$map, plans, "row")
+    )
+  }
   rownames(out) <- NULL
   out
+}
+
+# The rows the layout solve's track model (`.comp_track_model()`, `tk`
+# so far, on the grid's tracks `units` of direction `dir` as merged) adds
+# for the panel areas of grid map `map` that hold their own tracks
+# (`.comp_region_floors()`) and need more than the floor of the flexible
+# tracks they cover: the room the grid grows them by
+# (`.comp_grow_regions()`) comes out of the other tracks, so the solve
+# counts it as a fixed need. Per such area of cell plan `plans[[i]]`, its
+# own tracks inside it, named and ranked for the drops as the cell's
+# (so leaving one out frees its room), and one track without a name for
+# the rest: its panels' floor less the grid's fixed tracks it reaches over
+# and the floor of its flexible tracks. The panels of the grid then come
+# out short (`.panel_extent()`) exactly when the other tracks at their
+# floors leave an area less than it needs. None when every area fits
+# within its tracks' floors.
+.comp_floor_tracks <- function(tk, units, map, plans, dir) {
+  floors <- .comp_region_floors(units, map, dir)
+  panel <- tk$index[tk$dir == dir & tk$id %in% c("panel-col", "panel-row")]
+  phi <- .comp_floor_unit(units, panel)
+  if (!length(floors) || !is.finite(phi)) {
+    return(NULL)
+  }
+  w <- .unit_parts(units)$weight
+  out <- list()
+  for (f in floors) {
+    extra <- f$need - phi * sum(w[f$idx])
+    if (!is.finite(extra) || extra <= 0) {
+      next
+    }
+    pl <- plans[[f$cell]]
+    rg <- map[[f$cell]]$region
+    own <- .unit_parts(
+      if (dir == "col") pl$lay$widths else .lay_heights(pl$lay)
+    )
+    at <- if (dir == "col") pl$lay$panel_col else pl$lay$panel_row
+    sd <- rg$own[if (dir == "col") c("l", "r") else c("t", "b")]
+    idx <- seq(
+      if (sd[[1]]) 1L else min(at),
+      if (sd[[2]]) length(own$mm) else max(at)
+    )
+    idx <- idx[own$weight[idx] == 0 & !is.na(own$mm[idx])]
+    ptk <- pl$tracks[pl$tracks$dir == dir, , drop = FALSE]
+    inner <- ptk[match(idx, ptk$index), , drop = FALSE]
+    n <- length(idx) + 1L
+    out[[length(out) + 1L]] <- data.frame(
+      dir = rep(dir, n),
+      index = rep(NA_integer_, n),
+      block = rep(NA_integer_, n),
+      id = c(inner$id, NA_character_),
+      k = c(inner$k, 1L),
+      natural_mm = rep(NA_real_, n),
+      min_mm = rep(NA_real_, n),
+      wrap = rep(NA_character_, n),
+      wrapped = rep(NA, n),
+      thin = rep(NA, n),
+      overrun = rep(NA_character_, n),
+      drop = c(inner$drop, NA_integer_),
+      mm = c(own$mm[idx], extra - sum(own$mm[idx])),
+      null = rep(0, n),
+      stringsAsFactors = FALSE
+    )
+  }
+  do.call(rbind, out)
 }
 
 # A cell's layout placed in the composition grid: its track indices moved to
@@ -4631,7 +4839,9 @@ NULL
     lay0,
     st,
     layout = layout,
-    tracks = function(lay) .comp_track_model(lay$glo, lay$plans, comp),
+    tracks = function(lay) {
+      .comp_track_model(lay$glo, lay$plans, comp, floors = TRUE)
+    },
     room = function(lay) {
       c(
         w = page[1] * 25.4 - lay$m[2] - lay$m[4],
