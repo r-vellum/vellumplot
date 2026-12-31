@@ -1159,3 +1159,66 @@ test_that("a faceted date cell beside plain cells picks its breaks for the panel
   }
   expect_gt(checked, 0L)
 })
+
+test_that("a faceted date cell with panels sized by their ranges fits its widest panel", {
+  skip_on_cran()
+  start <- min(refit_year$d)
+  ranged <- rbind(
+    transform(refit_year, g = "a"),
+    transform(refit_year[refit_year$d <= start + 117, ], g = "b"),
+    transform(refit_year[refit_year$d <= start + 57, ], g = "c")
+  )
+  plain <- vplot(refit_year) |> mark_line(x = d, y = v)
+  cases <- list(
+    x = hconcat(
+      plain,
+      plain,
+      vplot(ranged) |>
+        mark_line(x = d, y = v) |>
+        facet_grid(cols = vars(g), scales = "free_x", space = "free_x"),
+      width = 10,
+      height = 3
+    ),
+    y = vconcat(
+      plain,
+      plain,
+      vplot(ranged) |>
+        mark_line(x = v, y = d) |>
+        facet_grid(rows = vars(g), scales = "free_y", space = "free_y"),
+      width = 4,
+      height = 10
+    )
+  )
+  solve_refit <- vellumplot:::.comp_solve_refit
+  for (aes in names(cases)) {
+    final <- NULL
+    local_mocked_bindings(
+      .comp_solve_refit = function(...) {
+        final <<- solve_refit(...)
+        final
+      }
+    )
+    s <- suppressWarnings(vellum::as_vellum_scene(cases[[aes]]))
+    pn <- drawn_panels(s)
+    pn <- pn[startsWith(pn$name, "cell-3-panel-"), , drop = FALSE]
+    len <- if (aes == "x") pn$x1 - pn$x0 else pn$y1 - pn$y0
+    # (the panels are drawn by their ranges; the fit measures the longest)
+    expect_true(max(len) > 2 * stats::median(len), info = aes)
+    drawn <- max(len) / 96 * 25.4
+    b <- final$plans[[3]]$build
+    p <- b$ctx$fit_read$picks[[aes]]
+    expect_false(is.null(p), info = aes)
+    prev <- vellumplot:::.ctx_bind(b$ctx)
+    fitted <- p$panel()
+    d <- c(0, 0)
+    d[[p$side]] <- drawn - fitted
+    at_drawn <- as.numeric(p$again(d)$breaks)
+    vellumplot:::.ctx_bind(prev)
+    # the cell draws the breaks a fit to its longest drawn panel picks
+    expect_identical(as.numeric(p$breaks), at_drawn, info = aes)
+    if (aes == "x") {
+      # (rebuilt for the grid's panel: fitted to the panel it draws)
+      expect_near(fitted, drawn, 1)
+    }
+  }
+})

@@ -1035,11 +1035,12 @@ compose_annotation <- function(
 # cell's axis tracks are taken (the merge giving each cell its row's and
 # column's widest), so a cell beside one with a wide axis gets less panel
 # than its share of the whole box would leave it. A provisional grid:
-# before the solve wraps, spaces and drops. The mm of one panel (w / h per
-# cell: its panels' share of its panel area, each with its panel count per
-# side as attribute `count`) are its attribute `panel`. NULL entries for
-# the cells that are not aligned, and all of them when the grid leaves no
-# room.
+# before the solve wraps, spaces and drops. The mm of the panel each
+# cell's fit measures (w / h per cell: the heaviest panel's share of its
+# panel area, with the panel area over that share per side as attribute
+# `count`, and `weighted` TRUE where the panels' weights differ) are its
+# attribute `panel`. NULL entries for the cells that are not aligned, and
+# all of them when the grid leaves no room.
 .comp_grid_fit_pages <- function(comp, plans, rt0, figguides, box_mm, place) {
   out <- vector("list", length(plans))
   own <- c(comp@width, comp@height)
@@ -1079,12 +1080,33 @@ compose_annotation <- function(
       c(fixed(pl$lay$widths), fixed(.lay_heights(pl$lay))) +
       c(pm[2] + pm[4], pm[1] + pm[3])) /
       25.4
-    # (one panel's length: its panels share the region's panel mm)
+    # (the panel the fit measures, the heaviest along each side, takes its
+    # weight's share of the region's panel mm: an equal share each, unless
+    # `facet_grid(space = "free")` weighs them by their ranges)
+    share <- c(
+      .lay_panel_share(pl$lay$widths, pl$lay$panel_col),
+      .lay_panel_share(.lay_heights(pl$lay), pl$lay$panel_row)
+    )
     n <- c(length(unique(pl$lay$panel_col)), length(unique(pl$lay$panel_row)))
-    panels[[i]] <- structure(panel / n, count = n)
+    panels[[i]] <- structure(
+      panel * share,
+      count = 1 / share,
+      weighted = any(abs(share * n - 1) > 1e-6)
+    )
   }
   attr(out, "panel") <- panels
   out
+}
+
+# The share of its panels' room the heaviest panel track among `tracks`
+# (track indices into the units `units`) takes: its null weight over all
+# of theirs, 1 / n for n tracks of equal weight.
+.lay_panel_share <- function(units, tracks) {
+  w <- .unit_parts(units[unique(tracks)])$weight
+  if (!length(w) || !all(is.finite(w)) || sum(w) <= 0) {
+    return(1)
+  }
+  max(w) / sum(w)
 }
 
 # The rows a composition's figure bands take for the date-break fit of its
@@ -1214,10 +1236,11 @@ compose_annotation <- function(
 # asking. `panel` (mm, w / h) is one panel the box `page` gives, when
 # known: where it or the first box's is very small, the cell is built
 # again on `page` without asking. The difference is per panel: a cell
-# with several panels along a side (attribute `count` of `panel`) shares
-# the difference of the two boxes out between them, so each panel takes
-# its part, not all of it. Where the breaks change, the cell is built
-# again on the first box with that difference as its fit shift, so its
+# with several panels along a side shares the difference of the two boxes
+# out between them by their weights, so the panel its fit measures takes
+# its own part (one over attribute `count` of `panel`), not all of it.
+# Where the breaks change, the cell is built again on the first box with
+# that difference as its fit shift, so its
 # fit finds the panel layouts the question measured. A build without a
 # record, or whose collected guides change (the room its legend takes
 # changes too), is built again on `page` itself.
@@ -1238,6 +1261,21 @@ compose_annotation <- function(
   shift <- old$shift %||% c(0, 0)
   n <- attr(panel, "count") %||% c(1L, 1L)
   d <- (unname(page) - unname(old$page)) * 25.4 / n - shift
+  prev <- .ctx_bind(build$ctx)
+  on.exit(.ctx_bind(prev), add = TRUE)
+  # (panels of unequal weights, which the composition does not ask again
+  # after its solve (`.comp_refit_panel_one()`), take on a fitted side the
+  # difference between the grid's panel and the one the fit measured: the
+  # boxes' difference misses how the fixed tracks beside the panels,
+  # end-label spacers among them, differ between the cell laid out alone
+  # and on the grid)
+  if (isTRUE(attr(panel, "weighted"))) {
+    for (p in picks) {
+      if (is.function(p$panel) && !is.null(p$side)) {
+        d[[p$side]] <- unname(panel)[[p$side]] - p$panel()
+      }
+    }
+  }
   if (all(abs(d) < 0.5)) {
     return(NULL)
   }
@@ -1246,8 +1284,6 @@ compose_annotation <- function(
   if (!is.null(panel) && any(pmin(panel, panel - d) < .FIT_SHIFT_MIN_MM)) {
     return(anew)
   }
-  prev <- .ctx_bind(build$ctx)
-  on.exit(.ctx_bind(prev), add = TRUE)
   for (p in picks) {
     again <- p$again(d)
     if (
