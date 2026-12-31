@@ -743,6 +743,87 @@ test_that("x tick labels whose words a wrap cannot break keep one line and thin 
   expect_true(.any_wrap(lay$xwrap_mm))
 })
 
+test_that("wrapped x tick labels with a word wider than their slot thin rather than overprint", {
+  kw <- paste0("Pneumonoultramicroscopic disease ", letters[1:8])
+  p <- vplot(data.frame(k = factor(kw, levels = kw), v = 1:8)) |>
+    mark_bar(x = k, y = v)
+  sized <- function(w, h) {
+    q <- p
+    q@width <- w
+    q@height <- h
+    q
+  }
+  # the ink boxes of the drawn x tick labels of scene `s`, left to right
+  x_labels <- function(s) {
+    tx <- drawn_text(s)
+    tx <- tx[grepl("disease", tx$label, fixed = TRUE), , drop = FALSE]
+    tx[order(tx$x0), , drop = FALSE]
+  }
+  scenes <- list(
+    lone_3in = list(s = layout_scene(sized(3, 3)), w = 3, h = 3, n = 8L),
+    lone_5in = list(s = layout_scene(sized(5, 3)), w = 5, h = 3, n = 8L),
+    hconcat = list(
+      s = layout_scene(hconcat(p, p, width = 6, height = 3)),
+      w = 6,
+      h = 3,
+      n = 16L
+    )
+  )
+  for (nm in names(scenes)) {
+    sc <- scenes[[nm]]
+    xl <- x_labels(sc$s)
+    n <- nrow(xl)
+    expect_gt(n, 0L, label = nm)
+    # each kept label clear of the next one and of the page edge
+    if (n > 1L) {
+      expect_true(all(xl$x0[-1] >= xl$x1[-n] - 0.5), info = nm)
+    }
+    expect_identical(off_page(sc$s, sc$w, sc$h), character(), info = nm)
+    # they were thinned, and still wrap at their spaces
+    expect_lt(n, sc$n)
+    expect_true(all(grepl("\n", xl$label, fixed = TRUE)), info = nm)
+  }
+  # in the hconcat(), a label that would reach into the other cell is left
+  # out: the left cell's labels end before the right cell's y tick labels
+  s <- scenes$hconcat$s
+  pn <- drawn_panels(s)
+  gap <- c(drawn_cell(pn, 1)[["r"]], drawn_cell(pn, 2)[["l"]])
+  tx <- drawn_text(s)
+  y_ticks <- tx[grepl("^[0-9]+$", tx$label) & tx$x0 > gap[1] & tx$x1 < gap[2], ]
+  expect_gt(nrow(y_ticks), 0L)
+  xl <- x_labels(s)
+  left <- xl[(xl$x0 + xl$x1) / 2 < mean(gap), , drop = FALSE]
+  expect_true(all(left$x1 <= min(y_ticks$x0) + 0.5))
+  # wide enough for every label once wrapped (the long word hyphenated),
+  # none is left out
+  xl <- x_labels(layout_scene(sized(12, 3)))
+  expect_identical(nrow(xl), 8L)
+  expect_true(all(xl$x0[-1] >= xl$x1[-8] - 0.5))
+})
+
+test_that("wrapped secondary x tick labels are measured in their own, larger font", {
+  kw <- paste0("Pneumonoultra ", letters[1:6], " volcano")
+  sec <- function(w, size) {
+    vplot(mtcars, width = w, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_x_continuous(
+        sec.axis = sec_axis(~., breaks = 1:6 * 0.7 + 1, labels = kw)
+      ) |>
+      theme(axis.text.x.top = element_text(size = size))
+  }
+  for (k in list(c(5, 14), c(6, 18))) {
+    s <- layout_scene(sec(k[[1]], k[[2]]))
+    tx <- drawn_text(s)
+    tx <- tx[grepl("Pneumonoultra", tx$label, fixed = TRUE), , drop = FALSE]
+    tx <- tx[order(tx$x0), , drop = FALSE]
+    n <- nrow(tx)
+    info <- paste(k, collapse = " in, size ")
+    expect_gt(n, 1L, label = info)
+    expect_lt(n, 6L, label = info)
+    expect_true(all(tx$x0[-1] >= tx$x1[-n] - 0.5), info = info)
+  }
+})
+
 test_that("kept y tick labels of a short facet_grid() do not overlap", {
   el <- .resolve_theme(.theme_default())[["axis.text.y"]]
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
