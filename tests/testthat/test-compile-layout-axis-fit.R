@@ -1099,3 +1099,63 @@ test_that("a date cell built again after the solve warns only for what its first
   # each cell's removed row is reported once, however often it is built
   expect_length(grep("^Removed", got), 2L)
 })
+
+test_that("a faceted date cell beside plain cells picks its breaks for the panel it draws", {
+  skip_on_cran()
+  yr3 <- rbind(
+    transform(refit_year, g = "a"),
+    transform(refit_year, g = "b"),
+    transform(refit_year, g = "c")
+  )
+  plain <- vplot(refit_year) |> mark_line(x = d, y = v)
+  faceted <- list(
+    wrap = vplot(yr3) |> mark_line(x = d, y = v) |> facet_wrap(~g, nrow = 1),
+    grid = vplot(yr3) |> mark_line(x = d, y = v) |> facet_grid(cols = vars(g))
+  )
+  solve_refit <- vellumplot:::.comp_solve_refit
+  checked <- 0L
+  for (kind in names(faceted)) {
+    fc <- faceted[[kind]]
+    for (w in seq(5, 9, by = 0.5)) {
+      # the plans the composition is drawn from
+      final <- NULL
+      local_mocked_bindings(
+        .comp_solve_refit = function(...) {
+          final <<- solve_refit(...)
+          final
+        }
+      )
+      s <- suppressWarnings(vellum::as_vellum_scene(
+        hconcat(plain, plain, fc, width = w, height = 3)
+      ))
+      expect_false(is.null(final))
+      pn <- drawn_panels(s)
+      pn <- pn[grepl("^cell-3-panel-", pn$name), , drop = FALSE]
+      drawn <- (pn$x1[1] - pn$x0[1]) / 96 * 25.4
+      b <- final$plans[[3]]$build
+      p <- b$ctx$fit_read$picks$x
+      expect_false(is.null(p))
+      prev <- vellumplot:::.ctx_bind(b$ctx)
+      fitted <- p$panel()
+      breaks_at <- function(len) {
+        as.numeric(p$again(c(len - fitted, 0))$breaks)
+      }
+      # (a width whose breaks change within a millimetre of the drawn
+      # panel is left out, so a font's metrics cannot tip it)
+      steady <- identical(breaks_at(drawn - 1), breaks_at(drawn + 1))
+      at_drawn <- breaks_at(drawn)
+      vellumplot:::.ctx_bind(prev)
+      if (!steady) {
+        next
+      }
+      checked <- checked + 1L
+      # the cell draws the breaks a fit to its drawn panel picks
+      expect_identical(
+        as.numeric(p$breaks),
+        at_drawn,
+        info = paste(kind, w, "in")
+      )
+    }
+  }
+  expect_gt(checked, 0L)
+})
