@@ -55,3 +55,48 @@ test_that("a long column of stacked y titles keeps every title that fits beside 
   expect_identical(nrow(ytitle_boxes(s)), 4L)
   expect_true(ytitles_clear(s))
 })
+
+test_that("y titles stacked across nested compositions keep clear of each other and of the tick labels", {
+  a <- function() ytitle_cell(ytitle_word)
+  cases <- list(
+    two_levels = function(h) {
+      vconcat(vconcat(a(), a()), a(), width = 4, height = h)
+    },
+    nested_below = function(h) {
+      vconcat(a(), vconcat(a(), a()), width = 4, height = h)
+    },
+    three_levels = function(h) {
+      vconcat(vconcat(vconcat(a(), a()), a()), a(), width = 4, height = h)
+    },
+    two_nests = function(h) {
+      vconcat(vconcat(a(), a()), vconcat(a(), a()), width = 4, height = h)
+    },
+    # (a nested column beside a flat one)
+    mixed = function(h) {
+      hconcat(
+        vconcat(vconcat(a(), a()), a()),
+        vconcat(a(), a(), a()),
+        width = 6,
+        height = h
+      )
+    },
+    # (an untitled cell under a nested composition: its tick labels sit
+    # where a title track would be)
+    untitled_below = function(h) {
+      vconcat(vconcat(a(), a()), ytitle_cell(NULL), width = 4, height = h)
+    }
+  )
+  for (nm in names(cases)) {
+    for (h in c(2.6, 3, 4)) {
+      s <- layout_scene(cases[[nm]](h))
+      info <- paste(nm, h)
+      w <- if (nm == "mixed") 6 else 4
+      expect_true(ytitles_clear(s), info = info)
+      expect_identical(off_page(s, w, h), character(), info = info)
+    }
+  }
+  # on a tall page every title fits beside its own panels and is kept
+  s <- layout_scene(cases$two_levels(8))
+  expect_identical(nrow(ytitle_boxes(s)), 3L)
+  expect_true(ytitles_clear(s))
+})

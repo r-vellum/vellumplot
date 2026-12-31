@@ -1981,7 +1981,10 @@ NULL
 # the room its end tick labels may overhang into (the `trim` and
 # `trim_room` of its placement), and the distance from its block's top and
 # bottom edges to the page's (`page_room` of its placement, from the
-# figure's own, `page_room`, mm).
+# figure's own, `page_room`, mm), which its y titles may reach into, less
+# what the cells above and below it in its column keep for themselves
+# (`plans`, the cells' plans, `.comp_block_title_caps()`; `page_room2`
+# for its secondary titles).
 .comp_block_draw <- function(
   scene,
   pl,
@@ -1989,7 +1992,9 @@ NULL
   i,
   null_mm = NULL,
   m = c(0, 0, 0, 0),
-  page_room = c(0, 0)
+  page_room = c(0, 0),
+  plans = NULL,
+  page_room2 = page_room
 ) {
   box <- .comp_block_box(glo, i, null_mm, m)
   scene <- vellum::vl_push(
@@ -2021,10 +2026,22 @@ NULL
   if (!is.null(null_mm) && all(is.finite(null_mm))) {
     h <- .comp_grid_mm(glo, null_mm)$h
     h[is.na(h)] <- 0
-    pl$place$page_room <- c(
-      page_room[1] + m[1] + sum(h[seq_len(box$rows[1] - 1L)]),
-      page_room[2] + m[3] + sum(h[-seq_len(box$rows[2])])
+    past <- c(
+      m[1] + sum(h[seq_len(box$rows[1] - 1L)]),
+      m[3] + sum(h[-seq_len(box$rows[2])])
     )
+    pl$place$page_room <- page_room + past
+    pl$place$page_room2 <- page_room2 + past
+    if (!is.null(plans)) {
+      pl$place$page_room <- pmin(
+        pl$place$page_room,
+        .comp_block_title_caps(plans, glo, i, h, FALSE)
+      )
+      pl$place$page_room2 <- pmin(
+        pl$place$page_room2,
+        .comp_block_title_caps(plans, glo, i, h, TRUE)
+      )
+    }
   }
   place <- .comp_nested_refit(pl, box)
   scene <- .draw_composition(
@@ -3453,7 +3470,9 @@ NULL
   # page of its own, the rest of its parent's figure for a nested one,
   # which a y title centred on its panels may reach into)
   page_room <- place$page_room %||% c(0, 0)
+  page_room2 <- place$page_room2 %||% page_room
   attr(m, "page_room") <- page_room
+  attr(m, "page_room2") <- page_room2
   # End tick labels of the cells on the figure's edge get the room the margin
   # and the tracks outside them cannot give, as a single plot's do:
   # the spacer widens the margin frame, so no grid index moves.
@@ -3658,7 +3677,17 @@ NULL
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (.comp_block(pl) && isTRUE(pl$drawn)) {
-      scene <- .comp_block_draw(scene, pl, glo, i, one$mm, m, page_room)
+      scene <- .comp_block_draw(
+        scene,
+        pl,
+        glo,
+        i,
+        one$mm,
+        m,
+        page_room,
+        plans,
+        page_room2
+      )
     }
   }
   for (i in seq_along(plans)) {
@@ -4043,6 +4072,113 @@ NULL
   if (sec) cell$c + (cell$cs %||% 1L) - 1L else cell$c
 }
 
+# May composition `x` (a nested block's) draw a y title (`sec`: a
+# secondary one)? It holds a plot whose y title is not blanked with
+# `labs(y = "")` (and, for a secondary one, a scale with a secondary
+# axis). A spacer draws none; anything else may.
+.comp_may_title_y <- function(x, sec = FALSE) {
+  if (S7::S7_inherits(x, PlotComposition)) {
+    return(any(vapply(x@plots, .comp_may_title_y, NA, sec = sec)))
+  }
+  if (S7::S7_inherits(x, Spacer)) {
+    return(FALSE)
+  }
+  if (S7::S7_inherits(x, PlotSpec)) {
+    if (sec) {
+      return(any(vapply(
+        x@scales,
+        function(sc) !is.null(tryCatch(sc@sec_axis, error = function(e) NULL)),
+        NA
+      )))
+    }
+    return(!identical(x@labels$y, ""))
+  }
+  TRUE
+}
+
+# Is cell plan `pl` a nested composition that may draw a y title (`sec`:
+# a secondary one) running past its block (`.comp_may_title_y()`)?
+.comp_nested_titles <- function(pl, sec) {
+  .comp_block(pl) && !is.null(pl$nested) && .comp_may_title_y(pl$nested, sec)
+}
+
+# How far the y titles (`sec`: the secondary ones) of the nested
+# composition in block `i` of the grid `glo` may run past the block's top
+# and bottom edges (mm; `h`, the grid's row heights) towards the nearest
+# cell above and below it in its column (`plans`, the cells' plans): into
+# what a kept y title of that cell leaves of the height between the block
+# and its panel rows (`.ytitle_share()`, that title given at least half
+# of it), half the height between them when it is a nested composition
+# that may draw titles too (which gets the other half), and not past the
+# block beside any other cell, whose tick labels may sit where the
+# block's titles would run; Inf where no cell is (the page's edge bounds
+# them). An empty cell bounds nothing.
+.comp_block_title_caps <- function(plans, glo, i, h, sec) {
+  gi <- glo$map[[i]]
+  col <- .comp_ytitle_col(gi$cell, sec)
+  between <- function(a, b) if (b >= a) sum(h[a:b]) else 0
+  near <- list(up = NULL, down = NULL)
+  for (j in seq_along(plans)) {
+    gj <- glo$map[[j]]
+    pj <- plans[[j]]
+    if (
+      j == i ||
+        (.comp_block(pj) && !isTRUE(pj$drawn)) ||
+        .comp_ytitle_col(gj$cell, sec) != col
+    ) {
+      next
+    }
+    d <- if (gj$last_row < gi$first_row) {
+      "up"
+    } else if (gj$first_row > gi$last_row) {
+      "down"
+    }
+    if (is.null(d)) {
+      next
+    }
+    far <- if (d == "up") {
+      gi$first_row - gj$last_row
+    } else {
+      gj$first_row - gi$last_row
+    }
+    if (is.null(near[[d]]) || far < near[[d]]$far) {
+      near[[d]] <- list(far = far, js = j)
+    } else if (far == near[[d]]$far) {
+      near[[d]]$js <- c(near[[d]]$js, j)
+    }
+  }
+  caps <- c(Inf, Inf)
+  for (k in 1:2) {
+    d <- c("up", "down")[k]
+    for (j in near[[d]]$js) {
+      gj <- glo$map[[j]]
+      pj <- plans[[j]]
+      rows <- if (.comp_block(pj)) {
+        c(gj$first_row, gj$last_row)
+      } else {
+        gj$region$rows
+      }
+      gap <- if (d == "up") {
+        between(rows[2] + 1L, gi$first_row - 1L)
+      } else {
+        between(gi$last_row + 1L, rows[1] - 1L)
+      }
+      t <- .comp_cell_ytitle(pj, sec)
+      cap <- if (.comp_nested_titles(pj, sec)) {
+        .ytitle_share(gap, Inf)
+      } else if (!is.null(t)) {
+        wrap <- (pj$wraps %||% .comp_no_wraps())[[if (sec) "y2" else "y"]]
+        o <- .comp_ytitle_overshoot(t, between(rows[1], rows[2]), wrap)
+        .ytitle_share(gap, max(o[[if (d == "up") "down" else "up"]], 0))
+      } else {
+        0
+      }
+      caps[k] <- min(caps[k], cap)
+    }
+  }
+  pmax(caps, 0)
+}
+
 # The height between two y titles' panel rows (`gap`, mm) that one of
 # them may run into when the other's ink runs `other` mm past its own rows
 # towards it (negative: the other's ink ends inside its rows, which then
@@ -4307,12 +4443,12 @@ NULL
   # (ties in cell order): a title is kept when it and the titles kept so
   # far all still fit together, so no kept pair overlaps, a title left out
   # bounds no other, and a long column keeps every other title where
-  # dropping them front to back would keep one. A nested composition (laid
-  # out on a block of its parent, `page_room` past it) leaves its titles
-  # unbounded by each other, as they were: a title it leaves out would
-  # narrow its own grid, moving its tick labels under the titles of its
-  # parent's cells that reach past its block.
-  nested <- any((attr(m, "page_room") %||% c(0, 0)) > 0)
+  # dropping them front to back would keep one. A nested composition in
+  # the same column lays its titles out later, on its block: this title
+  # leaves it half the height between them, and it runs its own titles
+  # only into what this one leaves (`.comp_block_title_caps()`), so
+  # neither reaches into the other's cells, and a title either leaves out
+  # moves no tick labels under the other's.
   y_fits_of <- function(sec) {
     n <- length(plans)
     titles <- lapply(seq_len(n), y_title, sec = sec)
@@ -4322,7 +4458,13 @@ NULL
       return(fits)
     }
     end <- top_of[length(top_of)]
-    pr <- attr(m, "page_room") %||% c(0, 0)
+    pr <- attr(m, if (sec) "page_room2" else "page_room") %||%
+      attr(m, "page_room") %||%
+      c(0, 0)
+    # (the nested compositions in the grid that may draw titles on this
+    # side, which they lay out later, running them past their blocks into
+    # what this composition's titles leave, `.comp_block_title_caps()`)
+    blocks <- which(vapply(plans, .comp_nested_titles, NA, sec = sec))
     edge <- function(t) {
       c(
         up = top_of[t$rows[1]] + m[1] + pr[1],
@@ -4333,6 +4475,21 @@ NULL
     judge <- function(i, kept, fs) {
       t <- titles[[i]]
       room <- edge(t)
+      # (a nested composition above or below in the same column gets half
+      # the height between them)
+      for (j in blocks) {
+        gj <- glo$map[[j]]
+        if (.comp_ytitle_col(gj$cell, sec) != t$col) {
+          next
+        }
+        if (gj$last_row < t$rows[1]) {
+          gap <- top_of[t$rows[1]] - top_of[gj$last_row + 1L]
+          room[["up"]] <- min(room[["up"]], .ytitle_share(gap, Inf))
+        } else if (gj$first_row > t$rows[2]) {
+          gap <- top_of[gj$first_row] - top_of[t$rows[2] + 1L]
+          room[["down"]] <- min(room[["down"]], .ytitle_share(gap, Inf))
+        }
+      }
       for (j in which(kept)) {
         tj <- titles[[j]]
         if (j == i || tj$col != t$col) {
@@ -4369,7 +4526,7 @@ NULL
       alone[i] <- list(judge(i, rep(FALSE, n), alone))
     }
     cand <- has & !vapply(alone, is_drop, NA)
-    if (nested || sum(cand) < 2L) {
+    if (sum(cand) < 2L) {
       return(alone)
     }
     # (how many of the other titles each one cannot keep beside it)
