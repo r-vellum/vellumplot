@@ -316,33 +316,39 @@ test_that("a freed plot's panel grows with the page from its floor, its share co
   a <- rg_plot()
   p <- rg_plot("qsec", "drat")
   ws <- seq(2.6, 8, by = 0.2)
-  got <- vapply(
-    ws,
-    function(w) {
-      s <- layout_scene(
-        hconcat(free(rg_long(), side = "l"), a, p, width = w, height = 3)
-      )
-      pn <- drawn_panels(s)
-      d <- function(k) drawn_cell(pn, k)
-      # (the freed cell's share: its panel and the axis inside its area,
-      # from the page's left margin, against a plain neighbour's panel)
-      c(
+  got <- lapply(ws, function(w) {
+    s <- layout_scene(
+      hconcat(free(rg_long(), side = "l"), a, p, width = w, height = 3)
+    )
+    pn <- drawn_panels(s)
+    d <- function(k) drawn_cell(pn, k)
+    # (the freed cell's share: its panel and the axis inside its area,
+    # from the page's left margin, against a plain neighbour's panel)
+    list(
+      size = c(
         panel = d(1)[["r"]] - d(1)[["l"]],
         share = d(1)[["r"]],
         other = d(2)[["r"]] - d(2)[["l"]]
-      )
-    },
-    c(panel = 0, share = 0, other = 0)
-  )
-  info <- paste(round(got["panel", ]), collapse = " ")
+      ),
+      drops = paste(scene_warnings(s), collapse = " ")
+    )
+  })
+  # (the pages that drop nothing, as the widest: a narrower one that drops
+  # a title frees room, which may give the freed panel more)
+  drops <- vapply(got, `[[`, "", "drops")
+  keep <- drops == drops[length(drops)]
+  expect_lte(ws[which(keep)[1]], 3.4)
+  ws <- ws[keep]
+  sz <- vapply(got[keep], `[[`, c(panel = 0, share = 0, other = 0), "size")
+  info <- paste(round(sz["panel", ]), collapse = " ")
   # its panel never shrinks on a wider page, nor goes under its floor, and
   # it grows well before its share of the width alone would hold its axis
-  expect_true(all(diff(got["panel", ]) >= -1), info = info)
-  expect_true(all(got["panel", ] >= rg_min_px - 0.2), info = info)
-  at4 <- which.min(abs(ws - 3.8))
-  expect_gt(got["panel", at4], got["panel", 1] + 10)
+  expect_true(all(diff(sz["panel", ]) >= -1), info = info)
+  expect_true(all(sz["panel", ] >= rg_min_px - 0.2), info = info)
+  later <- which(ws >= ws[1] + 0.8)[1]
+  expect_gt(sz["panel", later], sz["panel", 1] + 10)
   # its share comes down towards the neighbour's panel as the page widens
-  ratio <- got["share", ] / got["other", ]
+  ratio <- sz["share", ] / sz["other", ]
   expect_true(all(diff(ratio) <= 0.02), info = info)
   expect_lt(ratio[length(ratio)], ratio[1])
 })
