@@ -39,10 +39,14 @@ scene_panels <- function(s) vellum::vl_scene_model(s)$panels
 # The panel boxes (px) of every panel of scene `s` as drawn, by name: each
 # panel's background, the largest filled rect inside its elements' extent in
 # the scene model, or that extent where the panel draws none. In `x0..y1`,
-# so tests that read the extent's columns read the drawn box instead.
+# so tests that read the extent's columns read the drawn box instead. A
+# panel's name is its scope (`cell-<k>-`, `inset-<j>-`) then
+# `panel-<row>-<col>`; the per-panel legends' `legend-panel-<row>-<col>`
+# viewports are not panels.
 drawn_panels <- function(s) {
   pn <- scene_panels(s)
-  pn <- pn[grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
+  is_panel <- grepl("^((cell|inset)-[0-9]+-)*panel-[0-9]+-[0-9]+$", pn$name)
+  pn <- pn[is_panel, , drop = FALSE]
   nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
   r <- nodes[nodes$kind == "rect" & nodes$has_fill, , drop = FALSE]
   for (j in seq_len(nrow(pn))) {

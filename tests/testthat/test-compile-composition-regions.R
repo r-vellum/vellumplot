@@ -410,7 +410,6 @@ test_that("compositions with marginal plots, spanning areas and tall side legend
       info <- paste(nm, wh[1], "x", wh[2], "in")
       expect_identical(off_page(s, wh[1], wh[2]), character(), info = info)
       pn <- drawn_panels(s)
-      pn <- pn[!grepl("legend", pn$name), , drop = FALSE]
       expect_true(all(pn$x1 > pn$x0 & pn$y1 > pn$y0), info = info)
     }
   }

@@ -1054,12 +1054,6 @@ pp_panel_legend_inks <- function(s, labels) {
   tx <- drawn_text(s)
   tx <- tx[tx$label %in% labels, , drop = FALSE]
   pn <- drawn_panels(s)
-  pn <- pn[
-    grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name) &
-      !grepl("legend", pn$name),
-    ,
-    drop = FALSE
-  ]
   cx <- (tx$ink_x0 + tx$ink_x1) / 2
   cy <- (tx$ink_y0 + tx$ink_y1) / 2
   lapply(seq_len(nrow(pn)), function(j) {
@@ -1133,7 +1127,6 @@ test_that("a per-panel inside legend justified past its panel's edge moves back 
   labs <- c("cyl_f", "4", "6", "8")
   tx <- drawn_text(s)
   pn <- drawn_panels(s)
-  pn <- pn[!grepl("legend", pn$name), , drop = FALSE]
   for (j in seq_len(nrow(pn))) {
     # (the legend texts whose centre lies in this panel, the x tick labels
     # below it left out)
