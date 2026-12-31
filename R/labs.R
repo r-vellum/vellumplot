@@ -130,8 +130,13 @@ labs <- function(
 # `.set_guide()` and a scale's `guide`) and `sec_axis(name = )`, so a title
 # reads the same wherever it is set. Only the first element of
 # an expression is drawn, as in ggplot2; more is a warning naming `fn` and
-# the argument `what`.
+# the argument `what`. A string vector with nothing to draw (`character(0)`,
+# `c(a = "")`, `c("", "")`) becomes `""`, so every later test for an empty
+# title sees one form; `NA` keeps its title track, as in ggplot2.
 .math_label <- function(v, what, fn = NULL, call = rlang::caller_env()) {
+  if (is.character(v) && !any(nzchar(v))) {
+    return("")
+  }
   if (is.language(v) && !is.expression(v)) {
     v <- as.expression(list(v))
   }
