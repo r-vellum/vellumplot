@@ -1067,7 +1067,8 @@ panels (`legend.position.inside = c(1, 0.5)` with
 Legends repeated inside each facet panel
 (`guide_legend(position = "panel")` with an inside position) fit each
 one its own panel the same way, and those left out give one warning
-between them.
+between them. On a page so small that the panels have no room left,
+inside legends are left out with that warning too.
 
 Why: a legend that runs off the page or over another plot hides what it
 covers and loses keys, with no sign that anything went wrong.
@@ -1163,8 +1164,10 @@ top margin instead (`theme(plot.margin =)`).
 
 `labs(x = "")` (and an empty `y`, a scale’s `name = ""` or a secondary
 axis’s `name = ""`) leaves the axis title’s track out, as `NULL` does in
-both packages, so the panel grows into its room. ggplot2 keeps an empty
-axis title’s line and margins.
+both packages, so the panel grows into its room. So does any title with
+nothing to draw: `character(0)`, a named `c(a = "")` or `c("", "")`.
+ggplot2 keeps an empty axis title’s line and margins (a shorter one for
+`character(0)`). An `NA` title keeps its track in both packages.
 
 Why: an empty title has nothing to draw, as an empty plot title has none
 (above). To keep a gap beside the axis, widen the plot’s margin instead
