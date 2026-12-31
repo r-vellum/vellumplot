@@ -5201,9 +5201,9 @@ NULL
         page_mm
       )
       if (length(out)) {
-        thinned[[i]]$lay$strip_labels_dropped <- out
+        thinned[[i]]$lay$strip_labels_dropped <- as.vector(out)
         dropped <- union(dropped, .overrun_label("strip_labels", box = "cell"))
-        dirs <- union(dirs, c("row", "col"))
+        dirs <- union(dirs, attr(out, "dirs"))
       }
     }
   }

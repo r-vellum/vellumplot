@@ -638,9 +638,9 @@ NULL
     page_mm <- c(w = panel_page[1], h = panel_page[2]) * 25.4
     gone <- .strip_labels_unfit(lay, built, rt, per_null, far, size, page_mm)
     if (length(gone)) {
-      lay$strip_labels_dropped <- gone
+      lay$strip_labels_dropped <- as.vector(gone)
       told <- c(told, .overrun_label("strip_labels", box = box))
-      dirs <- union(dirs, c("row", "col"))
+      dirs <- union(dirs, attr(gone, "dirs"))
     }
   }
   out <- plan(lay, c(page_w, page_h), dropped)
@@ -666,7 +666,9 @@ NULL
 # where unknown, `size` their sizes (mm) and `page_mm` the page's size
 # (mm, `w`, `h`). Named as
 # `.draw_strips()` names the strips (`strip-col-1`, `strip-row-2`,
-# `strip-1-2`); empty for a plot with no strips or none drawn. Read on
+# `strip-1-2`), with the directions they ran short in (`dirs`
+# attribute: "row" for want of height, "col" of width); empty for a plot
+# with no strips or none drawn. Read on
 # panels the solve left with almost no room: there such a label is left
 # out, not drawn off the page.
 .strip_labels_unfit <- function(
@@ -705,6 +707,7 @@ NULL
     if (dir == "x") c(along = w, across = h) else c(along = h, across = w)
   }
   out <- character()
+  dirs <- character()
   # (strip `name` with label `l` and direction `dir`, on a strip `room` mm
   # long whose track is `strip`): the label is centred on its strip, so
   # its far edge sits half the room it leaves inside the track's end
@@ -713,14 +716,18 @@ NULL
       return()
     }
     across <- if (dir == "x") "h" else "w"
+    along <- if (dir == "x") "w" else "h"
     lab <- label_mm(l, dir)
     leaves <- max(size[[across]][strip] - lab[["across"]], 0)
     reach <- far[[across]][strip] - leaves / 2
-    if (
-      isTRUE(reach > page_mm[[across]] + 0.01) ||
-        lab[["along"]] > room + 0.01
-    ) {
+    # (the direction each reason runs short in: "row" for want of height)
+    short <- c(
+      if (isTRUE(reach > page_mm[[across]] + 0.01)) across,
+      if (lab[["along"]] > room + 0.01) along
+    )
+    if (length(short)) {
       out <<- c(out, name)
+      dirs <<- union(dirs, c(w = "col", h = "row")[short])
     }
   }
   if (fa$type == "wrap") {
@@ -735,7 +742,7 @@ NULL
         lay$wrapstrip_row[p$r]
       )
     }
-    return(out)
+    return(structure(out, dirs = unname(dirs)))
   }
   for (cc in seq_along(fa$col_labels)) {
     k <- lay$panel_col[cc]
@@ -757,7 +764,7 @@ NULL
       lay$rowstrip_col
     )
   }
-  out
+  structure(out, dirs = unname(dirs))
 }
 
 # The size (mm) of each of tracks `units`, `null` tracks taking
