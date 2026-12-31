@@ -63,7 +63,8 @@ one of \code{"right"} (default), \code{"left"}, \code{"top"}, \code{"bottom"}, \
 (\code{c(x, y)} or words such as \code{c("right", "top")}, defaulting to the
 position) on that spot. An inside legend stays inside the panel area (all
 the panels of a faceted plot, or of a composition cell): one too large
-for it wraps its keys into more columns, then shrinks its keys to the
+for it wraps its keys into more columns (legends set side by side with
+\code{legend.box = "horizontal"} wrap into rows), then shrinks its keys to the
 height of a label line, and one that still does not fit is left out with
 a warning, as a legend beside the panels is; one whose justification
 would hang it past an edge moves back inside. Its outer

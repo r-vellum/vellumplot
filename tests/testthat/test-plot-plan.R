@@ -1149,3 +1149,64 @@ test_that("a per-panel inside legend justified past its panel's edge moves back 
   }
   expect_length(off_page(s, 6, 4), 0L)
 })
+
+# --- an inside legend's row of guides wraps into rows -------------------------
+
+# Points coloured by four levels and shaped by three, their two legends set
+# side by side inside the panels (`legend.box = "horizontal"`). The plots
+# below give them a panel area about 31 mm wide (with macOS fonts): about
+# three quarters of the guides side by side, half again one guide's width,
+# so whatever the fonts measure the row must wrap and each guide fits.
+pp_two_guides_row <- function() {
+  d <- data.frame(
+    x = 1:12,
+    y = 1:12,
+    k = factor(sprintf("colour %02d", rep(1:4, 3))),
+    s = factor(sprintf("shape %02d", rep(1:3, 4)))
+  )
+  vplot(d) |>
+    mark_point(x = x, y = y, color = k, shape = s) |>
+    theme(legend.position = "inside", legend.box = "horizontal")
+}
+pp_two_guides_labels <- c(
+  "k",
+  "s",
+  sprintf("colour %02d", 1:4),
+  sprintf("shape %02d", 1:3)
+)
+
+test_that("an inside legend's guides side by side wrap into rows inside a narrow plot", {
+  labs <- pp_two_guides_labels
+  p <- pp_two_guides_row()
+  s <- layout_scene(S7::set_props(p, width = 2, height = 3))
+  expect_identical(scene_warnings(s), character())
+  expect_setequal(intersect(drawn_text(s)$label, labs), labs)
+  pp_expect_inside(pp_legend_ink(s, labs), pp_area(s))
+  # (the two guides sit one above the other: each guide's labels span less
+  # than the panel width, and the colour guide sits wholly above the shape
+  # guide)
+  colour <- pp_legend_ink(s, c("k", sprintf("colour %02d", 1:4)))
+  shape <- pp_legend_ink(s, c("s", sprintf("shape %02d", 1:3)))
+  expect_lte(colour[["b"]], shape[["t"]])
+  expect_length(off_page(s, 2, 3), 0L)
+})
+
+test_that("an inside legend's guides side by side wrap in a composition cell and a faceted plot", {
+  labs <- pp_two_guides_labels
+  tall <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(y = "a tall\nneighbour\ntitle")
+  s <- layout_scene(
+    S7::set_props(hconcat(tall, pp_two_guides_row()), width = 4.1, height = 3)
+  )
+  expect_identical(scene_warnings(s), character())
+  expect_setequal(intersect(drawn_text(s)$label, labs), labs)
+  pp_expect_inside(pp_legend_ink(s, labs), drawn_cell(drawn_panels(s), 2))
+  expect_length(off_page(s, 4.1, 3), 0L)
+  f <- pp_two_guides_row() |> facet_wrap(~ x > 6)
+  s <- layout_scene(S7::set_props(f, width = 2, height = 3))
+  expect_identical(scene_warnings(s), character())
+  expect_setequal(intersect(drawn_text(s)$label, labs), labs)
+  pp_expect_inside(pp_legend_ink(s, labs), pp_area(s))
+  expect_length(off_page(s, 2, 3), 0L)
+})

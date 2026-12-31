@@ -1195,6 +1195,11 @@ test_that("long secondary x labels wrap in an aligned cell", {
       sec.axis = sec_axis(~., breaks = 1:6 * 0.7 + 1, labels = kw)
     )
   comp <- hconcat(p, sec_plain(), width = 6, height = 4)
+  labels_of <- function(x) {
+    tx <- drawn_text(layout_scene(x))
+    tx <- tx[grepl("Pneu", tx$label, fixed = TRUE), , drop = FALSE]
+    tx[order(tx$x0), , drop = FALSE]
+  }
   walk <- function(x) {
     if (!is.list(x)) {
       return(NULL)
@@ -1206,8 +1211,19 @@ test_that("long secondary x labels wrap in an aligned cell", {
   }
   g <- walk(vellum::vl_as_scene_spec(vellum::as_vellum_scene(comp)))
   g <- Filter(function(z) any(grepl("Pneu", unlist(z$label))), g)
-  expect_length(g, 6L)
+  # (a word such as "volcano" is wider than its slot, so the wrapped labels
+  # thin rather than overlap, keeping more than one)
+  expect_gt(length(g), 1L)
+  expect_lte(length(g), 6L)
   expect_true(all(vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)))
+  tx <- labels_of(comp)
+  n <- nrow(tx)
+  expect_true(n < 2L || all(tx$x0[-1] >= tx$x1[-n] - 0.5))
+  # on a page wide enough for the words, every label is kept, wrapped
+  wide <- labels_of(hconcat(p, sec_plain(), width = 12, height = 4))
+  expect_identical(nrow(wide), 6L)
+  expect_true(all(grepl("\n", wide$label)))
+  expect_true(all(wide$x0[-1] >= wide$x1[-6] - 0.5))
 })
 
 # The long secondary x labels of `sec_wrap_plot()`, wrapped or not.
