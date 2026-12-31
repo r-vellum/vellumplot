@@ -312,6 +312,41 @@ test_that("a plot freed on the left beside plain plots keeps its panel above the
   }
 })
 
+test_that("a freed plot's panel grows with the page from its floor, its share coming down to its neighbours'", {
+  a <- rg_plot()
+  p <- rg_plot("qsec", "drat")
+  ws <- seq(2.6, 8, by = 0.2)
+  got <- vapply(
+    ws,
+    function(w) {
+      s <- layout_scene(
+        hconcat(free(rg_long(), side = "l"), a, p, width = w, height = 3)
+      )
+      pn <- drawn_panels(s)
+      d <- function(k) drawn_cell(pn, k)
+      # (the freed cell's share: its panel and the axis inside its area,
+      # from the page's left margin, against a plain neighbour's panel)
+      c(
+        panel = d(1)[["r"]] - d(1)[["l"]],
+        share = d(1)[["r"]],
+        other = d(2)[["r"]] - d(2)[["l"]]
+      )
+    },
+    c(panel = 0, share = 0, other = 0)
+  )
+  info <- paste(round(got["panel", ]), collapse = " ")
+  # its panel never shrinks on a wider page, nor goes under its floor, and
+  # it grows well before its share of the width alone would hold its axis
+  expect_true(all(diff(got["panel", ]) >= -1), info = info)
+  expect_true(all(got["panel", ] >= rg_min_px - 0.2), info = info)
+  at4 <- which.min(abs(ws - 3.8))
+  expect_gt(got["panel", at4], got["panel", 1] + 10)
+  # its share comes down towards the neighbour's panel as the page widens
+  ratio <- got["share", ] / got["other", ]
+  expect_true(all(diff(ratio) <= 0.02), info = info)
+  expect_lt(ratio[length(ratio)], ratio[1])
+})
+
 test_that("a nested composition with a freed plot keeps its tick labels and gets no panel area of its own", {
   a <- rg_plot()
   p <- rg_plot("qsec", "drat")
@@ -467,7 +502,7 @@ test_that("a freed or collapsed cell keeps its inside legend in its panel area w
   }
 })
 
-test_that("a panel area grows only where its share of the grid falls short of its need", {
+test_that("a panel area grows where its share of the grid falls short of its need, and with the page past it", {
   units <- c(
     vellum::vl_unit(5, "mm"),
     vellum::vl_unit(1, "null"),
@@ -482,11 +517,21 @@ test_that("a panel area grows only where its share of the grid falls short of it
     room <- avail - sum(p$mm[p$weight == 0])
     p$weight * room / sum(p$weight)
   }
-  # its share holds its need: the tracks are as they were
-  expect_identical(.comp_grow_regions(units, floors, c(2L, 4L), 120), units)
-  # its share falls short: it takes its need, the other track the rest
-  got <- share(.comp_grow_regions(units, floors, c(2L, 4L), 63), 63)
-  expect_near(got[c(2, 4)], c(40, 10), 1e-6)
+  # its share holds its need with room to spare: the tracks are as they
+  # were
+  expect_identical(.comp_grow_regions(units, floors, c(2L, 4L), 200), units)
+  # its share falls short: it takes its need, and past the other track's
+  # floor grows at half that track's rate
+  for (avail in c(63, 120)) {
+    got <- share(.comp_grow_regions(units, floors, c(2L, 4L), avail), avail)
+    expect_gt(got[4], .PANEL_MIN_MM)
+    expect_near(
+      got[2] - 40,
+      .REGION_GROW_SHARE * (got[4] - .PANEL_MIN_MM),
+      1e-4
+    )
+    expect_near(sum(got), avail - 13, 1e-4)
+  }
   # the other track stops at its floor; the area takes what is left
   got <- share(.comp_grow_regions(units, floors, c(2L, 4L), 40), 40)
   expect_near(got[c(2, 4)], c(27 - .PANEL_MIN_MM, .PANEL_MIN_MM), 1e-6)
@@ -504,4 +549,16 @@ test_that("a panel area grows only where its share of the grid falls short of it
   )
   # (the weights keep about seven digits)
   expect_true(all(diff(area) >= -1e-4))
+  # and once its need holds, its share comes down towards the other
+  # track's as the content grows, reaching it
+  ratio <- vapply(
+    seq(60, 200, by = 5),
+    function(avail) {
+      got <- share(.comp_grow_regions(units, floors, c(2L, 4L), avail), avail)
+      got[2] / got[4]
+    },
+    1
+  )
+  expect_true(all(diff(ratio) <= 1e-4))
+  expect_near(ratio[length(ratio)], 1, 1e-4)
 })

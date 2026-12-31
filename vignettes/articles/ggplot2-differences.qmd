@@ -1167,7 +1167,11 @@ whose panels collapse into one area.
 On a page too small for it, the collapsed cell's panel area first grows
 out of the other rows' (or columns') panels, which keep their least size
 and the ratio of their `heights` (`widths`), until each of its own panels
-has the least size a panel gets. Past that, it gives up its rows in the
+has the least size a panel gets. On a larger page it keeps growing from
+there at half the rate of the other panels until its share of the grid
+catches up with theirs, so its panels grow with the page instead of
+sitting at the least size up to the page where its plain share would
+hold it. On a smaller page, it gives up its rows in the
 drop order with every other cell, but its inner strips and axes stay: its
 panels squeeze between them, as a lone plot's do, and where even those
 outgrow its panel area they shrink to fit it rather than run past its

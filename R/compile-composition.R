@@ -1520,12 +1520,16 @@ NULL
 # `panel`): where the room cannot give every area its need over them,
 # the areas share what is left above the floors in proportion to what
 # they lack, and the solve's drops take the rest
-# (`.comp_track_model()`). An area grows only as far as its need, and
-# only when its share falls short of it; every share grows with
-# `avail`, so a larger page never gives an area less. The tracks come
-# back as they are when no area falls short, the length is unknown, or
-# every flexible track lies under an area (no other track can give
-# room).
+# (`.comp_track_model()`). Once every floor holds, an area keeps growing
+# with the room past them, at `.REGION_GROW_SHARE` of the rate of the
+# other tracks, until its weight share overtakes it: its panels grow
+# with the page rather than sit at their floor while the others take
+# all the room, and on a page large enough the area takes its weight
+# share alone, as patchwork gives it. Every track grows with `avail`, so
+# a larger page never gives an area less, nor less than its need. The
+# tracks come back as they are when no area falls short, the length is
+# unknown, or every flexible track lies under an area (no other track
+# can give room).
 .comp_grow_regions <- function(units, floors, panel, avail) {
   if (!length(floors) || !is.finite(avail)) {
     return(units)
@@ -1547,23 +1551,27 @@ NULL
     }
   }
   other <- flex & ask == 0
+  # (the unit of each track when the other tracks take `u`: an area's at
+  # its need with the floors, growing at `.REGION_GROW_SHARE` of their
+  # rate past them, and at their own once they catch up)
+  s <- .REGION_GROW_SHARE
+  unit_at <- function(u) {
+    ifelse(ask > 0, pmax(u, ask + s * (pmax(u, phi) - phi)), u)
+  }
+  took <- function(u) sum(w[flex] * unit_at(u)[flex])
   u <- room / sum(w[flex])
-  if (!any(other) || u >= max(ask)) {
+  if (!any(other) || all(unit_at(u)[flex] <= u)) {
     return(units)
   }
-  # The unit of the other tracks with every area at its need: the room
-  # `sum(w * pmax(u, ask))` takes grows with `u`, piecewise linearly.
-  at <- sort(unique(c(0, ask[flex])))
-  took <- vapply(at, function(x) sum(w[flex] * pmax(x, ask[flex])), 1)
-  if (took[1] <= room) {
-    k <- max(which(took <= room))
-    slope <- sum(w[flex & ask <= at[k]])
-    u <- at[k] + (room - took[k]) / slope
-  } else {
-    u <- 0
-  }
-  if (u >= phi) {
-    unit <- pmax(u, ask)
+  if (took(phi) <= room) {
+    # (`took()` grows with `u`, piecewise linearly; it reaches `room` by
+    # the uniform unit, where every track takes `u` or more)
+    u <- stats::uniroot(
+      function(x) took(x) - room,
+      c(phi, room / sum(w[flex])),
+      tol = 1e-9
+    )$root
+    unit <- unit_at(u)
   } else {
     # (the other tracks at their floors; the areas share the rest above
     # theirs by what they lack)
@@ -1587,6 +1595,14 @@ NULL
     })
   )
 }
+
+# The rate at which a panel area that needed growing to hold its floor
+# keeps growing past it, as a share of the rate of the other panel tracks
+# (`.comp_grow_regions()`): between sitting at its floor (0), which leaves
+# a freed panel as small as allowed while its neighbours take every
+# millimetre a wider page adds, and growing as fast as they do (1), which
+# would never hand it back to its weight share.
+.REGION_GROW_SHARE <- 0.5
 
 # Draw aligned cell plan `pl`, cell `i` of the solved grid `glo` whose
 # panel area spans several columns or rows (`.comp_cell_tracks()`), into
