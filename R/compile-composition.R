@@ -4198,6 +4198,32 @@ NULL
   max(gap / 2, gap - other) + .YTITLE_TOUCH_MM / 2
 }
 
+# The fits of the y titles `kept` (logical, one per cell) beside each
+# other, starting from their fits alone (`alone`): `judge(i, kept, fs)` is
+# title `i`'s fit beside the others as fits `fs` draw them. A wrap a
+# neighbour takes changes how far its ink runs, so the titles are judged
+# again on the fits the pass before left until a pass changes nothing; a
+# fit is only safe once the neighbours it was judged against keep the fits
+# they have. Two titles can flip each other between one line and a wrap
+# for ever (each fits on one line beside the other wrapped, and wraps
+# beside it on one line): such a set has no fits that hold, and its titles
+# are all "drop", so the set is not kept. `max_pass` bounds the passes.
+.ytitle_kept_fits <- function(alone, kept, judge, max_pass = 8L) {
+  fs <- alone
+  for (pass in seq_len(max_pass)) {
+    now <- fs
+    for (i in which(kept)) {
+      now[i] <- list(judge(i, kept, fs))
+    }
+    if (identical(now, fs)) {
+      return(fs)
+    }
+    fs <- now
+  }
+  fs[kept] <- list("drop")
+  fs
+}
+
 # How far (mm) the inks of two y titles stacked in a column may touch.
 .YTITLE_TOUCH_MM <- 0.11
 
@@ -4518,20 +4544,8 @@ NULL
       y_verdict(t, room[["up"]], room[["down"]])
     }
     is_drop <- function(f) identical(f, "drop")
-    # (the fits of the titles `kept` beside each other, starting from their
-    # fits alone: a wrap a neighbour takes changes how far its ink runs,
-    # so they are judged again on the fits the pass before left)
-    fits_with <- function(kept) {
-      fs <- alone
-      for (pass in 1:2) {
-        now <- fs
-        for (i in which(kept)) {
-          now[i] <- list(judge(i, kept, fs))
-        }
-        fs <- now
-      }
-      fs
-    }
+    # (the fits of the titles `kept` beside each other, `.ytitle_kept_fits()`)
+    fits_with <- function(kept) .ytitle_kept_fits(alone, kept, judge)
     alone <- fits
     for (i in which(has)) {
       alone[i] <- list(judge(i, rep(FALSE, n), alone))

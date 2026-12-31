@@ -79,3 +79,32 @@ test_that("a nested composition's drop estimate makes its plans as its block dra
   expect_identical(made[[1]]$guides, "keep")
   expect_true(all(made[[1]]$trim))
 })
+
+test_that("stacked y titles keep fits only once a further pass leaves them unchanged", {
+  # Each title fits on one line beside the other wrapped and wraps beside
+  # it on one line, so the two flip together on every pass.
+  flip <- function(i, kept, fs) {
+    other <- setdiff(which(kept), i)
+    if (is.numeric(fs[[other]])) NULL else 20
+  }
+  alone <- list(NULL, NULL)
+  fs <- .ytitle_kept_fits(alone, c(TRUE, TRUE), flip)
+  expect_identical(fs, list("drop", "drop"))
+
+  # Fits that settle are returned as they settle, the titles not kept left
+  # as they were alone.
+  settle <- function(i, kept, fs) {
+    if (i == 1L) {
+      20
+    } else if (is.numeric(fs[[1]])) {
+      NULL
+    } else {
+      30
+    }
+  }
+  fs <- .ytitle_kept_fits(list(NULL, NULL, 5), c(TRUE, TRUE, FALSE), settle)
+  expect_identical(fs, list(20, NULL, 5))
+  # a lone title judged with nothing beside it is its fit alone
+  lone <- function(i, kept, fs) NULL
+  expect_identical(.ytitle_kept_fits(list(NULL), TRUE, lone), list(NULL))
+})
