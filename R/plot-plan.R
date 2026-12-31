@@ -819,8 +819,9 @@ NULL
 # (its layout's inside group or its panel's guides, and its guides once no
 # legend draws them), and `inside_legend_dropped` names the directions it
 # ran short in, for the overrun warning, which names it once however many
-# panels gave theirs up. NULL `area` (an unknown box) leaves the plan as it
-# is.
+# panels gave theirs up; an `area` without room (panels squeezed to
+# nothing) leaves them all out. NULL `area` (an unknown box) leaves the
+# plan as it is.
 .plan_fit_inside <- function(plan, area) {
   lay <- plan$lay
   if (is.null(area) || !all(is.finite(area))) {
@@ -885,10 +886,17 @@ NULL
 # where its justification pushes it past an edge (`.legend_inside_clamp()`).
 # Returns its box and position (`box`, `pos`), `box` NULL with the
 # directions it runs short in (`dirs`) when it does not fit even wrapped
-# with small keys, or NULL for a legend placed outside the box on purpose
-# (`.legend_inside_outside()`), which is left as it is. A legend that fits
-# as it is keeps its box and position.
+# with small keys or `area` has no room in some direction, or NULL for a
+# legend placed outside the box on purpose (`.legend_inside_outside()`),
+# which is left as it is. A legend that fits as it is keeps its box and
+# position.
 .legend_inside_place <- function(guides, rt, li, area) {
+  # (panels squeezed to nothing leave an inside legend no room at all; one
+  # placed outside them on purpose stays)
+  short <- c(row = area[["h"]] <= 0, col = area[["w"]] <= 0)
+  if (any(short) && all(li$pos >= 0 & li$pos <= 1)) {
+    return(list(box = NULL, dirs = names(short)[short]))
+  }
   natural <- .legend_inside_box(guides, rt)
   if (.legend_inside_outside(li$pos, li$just, natural, area)) {
     return(NULL)
@@ -906,8 +914,8 @@ NULL
 # The size (mm, w / h) of the panel at row `r`, column `c` of the panel
 # grid of layout `lay`, whose panel area (first panel track to last, the
 # tracks between them included) is `area` (mm, w / h): the room the fixed
-# tracks between the panels leave, shared by the panels' null weights.
-# NULL when it cannot be known.
+# tracks between the panels leave, shared by the panels' null weights, and
+# zero where they leave none. NULL when it cannot be known.
 .lay_one_panel_mm <- function(lay, area, r, c) {
   one <- function(units, first, last, k, total) {
     p <- .unit_parts(units[seq(first, last)])
@@ -934,10 +942,10 @@ NULL
       area[["h"]]
     )
   )
-  if (!all(is.finite(out)) || any(out <= 0)) {
+  if (!all(is.finite(out))) {
     return(NULL)
   }
-  out
+  pmax(out, 0)
 }
 
 # The room (mm, w / h) the tracks of layout `lay` take outside its panels
@@ -959,8 +967,8 @@ NULL
 # The size (mm, w / h) of the panel area of layout `lay` drawn on a `page`
 # (inches, w / h): from its first panel track to its last, the strips, axes
 # and spacing between the panels included, the box an inside legend is
-# positioned against. NULL when it cannot be known (no page, or no room
-# left for the panels).
+# positioned against, zero along a direction in which the fixed tracks
+# leave the panels no room. NULL when it cannot be known (no page).
 .lay_panel_area_mm <- function(lay, page, rt) {
   if (
     is.null(page) ||
@@ -973,7 +981,15 @@ NULL
   as_list <- function(u) lapply(seq_along(u), function(i) u[i])
   wu <- as_list(lay$widths)
   hu <- as_list(lay$heights)
-  one <- .panel_mm(wu, hu, page[1], page[2], rt, isTRUE(lay$respect))
+  one <- .panel_mm(
+    wu,
+    hu,
+    page[1],
+    page[2],
+    rt,
+    isTRUE(lay$respect),
+    overflow = TRUE
+  )
   if (!all(is.finite(one))) {
     return(NULL)
   }
@@ -992,8 +1008,16 @@ NULL
     ))
   }
   c(
-    w = span(wu, seq(lay$panel_col[1], lay$panel_col[lay$C]), one[["w"]]),
-    h = span(hu, seq(lay$panel_row[1], lay$panel_row[lay$R]), one[["h"]])
+    w = if (one[["w"]] > 0) {
+      span(wu, seq(lay$panel_col[1], lay$panel_col[lay$C]), one[["w"]])
+    } else {
+      0
+    },
+    h = if (one[["h"]] > 0) {
+      span(hu, seq(lay$panel_row[1], lay$panel_row[lay$R]), one[["h"]])
+    } else {
+      0
+    }
   )
 }
 

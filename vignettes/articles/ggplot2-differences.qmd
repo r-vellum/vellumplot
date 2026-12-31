@@ -921,7 +921,9 @@ away from the panels (`legend.position.inside = c(1, 0.5)` with
 `legend.justification = c(0, 0.5)`), is left where it is, as in ggplot2.
 Legends repeated inside each facet panel (`guide_legend(position =
 "panel")` with an inside position) fit each one its own panel the same
-way, and those left out give one warning between them.
+way, and those left out give one warning between them. On a page so small
+that the panels have no room left, inside legends are left out with that
+warning too.
 
 Why: a legend that runs off the page or over another plot hides what it
 covers and loses keys, with no sign that anything went wrong.
