@@ -662,3 +662,30 @@ test_that("a layer resolves numbers as categories only through its resolve conte
   p2 <- vplot(d) |> mark_point(x = x, y = y)
   expect_null(vellumplot:::.resolve_ctx(p2, p2@layers[[1]])$discrete_pos)
 })
+
+test_that("a POSIXlt column trains a date-time scale in its own time zone", {
+  d <- data.frame(y = 1:3)
+  d$t <- strptime(
+    c("2024-01-01 00:00", "2024-01-01 01:00", "2024-01-01 02:00"),
+    "%Y-%m-%d %H:%M",
+    tz = "UTC"
+  )
+  expect_s3_class(d$t, "POSIXlt")
+  ct <- d
+  ct$t <- as.POSIXct(d$t)
+  lt_x <- build_panels(vplot(d) |> mark_line(x = t, y = y))$scales$x
+  ct_x <- build_panels(vplot(ct) |> mark_line(x = t, y = y))$scales$x
+  expect_identical(lt_x$type, "continuous")
+  expect_identical(lt_x$time_unit, "second")
+  expect_identical(lt_x$labels, ct_x$labels)
+  expect_equal(lt_x$breaks, ct_x$breaks)
+  # a computed POSIXlt mapping and a POSIXlt colour do the same
+  computed <- build_panels(
+    vplot(ct) |> mark_line(x = as.POSIXlt(t), y = y)
+  )$scales$x
+  expect_identical(computed$labels, ct_x$labels)
+  col <- build_panels(vplot(d) |> mark_point(x = y, y = y, color = t))
+  expect_identical(col$scales$color$type, "continuous")
+  expect_identical(col$scales$color$time_zone, "UTC")
+  expect_renders(vplot(d) |> mark_line(x = t, y = y))
+})
