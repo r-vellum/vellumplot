@@ -3444,12 +3444,10 @@ mark_contour_filled <- function(
 #' @seealso [mark_smooth()] with `method = "rq"` for one quantile with the
 #'   smoother's options.
 #' @examples
-#' \donttest{
 #' if (requireNamespace("quantreg", quietly = TRUE)) {
 #'   vplot(mtcars) |>
 #'     mark_point(x = disp, y = mpg) |>
 #'     mark_quantile(x = disp, y = mpg)
-#' }
 #' }
 #' @export
 mark_quantile <- function(
