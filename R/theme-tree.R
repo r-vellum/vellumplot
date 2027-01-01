@@ -369,6 +369,8 @@ NULL
     root <- if (.is_blank(el)) el else (el %||% .empty_element(slot))
     if (S7::S7_inherits(root, .element_text) && .is_rel(root@size)) {
       root@size <- .combine_size(.BASE_SIZE, root@size)
+    } else if (.has_rel_linewidth(root)) {
+      root@linewidth <- .combine_size(.LINEWIDTH_UNSET, root@linewidth)
     }
     root
   } else {
@@ -616,10 +618,46 @@ NULL
       ) {
         merged@size <- .combine_size(base[[nm]]@size, val@size)
       }
+      # likewise a `rel()` line width over an absolute one
+      if (
+        .has_rel_linewidth(val) &&
+          is.numeric(base[[nm]]@linewidth) &&
+          !.is_rel(base[[nm]]@linewidth)
+      ) {
+        merged@linewidth <- .combine_size(base[[nm]]@linewidth, val@linewidth)
+      }
       base[[nm]] <- merged
     }
   }
   base
+}
+
+# The theme settings that are lengths in millimetres.
+.THEME_LENGTHS <- c(
+  names(.TICK_LENGTH_PARENTS),
+  "legend.key.size",
+  "legend.key.width",
+  "legend.key.height",
+  "legend.key.point.min",
+  "legend.spacing",
+  "legend.margin",
+  "panel.spacing",
+  "panel.spacing.x",
+  "panel.spacing.y",
+  "plot.margin"
+)
+
+# theme()'s arguments with every length given as an absolute grid unit (or a
+# `ggplot2::margin()`, which is one) converted to millimetres, as ported
+# ggplot2 code passes them. A relative unit (`npc`, `lines`) has no fixed
+# length and is refused.
+.theme_lengths_to_mm <- function(args, call = rlang::caller_env()) {
+  for (nm in intersect(names(args), .THEME_LENGTHS)) {
+    if (inherits(args[[nm]], "unit")) {
+      args[[nm]] <- .unit_to_mm(args[[nm]], call, arg = nm)
+    }
+  }
+  args
 }
 
 # Validate the named arguments to theme(): each must be a known element slot

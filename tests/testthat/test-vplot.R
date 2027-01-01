@@ -180,6 +180,18 @@ test_that("an invalid dpi is rejected", {
   expect_error(concat(p, p, dpi = 0), "positive number")
 })
 
+test_that("an out-of-range size or dpi is reported by its value, a wrong type by its type", {
+  p <- cars_pts()
+  f <- local_tempfile(fileext = ".png")
+  expect_snapshot(error = TRUE, {
+    render_plot(p, f, dpi = -1)
+    render_plot(p, f, width = 0)
+    render_plot(p, f, height = Inf)
+    render_plot(p, f, dpi = "hi")
+    vplot(mtcars, width = NA)
+  })
+})
+
 test_that("an invalid width/height is rejected", {
   expect_error(vplot(mtcars, width = 0), "width")
   expect_error(vplot(mtcars, width = -1), "width")

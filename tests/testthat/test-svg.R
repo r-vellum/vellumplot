@@ -38,6 +38,19 @@ test_that("plot_svg() takes anything vellum renders, and sizes only plots", {
   expect_error(plot_svg(sc, height = 2), "size a <PlotSpec>")
 })
 
+test_that("plot_svg() draws a freed plot and refuses an animation or an object vellum cannot draw", {
+  p <- cars_pts()
+  expect_identical(plot_svg(free(p)), plot_svg(p))
+  a <- cars_pts(width = 2, height = 2) |>
+    transition_states(cyl) |>
+    quiet_animate(nframes = 2)
+  expect_snapshot(error = TRUE, {
+    plot_svg(a)
+    plot_svg(1:3)
+    plot_svg(p, scaling = "Fit")
+  })
+})
+
 test_that("plot_svg() takes its size in units", {
   p <- cars_pts()
   inches <- plot_svg(p, width = 3, height = 2)
@@ -174,4 +187,36 @@ test_that("plot_data_uri encodes a valid png data URI", {
   bytes <- jsonlite::base64_dec(sub("^data:image/png;base64,", "", uri))
   # PNG magic number
   expect_equal(as.integer(bytes[1:4]), c(137L, 80L, 78L, 71L))
+})
+
+test_that("plot_data_uri sizes a png in the units it is given, as the svg branch does", {
+  skip_if_not_installed("png")
+  png_dim <- function(uri) {
+    f <- withr::local_tempfile(fileext = ".png")
+    writeBin(jsonlite::base64_dec(sub("^data:image/png;base64,", "", uri)), f)
+    dim(png::readPNG(f))[1:2]
+  }
+  expect_equal(
+    png_dim(plot_data_uri(p, "png", width = 300, height = 200, units = "px")),
+    c(200L, 300L)
+  )
+  expect_equal(
+    png_dim(plot_data_uri(p, "png", width = 2, height = 1, dpi = 50)),
+    c(50L, 100L)
+  )
+  svg <- rawToChar(jsonlite::base64_dec(sub(
+    "^data:image/svg\\+xml;base64,",
+    "",
+    plot_data_uri(p, width = 300, height = 200, units = "px")
+  )))
+  expect_match(svg, 'width="300"', fixed = TRUE)
+  expect_error(plot_data_uri(p, "png", width = -1), "width")
+})
+
+test_that("plot_data_uri draws a free() plot as the plot it wraps", {
+  uri <- plot_data_uri(free(p), format = "png", width = 3, dpi = 50)
+  expect_identical(
+    uri,
+    plot_data_uri(p, format = "png", width = 3, dpi = 50)
+  )
 })

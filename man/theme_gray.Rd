@@ -158,6 +158,10 @@ feet of a row of legends, \code{"right"} the right edges of a column. \code{NULL
 \code{panel.spacing} (mm, default 1.6) is the room between facet panels;
 as in ggplot2, \code{panel.spacing.x} sets it between the panel columns and
 \code{panel.spacing.y} between the rows (\code{NULL}: \code{panel.spacing}).
+Every length among these settings (the margins, spacings, key sizes and
+tick lengths) also takes an absolute grid unit, converted to mm, so
+ported ggplot2 code such as \code{plot.margin = ggplot2::margin(1, 1, 1, 1, "cm")} or \code{legend.key.size = grid::unit(1, "cm")} works; a relative unit
+(\code{"npc"}, \code{"lines"}) has no fixed length and is refused.
 \code{strip.clip} sets whether facet strip text is clipped to its strip, as
 in ggplot2: \code{"inherit"} (the default) and \code{"on"} clip it at the strip's
 edge; \code{"off"} lets it run past the strip (a neighbouring strip drawn

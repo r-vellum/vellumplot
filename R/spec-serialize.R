@@ -35,8 +35,11 @@ NULL
 .SPEC_VERSION <- "1"
 
 # Raise the classed refusal used throughout the serializer. `slot` names the
-# offending piece so an agent / caller can act on it.
+# offending piece so an agent / caller can act on it. Inside `as_spec()` the
+# refusal names `as_spec()`, however deep in the writer it is raised: the
+# helpers that find it are no function the user called.
 .unserializable <- function(slot, detail, call = rlang::caller_env()) {
+  call <- .spec_state$call %||% call
   cli::cli_abort(
     c(
       "Cannot serialize {.field {slot}}.",
@@ -942,7 +945,12 @@ NULL
 }
 
 .scale_to_ir <- function(s) {
-  out <- list(aesthetic = s@aesthetic, type = s@type)
+  out <- list(aesthetic = s@aesthetic)
+  # A scale that only carries a guide has no type (the compile infers it);
+  # the key is left out rather than written as "", which the schema refuses.
+  if (nzchar(s@type)) {
+    out$type <- s@type
+  }
   where <- paste0("scale(", s@aesthetic, ")$")
   if (!is.null(s@sec_axis)) {
     out$sec_axis <- .sec_axis_to_ir(s@sec_axis, paste0(where, "sec_axis"))
@@ -2311,6 +2319,12 @@ NULL
 #' p2 <- from_spec(spec)
 #' @export
 as_spec <- function(plot) {
+  # Refusals raised while this spec is written name this call
+  # (`.unserializable()`); a nested `as_spec()` keeps the outer one.
+  if (is.null(.spec_state$call)) {
+    .spec_state$call <- rlang::current_env()
+    on.exit(rm("call", envir = .spec_state), add = TRUE)
+  }
   plot <- .free_plot(plot)
   if (!S7::S7_inherits(plot, PlotSpec)) {
     cli::cli_abort("{.arg plot} must be a {.cls PlotSpec}.")

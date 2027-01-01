@@ -355,6 +355,24 @@ test_that("pch codes map to open, solid and bordered markers", {
   )
 })
 
+test_that("a per-element style shared by every element collapses to its one value", {
+  expect_identical(.one_or_all(rep("#112233", 5)), "#112233")
+  expect_identical(
+    .one_or_all(c("red", "red", "blue")),
+    c("red", "red", "blue")
+  )
+  expect_identical(.one_or_all(rep(0.5, 3)), 0.5)
+  # a missing value counts as one value, as unique() counts it
+  expect_identical(.one_or_all(rep(NA_character_, 3)), NA_character_)
+  expect_identical(.one_or_all(c("red", NA)), c("red", NA))
+  expect_identical(.one_or_all(c(NA, "red")), c(NA, "red"))
+  # a classed vector compares by its values too
+  f <- factor(c("a", "a"))
+  expect_identical(.one_or_all(f), f[1L])
+  expect_identical(.one_or_all(NULL), NULL)
+  expect_identical(.one_or_all("red"), "red")
+})
+
 test_that("shape parts of repeated and missing shapes follow each row", {
   sh <- factor(c("square bare", "circle open", NA, "square bare", "M0 0"))
   sp <- .shape_parts(rep(sh, 3))
@@ -802,6 +820,43 @@ test_that("pch 7, 9, 10, 12, 13 and 14 overlay their two glyphs as R does", {
   expect_identical(parts(14), c("square 1.0000", "path"))
 })
 
+test_that("pch 11 and 14 draw one triangle path per point in row order, each in its own style", {
+  col <- c("red", "blue", "red", "green")
+  alpha <- c(NA, 0.5, 0.5, NA)
+  g <- vellumplot:::.marker_grobs(
+    vellum::vl_unit(1:4, "native"),
+    vellum::vl_unit(4:1, "native"),
+    c(1, 2, 1, 3),
+    rep("triangles", 4),
+    col = col,
+    alpha = alpha
+  )
+  expect_length(g, 4L)
+  expect_identical(vapply(g, `[[`, 1L, "i"), 1:4)
+  trc0 <- sqrt(4 * pi / (3 * sqrt(3)))
+  for (k in 1:4) {
+    path <- g[[k]]$grob
+    expect_identical(path@gp@col, col[k])
+    expect_identical(path@gp@alpha, if (is.na(alpha[k])) NULL else alpha[k])
+    expect_identical(vctrs::field(path@x, "value")[1], as.double(k))
+    # each point's offsets scale with its own size
+    expect_equal(
+      max(abs(vctrs::field(path@y, "offset"))),
+      trc0 * c(1, 2, 1, 3)[k]
+    )
+  }
+  # pch 14's triangle sits on the square's base; the square stays one grob
+  h <- vellumplot:::.marker_grobs(
+    vellum::vl_unit(1:3, "native"),
+    vellum::vl_unit(rep(1, 3), "native"),
+    1,
+    rep("square_triangle", 3),
+    col = c("red", "red", "blue")
+  )
+  expect_length(h, 4L)
+  expect_identical(vapply(h[-1], `[[`, 1L, "i"), 1:3)
+})
+
 # A mapped `shape` whose values are SVG paths is still a mapping (the
 # levels cycle through the shape palette), but it warns, pointing to the
 # literal-string form and scale_shape_identity().
@@ -1062,6 +1117,47 @@ test_that("alpha forces a split", {
   expect_length(g, 2)
 })
 
+test_that("series of connected marks and sf features still check their colour and opacity", {
+  d <- data.frame(x = rep(1:3, 2), y = 1:6, g = rep(1:2, each = 3))
+  scene <- function(p) vellum::as_vellum_scene(p)
+  expect_error(
+    scene(vplot(d) |> mark_line(x = x, y = y, group = g, alpha = 2)),
+    "alpha must be in"
+  )
+  expect_error(
+    scene(
+      vplot(d) |>
+        mark_line(
+          x = x,
+          y = y,
+          group = g,
+          color = I(factor(rep(c("red", "blue"), 3)))
+        )
+    ),
+    "must be a colour"
+  )
+  expect_error(
+    scene(
+      vplot(d) |> mark_line(x = x, y = y, group = g, color = I("notacolour"))
+    ),
+    "invalid colour"
+  )
+  expect_error(
+    scene(vplot(d) |> mark_polygon(x = x, y = y, group = g, alpha = 2)),
+    "alpha must be in"
+  )
+  skip_if_not_installed("sf")
+  cells <- sf::st_make_grid(
+    sf::st_as_sfc(sf::st_bbox(c(xmin = 0, ymin = 0, xmax = 2, ymax = 1))),
+    n = c(2, 1)
+  )
+  s <- sf::st_sf(k = c("a", "b"), geometry = cells)
+  expect_error(
+    scene(vplot(s) |> mark_sf(fill = I("notacolour"))),
+    "invalid colour"
+  )
+})
+
 test_that(".bound_native tolerates NA bounds without an NA-subscript error", {
   sc <- list(domain = c(0, 10), map = function(x) x)
   expect_no_error(out <- vellumplot:::.bound_native(c(-Inf, NA, 5, Inf), sc))
@@ -1069,4 +1165,27 @@ test_that(".bound_native tolerates NA bounds without an NA-subscript error", {
   expect_identical(out[4], 10) # +Inf -> upper bound
   expect_true(is.na(out[2])) # NA stays NA (row is dropped downstream)
   expect_identical(out[3], 5) # finite value mapped through
+})
+
+test_that("explicit-group series split the same whether a style is given per row or once", {
+  d <- data.frame(
+    x = rep(1:4, 6),
+    y = seq_len(24),
+    g = rep(1:6, each = 4)
+  )
+  L <- vellumplot:::.resolve_layers(
+    vplot(d) |> mark_line(x = x, y = y, group = g)
+  )[[1]]
+  one <- .series_groups(L, L$n, list(col = "black", alpha = 1))
+  per_row <- .series_groups(
+    L,
+    L$n,
+    list(col = rep("black", L$n), alpha = rep(1, L$n))
+  )
+  expect_identical(per_row, one)
+  expect_length(one, 6L)
+  # a style that varies within a series still breaks it into runs
+  runs <- .series_groups(L, L$n, list(col = rep(c("red", "blue"), 12)))
+  expect_length(runs, 12L)
+  expect_true(all(lengths(runs) == 2L))
 })

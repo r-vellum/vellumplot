@@ -305,7 +305,9 @@ with no colour draws in \code{na.value} and gets no legend key, as in ggplot2.
 A vector that names only some colours is matched by name too, and its
 unnamed colours go unused. Unnamed colours given with explicit \code{breaks}
 pair with the breaks in order, and a level no break names draws in
-\code{na.value}, as in ggplot2.}
+\code{na.value}, as in ggplot2. Otherwise unnamed colours are taken in level
+order. Either way, fewer unnamed colours than levels (unused levels kept
+by \code{drop = FALSE} included) is an error, as in ggplot2.}
 
 \item{low, high}{For \verb{scale_*_gradient()}/\verb{scale_*_gradient2()}, the endpoint
 colours.}

@@ -62,8 +62,8 @@ edge of the panel, as `-Inf` does on a linear axis. ggplot2 transforms `-Inf`
 to `NaN` there, warns "NaNs produced" and drops the rectangle's left edge.
 
 The same holds for a transform that maps an infinity to a finite value:
-`x = -Inf` under `scale_x_continuous(trans = "exp")`, and either infinity
-under `trans = "reciprocal"`, sit on the panel edge the transform runs
+`x = -Inf` under `scale_x_continuous(transform = "exp")`, and either infinity
+under `transform = "reciprocal"`, sit on the panel edge the transform runs
 towards (on positive or negative data the reciprocal decreases, so `Inf` is
 the left edge). ggplot2 draws them at the transform's value there, 0.
 

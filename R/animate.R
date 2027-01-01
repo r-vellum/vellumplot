@@ -39,7 +39,7 @@ NULL
 #'   library(gapminder)
 #'   p <- vplot(gapminder) |>
 #'     mark_point(x = gdpPercap, y = lifeExp, size = pop, color = continent) |>
-#'     scale_x_continuous(trans = "log10") |>
+#'     scale_x_continuous(transform = "log10") |>
 #'     transition_states(year)
 #' }
 #' @export
@@ -88,7 +88,7 @@ transition_states <- function(
 #' if (requireNamespace("gapminder", quietly = TRUE)) {
 #'   vplot(gapminder::gapminder) |>
 #'     mark_point(x = gdpPercap, y = lifeExp, size = pop, color = continent) |>
-#'     scale_x_continuous(trans = "log10") |>
+#'     scale_x_continuous(transform = "log10") |>
 #'     transition_time(year)
 #' }
 #' @export
@@ -1832,27 +1832,9 @@ animate <- function(
 #' }
 #' @export
 anim_save <- function(filename, animation) {
-  if (
-    S7::S7_inherits(filename, vellum_animation) &&
-      is.character(animation) &&
-      length(animation) == 1L
-  ) {
-    cli::cli_warn(
-      c(
-        "{.fn anim_save} takes the file name first, then the animation.",
-        i = "Write {.code anim_save(filename, animation)}; the animation-first order will become an error."
-      ),
-      class = "vellumplot_anim_save_order"
-    )
-    swap <- filename
-    filename <- animation
-    animation <- swap
-  }
-  if (!S7::S7_inherits(animation, vellum_animation)) {
-    cli::cli_abort(
-      "{.arg animation} must be a {.cls vellum_animation} from {.fn animate}."
-    )
-  }
+  args <- .anim_file_args(filename, animation, "anim_save")
+  filename <- args$filename
+  animation <- args$animation
   ext <- tolower(tools::file_ext(filename))
   format <- switch(
     ext,
@@ -1904,11 +1886,9 @@ anim_save <- function(filename, animation) {
 #' }
 #' @export
 anim_frame <- function(filename, animation, frame = NULL, scale = 1) {
-  if (!S7::S7_inherits(animation, vellum_animation)) {
-    cli::cli_abort(
-      "{.arg animation} must be a {.cls vellum_animation} from {.fn animate}."
-    )
-  }
+  args <- .anim_file_args(filename, animation, "anim_frame")
+  filename <- args$filename
+  animation <- args$animation
   ext <- tolower(tools::file_ext(filename))
   if (!ext %in% c("png", "svg", "pdf")) {
     cli::cli_abort(c(
@@ -2235,4 +2215,52 @@ S7::method(print, vellum_animation) <- function(x, ...) {
     "A {.cls vellum_animation}: {length(x@scenes)} state{?s}, {total} frame{?s} at {x@fps} fps. Write it with {.fn anim_save}."
   )
   invisible(x)
+}
+
+# The file name and the animation given to `anim_save()` or `anim_frame()`
+# (`fn`), which take the file name first, as gganimate's `anim_save()` does.
+# The animation given first with a file name second is swapped back, with a
+# warning; given first with anything else (`anim_frame(a, 3)`, the frame in
+# the animation's place), it is an error that shows the order.
+.anim_file_args <- function(
+  filename,
+  animation,
+  fn,
+  call = rlang::caller_env()
+) {
+  if (S7::S7_inherits(filename, vellum_animation)) {
+    usage <- paste0(
+      fn,
+      if (fn == "anim_frame") {
+        "(filename, animation, frame)"
+      } else {
+        "(filename, animation)"
+      }
+    )
+    if (is.character(animation) && length(animation) == 1L) {
+      cli::cli_warn(
+        c(
+          "{.fn {fn}} takes the file name first, then the animation.",
+          i = "Write {.code {usage}}; the animation-first order will become an error."
+        ),
+        class = "vellumplot_anim_save_order",
+        call = call
+      )
+      return(list(filename = animation, animation = filename))
+    }
+    cli::cli_abort(
+      c(
+        "{.fn {fn}} takes the file name first, then the animation.",
+        i = "Write {.code {usage}}."
+      ),
+      call = call
+    )
+  }
+  if (!S7::S7_inherits(animation, vellum_animation)) {
+    cli::cli_abort(
+      "{.arg animation} must be a {.cls vellum_animation} from {.fn animate}, not {.obj_type_friendly {animation}}.",
+      call = call
+    )
+  }
+  list(filename = filename, animation = animation)
 }
