@@ -7,7 +7,7 @@
 plot_manifest(x)
 }
 \arguments{
-\item{x}{A \link{PlotSpec}.}
+\item{x}{A \link{PlotSpec}, or a \code{\link[=free]{free()}} one, whose manifest is its plot's.}
 }
 \value{
 A named list: \code{version} (the manifest format, \code{"2"}), \code{data} (a
