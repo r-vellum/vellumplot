@@ -175,7 +175,12 @@ in scope (and the environment <code>animate()</code> was called from behind them
 <code>"{round(frame_time)}"</code> or <code>"{format(frame_time, '%Y')}"</code> work; write <code>{{</code>
 and <code>}}</code> for literal braces. The label is updated on <strong>every frame</strong>, not
 only at keyframes: a <code>{frame_time}</code> title counts through the in-between
-times while the marks move.</p><ul><li><p>every transition: <code>frame</code> (the frame number), <code>nframes</code>, <code>progress</code>
+times while the marks move. In a plot read from an untrusted spec
+(<code><a href="spec_to_json.html">spec_from_json()</a></code>, <code><a href="spec_diagnose.html">vplot_from_spec()</a></code> and <code><a href="as_spec.html">from_spec()</a></code> with
+<code>trusted = FALSE</code>), each <code>{...}</code> in its labels and text labels may use only
+the frame variables and the functions a spec may use (see Security in
+<code><a href="as_spec.html">from_spec()</a></code>), and is evaluated among those alone; anything else is
+refused with a <code>vellumplot_unsafe_spec</code> error.</p><ul><li><p>every transition: <code>frame</code> (the frame number), <code>nframes</code>, <code>progress</code>
 (<code>frame / nframes</code>);</p></li>
 <li><p><code><a href="transition_states.html">transition_states()</a></code>: <code>closest_state</code>, <code>previous_state</code>, <code>next_state</code>
 (the state the frame is nearest to, comes from and goes to; all three are

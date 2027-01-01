@@ -128,7 +128,18 @@ environment `animate()` was called from behind them), so
 `"{round(frame_time)}"` or `"{format(frame_time, '%Y')}"` work; write
 `{{` and `}}` for literal braces. The label is updated on **every
 frame**, not only at keyframes: a `{frame_time}` title counts through
-the in-between times while the marks move.
+the in-between times while the marks move. In a plot read from an
+untrusted spec
+([`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md),
+[`vplot_from_spec()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md)
+and
+[`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
+with `trusted = FALSE`), each `{...}` in its labels and text labels may
+use only the frame variables and the functions a spec may use (see
+Security in
+[`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)),
+and is evaluated among those alone; anything else is refused with a
+`vellumplot_unsafe_spec` error.
 
 - every transition: `frame` (the frame number), `nframes`, `progress`
   (`frame / nframes`);
