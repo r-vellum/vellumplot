@@ -136,6 +136,21 @@ test_that("render_plot() checks a JPEG quality before it compiles the plot", {
   expect_false(compiled)
 })
 
+test_that("render_plot() words a bad JPEG quality as vl_render() does", {
+  p <- cars_pts(width = 2, height = 1)
+  f <- local_tempfile(fileext = ".jpg")
+  scene <- vellum::vl_scene(width = 1, height = 1)
+  for (q in list(c(1, 2), 0, "high")) {
+    ours <- conditionMessage(expect_error(render_plot(p, f, quality = q)))
+    theirs <- conditionMessage(expect_error(vellum::vl_render(
+      scene,
+      f,
+      quality = q
+    )))
+    expect_identical(ours, theirs)
+  }
+})
+
 test_that("render_plot() ignores the quality for formats other than JPEG", {
   p <- cars_pts(width = 2, height = 1)
   expect_no_error(

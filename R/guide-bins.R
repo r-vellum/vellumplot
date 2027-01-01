@@ -428,13 +428,21 @@ guide_bins <- function(
     return(tr)
   }
   key <- function(x) if (isTRUE(guide$reverse)) rev(x) else x
-  tr <- .scale_set(
+  # the mapped sizes, opacities or widths change with the keys in one step,
+  # so the key vectors keep equal lengths
+  field <- intersect(
+    c("legend_sizes", "legend_alphas", "legend_widths"),
+    names(tr)
+  )
+  tr <- rlang::exec(
+    .scale_set,
     tr,
     legend_breaks = key(cb$mids),
     legend_labels = key(cb$levels),
     bin_breaks = cb$bounds,
     bin_labels = cb$labels,
-    bin_break = cb$is_break
+    bin_break = cb$is_break,
+    !!!rlang::set_names(rep(list(key(cb$values)), length(field)), field)
   )
   if (identical(.AES_REGISTRY[[tr$aesthetic]]$guide, "color")) {
     return(.scale_set(
@@ -446,13 +454,6 @@ guide_bins <- function(
         at = key(cb$mids)
       )
     ))
-  }
-  field <- intersect(
-    c("legend_sizes", "legend_alphas", "legend_widths"),
-    names(tr)
-  )
-  for (f in field) {
-    tr[[f]] <- key(cb$values)
   }
   # The bin each value falls in, named as its key (`.legend_membership()`),
   # closed as the key labels read: "[lo, b1]", then "(b1, b2]", ... The
