@@ -36,15 +36,20 @@
     "theme": { "$ref": "#/$defs/theme" }
   },
   "$defs": {
+    "nonfinite": {
+      "enum": ["Inf", "-Inf", "NaN"],
+      "description": "JSON has no infinity or NaN: a number that is infinite or NaN is written as one of these strings inside an array (data values, limits, breaks, parameters) and read back as the number. NA is written as null."
+    },
     "data": {
       "type": "object",
       "description": "Inline data (values) when small, else a reference (name + hash + columns) needing from_spec(data=).",
       "properties": {
         "name": { "type": "string" },
+        "row_names": { "type": ["array", "string"], "items": { "type": "string" }, "description": "Row names that are names (as mtcars' are), one per row; absent for integer row names." },
         "hash": { "type": "string" },
         "nrow": { "type": "integer" },
         "columns": { "type": "array", "items": { "type": "string" } },
-        "values": { "type": "object", "description": "Column-wise arrays." },
+        "values": { "type": "object", "description": "Column-wise arrays. A number column writes Inf, -Inf and NaN as the strings \"Inf\", \"-Inf\" and \"NaN\" (see $defs/nonfinite) and NA as null." },
         "value_types": { "type": "object" },
         "value_levels": { "type": "object" },
         "value_tz": { "type": "object", "description": "The display time zone of each date-time column." },
@@ -180,7 +185,7 @@
       "properties": {
         ".Date": { "type": "array", "items": { "type": ["string", "null"] } },
         ".POSIXct": { "type": "array", "items": { "type": ["string", "number", "null"] } },
-        ".hms": { "type": "array", "items": { "type": ["number", "null"] } },
+        ".hms": { "type": "array", "items": { "anyOf": [{ "type": ["number", "null"] }, { "$ref": "#/$defs/nonfinite" }] } },
         "tz": { "type": "string" }
       },
       "oneOf": [

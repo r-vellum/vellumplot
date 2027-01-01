@@ -40,7 +40,7 @@ NULL
   cli::cli_abort(
     c(
       "Cannot serialize {.field {slot}}.",
-      "x" = detail,
+      "x" = "{detail}",
       "i" = "The spec serializer supports a documented subset; see {.help vellumplot::as_spec}."
     ),
     class = "vellumplot_unserializable",
@@ -516,7 +516,7 @@ NULL
   where <- paste0("layers[[", i, "]]$data")
   bad <- function(field, what) {
     cli::cli_abort(
-      c("Cannot read {.field {field}}.", "x" = what),
+      c("Cannot read {.field {field}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec",
       field = field,
       call = NULL
@@ -771,7 +771,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -834,7 +834,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -850,7 +850,7 @@ NULL
   bad <- function(field, what) {
     where <- paste0("layers[[", i, "]]$", field)
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec",
       field = where,
       call = NULL
@@ -1107,7 +1107,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -1458,7 +1458,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -1707,7 +1707,7 @@ NULL
         .unsafe_spec(where, what)
       }
       cli::cli_abort(
-        c("Cannot read {.field {where}}.", "x" = what),
+        c("Cannot read {.field {where}}.", "x" = "{what}"),
         class = "vellumplot_bad_spec"
       )
     }
@@ -1866,6 +1866,12 @@ NULL
     columns = as.list(names(df))
   )
   if (atomic_cols && ncell <= .INLINE_CELL_LIMIT) {
+    # row names that are names (mtcars' car models) are data too: a manifest
+    # hashes them. Integer row names are only the row count.
+    rn <- attr(df, "row.names")
+    if (is.character(rn)) {
+      out$row_names <- rn
+    }
     # inline column-wise; Date/POSIXct/factor become character with a type tag so
     # they rebuild faithfully. Factor levels ride a parallel list (not an
     # attribute, which JSON would drop).
@@ -2038,11 +2044,34 @@ NULL
     return(structure(
       list(),
       names = character(),
-      row.names = .set_row_names(n),
+      row.names = .row_names_from_ir(rec$row_names, n) %||% .set_row_names(n),
       class = "data.frame"
     ))
   }
-  as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+  df <- as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+  rn <- .row_names_from_ir(rec$row_names, nrow(df))
+  if (!is.null(rn)) {
+    attr(df, "row.names") <- rn
+  }
+  df
+}
+
+# A data record's row names: distinct, non-missing text, one per row.
+.row_names_from_ir <- function(rn, n) {
+  if (is.null(rn)) {
+    return(NULL)
+  }
+  rn <- unlist(rn, use.names = FALSE)
+  if (!is.character(rn) || length(rn) != n || anyNA(rn) || anyDuplicated(rn)) {
+    cli::cli_abort(
+      c(
+        "Cannot read {.field data$row_names}.",
+        "x" = "row names must be distinct text, one for each of the {n} rows."
+      ),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  rn
 }
 
 # A duration column: its numbers and the units recorded beside them, which
@@ -2126,6 +2155,10 @@ NULL
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.
+#'
+#' Row names that are names (as `mtcars`' are) are written with the data
+#' and read back, so [plot_verify()] accepts the original data for a plot
+#' read back from a spec; integer row names are not written.
 #'
 #' A layer's own data (a layer's `data =`, and the layers [annotate()] and
 #' [expand_limits()] add) is written inline on its layer record, as the

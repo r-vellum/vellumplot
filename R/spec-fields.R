@@ -945,8 +945,13 @@ vplot_from_spec <- function(
       },
       character(1)
     )
+    # The messages quote spec text verbatim; escape them so cli prints any
+    # `{...}` in a field name or value instead of evaluating it.
     cli::cli_abort(
-      c("Invalid spec:", stats::setNames(msgs, rep("x", length(msgs)))),
+      c(
+        "Invalid spec:",
+        stats::setNames(.cli_verbatim(msgs), rep("x", length(msgs)))
+      ),
       class = "vellumplot_spec_invalid"
     )
   }

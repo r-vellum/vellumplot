@@ -49,3 +49,23 @@ test_that("a data column of a class the spec cannot write is refused, naming it"
   d <- data.frame(x = I(c(1, 2)), y = 1:2)
   expect_no_error(spec_to_json(vplot(d) |> mark_point(x = x, y = y)))
 })
+
+test_that("a spec refuses row names that are not one distinct name per row", {
+  spec <- as_spec(vplot(mtcars[1:3, ]) |> mark_point(x = wt, y = mpg))
+  for (rn in list(c("a", "b"), c("a", "a", "b"), c("a", NA, "b"), 1:3)) {
+    spec$data$row_names <- rn
+    expect_error(from_spec(spec), "row_names", class = "vellumplot_bad_spec")
+  }
+})
+
+test_that("spec reading errors print braces in spec text instead of evaluating them", {
+  flag <- tempfile()
+  withr::defer(unlink(flag))
+  payload <- sprintf("{file.create('%s')}", gsub("\\\\", "/", flag))
+  err <- expect_error(
+    .effect_from_ir(list(effect = payload)),
+    class = "vellumplot_unserializable"
+  )
+  expect_false(file.exists(flag))
+  expect_match(conditionMessage(err), payload, fixed = TRUE)
+})
