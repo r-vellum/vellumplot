@@ -452,7 +452,10 @@ draws it at the panel's edge, so
 \code{annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)} shades
 the full height left of 0 and \code{mark_rect(ymin = -Inf)} runs from the
 bottom; positions that mix infinite and finite values across a layer's
-rows are reported, as Vega-Lite leaves those rows out.
+rows are reported, as Vega-Lite leaves those rows out. On import a
+position value at the view's edge (\code{0}, \code{"width"} or \code{"height"} pixels)
+reads back as \code{-Inf} or \code{Inf}, and a \code{rect} with both ends on \code{x} and on
+\code{y} as \code{\link[=mark_rect]{mark_rect()}} (a \code{rect} with fewer ends as \code{\link[=mark_tile]{mark_tile()}}).
 }
 \examples{
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = cyl)
