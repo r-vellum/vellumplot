@@ -432,6 +432,15 @@ test_that("provenance_payload_from_scene() gives the payload of the scene it is 
   expect_identical(pl$sources$plot$data, pl$data)
 })
 
+test_that("provenance_payload_from_scene() refuses a scene that is no vellum scene", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(
+    provenance_payload_from_scene(p, 42),
+    "must\\s+be\\s+a\\s+vellum\\s+scene,\\s+not\\s+a\\s+number"
+  )
+  expect_error(provenance_payload_from_scene(p, p), "as_vellum_scene")
+})
+
 # Feature 3: consuming provenance (provenance_join) + reproducibility manifest.
 
 test_that("provenance_join ties elements to source rows and geometry", {
@@ -792,6 +801,16 @@ test_that("plot_manifest fingerprints data and spec", {
   # a data change moves the data hash
   p2 <- vplot(mtcars[1:10, ]) |> mark_point(x = wt, y = mpg)
   expect_false(identical(plot_manifest(p2)$data$hash, m$data$hash))
+})
+
+test_that("plot_manifest() of a free() plot is its plot's, and other input is refused", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_identical(plot_manifest(free(p)), plot_manifest(p))
+  expect_error(
+    plot_manifest(concat(p, p)),
+    "must\\s+be\\s+a\\s+<PlotSpec>.*composition\\s+has\\s+no\\s+manifest"
+  )
+  expect_error(plot_manifest(42), "must\\s+be\\s+a\\s+<PlotSpec>")
 })
 
 test_that("plot_svg(manifest=TRUE) embeds a manifest that plot_verify reads", {
