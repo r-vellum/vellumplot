@@ -122,12 +122,9 @@ with `method = "rq"` for one quantile with the smoother's options.
 ## Examples
 
 ``` r
-# \donttest{
 if (requireNamespace("quantreg", quietly = TRUE)) {
   vplot(mtcars) |>
     mark_point(x = disp, y = mpg) |>
     mark_quantile(x = disp, y = mpg)
 }
-
-# }
 ```
