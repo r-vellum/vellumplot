@@ -369,6 +369,8 @@ NULL
     root <- if (.is_blank(el)) el else (el %||% .empty_element(slot))
     if (S7::S7_inherits(root, .element_text) && .is_rel(root@size)) {
       root@size <- .combine_size(.BASE_SIZE, root@size)
+    } else if (.has_rel_linewidth(root)) {
+      root@linewidth <- .combine_size(.LINEWIDTH_UNSET, root@linewidth)
     }
     root
   } else {
@@ -615,6 +617,14 @@ NULL
           !.is_rel(base[[nm]]@size)
       ) {
         merged@size <- .combine_size(base[[nm]]@size, val@size)
+      }
+      # likewise a `rel()` line width over an absolute one
+      if (
+        .has_rel_linewidth(val) &&
+          is.numeric(base[[nm]]@linewidth) &&
+          !.is_rel(base[[nm]]@linewidth)
+      ) {
+        merged@linewidth <- .combine_size(base[[nm]]@linewidth, val@linewidth)
       }
       base[[nm]] <- merged
     }
