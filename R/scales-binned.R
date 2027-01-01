@@ -261,6 +261,7 @@ NULL
     na = has_na,
     legend_breaks = bl$labels,
     legend_labels = bl$shown_labels,
+    key_fields = c("levels", "legend_breaks", "legend_labels", legend_field),
     bin_breaks = brks,
     bin_labels = bl$bin_labels,
     bin_shown = bl$bin_shown,

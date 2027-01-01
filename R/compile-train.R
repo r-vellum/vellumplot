@@ -2760,6 +2760,7 @@ NULL
       bin_break = bl$bin_break,
       show_limits = bl$show_limits,
       colors = cols,
+      key_fields = c("levels", "labels", "colors"),
       class_label = class_label,
       na = has_na,
       na_value = na_value,
@@ -2880,6 +2881,7 @@ NULL
       levels = levels,
       labels = labels,
       colors = map(levels),
+      key_fields = c("levels", "labels", "colors"),
       na = .discrete_na_key(scalespec, values, all_levels),
       na_value = na_value,
       key_glyph = key_glyph,
@@ -3381,6 +3383,7 @@ NULL
     legend_breaks = lbrk,
     legend_labels = keys$labels,
     limit_labels = keys$limit_labels,
+    key_fields = c("legend_breaks", "legend_labels", legend_field),
     oob = oob,
     # days or seconds since 1970 for a date, date-time or time of day, and
     # the zone a date-time's labels are formatted in, as on a colour scale
@@ -3487,6 +3490,7 @@ NULL
     na_key_value = .key_values(map(NA), aes),
     legend_breaks = levels,
     legend_labels = labels,
+    key_fields = c("levels", "legend_breaks", "legend_labels", legend_field),
     !!!rlang::set_names(list(.key_values(map(levels), aes)), legend_field)
   )
 }
@@ -3695,7 +3699,8 @@ NULL
     labels = keys$labels,
     na = .discrete_na_key(scalespec, values, levels),
     na_key_value = na_shape,
-    shapes = map(keys$levels)
+    shapes = map(keys$levels),
+    key_fields = c("levels", "labels", "shapes")
   )
 }
 
@@ -3786,7 +3791,8 @@ NULL
     name = titles$title[["pattern"]],
     objs = objs,
     levels = levels,
-    patterns = unname(objs)
+    patterns = unname(objs),
+    key_fields = c("levels", "patterns")
   )
 }
 
@@ -3884,7 +3890,8 @@ NULL
     na = .discrete_na_key(scalespec, values, levels),
     # the NA key's line type: the scale's `na.value`, else none
     na_key_value = map(NA),
-    linetypes = map(keys$levels)
+    linetypes = map(keys$levels),
+    key_fields = c("levels", "labels", "linetypes")
   )
 }
 

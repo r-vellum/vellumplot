@@ -121,6 +121,14 @@ test_that("legend invariants: paired key vectors and flags", {
     .scale_set(ok, nested = "yes"),
     "TRUE/FALSE"
   )
+  expect_error(
+    .scale_set(
+      ok,
+      labels = c("A", "B", "C"),
+      key_fields = c("levels", "labels", "shapes")
+    ),
+    "key_fields"
+  )
 })
 
 test_that("nested is for size scales and stepped for binned or continuous ones", {
