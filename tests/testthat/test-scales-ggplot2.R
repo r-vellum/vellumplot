@@ -254,7 +254,10 @@ test_that("unnamed manual values pair with the breaks in order, as in ggplot2", 
   q <- vplot(d) |>
     mark_point(x = x, y = y, fill = g, shape = g, size = g, alpha = g) |>
     mark_line(x = x, y = y, linetype = g) |>
-    scale_fill_manual(values = c("red", "blue"), breaks = c("b", "c")) |>
+    scale_fill_manual(
+      values = c("red", "blue", "green"),
+      breaks = c("b", "c")
+    ) |>
     scale_shape_manual(
       values = c("square", "triangle"),
       breaks = c("b", "c")
@@ -268,14 +271,12 @@ test_that("unnamed manual values pair with the breaks in order, as in ggplot2", 
   expect_identical(sq$size$map(c("b", "c")), c(2, 4))
   expect_identical(sq$alpha$map(c("b", "c")), c(0.2, 0.4))
   expect_identical(sq$linetype$map(c("b", "c")), c("dashed", "dotted"))
-  # more breaks than values: the values name the first breaks
+  # more breaks than values leaves a level without a colour, which ggplot2
+  # refuses
   more <- vplot(d) |>
     mark_point(x = x, y = y, color = g) |>
     scale_color_manual(values = c("red", "blue"), breaks = c("c", "b", "a"))
-  expect_identical(
-    train_scales(more)$color$map(d$g),
-    c("grey50", "blue", "red")
-  )
+  expect_error(train_scales(more), "Not enough colours")
   # named values, and no breaks, are untouched
   named <- vplot(d) |>
     mark_point(x = x, y = y, color = g) |>
@@ -795,7 +796,7 @@ test_that("scale_x_reverse() / scale_y_reverse() flip the axis like ggplot2", {
     train_scales(
       vplot(mt) |>
         mark_point(x = hp, y = disp) |>
-        scale_x_continuous(trans = "reverse")
+        scale_x_continuous(transform = "reverse")
     )$x$domain,
     sc$x$domain
   )

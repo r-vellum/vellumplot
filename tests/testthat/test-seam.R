@@ -328,7 +328,7 @@ test_that("a log10 axis reports transform='log10' with a native (log) domain", {
   s <- panel_scales(
     vplot(data.frame(a = c(1, 10, 100, 1000), y = 1:4)) |>
       mark_point(x = a, y = y) |>
-      scale_x_continuous(trans = "log10")
+      scale_x_continuous(transform = "log10")
   )
   expect_equal(s$x$type, "continuous")
   expect_equal(s$x$transform, "log10")
@@ -924,5 +924,16 @@ test_that("the scene model's panel box is the drawn panel background, not its ma
       0.5,
       info = nm
     )
+  }
+})
+
+test_that("render_plot() writes a free() plot as the plot it wraps", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  for (ext in c(".png", ".svg", ".html")) {
+    f <- withr::local_tempfile(fileext = ext)
+    g <- withr::local_tempfile(fileext = ext)
+    render_plot(free(p), f, dpi = 50)
+    render_plot(p, g, dpi = 50)
+    expect_identical(file.size(f), file.size(g), info = ext)
   }
 })
