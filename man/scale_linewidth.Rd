@@ -73,7 +73,8 @@ default \code{c(0.5, 4)}.}
 \item{limits}{Data limits \code{c(min, max)}, or \code{NULL} to train from the data.}
 
 \item{breaks}{Explicit legend breaks, \code{\link[=waiver]{waiver()}} (the default) to compute
-them, or \code{NULL} for no legend.}
+them, \code{NULL} for no legend, or a function, such as
+\code{\link[scales:breaks_width]{scales::breaks_width()}}, given the scale's limits that returns them.}
 
 \item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
 encoding; \code{NULL} draws none.}
