@@ -1981,6 +1981,83 @@ NULL
   }
 }
 
+# Expression channels (`y = abs(y)`) as data columns, for Vega-Lite, which
+# has no inline R expression: each is evaluated on its layer's data and kept
+# as a column named after the expression's text, and the channel reads that
+# column. The export then writes the column with the inline data, so the
+# chart draws as the plot does and reads back; the expression itself is
+# reported. A channel stays as it is (and is reported as before) when it is
+# evaluated after the stat, reads no column (a constant, written as a
+# datum), is an intercept, does not give one value per row, or when the data
+# with the column would be too large to write inline.
+.vl_expression_columns <- function(plot, notes) {
+  if (!S7::S7_inherits(plot, PlotSpec)) {
+    return(plot)
+  }
+  for (i in seq_along(plot@layers)) {
+    layer <- plot@layers[[i]]
+    own <- !is.null(layer@data)
+    data <- if (own) layer@data else plot@data
+    if (!is.data.frame(data) || !nrow(data)) {
+      next
+    }
+    enc <- layer@encoding
+    changed <- FALSE
+    for (aes in setdiff(names(enc), c("xintercept", "yintercept"))) {
+      ch <- enc[[aes]]
+      q <- ch@expr
+      if (
+        isTRUE(ch@after) ||
+          !rlang::is_quosure(q) ||
+          !is.null(.after_stat_inner(q))
+      ) {
+        next
+      }
+      e <- rlang::quo_get_expr(q)
+      if (!is.call(e) || !any(all.vars(e) %in% names(data))) {
+        next
+      }
+      v <- tryCatch(.eval_mapping(q, data), error = function(err) NULL)
+      if (is.matrix(v) && ncol(v) == 1L) {
+        v <- v[, 1L]
+      }
+      if (!is.atomic(v) || !is.null(dim(v)) || length(v) != nrow(data)) {
+        next
+      }
+      label <- rlang::as_label(e)
+      name <- label
+      k <- 1L
+      while (name %in% names(data) && !identical(data[[name]], v)) {
+        k <- k + 1L
+        name <- paste0(label, "_", k)
+      }
+      grown <- data
+      grown[[name]] <- v
+      if (is.null(.data_to_ir(grown)$values)) {
+        next
+      }
+      data <- grown
+      ch@expr <- rlang::new_quosure(rlang::sym(name), rlang::quo_get_env(q))
+      enc[[aes]] <- ch
+      changed <- TRUE
+      .vl_note(
+        notes,
+        paste0("expression channel '", label, "' (exported as its values)")
+      )
+    }
+    if (changed) {
+      layer@encoding <- enc
+      if (own) {
+        layer@data <- data
+      } else {
+        plot@data <- data
+      }
+      plot@layers[[i]] <- layer
+    }
+  }
+  plot
+}
+
 .channel_to_vl <- function(
   ch,
   aes,
@@ -4584,6 +4661,11 @@ NULL
 #' colour's midpoint as `domainMid`), `bin` +
 #' `count`, faceting, inline data, and the plot title.
 #'
+#' Vega-Lite has no R expressions, so a channel mapped to an expression of
+#' columns (`y = abs(y)`) exports as a column of its values, named after the
+#' expression's text and added to the inline data; the chart draws as the
+#' plot does, and the expression itself is reported.
+#'
 #' The plot title exports with the frame [theme()]'s `plot.title.position`
 #' aligns it with: `"group"`, the data area, for `"panel"` and `"bounds"`,
 #' the whole view with its axes, for `"plot"`. On import a title's `frame`
@@ -5024,6 +5106,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       plot@layers[[i]]@interactivity <- list()
     }
   }
+  plot <- .vl_expression_columns(plot, notes)
   # A layer's own data is taken off for `as_spec()`, which writes it only
   # inline, and put back on the IR layer as its data record, inline or by
   # name under the plot data's size limit, which the layer writes as its own
