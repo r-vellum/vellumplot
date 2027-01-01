@@ -859,6 +859,19 @@ NULL
   walk(e, stat)
 }
 
+# A plot read from an untrusted spec carries a mark, an attribute that
+# survives later changes to it (`labs()`, `transition_states()`), so code
+# that evaluates its text later (`animate()`'s frame variables) evaluates it
+# in the sandbox too.
+.mark_untrusted <- function(plot) {
+  attr(plot, "vellumplot_untrusted") <- TRUE
+  plot
+}
+
+.is_untrusted <- function(plot) {
+  isTRUE(attr(plot, "vellumplot_untrusted", exact = TRUE))
+}
+
 # Parse `text` from field `where` and check it; a parse failure is reported
 # as the refusal too, so no partial evaluation happens. A `formula` must be a
 # `~` call.
