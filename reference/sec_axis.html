@@ -129,8 +129,10 @@ title, or <code>NULL</code> for none. <code>sec_axis()</code> draws none by defa
 
 
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>
-<dd><p>Break positions in <strong>secondary</strong> units, <code><a href="waiver.html">waiver()</a></code> (the
-default) to compute them, or <code>NULL</code> for none.</p></dd>
+<dd><p>Break positions in <strong>secondary</strong> units, a function that
+takes the secondary axis's range and returns them (such as
+<code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>), <code><a href="waiver.html">waiver()</a></code> (the default) to compute them, or
+<code>NULL</code> for none.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>

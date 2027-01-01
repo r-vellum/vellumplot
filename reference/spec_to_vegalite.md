@@ -63,7 +63,8 @@ spec_from_vegalite(vl, data = NULL, env = globalenv(), trusted = FALSE)
 Vega-Lite has no R expressions, so a channel mapped to an expression of
 columns (`y = abs(y)`) exports as a column of its values, named after
 the expression's text and added to the inline data; the chart draws as
-the plot does, and the expression itself is reported.
+the plot does, and a message (of class `vellumplot_vl_as_values`) names
+the expressions, apart from the warnings about features dropped.
 
 The plot title exports with the frame
 [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)'s
@@ -449,8 +450,9 @@ a warning listing the dropped features, never silently diverged.
 
 A stat exports where Vega-Lite computes it: the bin stat as `bin`, the
 count stat as a `count` aggregate, the density stat as a `density`
-transform (with Vega-Lite's own bandwidth unless `bw` is a number), and
-a summary by a named function (`fun = "mean"`, `"median"`, `"min"`,
+transform (with Vega-Lite's own bandwidth unless `bw` is a number; a
+density of `y`, `mark_density(y = )`, on a horizontal area), and a
+summary by a named function (`fun = "mean"`, `"median"`, `"min"`,
 `"max"`, `"sum"`, `"var"`, `"sd"`) as an aggregate of the value axis,
 its mean and standard error (`fun.data = "mean_se"`) on an error bar as
 the `"stderr"` extent. This holds for a stat drawn by another mark

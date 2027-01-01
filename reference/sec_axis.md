@@ -56,7 +56,9 @@ dup_axis(
 
 - breaks:
 
-  Break positions in **secondary** units,
+  Break positions in **secondary** units, a function that takes the
+  secondary axis's range and returns them (such as
+  [`scales::breaks_width()`](https://scales.r-lib.org/reference/breaks_width.html)),
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
   (the default) to compute them, or `NULL` for none.
 
