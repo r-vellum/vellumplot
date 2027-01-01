@@ -53,6 +53,19 @@ test_that("box plots on a date axis draw one box per date, as ggplot2's", {
   expect_equal(r$ymax, gd$upper, tolerance = 1e-3)
 })
 
+test_that("box plots on a date axis widen it to their boxes, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  p <- vplot(dist_dates) |> mark_boxplot(x = t, y = y)
+  dom <- train_scales(p)$x$domain
+  g <- ggplot2::ggplot(dist_dates, ggplot2::aes(t, y, group = t)) +
+    ggplot2::geom_boxplot()
+  gdom <- ggplot2::layer_scales(g)$x$dimension(ggplot2::expansion(mult = 0.05))
+  expect_equal(dom, gdom, tolerance = 1e-6)
+  # the boxes lie inside the panel
+  r <- d2_rects(p)
+  expect_true(all(r$xmin >= dom[1] & r$xmax <= dom[2]))
+})
+
 test_that("box plots on a date-time axis sit on their instants", {
   p <- vplot(dist_dates) |> mark_boxplot(x = ct, y = y)
   expect_no_warning(r <- d2_rects(p))
