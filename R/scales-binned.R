@@ -553,9 +553,8 @@ NULL
 #'   [waiver()] (the default) formats the
 #'   boundaries; `NULL` draws no labels (the keys stay). As in ggplot2,
 #'   `show.limits` is ignored, with a warning, when `labels` is a vector.
-#' @param na_value Fill colour for `NA` values. As in ggplot2, no legend
-#'   keys it: neither the stepped colour bar, [guide_legend()] nor
-#'   [guide_bins()]. Default `"grey80"`.
+#' @param na_value Deprecated: use `na.value` instead, as the other colour
+#'   scales and ggplot2 name it.
 #' @param name Legend title. The default, [waiver()], derives it from the
 #'   encoding; `NULL` draws none.
 #' @param aesthetics The aesthetics the scale sets: its own (`"colour"` or
@@ -584,14 +583,23 @@ scale_fill_binned <- function(
   breaks = waiver(),
   palette = NULL,
   labels = waiver(),
-  na_value = "grey80",
+  na.value = "grey50",
   name = waiver(),
   show.limits = FALSE,
-  aesthetics = "fill"
+  aesthetics = "fill",
+  na_value = lifecycle::deprecated()
 ) {
   before <- .scale_before(plot, aesthetics, "fill")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_binned"))
+  }
+  if (lifecycle::is_present(na_value)) {
+    lifecycle::deprecate_soft(
+      "0.32.0",
+      "scale_fill_binned(na_value)",
+      "scale_fill_binned(na.value)"
+    )
+    na.value <- na_value
   }
   plot <- .binned_scale(
     plot,
@@ -601,7 +609,7 @@ scale_fill_binned <- function(
     breaks,
     palette,
     labels,
-    na_value,
+    na.value,
     name,
     show_limits = show.limits
   )
@@ -617,14 +625,23 @@ scale_color_binned <- function(
   breaks = waiver(),
   palette = NULL,
   labels = waiver(),
-  na_value = "grey80",
+  na.value = "grey50",
   name = waiver(),
   show.limits = FALSE,
-  aesthetics = "colour"
+  aesthetics = "colour",
+  na_value = lifecycle::deprecated()
 ) {
   before <- .scale_before(plot, aesthetics, "colour")
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_binned"))
+  }
+  if (lifecycle::is_present(na_value)) {
+    lifecycle::deprecate_soft(
+      "0.32.0",
+      "scale_color_binned(na_value)",
+      "scale_color_binned(na.value)"
+    )
+    na.value <- na_value
   }
   plot <- .binned_scale(
     plot,
@@ -634,7 +651,7 @@ scale_color_binned <- function(
     breaks,
     palette,
     labels,
-    na_value,
+    na.value,
     name,
     show_limits = show.limits
   )
@@ -674,7 +691,9 @@ scale_color_binned <- function(
 #'   `c(min, max)`: the outer class boundaries.
 #' @param n.breaks For the ggplot2-named scales, the approximate number of
 #'   class boundaries when `breaks` is not given (default 5).
-#' @param na.value For the ggplot2-named scales, the colour of missing values.
+#' @param na.value The colour of missing values, `"grey50"` by default, as
+#'   in ggplot2 and the other colour scales. As in ggplot2, no legend keys
+#'   it: neither the stepped colour bar, [guide_legend()] nor [guide_bins()].
 #' @param oob For the ggplot2-named scales, what to do with values outside the
 #'   outer boundaries: `"squish"` (the default, as in ggplot2) colours them as
 #'   the outer class, `"censor"` with `na.value`; or a `function(x, range)`.

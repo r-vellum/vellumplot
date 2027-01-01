@@ -339,7 +339,7 @@ test_that("a grouped density with no usable group warns once per group", {
 test_that("a value that overflows the transform says so", {
   p <- vplot(data.frame(x = 800, y = 1)) |>
     mark_point(x = x, y = y) |>
-    scale_x_continuous(trans = scales::transform_exp())
+    scale_x_continuous(transform = scales::transform_exp())
   expect_error(
     build_panels(p),
     "800 maps to infinity"
@@ -348,7 +348,7 @@ test_that("a value that overflows the transform says so", {
   # one value left: an axis around it, with distinct breaks
   p <- vplot(data.frame(x = c(700, 800), y = 1)) |>
     mark_point(x = x, y = y) |>
-    scale_x_continuous(trans = scales::transform_exp())
+    scale_x_continuous(transform = scales::transform_exp())
   w <- collect_warnings(b <- build_panels(p))
   expect_length(w, 1L)
   expect_match(w, "Removed 1 row")
@@ -501,7 +501,7 @@ test_that("overflowing transforms: near the largest number, binned, many", {
   b <- build_panels(
     vplot(data.frame(x = 709.5, y = 1)) |>
       mark_point(x = x, y = y) |>
-      scale_x_continuous(trans = ex)
+      scale_x_continuous(transform = ex)
   )
   lab <- b$scales$x$labels
   expect_gt(length(lab), 1L)
@@ -510,7 +510,7 @@ test_that("overflowing transforms: near the largest number, binned, many", {
     build_panels(
       vplot(data.frame(x = c(800, 801))) |>
         mark_histogram(x = x) |>
-        scale_x_continuous(trans = ex)
+        scale_x_continuous(transform = ex)
     ),
     "800 and 801 map to infinity"
   )
@@ -518,7 +518,7 @@ test_that("overflowing transforms: near the largest number, binned, many", {
     build_panels(
       vplot(data.frame(x = 1, y = c(800, 900, 1000, 1e4, 2e4))) |>
         mark_point(x = x, y = y) |>
-        scale_y_continuous(trans = ex)
+        scale_y_continuous(transform = ex)
     ),
     "800, 900, 1000 and 2 more map to infinity"
   )

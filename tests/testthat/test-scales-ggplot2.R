@@ -795,7 +795,7 @@ test_that("scale_x_reverse() / scale_y_reverse() flip the axis like ggplot2", {
     train_scales(
       vplot(mt) |>
         mark_point(x = hp, y = disp) |>
-        scale_x_continuous(trans = "reverse")
+        scale_x_continuous(transform = "reverse")
     )$x$domain,
     sc$x$domain
   )

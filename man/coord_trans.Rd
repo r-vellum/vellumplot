@@ -33,7 +33,7 @@ The transform is separable per axis. Each of \code{x}/\code{y} is a transform na
 (\code{"identity"}, \code{"log10"}, \code{"sqrt"}, or another name scales knows, such as
 \code{"log2"}) or a \verb{scales::transform_*()} object. It is
 intended for continuous position axes; \code{"reverse"} is better expressed as
-\code{scale_*(trans = "reverse")}.
+\code{scale_*(transform = "reverse")}.
 
 As in ggplot2, the scale's padding (\verb{expand =}) is added in the transformed
 space, so a log axis over 1234 to 98765 runs from about 990 to 123000

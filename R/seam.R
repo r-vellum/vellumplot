@@ -223,7 +223,7 @@ NULL
     if (length(zero_marks)) {
       cli::cli_abort(c(
         "{.fn coord_trans} cannot place the zero baseline of the {.val {zero_marks}} mark{?s} on a nonlinear {.field {aes}} axis.",
-        i = "Transform the scale instead: {.code scale_{aes}_continuous(trans = ...)}."
+        i = "Transform the scale instead: {.code scale_{aes}_continuous(transform = ...)}."
       ))
     }
   }

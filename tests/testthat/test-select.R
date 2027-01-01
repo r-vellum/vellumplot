@@ -338,7 +338,7 @@ test_that("keyed elements carry their data values on the brushed channels", {
   im <- interval_meta(
     vplot(d) |>
       mark_point(x = x, y = y) |>
-      scale_x_continuous(trans = "log10") |>
+      scale_x_continuous(transform = "log10") |>
       select_interval("b", encodings = "x")
   )
   expect_equal(vapply(im$meta, `[[`, numeric(1), "ix"), d$x)

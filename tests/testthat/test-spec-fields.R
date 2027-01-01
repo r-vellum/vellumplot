@@ -188,7 +188,7 @@ test_that("the report counts rows not shown per layer, and why", {
   )
   p <- vplot(df) |>
     mark_point(x = x, y = y) |>
-    scale_y_continuous(trans = "log10", limits = c(1, 50), oob = "keep") |>
+    scale_y_continuous(transform = "log10", limits = c(1, 50), oob = "keep") |>
     mark_line(x = x, y = x)
   d <- suppressWarnings(spec_diagnose(p))
   expect_true(d$ok) # rows not shown are a warning, not a failure
@@ -212,7 +212,7 @@ test_that("the report counts rows not shown per layer, and why", {
   dflt <- suppressWarnings(spec_diagnose(
     vplot(df) |>
       mark_point(x = x, y = y) |>
-      scale_y_continuous(trans = "log10", limits = c(1, 50))
+      scale_y_continuous(transform = "log10", limits = c(1, 50))
   ))$report
   expect_identical(c(dflt$limits, dflt$dropped, dflt$oob), c(1L, 3L, 0L))
 })

@@ -27,10 +27,11 @@ scale_fill_binned(
   breaks = waiver(),
   palette = NULL,
   labels = waiver(),
-  na_value = "grey80",
+  na.value = "grey50",
   name = waiver(),
   show.limits = FALSE,
-  aesthetics = "fill"
+  aesthetics = "fill",
+  na_value = lifecycle::deprecated()
 )
 
 scale_color_binned(
@@ -40,10 +41,11 @@ scale_color_binned(
   breaks = waiver(),
   palette = NULL,
   labels = waiver(),
-  na_value = "grey80",
+  na.value = "grey50",
   name = waiver(),
   show.limits = FALSE,
-  aesthetics = "colour"
+  aesthetics = "colour",
+  na_value = lifecycle::deprecated()
 )
 
 scale_color_steps(
@@ -309,9 +311,9 @@ boundaries, and \code{\link[=guide_legend]{guide_legend()}} beside its key for e
 boundaries; \code{NULL} draws no labels (the keys stay). As in ggplot2,
 \code{show.limits} is ignored, with a warning, when \code{labels} is a vector.}
 
-\item{na_value}{Fill colour for \code{NA} values. As in ggplot2, no legend
-keys it: neither the stepped colour bar, \code{\link[=guide_legend]{guide_legend()}} nor
-\code{\link[=guide_bins]{guide_bins()}}. Default \code{"grey80"}.}
+\item{na.value}{The colour of missing values, \code{"grey50"} by default, as
+in ggplot2 and the other colour scales. As in ggplot2, no legend keys
+it: neither the stepped colour bar, \code{\link[=guide_legend]{guide_legend()}} nor \code{\link[=guide_bins]{guide_bins()}}.}
 
 \item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
 encoding; \code{NULL} draws none.}
@@ -331,6 +333,9 @@ fill one scale, as ggplot2's \code{aesthetics} does. Both are
 trained on the values of both, so a level has one colour in either,
 as in ggplot2.}
 
+\item{na_value}{Deprecated: use \code{na.value} instead, as the other colour
+scales and ggplot2 name it.}
+
 \item{low, mid, high, midpoint}{For \verb{scale_*_steps()}, the end colours \code{low}
 and \code{high}; for \verb{scale_*_steps2()}, the end and midpoint colours and the
 data value at \code{mid}.}
@@ -340,8 +345,6 @@ data value at \code{mid}.}
 
 \item{n.breaks}{For the ggplot2-named scales, the approximate number of
 class boundaries when \code{breaks} is not given (default 5).}
-
-\item{na.value}{For the ggplot2-named scales, the colour of missing values.}
 
 \item{oob}{For the ggplot2-named scales, what to do with values outside the
 outer boundaries: \code{"squish"} (the default, as in ggplot2) colours them as
