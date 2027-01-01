@@ -42,6 +42,11 @@ colour's midpoint as \code{domainMid}), \code{bin} +
 \code{count}, faceting, inline data, and the plot title.
 }
 \details{
+Vega-Lite has no R expressions, so a channel mapped to an expression of
+columns (\code{y = abs(y)}) exports as a column of its values, named after the
+expression's text and added to the inline data; the chart draws as the
+plot does, and the expression itself is reported.
+
 The plot title exports with the frame \code{\link[=theme]{theme()}}'s \code{plot.title.position}
 aligns it with: \code{"group"}, the data area, for \code{"panel"} and \code{"bounds"},
 the whole view with its axes, for \code{"plot"}. On import a title's \code{frame}

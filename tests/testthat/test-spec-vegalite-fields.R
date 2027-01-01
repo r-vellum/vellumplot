@@ -1393,3 +1393,74 @@ test_that("a datum channel exports to a valid Vega-Lite spec", {
   p <- vplot(d) |> mark_point(x = "b", y = as.Date("2020-01-05"))
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
+
+test_that("an expression channel exports as a data column of its values", {
+  d <- data.frame(
+    dt = as.Date("2020-01-01") + 0:5,
+    y = c(-1.5, 2, -0.5, 3, -2.5, 1),
+    g = c("a", "b", "a", "b", "a", "b")
+  )
+  p <- vplot(d) |> mark_area(x = dt, y = abs(y))
+  expect_warning(vl <- spec_to_vegalite(p), "abs\\(y\\)")
+  expect_identical(vl$encoding$y$field, "abs(y)")
+  expect_identical(
+    vapply(vl$data$values, function(r) r[["abs(y)"]], numeric(1)),
+    abs(d$y)
+  )
+  # the export reads back and draws as the plot does
+  back <- suppressWarnings(spec_from_vegalite(spec_to_vegalite(p, json = TRUE)))
+  expect_identical(plot_svg(back), plot_svg(p))
+})
+
+test_that("an expression channel on a layer's own data goes in that layer's data", {
+  d <- data.frame(x = 1:4, y = c(2, 4, 3, 5))
+  d2 <- data.frame(x = 1:3, y = c(1, 2, 3))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    mark_line(data = d2, x = x, y = y * 2)
+  vl <- suppressWarnings(spec_to_vegalite(p))
+  expect_identical(vl$layer[[2]]$encoding$y$field, "y * 2")
+  expect_identical(
+    vapply(vl$layer[[2]]$data$values, function(r) r[["y * 2"]], numeric(1)),
+    d2$y * 2
+  )
+  expect_false("y * 2" %in% names(vl$data$values[[1]]))
+})
+
+test_that("an expression channel whose name needs escaping exports escaped", {
+  d <- data.frame(x = 1:3, y = c(2, 4, 3))
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_point(x = x * 2.5, y = y)
+  ))
+  expect_identical(vl$encoding$x$field, "x * 2\\.5")
+  expect_identical(
+    vapply(vl$data$values, function(r) r[["x * 2.5"]], numeric(1)),
+    d$x * 2.5
+  )
+})
+
+test_that("a constant channel and an after_stat() channel are not written as columns", {
+  d <- data.frame(x = c(1, 2, 2, 3, 3, 3))
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = 3)
+  ))
+  expect_identical(vl$encoding$y$datum, 3)
+  expect_named(vl$data$values[[1]], "x")
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_histogram(x = x, y = after_stat(count), bins = 3)
+  ))
+  expect_named(vl$data$values[[1]], "x")
+})
+
+test_that("a binned expression channel bins its values", {
+  d <- data.frame(x = c(1, 2, 4, 8, 16, 32))
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_histogram(x = log2(x), bins = 3)
+  ))
+  expect_identical(vl$encoding$x$field, "log2(x)")
+  expect_false(is.null(vl$encoding$x$bin))
+  expect_identical(
+    vapply(vl$data$values, function(r) r[["log2(x)"]], numeric(1)),
+    log2(d$x)
+  )
+})
