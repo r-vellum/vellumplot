@@ -467,7 +467,11 @@ axis) rather than from panel edge to panel edge. The axis a density or
 ECDF computes takes the title the plot gives it (a scale's `name` or
 [`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md)),
 else the computed name (`"density"`, `"ecdf"`); an ECDF's reads back as
-the axis name. Other stats are reported.
+the axis name. A density's transform imports back as the density stat
+(its bandwidth as `bw`, its stacking as the position, a title other than
+the computed name as the axis name), as does any `density` transform
+whose estimate a position channel reads; its `counts`, `cumulative`,
+`extent` and step settings are reported. Other stats are reported.
 
 A layer's own data (a layer's `data =`) exports as that layer's `data`:
 its rows inline as `values`, up to the size the plot's data is written
@@ -477,7 +481,14 @@ import, a layer's own inline `data` `values` are its data, as a layer's
 `data =`, and an empty `values` array is a layer with no rows, which
 draws nothing, as in Vega-Lite. A view `transform` the export did not
 write (a `filter`, a `calculate`, ...) is reported and not applied, as
-is a layer's data given by name or URL.
+is a layer's data given by name or URL. A channel that reads a field
+such a transform makes (its `as`, `fold`'s `key` and `value`) is
+reported and left out, as the data has no such column.
+`spec_from_vegalite()` reads one view, single, layered or faceted: a
+`concat`, `hconcat`, `vconcat` or `repeat` view, or one with neither a
+`mark` nor a `layer`, is refused with a `vellumplot_vl_unsupported`
+error. A field that names no column of the data is refused with a
+`vellumplot_missing_field` error.
 
 [`expand_limits()`](https://r-vellum.github.io/vellumplot/reference/expand_limits.md)
 writes no layer: its x and y values extend the x and y scale domains of

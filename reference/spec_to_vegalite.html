@@ -478,8 +478,12 @@ of tied values as one step) on a step line, and imports back as
 panel on a free axis) rather than from panel edge to panel edge. The
 axis a density or ECDF computes takes the title the plot gives it (a
 scale's <code>name</code> or <code><a href="labs.html">labs()</a></code>), else the computed name (<code>"density"</code>,
-<code>"ecdf"</code>); an ECDF's reads back as the axis name. Other stats are
-reported.</p>
+<code>"ecdf"</code>); an ECDF's reads back as the axis name. A density's
+transform imports back as the density stat (its bandwidth as <code>bw</code>, its
+stacking as the position, a title other than the computed name as the
+axis name), as does any <code>density</code> transform whose estimate a position
+channel reads; its <code>counts</code>, <code>cumulative</code>, <code>extent</code> and step settings are
+reported. Other stats are reported.</p>
 <p>A layer's own data (a layer's <code>data =</code>) exports as that layer's <code>data</code>:
 its rows inline as <code>values</code>, up to the size the plot's data is written
 inline at, else by name (<code>"layer2"</code>), as the plot's data is. A faceted
@@ -488,7 +492,13 @@ On import, a layer's own inline <code>data</code> <code>values</code> are its da
 <code>data =</code>, and an empty <code>values</code> array is a layer with no rows, which draws
 nothing, as in Vega-Lite. A view <code>transform</code> the export did not write (a <code>filter</code>, a
 <code>calculate</code>, ...) is reported and not applied, as is a layer's data given
-by name or URL.</p>
+by name or URL. A channel that reads a field such a transform makes (its
+<code>as</code>, <code>fold</code>'s <code>key</code> and <code>value</code>) is reported and left out, as the data
+has no such column. <code>spec_from_vegalite()</code> reads one view, single,
+layered or faceted: a <code>concat</code>, <code>hconcat</code>, <code>vconcat</code> or <code>repeat</code> view, or
+one with neither a <code>mark</code> nor a <code>layer</code>, is refused with a
+<code>vellumplot_vl_unsupported</code> error. A field that names no column of the
+data is refused with a <code>vellumplot_missing_field</code> error.</p>
 <p><code><a href="expand_limits.html">expand_limits()</a></code> writes no layer: its x and y values extend the x and y
 scale domains of the other layers (<code>scale: {domain: {unionWith: [...]}}</code>),
 as it widens the scales without drawing. A missing value, or one the
