@@ -129,11 +129,11 @@ NULL
       params[[nm]] <- rlang::eval_tidy(q)
     } else if ((!is.symbol(e) && !is.call(e)) || .is_negative_number(e)) {
       # syntactic literal (a negative number, `-1`, is a call to `-` on one,
-      # and a setting all the same, as ggplot2 takes it). A positional literal (e.g. `y = 0` on a segment
-      # baseline) is a constant-valued *coordinate*, not a style param: keep it
-      # as a channel so it populates `values`, recycles per row, and trains the
-      # position scale. Every other literal (e.g. `size = 3`) is a constant
-      # aesthetic.
+      # and a setting all the same, as ggplot2 takes it). A positional
+      # literal (e.g. `y = 0` on a segment baseline) is a constant-valued
+      # *coordinate*, not a style param: keep it as a channel so it populates
+      # `values`, recycles per row, and trains the position scale. Every
+      # other literal (e.g. `size = 3`) is a constant aesthetic.
       if (nm %in% .COORD_AES) {
         encoding[[nm]] <- channel(expr = q)
       } else {
