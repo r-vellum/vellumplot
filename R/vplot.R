@@ -65,26 +65,3 @@ vplot <- function(data, width = 6, height = 4, dpi = 96) {
 .check_dpi <- function(dpi, call = rlang::caller_env()) {
   .check_dim(dpi, "dpi", call = call)
 }
-
-# A JPEG quality: one whole number from 1 to 100, with the message
-# `vellum::vl_render()` gives, so a bad value fails before the plot compiles.
-.check_quality <- function(quality, call = rlang::caller_env()) {
-  ok <- is.numeric(quality) &&
-    length(quality) == 1L &&
-    is.finite(quality) &&
-    quality >= 1 &&
-    quality <= 100 &&
-    quality == round(quality)
-  if (!ok) {
-    shown <- if (is.atomic(quality) && length(quality) == 1L) {
-      format(quality)
-    } else {
-      paste0("a ", class(quality)[1], " of length ", length(quality))
-    }
-    cli::cli_abort(
-      "{.arg quality} must be a whole number from 1 to 100, not {shown}.",
-      call = call
-    )
-  }
-  invisible(quality)
-}

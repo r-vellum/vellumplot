@@ -387,7 +387,7 @@ guide_axis <- function(
 #' @description `guide_axis_logticks()` draws log10 ticks: long ones at the
 #'   powers of ten, middle ones at 5 x 10^k and short ones at the other
 #'   integer multiples (ggplot2's `guide_axis_logticks()`). Use it on a
-#'   `trans = "log10"` axis, or with `prescale.base = 10` on an axis whose data
+#'   `transform = "log10"` axis, or with `prescale.base = 10` on an axis whose data
 #'   are already log10 values. As a secondary axis's guide
 #'   (`guides(y.sec = guide_axis_logticks())`) it ticks the secondary axis's
 #'   own values.
@@ -1130,44 +1130,22 @@ guide_axis_logticks <- function(
 }
 
 # Reverse a legend's key order (display only; the data -> aesthetic mapping is
-# unchanged). Reverses the paired display vectors the scale's legend draws: by
-# type for a colour scale, by the registry row's guide for the others.
+# unchanged). The trainer records in `key_fields` every vector that holds one
+# entry per key (levels, labels, glyphs, ...), so all of them turn together
+# and no label is left paired with another key's glyph. A binned scale's
+# `breaks` are not among them: they are the n + 1 bin boundaries.
 .reverse_guide <- function(tr) {
-  rev_fields <- function(tr, fields) {
-    for (f in fields) {
-      if (!is.null(tr[[f]])) tr[[f]] <- rev(tr[[f]])
-    }
-    tr
+  # A continuous colourbar positions each label by its value, so reversing the
+  # value/label arrays is a visible no-op. Flag the drawer to flip the gradient
+  # and mirror each position (1 - frac) instead, keeping value<->label pairing.
+  if (identical(.scale_guide_key(tr), "continuous")) {
+    tr$reverse_bar <- TRUE
+    return(tr)
   }
-  switch(
-    .scale_guide_key(tr) %||% "",
-    discrete = rev_fields(tr, c("levels", "labels", "colors")),
-    # Not `breaks`: they are bin boundaries (length n+1) paired index-wise with
-    # the length-n colours/labels; reversing them here would desync boundaries
-    # from swatches. Reverse only the n-length display vectors.
-    binned = rev_fields(tr, c("levels", "labels", "colors")),
-    shape = rev_fields(tr, c("levels", "shapes")),
-    linetype = rev_fields(tr, c("levels", "linetypes")),
-    pattern = rev_fields(tr, c("levels", "patterns")),
-    # A continuous colourbar positions each label by its value, so reversing the
-    # value/label arrays is a visible no-op. Flag the drawer to flip the gradient
-    # and mirror each position (1 - frac) instead, keeping value<->label pairing.
-    continuous = {
-      tr$reverse_bar <- TRUE
-      tr
-    },
-    rev_fields(
-      tr,
-      c(
-        "levels",
-        "legend_breaks",
-        "legend_labels",
-        "legend_sizes",
-        "legend_alphas",
-        "legend_widths"
-      )
-    )
-  )
+  for (f in tr$key_fields) {
+    if (!is.null(tr[[f]])) tr[[f]] <- rev(tr[[f]])
+  }
+  tr
 }
 
 # Carry a position scale's axis guide (`guide_axis()`, or `"none"`) onto its

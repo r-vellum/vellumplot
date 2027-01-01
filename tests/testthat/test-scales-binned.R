@@ -193,3 +193,22 @@ test_that("a binned colour and fill scale of one variable draw one stepped bar",
     c("color_steps", "color_steps")
   )
 })
+
+test_that("binned colour scales take na.value, grey50 by default, with na_value as an alias", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  d <- data.frame(x = 1:4, y = 1:4, v = c(10, 20, NA, 40))
+  base <- vplot(d) |> mark_point(x = x, y = y, color = v)
+  na_of <- function(p) train_scales(p)$color$map(NA)
+  expect_identical(na_of(base |> scale_color_binned()), "grey50")
+  expect_identical(na_of(base |> scale_color_binned(na.value = "red")), "red")
+  expect_warning(
+    old <- base |> scale_color_binned(na_value = "blue"),
+    "na\\.value"
+  )
+  expect_identical(na_of(old), "blue")
+  bar <- vplot(d) |> mark_bar(x = x, y = y, fill = v)
+  expect_identical(
+    train_scales(bar |> scale_fill_binned(na.value = "red"))$fill$map(NA),
+    "red"
+  )
+})

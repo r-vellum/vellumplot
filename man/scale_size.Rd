@@ -104,7 +104,8 @@ default \code{c(1, 6)} (\code{c(2, 6)} for the discrete forms), as in ggplot2.}
 \item{limits}{Numeric length-2 data domain, or \code{NULL} to train from the data.}
 
 \item{breaks}{Explicit legend breaks, \code{\link[=waiver]{waiver()}} (the default) to compute
-them, or \code{NULL} for no legend.}
+them, \code{NULL} for no legend, or a function, such as
+\code{\link[scales:breaks_width]{scales::breaks_width()}}, given the scale's limits that returns them.}
 
 \item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
 encoding; \code{NULL} draws none.}
