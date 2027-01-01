@@ -1020,6 +1020,22 @@ test_that("a finite annotate() rect reads back from Vega-Lite as the same rectan
   expect_identical(spec_from_vegalite(vl)@layers[[2]]@mark, "tile")
 })
 
+test_that("a position value beside a scale that is no object reads as its edge", {
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2))),
+    mark = "point",
+    encoding = list(
+      x = list(value = 0, scale = "x"),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  back <- expect_no_error(suppressWarnings(spec_from_vegalite(vl)))
+  expect_identical(
+    rlang::as_label(rlang::quo_get_expr(back@layers[[1]]@encoding$x@expr)),
+    "-Inf"
+  )
+})
+
 test_that("Vega-Lite edge values name the infinity on each axis", {
   expect_identical(.vl_edge_infinity(0, "x"), -Inf)
   expect_identical(.vl_edge_infinity("width", "x"), Inf)
