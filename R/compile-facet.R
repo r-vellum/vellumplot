@@ -1565,8 +1565,8 @@ NULL
   if (
     !is.null(elements) &&
       (.is_layout_layer(L) ||
-        length(elements) != L$n ||
-        any(unlist(elements) > length(idx)))
+        .element_rows_n(elements) != L$n ||
+        .element_rows_beyond(elements, length(idx)))
   ) {
     elements <- NULL
   }
@@ -1586,6 +1586,13 @@ NULL
         !.is_layout_layer(L) &&
         isTRUE(L$n == length(idx)))
   )
+}
+
+# Whether element rows (a list, or `.group_rows()`) name a row past `n`. The
+# compact form holds each group's rows once, so it is checked per group.
+.element_rows_beyond <- function(x, n) {
+  lst <- if (.is_group_rows(x)) x$rows else x
+  any(vapply(lst, function(r) length(r) && max(r) > n, logical(1)))
 }
 
 # A layout mark (sankey, chord, hierarchy, venn, waffle) computes its own

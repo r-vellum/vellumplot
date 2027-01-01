@@ -93,6 +93,9 @@ NULL
     # (`.unshown_position_rows()`). ggplot2 drops a negative one too, but
     # draws a zero one from the panel's bottom.
     unmapped <- is.finite(raw) & !is.finite(L$values$y)
+    # It stacks as zero; only a height that is infinite in the data reaches
+    # the panel edge.
+    L$values$y[unmapped] <- 0
   }
   fill <- identical(L$position, "fill")
   if (L$mark %in% c("bar", "area")) {
@@ -107,7 +110,7 @@ NULL
   }
   if (!is.null(tr)) {
     for (nm in intersect(c("y", "ymin", "ymax"), names(L$values))) {
-      L$values[[nm]] <- .stat_trans_inverse(L$values[[nm]], tr)
+      L$values[[nm]] <- .stat_trans_inverse_ends(L$values[[nm]], tr)
     }
     # a decreasing transform (the reversal) swaps a span's ends
     if (!is.null(L$values$ymin) && !is.null(L$values$ymax)) {
@@ -714,10 +717,13 @@ NULL
   }
   y <- as.numeric(rep_len(height %||% L$values$y, n))
   unknown <- if (is.null(height)) rep(FALSE, n) else is.na(y)
-  # A non-finite height would poison the whole stack's cumulative sum (and, under
+  # A missing height would poison the whole stack's cumulative sum (and, under
   # fill, every proportion in it). ggplot2 drops NA rows before stacking; treat
-  # non-finite as a zero-height contribution so the rest of the stack is sound.
-  y[!is.finite(y)] <- 0
+  # it as a zero-height contribution so the rest of the stack is sound. An
+  # infinite height stacks as ggplot2 stacks it: its row reaches the panel edge
+  # and the rows above it start there. Under fill it has no proportion, so it
+  # stacks as zero.
+  y[if (fill) !is.finite(y) else is.na(y)] <- 0
   grp <- .group_key(L)
   rank <- if (is.null(grp)) {
     rep(1L, n)
@@ -752,7 +758,9 @@ NULL
         cum <- cum / total
       }
       end[r] <- cum
-      start[r] <- cum - h
+      # the running total below each row; `cum - h` would be `Inf - Inf`
+      # for an infinite row
+      start[r] <- c(0, cum[-length(cum)])
     }
   }
   list(start = start, end = end, unknown = unknown)
@@ -882,9 +890,7 @@ NULL
     old$members <- if (!is.null(old$members)) {
       lapply(members, function(m) unique(unlist(old$members[m])))
     }
-    old$element_rows <- if (!is.null(old$element_rows)) {
-      lapply(members, function(m) sort(unique(unlist(old$element_rows[m]))))
-    }
+    old$element_rows <- .element_rows_members(old$element_rows, members)
     old$rows <- old$rows[rows]
     old$sgroup <- old$sgroup[rows]
     old$out_group <- old$out_group[rows]
@@ -893,4 +899,21 @@ NULL
   }
   L$n <- length(rows)
   L
+}
+
+# Element rows after `.align_area()` merges rows: each new row stands for the
+# old rows `members[[k]]` and summarises all of their input rows. The rows it
+# merges belong to one group, so a grouped stat's compact element rows stay
+# compact, with each new row in its old rows' group.
+.element_rows_members <- function(x, members) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (.is_group_rows(x)) {
+    groups <- lapply(members, function(m) unique(x$group[m]))
+    if (all(lengths(groups) == 1L)) {
+      return(.group_rows(unlist(groups, use.names = FALSE), x$rows))
+    }
+  }
+  lapply(members, function(m) .element_rows_union(x, m))
 }

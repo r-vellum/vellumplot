@@ -230,10 +230,17 @@ NULL
     flat <- if (is.null(src)) rows else src$rows[rows]
   } else {
     lst <- if (isTRUE(src$per_row)) src$members else src$elements
-    if (is.null(lst) || any(rows > length(lst), na.rm = TRUE)) {
+    if (is.null(lst) || any(rows > .element_rows_n(lst), na.rm = TRUE)) {
       return(NULL)
     }
-    per <- lapply(lst[rows], function(m) src$rows[m])
+    if (single) {
+      # one shape names the union of its elements' rows, so a grouped stat's
+      # curve flattens its group's rows once rather than once per vertex
+      flat <- src$rows[.element_rows_union(lst, rows)]
+      flat <- sort(unique(as.integer(flat[!is.na(flat)])))
+      return(list(rows = flat, offsets = c(0L, length(flat))))
+    }
+    per <- lapply(.element_rows_at(lst, rows), function(m) src$rows[m])
     flat <- unlist(per, use.names = FALSE) %||% integer(0)
   }
   flat <- as.integer(flat)
@@ -580,6 +587,14 @@ provenance_join <- function(x, level = c("grob", "element")) {
 #' plot_manifest(vplot(mtcars) |> mark_point(x = wt, y = mpg))$data$hash
 #' @export
 plot_manifest <- function(x) {
+  .plot_manifest(x)
+}
+
+# `plot_manifest()` of `x` from its compiled `scene` (compiled here when
+# NULL): the fonts and the element count both read the one scene, and
+# `plot_svg(manifest = TRUE)` passes the scene it has just drawn.
+.plot_manifest <- function(x, scene = NULL) {
+  scene <- scene %||% vellum::as_vellum_scene(x)
   data_ir <- .data_to_ir(x@data)
   data_rec <- if (is.null(data_ir)) {
     NULL
@@ -599,7 +614,7 @@ plot_manifest <- function(x) {
   # from an assumption into something plot_verify() can check.
   fonts <- tryCatch(
     {
-      pin <- vellum::vl_font_pin(vellum::as_vellum_scene(x))
+      pin <- vellum::vl_font_pin(scene)
       f <- pin$fonts
       if (is.null(f) || !nrow(f)) NULL else f
     },
@@ -619,9 +634,7 @@ plot_manifest <- function(x) {
       rlang::hash(skel)
     }
   )
-  n_elements <- length(
-    attr(vellum::as_vellum_scene(x), "vellumplot_provenance") %||% list()
-  )
+  n_elements <- length(attr(scene, "vellumplot_provenance") %||% list())
   list(
     version = .MANIFEST_VERSION,
     data = data_rec,
@@ -809,7 +822,22 @@ plot_verify <- function(svg, data) {
 #' pl$elements[[1]]$source
 #' @export
 provenance_payload <- function(x, values = FALSE) {
-  scene <- vellum::as_vellum_scene(x)
+  provenance_payload_from_scene(x, vellum::as_vellum_scene(x), values)
+}
+
+#' Provenance payload from a compiled scene
+#'
+#' `provenance_payload_from_scene()` is [provenance_payload()] for a plot
+#' already compiled: a host that has compiled `x` (vellumwidget, which draws
+#' the scene) passes that scene rather than have the plot compiled again.
+#'
+#' @param x A [PlotSpec] or composition.
+#' @param scene `vellum::as_vellum_scene(x)`, the scene `x` compiles to.
+#' @inheritParams provenance_payload
+#' @return As [provenance_payload()].
+#' @keywords internal
+#' @export
+provenance_payload_from_scene <- function(x, scene, values = FALSE) {
   prov <- attr(scene, "vellumplot_provenance") %||% list()
   is_plot <- S7::S7_inherits(x, PlotSpec)
   data <- if (is_plot) .user_columns(x@data) else NULL
@@ -841,21 +869,34 @@ provenance_payload <- function(x, values = FALSE) {
     used <- unique(vapply(elements, function(e) e$source, character(1)))
     used <- used[!is.na(used)]
     sources <- list()
+    # the plot's records, built once for both `sources$plot` and `data`
+    plot_records <- NULL
+    if (isTRUE(values) && !is.null(data)) {
+      plot_records <- .row_records(data)
+    }
     for (nm in used) {
-      tbl <- .user_columns(.provenance_source_table(x, nm))
+      tbl <- if (identical(nm, "plot")) {
+        data
+      } else {
+        .user_columns(.provenance_source_table(x, nm))
+      }
       if (is.null(tbl)) {
         next
       }
       rec <- list(fields = as.list(names(tbl)))
       if (isTRUE(values)) {
-        rec$data <- .row_records(tbl)
+        rec$data <- if (identical(nm, "plot")) {
+          plot_records
+        } else {
+          .row_records(tbl)
+        }
       }
       sources[[nm]] <- rec
     }
     out$sources <- sources
-  }
-  if (isTRUE(values) && !is.null(data)) {
-    out$data <- .row_records(data)
+    if (!is.null(plot_records)) {
+      out$data <- plot_records
+    }
   }
   out
 }
@@ -875,16 +916,28 @@ provenance_payload <- function(x, values = FALSE) {
 
 # A data frame as row-wise records (one named list per row).
 .row_records <- function(df) {
-  lapply(seq_len(nrow(df)), function(i) as.list(df[i, , drop = FALSE]))
+  # Slicing each column is what `df[i, ]` does per row, without building a
+  # one-row data frame for every row. A matrix column gives its row `i`.
+  cols <- as.list(df)
+  if (any(vapply(cols, function(col) length(dim(col)) == 2L, NA))) {
+    return(lapply(seq_len(nrow(df)), function(i) {
+      as.list(df[i, , drop = FALSE])
+    }))
+  }
+  lapply(seq_len(nrow(df)), function(i) lapply(cols, `[`, i))
 }
 
 # The manifest as a single-line HTML/XML comment for embedding in an SVG. The
 # JSON is base64-encoded so a column name containing `--` (or `>`) can never
 # corrupt the enclosing comment; `plot_verify()` decodes it (and still reads the
 # legacy raw-JSON form).
-.manifest_comment <- function(x) {
+.manifest_comment <- function(x, scene = NULL) {
   .need_pkg("jsonlite", "plot_svg(manifest = TRUE)")
-  json <- jsonlite::toJSON(plot_manifest(x), auto_unbox = TRUE, null = "null")
+  json <- jsonlite::toJSON(
+    .plot_manifest(x, scene),
+    auto_unbox = TRUE,
+    null = "null"
+  )
   enc <- gsub("\\s", "", jsonlite::base64_enc(json))
   paste0("<!-- vellumplot-manifest: ", enc, " -->")
 }

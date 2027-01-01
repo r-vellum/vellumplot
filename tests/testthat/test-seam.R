@@ -91,6 +91,44 @@ test_that("render_plot() and plot_svg() warn that a still of a plot with a trans
   p <- vplot(d) |> mark_bar(x = g, y = v)
   expect_no_warning(render_plot(p, local_tempfile(fileext = ".png")))
   expect_no_warning(plot_svg(p))
+  # a composition with a transition plot among its cells warns as well
+  w <- testthat::capture_warnings(plot_svg(hconcat(free(anim), p)))
+  expect_length(w, 1L)
+  expect_match(w, "plot in this composition")
+  expect_no_warning(plot_svg(hconcat(p, p)))
+})
+
+test_that("render_plot() and plot_data_uri() take what plot_svg() takes", {
+  sc <- vellum::vl_scene(2, 1) |> vellum::vl_draw(vellum::vl_rect_grob())
+  f <- local_tempfile(fileext = ".png")
+  expect_identical(render_plot(sc, f), f)
+  expect_identical(readBin(f, "raw", 4)[2:4], charToRaw("PNG"))
+  expect_identical(render_plot(grid::rectGrob(), f), f)
+  expect_match(plot_data_uri(sc, "png"), "^data:image/png;base64,")
+  p <- cars_pts()
+  g <- local_tempfile(fileext = ".svg")
+  render_plot(free(p), g)
+  h <- local_tempfile(fileext = ".svg")
+  render_plot(p, h)
+  expect_identical(readLines(g, warn = FALSE), readLines(h, warn = FALSE))
+  expect_error(render_plot(sc, f, width = 3), "size a <PlotSpec>")
+  expect_snapshot(error = TRUE, render_plot(list(), f))
+  skip_if_not_installed("ggplot2")
+  gg <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+  expect_identical(render_plot(gg, f), f)
+  expect_match(plot_data_uri(gg, "png"), "^data:image/png;base64,")
+})
+
+test_that("render_plot() warns that an HTML file ignores cvd, text and dpi", {
+  p <- cars_pts()
+  f <- local_tempfile(fileext = ".html")
+  local_mocked_bindings(.render_widget = function(plot, path) invisible(path))
+  expect_snapshot(
+    render_plot(p, f, cvd = "protanopia", text = "outline", dpi = 300)
+  )
+  expect_no_warning(render_plot(p, f))
+  # `dpi` converts a size in pixels, so it is not ignored then
+  expect_no_warning(render_plot(p, f, width = 600, units = "px", dpi = 150))
 })
 
 test_that("render_plot() declines video and animated WebP for any plot", {
@@ -317,7 +355,7 @@ test_that("a log10 axis reports transform='log10' with a native (log) domain", {
   s <- panel_scales(
     vplot(data.frame(a = c(1, 10, 100, 1000), y = 1:4)) |>
       mark_point(x = a, y = y) |>
-      scale_x_continuous(trans = "log10")
+      scale_x_continuous(transform = "log10")
   )
   expect_equal(s$x$type, "continuous")
   expect_equal(s$x$transform, "log10")
@@ -913,5 +951,18 @@ test_that("the scene model's panel box is the drawn panel background, not its ma
       0.5,
       info = nm
     )
+  }
+})
+
+test_that("render_plot() writes a free() plot as the plot it wraps", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  for (ext in c(".png", ".svg", ".html")) {
+    f <- withr::local_tempfile(fileext = ext)
+    g <- withr::local_tempfile(fileext = ext)
+    # an HTML widget has no dpi (and warns that it ignores one)
+    dpi <- if (ext != ".html") 50
+    render_plot(free(p), f, dpi = dpi)
+    render_plot(p, g, dpi = dpi)
+    expect_identical(file.size(f), file.size(g), info = ext)
   }
 })

@@ -428,13 +428,20 @@ element_blank <- S7::new_class(
 #' size instead: `theme(text = element_text(size = rel(2)))` doubles every
 #' text size.
 #'
+#' The `linewidth` of [element_line()] and [element_rect()] takes a `rel()`
+#' the same way, as in ggplot2: `theme(panel.grid.minor = element_line(
+#' linewidth = rel(0.5)))` draws the minor grid half as wide as the major
+#' grid it inherits from. A relative width with no width above it scales the
+#' width of an unset line, 1.
+#'
 #' Tick lengths below `axis.ticks.length` take a `rel()` too (see [theme()]):
 #' `theme(axis.minor.ticks.length = rel(0.5))` draws minor ticks at half the
 #' major length of their side.
 #'
 #' @param x A single positive number, the multiplier.
-#' @return A number of class `rel`, for the `size` of [element_text()] or a
-#'   tick length in [theme()].
+#' @return A number of class `rel`, for the `size` of [element_text()], the
+#'   `linewidth` of [element_line()] or [element_rect()], or a tick length in
+#'   [theme()].
 #' @examples
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg) |>
@@ -484,14 +491,29 @@ print.rel <- function(x, ...) {
 }
 
 # Inherit a child element from its resolved parent in the theme tree: the
-# property fallback of `.merge_element()`, plus a `rel()` text size resolved
-# against the parent's size.
+# property fallback of `.merge_element()`, plus a `rel()` text size or line
+# width resolved against the parent's.
 .inherit_element <- function(parent, child) {
   merged <- .merge_element(parent, child)
   if (S7::S7_inherits(child, .element_text) && .is_rel(child@size)) {
     merged@size <- .combine_size(parent@size, child@size)
+  } else if (.has_rel_linewidth(child)) {
+    merged@linewidth <- .combine_size(
+      parent@linewidth %||% .LINEWIDTH_UNSET,
+      child@linewidth
+    )
   }
   merged
+}
+
+# The width an element line or outline with no linewidth set draws at
+# (grid's `lwd = 1`), which a `rel()` width with nothing else above it scales.
+.LINEWIDTH_UNSET <- 1
+
+# Whether `el` is a line or rect element whose linewidth is a `rel()`.
+.has_rel_linewidth <- function(el) {
+  (S7::S7_inherits(el, .element_line) || S7::S7_inherits(el, .element_rect)) &&
+    .is_rel(el@linewidth)
 }
 
 # Build a vellum gpar from a resolved element (NULL fields stay NULL = inherit),
@@ -764,8 +786,9 @@ print.rel <- function(x, ...) {
 
 # The millimetres in a grid unit vector `u` of absolute units (`pt`,
 # `bigpts`, `mm`, `cm`, `inches`, `picas`, ...); relative units (`npc`,
-# `lines`, `char`) have no fixed length and are refused.
-.unit_to_mm <- function(u, call = rlang::caller_env()) {
+# `lines`, `char`) have no fixed length and are refused, the message naming
+# the argument `arg`.
+.unit_to_mm <- function(u, call = rlang::caller_env(), arg = "margin") {
   mm_per <- c(
     points = 25.4 / 72.27,
     pt = 25.4 / 72.27,
@@ -781,7 +804,10 @@ print.rel <- function(x, ...) {
   type <- grid::unitType(u)
   if (!all(type %in% names(mm_per))) {
     cli::cli_abort(
-      "{.arg margin} must be in absolute units such as {.val pt} or {.val mm}, not {.val {setdiff(type, names(mm_per))}}.",
+      c(
+        "{.arg {arg}} must be in absolute units such as {.val pt} or {.val mm}, not {.val {setdiff(type, names(mm_per))}}.",
+        i = "Give it as a number of mm, or in {.val pt}, {.val cm} or {.val in}."
+      ),
       call = call
     )
   }

@@ -389,19 +389,37 @@ S7::method(plot, PlotSpec) <- function(x, y, ...) {
 # chart, so each still path says so once. Only `animate()` and the animated
 # formats play the states in turn.
 .warn_still_transition <- function(x, call = rlang::caller_env()) {
-  x <- .free_plot(x)
-  if (!S7::S7_inherits(x, PlotSpec) || is.null(x@transition)) {
+  if (!.has_transition(x)) {
     return(invisible())
+  }
+  what <- if (S7::S7_inherits(x, PlotComposition)) {
+    "A plot in this composition has"
+  } else {
+    "This plot has"
   }
   cli::cli_warn(
     c(
-      "This plot has a transition, and a still image draws all of its states at once.",
+      "{what} a transition, and a still image draws all of its states at once.",
       i = "Use {.fn animate} and {.fn anim_save} (or {.fn render_plot} to a {.val .gif} or {.val .apng} file) to animate it, or {.fn anim_frame} to draw one frame."
     ),
     class = "vellumplot_still_transition",
     call = call
   )
   invisible()
+}
+
+# Does a plot, or any plot of a composition (its insets and freed cells
+# included), carry a transition?
+.has_transition <- function(x) {
+  x <- .free_plot(x)
+  if (S7::S7_inherits(x, PlotSpec)) {
+    return(!is.null(x@transition))
+  }
+  if (S7::S7_inherits(x, PlotComposition)) {
+    insets <- lapply(x@insets, function(i) i$plot)
+    return(any(vapply(c(x@plots, insets), .has_transition, NA)))
+  }
+  FALSE
 }
 
 S7::method(summary, PlotSpec) <- function(object, ...) {

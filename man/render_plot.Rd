@@ -19,7 +19,10 @@ render_plot(
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}, a composition, a \code{\link[=vtable]{vtable()}}, or an animation from
-\code{\link[=animate]{animate()}}.}
+\code{\link[=animate]{animate()}}. A plot wrapped in \code{\link[=free]{free()}} is drawn as the plot. Anything
+else vellum renders also works, as in \code{\link[=plot_svg]{plot_svg()}}: a ggplot or a grid
+grob (converted at 7 by 7 inches, see \code{\link[vellum:as_vellum]{vellum::as_vellum()}}) or a vellum
+scene, drawn at its own size.}
 
 \item{path}{Output file path; its extension picks the format.}
 
@@ -38,8 +41,10 @@ resolution-independent, except to convert a size in pixels.}
 \code{"achromatopsia"}. Use it to preview how a palette reads for a
 colour-blind viewer (pair with \code{\link[=plot_lint]{plot_lint()}}, which flags low contrast, and
 \code{\link[=scale_pattern]{scale_pattern()}} / \code{\link[=pattern_hatch]{pattern_hatch()}}, which add a redundant non-colour
-encoding). Simulation is raster-only: a \code{.svg}, \code{.pdf} or \code{.pptx} is
-written unsimulated, with a warning.}
+encoding). Simulation is raster-only: a \code{.svg}, \code{.pdf}, \code{.pptx} or
+\code{.html} file is written unsimulated, with a warning. An \code{.html} widget
+also ignores \code{text}, and \code{dpi} except to convert a size in pixels, with
+the same warning.}
 
 \item{width, height}{The figure's size in \code{units}, replacing the plot's own
 for this file. \code{NULL} (default) keeps the plot's.}

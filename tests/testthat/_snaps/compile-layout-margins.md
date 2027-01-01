@@ -23,6 +23,7 @@
     Condition
       Error in `element_text()`:
       ! `margin` must be in absolute units such as "pt" or "mm", not "npc".
+      i Give it as a number of mm, or in "pt", "cm" or "in".
     Code
       element_text(margin = grid::unit(-1, "pt"))
     Condition

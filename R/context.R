@@ -271,7 +271,8 @@ NULL
 
 .ctx_provenance <- function(element_keys = FALSE) {
   e <- new.env(parent = emptyenv())
-  e$entries <- list()
+  e$entries <- new.env(parent = emptyenv())
+  e$n <- 0L
   e$seq <- 0L
   e$element_keys <- isTRUE(element_keys)
   e
@@ -320,12 +321,23 @@ NULL
 
 # Add one provenance entry to the compile's table.
 .ctx_add_provenance <- function(cc, entry) {
-  cc$provenance$entries <- c(cc$provenance$entries, list(entry))
+  # Each entry is bound in an environment under its number: growing a list
+  # held in the context copies every entry so far for each grob, which adds
+  # up over thousands of grobs.
+  pv <- cc$provenance
+  pv$n <- pv$n + 1L
+  assign(as.character(pv$n), entry, envir = pv$entries)
   invisible()
 }
 
-# The compile's provenance table so far.
-.ctx_provenance_table <- function(cc) cc$provenance$entries %||% list()
+# The compile's provenance table so far, in the order the grobs were drawn.
+.ctx_provenance_table <- function(cc) {
+  pv <- cc$provenance
+  if (is.null(pv) || !pv$n) {
+    return(list())
+  }
+  unname(mget(as.character(seq_len(pv$n)), envir = pv$entries))
+}
 
 # The compile's text-metric memo, or NULL (no compile, or none opened).
 .ctx_memo <- function(cc = .ctx_compile()) cc$text$memo

@@ -652,7 +652,7 @@ NULL
     "poly",
     kind_col(poly_fill, .geom_paint("grey80", "fill")),
     function(scene, idx, fill, a) {
-      gpp <- vellum::vl_gpar(
+      gpp <- .gp_cached(
         fill = .paint_or(L, fill),
         col = border,
         lwd = .lwd_at(lwv, lwd, idx[1]),
@@ -669,7 +669,7 @@ NULL
         xy <- .xy_units(scales, scales$x$map(g$x), scales$y$map(g$y))
         .draw(
           scene,
-          vellum::vl_path_grob(
+          vellum::new_vl_path_grob(
             xy$x,
             xy$y,
             path_id = as.integer(g$id),
@@ -692,7 +692,7 @@ NULL
     "line",
     kind_col(primary, .geom_paint("grey20")),
     function(scene, idx, col, a) {
-      gpp <- vellum::vl_gpar(
+      gpp <- .gp_cached(
         col = col,
         lwd = .lwd_at(lwv, lwd, idx[1]),
         alpha = gp_alpha(a)
@@ -704,7 +704,7 @@ NULL
         xy <- .xy_units(scales, scales$x$map(g$x), scales$y$map(g$y))
         .draw(
           scene,
-          vellum::vl_lines_grob(xy$x, xy$y, sketch = sk, gp = gpp),
+          vellum::new_vl_lines_grob(xy$x, xy$y, sketch = sk, gp = gpp),
           rows = rows
         )
       }
