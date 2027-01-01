@@ -110,7 +110,9 @@ of complex or raw values, is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme *preset* name, the `base_size` and `base_family` it was built
 with, and its scalar settings round-trip, but custom `element_*()`
-overrides are dropped with a warning.
+overrides are dropped with a warning. A spec holds a `base_size` from 1
+to 10,000 points and a `base_family` of at most 200 characters; others
+are refused, when written as when read.
 
 Row names that are names (as `mtcars`' are) are written with the data
 and read back, so
