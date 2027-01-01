@@ -33,7 +33,7 @@ vplot <- function(data, width = 6, height = 4, dpi = 96) {
   .check_dim(height, "height")
   .check_dpi(dpi)
   p <- PlotSpec(
-    data = data,
+    data = .posixct_columns(data),
     width = as.double(width),
     height = as.double(height),
     dpi = as.double(dpi)
@@ -70,4 +70,16 @@ vplot <- function(data, width = 6, height = 4, dpi = 96) {
 
 .check_dpi <- function(dpi, call = rlang::caller_env()) {
   .check_dim(dpi, "dpi", call = call)
+}
+
+# A data frame with its POSIXlt columns (what `strptime()` and `as.POSIXlt()`
+# return) as POSIXct, each in its own time zone. A POSIXlt column is a list
+# of fields underneath, so the spec would have to store the data frame by
+# reference rather than inline; as POSIXct it is one atomic column.
+.posixct_columns <- function(data) {
+  lt <- vapply(data, inherits, logical(1), what = "POSIXlt")
+  for (j in which(lt)) {
+    data[[j]] <- as.POSIXct(data[[j]])
+  }
+  data
 }

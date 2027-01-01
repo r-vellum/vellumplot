@@ -206,3 +206,25 @@ test_that("an invalid width/height is rejected", {
   p <- vplot(mtcars, width = 5, height = 3)
   expect_identical(c(p@width, p@height), c(5, 3))
 })
+
+test_that("a POSIXlt column is kept as POSIXct in its time zone, so the spec stores it inline", {
+  d <- data.frame(y = 1:3)
+  d$t <- as.POSIXlt(
+    c("2024-01-01 00:00", "2024-01-01 01:00", "2024-01-01 02:00"),
+    tz = "Europe/Vienna"
+  )
+  p <- vplot(d) |> mark_line(x = t, y = y)
+  expect_s3_class(p@data$t, "POSIXct")
+  expect_identical(attr(p@data$t, "tzone"), "Europe/Vienna")
+  expect_equal(as.numeric(p@data$t), as.numeric(as.POSIXct(d$t)))
+  # the spec reads back without `data =`
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(back@data$t, p@data$t)
+  # layer data, given as a data frame or a function of the plot data, too
+  base <- vplot(data.frame(y = 1:3))
+  for (ld in list(d, function(x) d)) {
+    L <- mark_point(base, data = ld, x = t, y = y)@layers[[1]]
+    expect_s3_class(L@data$t, "POSIXct")
+    expect_identical(attr(L@data$t, "tzone"), "Europe/Vienna")
+  }
+})
