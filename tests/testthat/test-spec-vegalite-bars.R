@@ -613,3 +613,45 @@ test_that("layers that sort a discrete y differently sort it ascending, reported
   )
   expect_no_warning(expect_identical(y_levels(vl), c("a", "c", "d")))
 })
+
+test_that("a counting bar on a binned scale exports the scale's bins to Vega-Lite", {
+  d <- data.frame(x = c(0.25, 1.3, 1.7, 2.2, 4.6, 4.8, 7.1, 9.9))
+  p <- vplot(d) |> mark_bar(x = x) |> scale_x_binned()
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  bin <- vl$encoding$x$bin
+  built <- .build_panels(p)
+  sc <- built$scales$x
+  edges <- sort(unique(c(sc$data_range, sc$breaks)))
+  expect_identical(bin$extent, range(edges))
+  expect_equal(bin$step, diff(edges)[[1]])
+  expect_false(bin$nice)
+  expect_identical(vl$encoding$y$aggregate, "count")
+  expect_true(vegalite_validator()(spec_to_vegalite(p, json = TRUE)))
+  # a value on an inner edge counts in the bin below in vellumplot and the
+  # bin above in Vega-Lite: reported
+  d2 <- data.frame(x = c(d$x, edges[[2]]))
+  expect_warning(
+    spec_to_vegalite(vplot(d2) |> mark_bar(x = x) |> scale_x_binned()),
+    "bar\\s+count\\s+bins\\s+closed\\s+on\\s+the\\s+right"
+  )
+})
+
+test_that("a counting bar on free binned scales in facets reports its per-panel bins", {
+  d <- data.frame(
+    x = c(1.5, 3.2, 4.4, 7.7, 120.5, 151.3, 172.2, 188.1),
+    g = rep(c("a", "b"), each = 4)
+  )
+  p <- vplot(d) |>
+    mark_bar(x = x) |>
+    scale_x_binned() |>
+    facet_wrap(~g, scales = "free_x")
+  expect_warning(
+    vl <- spec_to_vegalite(p),
+    "bar\\s+count\\s+bins\\s+\\(per\\s+facet\\s+panel\\)"
+  )
+  expect_true(isTRUE(vl$spec$encoding$x$bin))
+  # a fixed scale shares its bins across the panels: no note
+  fixed <- vplot(d) |> mark_bar(x = x) |> scale_x_binned() |> facet_wrap(~g)
+  vl <- expect_no_warning(spec_to_vegalite(fixed))
+  expect_false(is.null(vl$spec$encoding$x$bin$step))
+})

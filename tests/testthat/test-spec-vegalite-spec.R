@@ -458,7 +458,7 @@ test_that("a Vega-Lite channel collision is reported, not silently dropped", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), fill = factor(gear))
   expect_warning(
-    r <- spec_to_vegalite(p),
+    r <- suppressMessages(spec_to_vegalite(p)),
     "already used"
   )
 })

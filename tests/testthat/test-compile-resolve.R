@@ -33,6 +33,22 @@ ka_rects <- function(p) {
 
 ka_strip <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
 
+test_that("data_id keys are written as vellum writes a grob's keys", {
+  d <- data.frame(x = c(1e5, 100001, 0.1 + 0.2, -2e6), y = 1:4)
+  p <- vplot(d) |> mark_point(x = x, y = y, data_id = x)
+  svg <- plot_svg(p)
+  keys <- regmatches(svg, gregexpr('data-key="[^"]*"', svg))[[1]]
+  expect_identical(
+    keys,
+    sprintf('data-key="%s"', c("100000", "100001", "0.3", "-2000000"))
+  )
+  expect_identical(
+    .key_text(c(1e5, 1e20, 0.5, NA, Inf)),
+    c("100000", "1e+20", "0.5", NA, "Inf")
+  )
+  expect_identical(.key_text(c(1L, 100000L)), c("1", "100000"))
+})
+
 test_that("density keys take the default fill alpha", {
   for (th in list(identity, theme_dark)) {
     k <- ka_rects(th(
@@ -688,4 +704,14 @@ test_that("a POSIXlt column trains a date-time scale in its own time zone", {
   expect_identical(col$scales$color$type, "continuous")
   expect_identical(col$scales$color$time_zone, "UTC")
   expect_renders(vplot(d) |> mark_line(x = t, y = y))
+})
+
+test_that("the resolved layers of a counting bar on a binned scale count per bin", {
+  d <- data.frame(x = c(0.25, 1.3, 1.7, 2.2, 4.6, 4.8, 7.1, 9.9))
+  p <- vplot(d) |> mark_bar(x = x) |> scale_x_binned()
+  r <- resolve1(p)
+  drawn <- .build_panels(p)$panels[[1]]$resolved[[1]]$values
+  expect_identical(r$values$x, drawn$x)
+  expect_identical(r$values$y, drawn$y)
+  expect_equal(sum(r$values$y), nrow(d))
 })

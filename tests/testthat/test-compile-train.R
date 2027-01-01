@@ -903,6 +903,40 @@ test_that("a user breaks/labels override on the secondary axis is honoured", {
   expect_equal(sec$breaks, c(25, 50, 75), tolerance = 0.5)
 })
 
+test_that("a breaks function on the secondary axis gets the secondary range", {
+  seen <- NULL
+  every50 <- function(r) {
+    seen <<- r
+    seq(ceiling(r[1] / 50) * 50, r[2], by = 50)
+  }
+  p <- vplot(data.frame(x = 0:100, y = 0:100)) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2, breaks = every50))
+  sec <- train_scales(p)$x$sec
+  # called with the range in secondary units, which covers the doubled data
+  expect_lte(seen[1], 0)
+  expect_gte(seen[2], 200)
+  expect_identical(sec$labels, c("0", "50", "100", "150", "200"))
+  expect_equal(sec$breaks, c(0, 25, 50, 75, 100), tolerance = 1e-6)
+  skip_if_not_installed("scales")
+  p2 <- vplot(data.frame(x = 0:100, y = 0:100)) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(
+      sec.axis = sec_axis(~ . * 2, breaks = scales::breaks_width(50))
+    )
+  expect_identical(train_scales(p2)$x$sec$labels, sec$labels)
+})
+
+test_that("a secondary breaks function returning no numbers aborts naming the scale", {
+  p <- vplot(data.frame(x = 0:100, y = 0:100)) |>
+    mark_point(x = x, y = y) |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 2, breaks = function(r) "a"))
+  expect_error(
+    train_scales(p),
+    "breaks.*function\\s+of\\s+the\\s+y\\s+scale\\s+must\\s+return\\s+numbers"
+  )
+})
+
 test_that("a secondary axis labels its breaks with the primary's digits rule", {
   d <- data.frame(x = c(1e-3, 1e7), y = 1:2)
   x <- train_scales(

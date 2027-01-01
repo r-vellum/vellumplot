@@ -655,7 +655,7 @@ NULL
     return(NULL)
   }
   list(
-    data_id = if (!is.null(data_id)) as.character(data_id) else NULL,
+    data_id = if (!is.null(data_id)) .key_text(data_id) else NULL,
     tooltip = tooltip,
     hover_group = hover_group,
     hover_color = hover_color,
@@ -696,6 +696,10 @@ NULL
     },
     spec@selections
   )
+  # the ranges the bin stats lay their breaks over, and the bins a count on
+  # a binned scale counts in, trained before the stats as the compile trains
+  # them (over the whole data: `spec@data`, the only data this is given)
+  ranges <- .frozen_bin_range(spec)
   lapply(spec@layers, function(layer) {
     ld <- layer@data %||% data
     trans <- .stat_trans(spec)
@@ -703,7 +707,11 @@ NULL
       # no resolve context: the Vega-Lite export reads the layers' own
       # values, numbers on a discrete axis included, which Vega-Lite orders
       # itself
-      .apply_stat(.resolve_layer(layer, ld, NULL), trans = trans),
+      .apply_stat(
+        .resolve_layer(layer, ld, NULL),
+        trans = trans,
+        range = ranges
+      ),
       trans = trans
     )
     res$selgroup <- .realign_row_value(
@@ -728,6 +736,20 @@ NULL
 
 # Resolve every layer of a spec against its full data.
 .resolve_layers <- function(spec) .resolve_on(spec, spec@data)
+
+# Keys as text, by the rule vellum writes a grob's keys with (it exports no
+# helper for it): a whole double below 2^53, where every whole number is
+# exact, in full, so `1e5` is "100000" like its neighbour 100001 where
+# `as.character()` gives "1e+05"; any other key by `as.character()` (15
+# significant digits for a fraction, "NaN", "Inf", NA).
+.key_text <- function(key) {
+  out <- as.character(key)
+  if (is.double(key)) {
+    w <- is.finite(key) & key == trunc(key) & abs(key) < 2^53
+    out[w] <- sprintf("%.0f", key[w] + 0)
+  }
+  out
+}
 
 # Does layer `L` draw with `.fill_and_outline()` semantics? A dot plot is a
 # point layer whose dots are filled shapes.

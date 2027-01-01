@@ -127,12 +127,13 @@ NULL
       # fill = vl_linear_gradient(...) -> a paint *value* (constant aesthetic), not a
       # data channel: evaluate it now and store as a param.
       params[[nm]] <- rlang::eval_tidy(q)
-    } else if (!is.symbol(e) && !is.call(e)) {
-      # syntactic literal. A positional literal (e.g. `y = 0` on a segment
-      # baseline) is a constant-valued *coordinate*, not a style param: keep it
-      # as a channel so it populates `values`, recycles per row, and trains the
-      # position scale. Every other literal (e.g. `size = 3`) is a constant
-      # aesthetic.
+    } else if ((!is.symbol(e) && !is.call(e)) || .is_negative_number(e)) {
+      # syntactic literal (a negative number, `-1`, is a call to `-` on one,
+      # and a setting all the same, as ggplot2 takes it). A positional
+      # literal (e.g. `y = 0` on a segment baseline) is a constant-valued
+      # *coordinate*, not a style param: keep it as a channel so it populates
+      # `values`, recycles per row, and trains the position scale. Every
+      # other literal (e.g. `size = 3`) is a constant aesthetic.
       if (nm %in% .COORD_AES) {
         encoding[[nm]] <- channel(expr = q)
       } else {
@@ -146,6 +147,16 @@ NULL
     }
   }
   list(encoding = encoding, params = params)
+}
+
+# Is `e` a negative number written as a literal (`-1`, `-0.5`), which R
+# parses as the call `-`(1)?
+.is_negative_number <- function(e) {
+  is.call(e) &&
+    length(e) == 2L &&
+    identical(e[[1L]], as.name("-")) &&
+    is.numeric(e[[2L]]) &&
+    length(e[[2L]]) == 1L
 }
 
 #' Map an aesthetic to a statistic computed by a stat
@@ -515,6 +526,31 @@ after_stat <- function(x) x
   NULL
 }
 
+# A constant `alpha` is an opacity in [0, 1] (or NA, the mark's default), as
+# ggplot2 requires; checked when the layer is added rather than when it is
+# drawn, so the error names the mark.
+.check_const_alpha <- function(alpha, call = rlang::caller_env()) {
+  if (is.null(alpha)) {
+    return(invisible())
+  }
+  ok <- (is.logical(alpha) && all(is.na(alpha))) ||
+    (is.numeric(alpha) && all(is.na(alpha) | (alpha >= 0 & alpha <= 1)))
+  if (!ok) {
+    cli::cli_abort(
+      c(
+        "{.arg alpha} must be a number in [0, 1].",
+        x = if (is.numeric(alpha)) {
+          "It is {.val {alpha[!is.na(alpha) & (alpha < 0 | alpha > 1)][1]}}."
+        } else {
+          "It is {.obj_type_friendly {alpha}}."
+        }
+      ),
+      call = call
+    )
+  }
+  invisible()
+}
+
 # A layer's `data`: a data frame, NULL for the plot's, or a function or
 # one-sided formula (`~ subset(.x, cyl == 4)`) of the plot data, as ggplot2's
 # layer `data` takes one. The function runs on the plot data when the layer
@@ -635,6 +671,7 @@ after_stat <- function(x) x
     data %||% plot@data,
     call = rlang::caller_env()
   )
+  .check_const_alpha(split$params$alpha, call = rlang::caller_env())
   tied <- .tie_row_nudges(split$params, data, plot)
   split$params <- tied$params
   data <- tied$data

@@ -1401,14 +1401,21 @@ test_that("an expression channel exports as a data column of its values", {
     g = c("a", "b", "a", "b", "a", "b")
   )
   p <- vplot(d) |> mark_area(x = dt, y = abs(y))
-  expect_warning(vl <- spec_to_vegalite(p), "abs\\(y\\)")
+  # named in a message of its own, not among the dropped features
+  expect_no_warning(
+    expect_message(
+      vl <- spec_to_vegalite(p),
+      "expression\\s+channel\\s+as\\s+a\\s+data\\s+column.*abs\\(y\\)",
+      class = "vellumplot_vl_as_values"
+    )
+  )
   expect_identical(vl$encoding$y$field, "abs(y)")
   expect_identical(
     vapply(vl$data$values, function(r) r[["abs(y)"]], numeric(1)),
     abs(d$y)
   )
   # the export reads back and draws as the plot does
-  back <- suppressWarnings(spec_from_vegalite(spec_to_vegalite(p, json = TRUE)))
+  back <- suppressMessages(spec_from_vegalite(spec_to_vegalite(p, json = TRUE)))
   expect_identical(plot_svg(back), plot_svg(p))
 })
 
@@ -1418,7 +1425,7 @@ test_that("an expression channel on a layer's own data goes in that layer's data
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
     mark_line(data = d2, x = x, y = y * 2)
-  vl <- suppressWarnings(spec_to_vegalite(p))
+  vl <- suppressMessages(spec_to_vegalite(p))
   expect_identical(vl$layer[[2]]$encoding$y$field, "y * 2")
   expect_identical(
     vapply(vl$layer[[2]]$data$values, function(r) r[["y * 2"]], numeric(1)),
@@ -1429,7 +1436,7 @@ test_that("an expression channel on a layer's own data goes in that layer's data
 
 test_that("an expression channel whose name needs escaping exports escaped", {
   d <- data.frame(x = 1:3, y = c(2, 4, 3))
-  vl <- suppressWarnings(spec_to_vegalite(
+  vl <- suppressMessages(spec_to_vegalite(
     vplot(d) |> mark_point(x = x * 2.5, y = y)
   ))
   expect_identical(vl$encoding$x$field, "x * 2\\.5")
@@ -1454,7 +1461,7 @@ test_that("a constant channel and an after_stat() channel are not written as col
 
 test_that("a binned expression channel bins its values", {
   d <- data.frame(x = c(1, 2, 4, 8, 16, 32))
-  vl <- suppressWarnings(spec_to_vegalite(
+  vl <- suppressMessages(spec_to_vegalite(
     vplot(d) |> mark_histogram(x = log2(x), bins = 3)
   ))
   expect_identical(vl$encoding$x$field, "log2(x)")

@@ -2065,7 +2065,7 @@ NULL
 # as a column named after the expression's text, and the channel reads that
 # column. The export then writes the column with the inline data, so the
 # chart draws as the plot does and reads back; the expression itself is
-# reported. A channel stays as it is (and is reported as before) when it is
+# named in a message (`notes$as_values`), as nothing is lost. A channel stays as it is (and is reported as before) when it is
 # evaluated after the stat, reads no column (a constant, written as a
 # datum), is an intercept, does not give one value per row, or when the data
 # with the column would be too large to write inline.
@@ -2119,10 +2119,7 @@ NULL
       ch@expr <- rlang::new_quosure(rlang::sym(name), rlang::quo_get_env(q))
       enc[[aes]] <- ch
       changed <- TRUE
-      .vl_note(
-        notes,
-        paste0("expression channel '", label, "' (exported as its values)")
-      )
+      notes$as_values <- c(notes$as_values, label)
     }
     if (changed) {
       layer@encoding <- enc
@@ -3864,39 +3861,51 @@ NULL
 # reported, when no such bins exist: uneven `breaks`, bins in a transformed
 # axis's space, or other bins in each facet panel. Vega-Lite's bins are
 # closed on the left, so a value on an inner edge of bins closed on the
-# right counts in the bin above it there: reported.
-.vl_bin_def <- function(built, i, aes, sp, values, notes) {
+# right counts in the bin above it there: reported. `edges`, a list of edge
+# vectors (one per facet panel), gives the bins where the built layer holds
+# none (a count on a binned scale); `what` names the bins in the notes.
+.vl_bin_def <- function(
+  built,
+  i,
+  aes,
+  sp,
+  values,
+  notes,
+  edges = NULL,
+  what = "histogram bins"
+) {
   lo <- paste0(aes, "min")
   hi <- paste0(aes, "max")
-  edges <- lapply(built$panels, function(p) {
-    v <- if (i <= length(p$resolved)) p$resolved[[i]]$values
-    if (!is.null(v[[lo]]) && !is.null(v[[hi]])) {
-      lows <- as.numeric(v[[lo]])
-      highs <- as.numeric(v[[hi]])
-    } else if (!is.null(v[[aes]]) && length(v$width) == length(v[[aes]])) {
-      # a frequency polygon holds its bins' midpoints and widths
-      mid <- as.numeric(v[[aes]])
-      half <- as.numeric(v$width) / 2
-      lows <- mid - half
-      highs <- mid + half
-    } else {
-      return(NULL)
-    }
-    # each bin's lower edge, once (a stacked histogram has a row per bin
-    # and group), and the last one's upper edge: an upper edge can differ
-    # from the next lower one in its last bits
-    lows <- sort(lows)
-    top <- max(highs)
-    tol <- 1e-8 * max(abs(top - lows[1]), 1e-12)
-    lows <- lows[c(TRUE, diff(lows) > tol)]
-    e <- c(lows, top)
-    # a padded frequency polygon adds an empty bin at each end, which the
-    # export imputes (`.vl_freqpoly_transforms()`)
-    if (isTRUE(sp$pad) && length(e) > 3L) {
-      e <- e[-c(1L, length(e))]
-    }
-    e
-  })
+  edges <- edges %||%
+    lapply(built$panels, function(p) {
+      v <- if (i <= length(p$resolved)) p$resolved[[i]]$values
+      if (!is.null(v[[lo]]) && !is.null(v[[hi]])) {
+        lows <- as.numeric(v[[lo]])
+        highs <- as.numeric(v[[hi]])
+      } else if (!is.null(v[[aes]]) && length(v$width) == length(v[[aes]])) {
+        # a frequency polygon holds its bins' midpoints and widths
+        mid <- as.numeric(v[[aes]])
+        half <- as.numeric(v$width) / 2
+        lows <- mid - half
+        highs <- mid + half
+      } else {
+        return(NULL)
+      }
+      # each bin's lower edge, once (a stacked histogram has a row per bin
+      # and group), and the last one's upper edge: an upper edge can differ
+      # from the next lower one in its last bits
+      lows <- sort(lows)
+      top <- max(highs)
+      tol <- 1e-8 * max(abs(top - lows[1]), 1e-12)
+      lows <- lows[c(TRUE, diff(lows) > tol)]
+      e <- c(lows, top)
+      # a padded frequency polygon adds an empty bin at each end, which the
+      # export imputes (`.vl_freqpoly_transforms()`)
+      if (isTRUE(sp$pad) && length(e) > 3L) {
+        e <- e[-c(1L, length(e))]
+      }
+      e
+    })
   edges <- Filter(length, edges)
   if (!length(edges)) {
     return(TRUE)
@@ -3917,7 +3926,7 @@ NULL
     "uneven breaks"
   }
   if (!is.null(why)) {
-    .vl_note(notes, paste0("histogram bins (", why, ")"))
+    .vl_note(notes, paste0(what, " (", why, ")"))
     return(TRUE)
   }
   inner <- e[-c(1L, length(e))]
@@ -3930,7 +3939,7 @@ NULL
   ) {
     .vl_note(
       notes,
-      "histogram bins closed on the right (values on an inner edge)"
+      paste(what, "closed on the right (values on an inner edge)")
     )
   }
   # The bins as a start, a step and their count, so that bins read back
@@ -4083,6 +4092,10 @@ NULL
     }
     tr$as <- list(field, "density")
     res$transform <- c(list(tr), res$transform)
+    # a horizontal area fills from the y axis out to its estimate
+    if (flipped && is.list(res$mark)) {
+      res$mark$orient <- "horizontal"
+    }
     res$encoding[[va]] <- title_to(
       list(
         field = "density",
@@ -4153,6 +4166,16 @@ NULL
   }
   if (length(o) == 1L && !is.na(o)) {
     return(identical(o, "y"))
+  }
+  # a density of y alone (`mark_density(y = )`) runs horizontal, its
+  # estimate along x
+  if (identical(stat, "density")) {
+    after <- function(ch) is.null(ch) || isTRUE(ch$after_stat)
+    return(
+      !is.null(L$encoding$y) &&
+        !isTRUE(L$encoding$y$after_stat) &&
+        after(L$encoding$x)
+    )
   }
   summary &&
     isTRUE(enc$y$type %in% c("nominal", "ordinal")) &&
@@ -4751,7 +4774,8 @@ NULL
 #' Vega-Lite has no R expressions, so a channel mapped to an expression of
 #' columns (`y = abs(y)`) exports as a column of its values, named after the
 #' expression's text and added to the inline data; the chart draws as the
-#' plot does, and the expression itself is reported.
+#' plot does, and a message (of class `vellumplot_vl_as_values`) names the
+#' expressions, apart from the warnings about features dropped.
 #'
 #' The plot title exports with the frame [theme()]'s `plot.title.position`
 #' aligns it with: `"group"`, the data area, for `"panel"` and `"bounds"`,
@@ -5104,7 +5128,8 @@ NULL
 #'
 #' A stat exports where Vega-Lite computes it: the bin stat as `bin`, the
 #' count stat as a `count` aggregate, the density stat as a `density`
-#' transform (with Vega-Lite's own bandwidth unless `bw` is a number), and a
+#' transform (with Vega-Lite's own bandwidth unless `bw` is a number; a
+#' density of `y`, `mark_density(y = )`, on a horizontal area), and a
 #' summary by a named function (`fun = "mean"`, `"median"`, `"min"`, `"max"`,
 #' `"sum"`, `"var"`, `"sd"`) as an aggregate of the value axis, its mean and
 #' standard error (`fun.data = "mean_se"`) on an error bar as the
@@ -5288,6 +5313,25 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # The resolved layers, for the bars' orientation, which can hang on the
   # data (a discrete y with a continuous x runs horizontal).
   resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
+  # The bins a count on a binned position scale counts in (`mark_bar(x = )`
+  # with `scale_x_binned()`), by axis, one set per facet panel, as the
+  # compile trains them before the stats (a free scale: each panel's own)
+  binned_edges <- if (S7::S7_inherits(plot, PlotSpec)) {
+    rng <- tryCatch(
+      {
+        fa <- .facet_assign(plot)
+        .stat_bin_ranges(
+          plot,
+          lapply(fa$panels, function(p) .panel_inputs(plot, p)),
+          fa
+        )
+      },
+      error = function(e) NULL
+    )
+    lapply(c(x = "x", y = "y"), function(a) {
+      Filter(length, lapply(rng, function(r) attr(r[[a]], "bins")))
+    })
+  }
   # The titles the user gave, as the renderer resolves them: a scale's name,
   # else its `labs()` entry. Vega-Lite titles the rest with their field, as
   # vellumplot titles them with the mapped column. A blank one
@@ -5680,7 +5724,22 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (!"title" %in% names(d) && !vlc %in% c("x2", "y2")) {
         d <- title_to(d, aes, annotation)
       }
-      if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
+      # a count on a binned position scale counts in the scale's bins,
+      # which Vega-Lite bins the field into (bins closed on the right, as
+      # the scale's are)
+      count_bins <- if (
+        counts &&
+          !identical(L[["stat"]], "bin") &&
+          aes %in% c("x", "y") &&
+          aes != ca &&
+          identical(trained[[aes]]$type, "binned")
+      ) {
+        binned_edges[[aes]]
+      }
+      if (
+        (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) ||
+          length(count_bins) > 0L
+      ) {
         # the binned column, as the layer's data holds it (the resolved
         # layer holds the bins)
         lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
@@ -5690,9 +5749,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           built,
           i,
           aes,
-          L$stat_params,
+          if (length(count_bins)) list() else L$stat_params,
           if (is.character(ch$field)) lyr_data[[ch$field]],
-          notes
+          notes,
+          edges = if (length(count_bins)) count_bins,
+          what = if (length(count_bins)) {
+            paste(L$mark, "count bins")
+          } else {
+            "histogram bins"
+          }
         )
         dom <- attr(d$bin, "domain")
         attr(d$bin, "domain") <- NULL
@@ -6337,6 +6402,16 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       "Vega-Lite draws {length(unique(notes$differ))} exported feature{?s} differently:",
       "!" = "{unique(notes$differ)}"
     ))
+  }
+  if (length(notes$as_values)) {
+    as_values <- unique(notes$as_values)
+    cli::cli_inform(
+      c(
+        "Vega-Lite export wrote {length(as_values)} expression channel{?s} as {?a /}data column{?s} of {?its/their} values:",
+        "i" = "{.code {as_values}}"
+      ),
+      class = "vellumplot_vl_as_values"
+    )
   }
   if (isTRUE(json)) {
     .need_pkg("jsonlite", "spec_to_vegalite(json = TRUE)")

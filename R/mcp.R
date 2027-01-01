@@ -309,7 +309,12 @@ NULL
         # compile raises (a missing font) shows once for this call.
         vellum::vl_render_scope({
           # The spec comes from an agent, so it is always read as untrusted.
-          diag <- spec_diagnose(spec, data = data, trusted = FALSE)
+          diag <- .spec_diagnose(
+            spec,
+            data = data,
+            trusted = FALSE,
+            keep_scene = TRUE
+          )
           if (!diag$ok) {
             return(.mcp_text(
               jsonlite::toJSON(

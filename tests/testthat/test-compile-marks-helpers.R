@@ -1122,7 +1122,7 @@ test_that("series of connected marks and sf features still check their colour an
   scene <- function(p) vellum::as_vellum_scene(p)
   expect_error(
     scene(vplot(d) |> mark_line(x = x, y = y, group = g, alpha = 2)),
-    "alpha must be in"
+    "alpha`?\\s+must\\s+be\\s+(a\\s+number\\s+)?in"
   )
   expect_error(
     scene(
@@ -1144,7 +1144,7 @@ test_that("series of connected marks and sf features still check their colour an
   )
   expect_error(
     scene(vplot(d) |> mark_polygon(x = x, y = y, group = g, alpha = 2)),
-    "alpha must be in"
+    "alpha`?\\s+must\\s+be\\s+(a\\s+number\\s+)?in"
   )
   skip_if_not_installed("sf")
   cells <- sf::st_make_grid(
