@@ -3594,6 +3594,20 @@ NULL
 # Draw legend key `i` of guide `g` into the current viewport, tagging each of
 # its grobs (a merged key may be a line and a point) for interactive highlight.
 .draw_key <- function(scene, g, i, m, rt, label) {
+  # the theme's `legend.key` box behind the glyph, its fill and outline, as
+  # ggplot2 draws it; vellumplot's complete themes keep it blank, where
+  # ggplot2's inherit `panel.background`
+  kb <- rt[["legend.key"]]
+  if (!is.null(kb) && !.is_blank(kb)) {
+    scene <- vellum::vl_draw(
+      scene,
+      vellum::vl_rect_grob(
+        width = vellum::vl_unit(.guide_key_w(g, m), "mm"),
+        height = vellum::vl_unit(.guide_key_h(g, m), "mm"),
+        gp = .el_gpar_rect(kb)
+      )
+    )
+  }
   grobs <- .key_grob(g, i, m, .ctx_plot()$legend$sketch)
   if (S7::S7_inherits(grobs)) {
     grobs <- list(grobs)
