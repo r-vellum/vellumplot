@@ -809,7 +809,22 @@ plot_verify <- function(svg, data) {
 #' pl$elements[[1]]$source
 #' @export
 provenance_payload <- function(x, values = FALSE) {
-  scene <- vellum::as_vellum_scene(x)
+  provenance_payload_from_scene(x, vellum::as_vellum_scene(x), values)
+}
+
+#' Provenance payload from a compiled scene
+#'
+#' `provenance_payload_from_scene()` is [provenance_payload()] for a plot
+#' already compiled: a host that has compiled `x` (vellumwidget, which draws
+#' the scene) passes that scene rather than have the plot compiled again.
+#'
+#' @param x A [PlotSpec] or composition.
+#' @param scene `vellum::as_vellum_scene(x)`, the scene `x` compiles to.
+#' @inheritParams provenance_payload
+#' @return As [provenance_payload()].
+#' @keywords internal
+#' @export
+provenance_payload_from_scene <- function(x, scene, values = FALSE) {
   prov <- attr(scene, "vellumplot_provenance") %||% list()
   is_plot <- S7::S7_inherits(x, PlotSpec)
   data <- if (is_plot) .user_columns(x@data) else NULL
@@ -841,21 +856,34 @@ provenance_payload <- function(x, values = FALSE) {
     used <- unique(vapply(elements, function(e) e$source, character(1)))
     used <- used[!is.na(used)]
     sources <- list()
+    # the plot's records, built once for both `sources$plot` and `data`
+    plot_records <- NULL
+    if (isTRUE(values) && !is.null(data)) {
+      plot_records <- .row_records(data)
+    }
     for (nm in used) {
-      tbl <- .user_columns(.provenance_source_table(x, nm))
+      tbl <- if (identical(nm, "plot")) {
+        data
+      } else {
+        .user_columns(.provenance_source_table(x, nm))
+      }
       if (is.null(tbl)) {
         next
       }
       rec <- list(fields = as.list(names(tbl)))
       if (isTRUE(values)) {
-        rec$data <- .row_records(tbl)
+        rec$data <- if (identical(nm, "plot")) {
+          plot_records
+        } else {
+          .row_records(tbl)
+        }
       }
       sources[[nm]] <- rec
     }
     out$sources <- sources
-  }
-  if (isTRUE(values) && !is.null(data)) {
-    out$data <- .row_records(data)
+    if (!is.null(plot_records)) {
+      out$data <- plot_records
+    }
   }
   out
 }
@@ -875,7 +903,15 @@ provenance_payload <- function(x, values = FALSE) {
 
 # A data frame as row-wise records (one named list per row).
 .row_records <- function(df) {
-  lapply(seq_len(nrow(df)), function(i) as.list(df[i, , drop = FALSE]))
+  # Slicing each column is what `df[i, ]` does per row, without building a
+  # one-row data frame for every row. A matrix column gives its row `i`.
+  cols <- as.list(df)
+  if (any(vapply(cols, function(col) length(dim(col)) == 2L, NA))) {
+    return(lapply(seq_len(nrow(df)), function(i) {
+      as.list(df[i, , drop = FALSE])
+    }))
+  }
+  lapply(seq_len(nrow(df)), function(i) lapply(cols, `[`, i))
 }
 
 # The manifest as a single-line HTML/XML comment for embedding in an SVG. The
