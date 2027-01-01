@@ -303,7 +303,7 @@ test_that("a log10 violin axis covers the density support in log units", {
   sc <- train_scales(
     vplot(mtcars) |>
       mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
-      scale_y_continuous(trans = "log10")
+      scale_y_continuous(transform = "log10")
   )
   # the density is estimated on the transformed values (as ggplot2 does)
   supp <- unlist(lapply(c(4, 6, 8), function(l) {
@@ -319,7 +319,7 @@ test_that("a reversed violin axis stays reversed after the footprint union", {
   sc <- train_scales(
     vplot(mtcars) |>
       mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
-      scale_y_continuous(trans = "reverse")
+      scale_y_continuous(transform = "reverse")
   )
   expect_gt(sc$y$domain[1], sc$y$domain[2])
   expect_gte(sc$y$domain[1], max(vio_supp()))
@@ -388,19 +388,19 @@ test_that("density shapes on log/sqrt axes draw only finite vertices", {
   plots <- list(
     vplot(near0) |>
       mark_violin(x = g, y = v) |>
-      scale_y_continuous(trans = "log10"),
+      scale_y_continuous(transform = "log10"),
     vplot(near0) |>
       mark_violin(x = g, y = v) |>
-      scale_y_continuous(trans = "sqrt"),
+      scale_y_continuous(transform = "sqrt"),
     vplot(near0) |>
       mark_halfeye(x = g, y = v) |>
-      scale_y_continuous(trans = "log10"),
+      scale_y_continuous(transform = "log10"),
     vplot(near0) |>
       mark_ridgeline(x = v, y = g) |>
-      scale_x_continuous(trans = "log10"),
+      scale_x_continuous(transform = "log10"),
     vplot(mtcars) |>
       mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
-      scale_y_continuous(trans = "log10")
+      scale_y_continuous(transform = "log10")
   )
   for (p in plots) {
     polys <- expect_no_warning(quiet_ridges(drawn_polygons(p)))
@@ -414,7 +414,7 @@ test_that("density shapes on log/sqrt axes draw only finite vertices", {
 test_that("the trained log axis covers the drawn violin outline", {
   p <- vplot(near0) |>
     mark_violin(x = g, y = v) |>
-    scale_y_continuous(trans = "log10")
+    scale_y_continuous(transform = "log10")
   sc <- train_scales(p)
   ys <- unlist(lapply(drawn_polygons(p), `[[`, "y"))
   expect_lte(sc$y$domain[1], min(ys))
@@ -442,7 +442,7 @@ test_that("a footprint-widened axis is re-broken over its new extent", {
   lg <- train_scales(
     vplot(mtcars) |>
       mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
-      scale_y_continuous(trans = "log10")
+      scale_y_continuous(transform = "log10")
   )$y
   lstep <- min(diff(lg$breaks))
   expect_lte(lg$domain[2] - max(lg$breaks), lstep)
