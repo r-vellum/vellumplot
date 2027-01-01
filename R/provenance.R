@@ -574,7 +574,7 @@ provenance_join <- function(x, level = c("grob", "element")) {
 #' figure verifies against the data frame it was drawn from. Text is hashed
 #' as UTF-8, so the same strings in another encoding hash the same.
 #'
-#' @param x A [PlotSpec].
+#' @param x A [PlotSpec], or a [free()] one, whose manifest is its plot's.
 #' @return A named list: `version` (the manifest format, `"2"`), `data` (a
 #'   `hash`/`nrow`/`columns` record),
 #'   `spec_hash`, `n_elements`, and `fonts` (the faces the plot resolved to, via
@@ -587,6 +587,20 @@ provenance_join <- function(x, level = c("grob", "element")) {
 #' plot_manifest(vplot(mtcars) |> mark_point(x = wt, y = mpg))$data$hash
 #' @export
 plot_manifest <- function(x) {
+  # a free() plot on its own has nothing to be freed from: its manifest is
+  # the plot's, as the output functions draw it. Anything else is checked
+  # before the scene is compiled.
+  x <- .free_plot(x)
+  if (!S7::S7_inherits(x, PlotSpec)) {
+    cli::cli_abort(
+      c(
+        "{.arg x} must be a {.cls PlotSpec}, not {.obj_type_friendly {x}}.",
+        i = if (S7::S7_inherits(x, PlotComposition)) {
+          "A composition has no manifest of its own: take each plot's."
+        }
+      )
+    )
+  }
   .plot_manifest(x)
 }
 

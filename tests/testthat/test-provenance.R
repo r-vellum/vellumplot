@@ -794,6 +794,16 @@ test_that("plot_manifest fingerprints data and spec", {
   expect_false(identical(plot_manifest(p2)$data$hash, m$data$hash))
 })
 
+test_that("plot_manifest() of a free() plot is its plot's, and other input is refused", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_identical(plot_manifest(free(p)), plot_manifest(p))
+  expect_error(
+    plot_manifest(concat(p, p)),
+    "must\\s+be\\s+a\\s+<PlotSpec>.*composition\\s+has\\s+no\\s+manifest"
+  )
+  expect_error(plot_manifest(42), "must\\s+be\\s+a\\s+<PlotSpec>")
+})
+
 test_that("plot_svg(manifest=TRUE) embeds a manifest that plot_verify reads", {
   skip_if_not_installed("jsonlite")
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
