@@ -2046,7 +2046,10 @@ NULL
 # (`.stat_bin_ranges()`): each row counts in the bin its x falls in, and x
 # comes out as the bins' centres, as ggplot2 maps a binned scale before its
 # stat. The scale trains on the rows' own x values (`L$binned_seen`), so its
-# ticks are those of the same plot with an explicit `y`.
+# ticks are those of the same plot with an explicit `y`. Each bar fills 90%
+# of its own bin, as ggplot2 draws a bar on a binned axis: the outer bins,
+# which run to the data's limits, are wider or narrower than the inner ones,
+# and so are their bars. A `width` given to the mark is kept.
 .stat_count_binned <- function(L, bins) {
   raw <- L$values$x
   centres <- .binned_centres(raw, bins)
@@ -2055,6 +2058,10 @@ NULL
   L$stat_range <- NULL
   out <- .stat_count(L)
   out$x <- as.numeric(as.character(out$x))
+  if (is.null(L$params$width)) {
+    mids <- (bins[-length(bins)] + bins[-1L]) / 2
+    out$width <- 0.9 * diff(bins)[match(out$x, mids)]
+  }
   out
 }
 

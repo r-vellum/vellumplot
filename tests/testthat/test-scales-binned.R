@@ -129,14 +129,36 @@ test_that("a value on a bin edge counts in the lower bin, as ggplot2's", {
   g <- ggplot2::ggplot(mtcars, ggplot2::aes(hp)) +
     ggplot2::geom_bar() +
     ggplot2::scale_x_binned(breaks = brks)
-  # (the outer bins are wider, and their bars' widths follow a different
-  # rule, so compare the counts)
-  expect_equal(d2_rects(p)$ymax, d2_gg_rects(g)$ymax)
+  expect_equal(d2_rects(p), d2_gg_rects(g))
   expect_equal(d2_rects(p)$ymax, c(9, 10, 6, 5, 2))
   sc <- build_panels(p)$scales$x
   # a point on an edge sits in the bin below it too
   expect_equal(sc$map(100), sc$map(99))
   expect_equal(sc$map(150), sc$map(100.5))
+})
+
+test_that("a counting bar fills 90% of its own bin, the wider outer bins too, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  brks <- c(100, 200, 300)
+  p <- vplot(mtcars) |> mark_bar(x = hp) |> scale_x_binned(breaks = brks)
+  g <- ggplot2::ggplot(mtcars, ggplot2::aes(hp)) +
+    ggplot2::geom_bar() +
+    ggplot2::scale_x_binned(breaks = brks)
+  r <- d2_rects(p)
+  expect_equal(r, d2_gg_rects(g))
+  # the outer bins run to the data's limits: 52..100 and 300..335
+  expect_equal(r$xmax - r$xmin, 0.9 * c(48, 100, 100, 35))
+  # grouped and stacked, and horizontal on a binned y, alike
+  pg <- vplot(mtcars) |>
+    mark_bar(x = hp, fill = factor(am)) |>
+    scale_x_binned(breaks = brks)
+  gg <- ggplot2::ggplot(mtcars, ggplot2::aes(hp, fill = factor(am))) +
+    ggplot2::geom_bar() +
+    ggplot2::scale_x_binned(breaks = brks)
+  expect_equal(d2_rects(pg), d2_gg_rects(gg))
+  ph <- vplot(mtcars) |> mark_bar(y = hp) |> scale_y_binned(breaks = brks)
+  v <- build_panels(ph)$panels[[1]]$resolved[[1]]$values
+  expect_equal(sort(v$width), sort(0.9 * c(48, 100, 100, 35)))
 })
 
 test_that("a counting bar's bins on a binned x hold every row", {
