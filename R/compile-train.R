@@ -1815,6 +1815,11 @@ NULL
     no_data <- is.null(user_lim) &&
       !any(is.finite(suppressWarnings(as.numeric(raw))))
     auto <- NULL
+    user_breaks <- .breaks_from_function(
+      user_breaks,
+      .as_like_time(brng, raw),
+      aesthetic
+    )
     braw <- if (!is.null(user_breaks)) {
       user_breaks
     } else if (no_data) {
@@ -1934,6 +1939,7 @@ NULL
     # the axis keeps them to the data at an end (`pad_ends`).
     bdom <- .break_domain(domain, unpadded, pad_ends, degenerate)
     brng <- .break_range(bdom, rng, tr, squish = TRUE)
+    user_breaks <- .breaks_from_function(user_breaks, brng, aesthetic)
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
     } else {
@@ -2024,6 +2030,34 @@ NULL
   hidden <- .breaks_hidden(scalespec) ||
     (!is.null(scalespec) && isTRUE(scalespec@breaks_hidden))
   if (hidden) numeric(0) else breaks
+}
+
+# A scale's `breaks` given as a function (`scales::breaks_width(2)`, or any
+# function of the limits) as the breaks it returns for `limits`, the scale's
+# limits in data units (an axis's padding included), as ggplot2 calls it;
+# any other `breaks` as given. A result that is not numbers, dates or times
+# aborts naming the scale, rather than failing later in a coercion.
+.breaks_from_function <- function(breaks, limits, aesthetic) {
+  if (!is.function(breaks)) {
+    return(breaks)
+  }
+  out <- breaks(limits)
+  if (is.null(out)) {
+    return(limits[0])
+  }
+  if (!is.numeric(out) && !inherits(out, c("Date", "POSIXt", "difftime"))) {
+    cli::cli_abort(
+      c(
+        "The {.arg breaks} function of the {.field {aesthetic}} scale must return numbers, dates or times.",
+        i = "It returned {.obj_type_friendly {out}}."
+      ),
+      call = NULL
+    )
+  }
+  if (inherits(out, "POSIXlt")) {
+    out <- as.POSIXct(out)
+  }
+  out
 }
 
 # The minor breaks (native) a scale's `minor_breaks` asks for, as ggplot2
@@ -2510,7 +2544,9 @@ NULL
       "A binned {.field {aesthetic}} scale needs at least one finite value."
     )
   }
-  ub <- if (!is.null(scalespec)) scalespec@breaks
+  ub <- if (!is.null(scalespec)) {
+    .breaks_from_function(scalespec@breaks, range(v), aesthetic)
+  }
   brks <- if (!is.null(ub)) {
     # as ggplot2, the limits are range(data, breaks): explicit breaks are
     # all kept, and the data range frames those inside it
@@ -2701,6 +2737,11 @@ NULL
     .check_binned_values(values)
     v <- as.numeric(unlist(values, use.names = FALSE))
     v <- v[is.finite(v)]
+    user_breaks <- .breaks_from_function(
+      user_breaks,
+      .binned_limits(v, scalespec),
+      aes
+    )
     brks <- .binned_class_breaks(v, scalespec, user_breaks)
     # The ggplot2-named binned scales close classes on the right, as ggplot2.
     right <- identical(scalespec@style, "extended")
@@ -2910,6 +2951,11 @@ NULL
   dbreaks <- if (dated) scalespec@date_breaks
   dlabels <- if (dated) scalespec@date_labels
   fmt_time <- function(b) .format_time(.as_like_time(b, time_proto), dlabels)
+  user_breaks <- .breaks_from_function(
+    user_breaks,
+    if (!is.null(time_proto)) .as_like_time(rng, time_proto) else rng,
+    aes
+  )
   auto <- NULL
   lbrk <- if (!is.null(user_breaks)) {
     as.numeric(user_breaks)
