@@ -217,7 +217,7 @@ test_that("a sum of units leaves an open device as it was, with no extra page", 
   theme(p, legend.key.size = grid::unit(1, "cm") + grid::unit(2, "mm"))
   expect_identical(grDevices::dev.cur(), dev)
   grDevices::dev.off()
-  pages <- grep("/Type /Page\\b", readLines(f, warn = FALSE))
+  pages <- grep("/Type /Page\\b", readLines(f, warn = FALSE), useBytes = TRUE)
   # nothing was drawn on it, so it has no page
   expect_length(pages, 0L)
 })
