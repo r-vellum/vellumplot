@@ -653,7 +653,7 @@ test_that("a density export reads back as the density stat", {
     vplot(d) |> mark_density(x = log(len))
   )) {
     # (an expression channel is reported by the export)
-    vl <- suppressWarnings(spec_to_vegalite(p, json = TRUE))
+    vl <- suppressMessages(spec_to_vegalite(p, json = TRUE))
     back <- expect_no_warning(spec_from_vegalite(vl))
     density_layer <- back@layers[[1]]
     expect_identical(density_layer@stat, "density")

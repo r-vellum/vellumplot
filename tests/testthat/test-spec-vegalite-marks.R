@@ -899,7 +899,7 @@ test_that("a box plot's after_stat() channels are left out of Vega-Lite with a n
       tooltip = after_stat(n)
     )
   expect_warning(
-    v <- spec_to_vegalite(p),
+    v <- suppressMessages(spec_to_vegalite(p)),
     "encoding 'fill' \\(after_stat\\(middle\\)\\).*tooltip \\(after_stat\\(n\\)\\)"
   )
   expect_null(v$encoding$color)
@@ -917,10 +917,10 @@ test_that("a box plot's after_stat() fill paints no part of its Vega-Lite box", 
       color = factor(am),
       fill = after_stat(middle)
     )
-  v0 <- suppressWarnings(spec_to_vegalite(base))
+  v0 <- suppressMessages(suppressWarnings(spec_to_vegalite(base)))
   w <- character()
   v1 <- withCallingHandlers(
-    spec_to_vegalite(with_fill),
+    suppressMessages(spec_to_vegalite(with_fill)),
     warning = function(cnd) {
       w <<- c(w, conditionMessage(cnd))
       invokeRestart("muffleWarning")
