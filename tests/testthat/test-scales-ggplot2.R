@@ -348,6 +348,91 @@ test_that("a discrete scale calls a breaks function with its levels", {
   )
 })
 
+test_that("an NA break on a discrete axis ticks the NA level, as in ggplot2", {
+  d <- data.frame(x = factor(c("a", "b", NA)), y = 1:3)
+  sc <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y) |>
+      scale_x_discrete(breaks = c("a", NA))
+  )$x
+  expect_identical(sc$breaks, c(1L, 3L))
+  expect_identical(sc$labels, c("a", "NA"))
+  # with labels, one per break in order
+  lab <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y) |>
+      scale_x_discrete(breaks = c("a", NA), labels = c("A", "missing"))
+  )$x
+  expect_identical(lab$labels, c("A", "missing"))
+  skip_if_not_installed("ggplot2")
+  gd <- ggplot2::get_guide_data(
+    ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_discrete(breaks = c("a", NA)),
+    "x"
+  )
+  expect_identical(nrow(gd), length(sc$breaks))
+})
+
+test_that("named discrete breaks label their ticks and keys, as in ggplot2", {
+  d <- data.frame(x = c("a", "b", "c"), y = 1:3)
+  sc <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y, color = x, shape = x) |>
+      scale_x_discrete(breaks = c(A = "a", C = "c")) |>
+      scale_color_discrete(breaks = c(A = "a", C = "c")) |>
+      scale_shape(breaks = c(A = "a", "c"))
+  )
+  expect_identical(sc$x$labels, c("A", "C"))
+  expect_identical(sc$color$labels, c("A", "C"))
+  # a break with no name gets an empty label
+  expect_identical(sc$shape$labels, c("A", ""))
+  # given labels win over the names
+  lab <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y) |>
+      scale_x_discrete(breaks = c(A = "a", C = "c"), labels = c("p", "q"))
+  )$x
+  expect_identical(lab$labels, c("p", "q"))
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::ggplot(d, ggplot2::aes(x, y, colour = x)) +
+    ggplot2::geom_point() +
+    ggplot2::scale_x_discrete(breaks = c(A = "a", C = "c")) +
+    ggplot2::scale_colour_discrete(breaks = c(A = "a", C = "c"))
+  expect_identical(ggplot2::get_guide_data(g, "x")$.label, sc$x$labels)
+  expect_identical(ggplot2::get_guide_data(g, "colour")$.label, sc$color$labels)
+})
+
+test_that("a date axis's breaks function returning numbers aborts, as in ggplot2", {
+  d <- data.frame(t = as.Date("2024-01-01") + 0:30, y = 1:31)
+  p <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    scale_x_date(breaks = function(l) as.numeric(l))
+  expect_error(
+    train_scales(p),
+    "breaks.*function\\s+of\\s+the\\s+x\\s+scale\\s+must\\s+return\\s+<Date>"
+  )
+  dt <- data.frame(
+    t = as.POSIXct("2024-01-01", tz = "UTC") + 0:3 * 3600,
+    y = 1:4
+  )
+  q <- vplot(dt) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(breaks = function(l) as.numeric(l))
+  expect_error(train_scales(q), "must\\s+return\\s+<POSIXct>")
+  # dates from the function still do
+  ok <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    scale_x_date(breaks = function(l) seq(l[1], l[2], by = "week"))
+  expect_gt(length(train_scales(ok)$x$breaks), 0L)
+  skip_if_not_installed("ggplot2")
+  expect_error(ggplot2::ggplot_build(
+    ggplot2::ggplot(d, ggplot2::aes(t, y)) +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_date(breaks = function(l) as.numeric(l))
+  ))
+})
+
 # --- hue / grey / ordinal ----------------------------------------------------
 
 test_that("scale_color_hue() / scale_fill_hue() match ggplot2", {
