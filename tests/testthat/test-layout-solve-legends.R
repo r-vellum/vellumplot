@@ -835,3 +835,59 @@ test_that("an aligned cell wraps a horizontal guide beside its panels into rows 
   first <- keys[keys$x1 < p2$x0, ]
   expect_identical(nrow(first), 26L)
 })
+
+test_that("a legend that goes for width gives back the y axis it crowded out", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    labs(color = strrep("legend ", 15))
+  s <- layout_scene(p)
+  w <- scene_warnings(s)
+  expect_match(w, "left\\s+out\\s+the\\s+legend")
+  expect_no_match(w, "y-axis\\s+title|y\\s+tick\\s+labels")
+  tx <- drawn_text(s)$label
+  expect_true("mpg" %in% tx)
+  expect_true(any(tx %in% c("15", "20", "25", "30", "35")))
+  # as without the legend at all
+  none <- layout_scene(p |> theme(legend.position = "none"))
+  expect_length(scene_warnings(none), 0L)
+  expect_equal(
+    drawn_panels(s)[, c("x0", "x1", "y0", "y1")],
+    drawn_panels(none)[, c("x0", "x1", "y0", "y1")],
+    ignore_attr = TRUE
+  )
+})
+
+test_that("a collected legend that goes for height gives back the cells' x axes", {
+  d30 <- data.frame(x = 1:30, y = 1:30, g = factor(sprintf("group %02d", 1:30)))
+  a <- vplot(d30) |> mark_point(x = x, y = y, color = g)
+  for (wh in list(c(2, 3), c(4, 2), c(6, 1.5))) {
+    comp <- hconcat(a, a, width = wh[1], height = wh[2]) |>
+      theme(legend.position = "bottom")
+    w <- scene_warnings(layout_scene(comp))
+    expect_match(w, "legend", info = toString(wh))
+    expect_no_match(
+      w,
+      "x-axis\\s+title|x\\s+tick\\s+labels",
+      info = toString(wh)
+    )
+  }
+})
+
+test_that("axis rows come back after a legend goes only while the panels stay readable", {
+  d30 <- data.frame(x = 1:30, y = 1:30, g = factor(sprintf("group %02d", 1:30)))
+  min_mm <- vellumplot:::.PANEL_MIN_MM
+  for (wh in list(c(6, 1.5), c(4, 1.5), c(3, 2), c(2, 1.5))) {
+    p <- vplot(d30, width = wh[1], height = wh[2]) |>
+      mark_point(x = x, y = y, color = g) |>
+      theme(legend.position = "bottom")
+    s <- layout_scene(p)
+    pn <- drawn_panels(s)
+    expect_gte(min(px_mm(pn$y1 - pn$y0)), min_mm - 1e-6)
+    expect_gte(min(px_mm(pn$x1 - pn$x0)), min_mm - 1e-6)
+    # what the warning still names is really left out
+    w <- scene_warnings(s)
+    if (!any(grepl("x tick labels", w, fixed = TRUE))) {
+      expect_true(any(drawn_text(s)$label %in% c("10", "20", "30")))
+    }
+  }
+})

@@ -424,7 +424,11 @@ NULL
 # (or ends its shortness) is taken, one at a time, so the block gets what
 # each step frees before the next is asked for. A step that frees room
 # only beside the block (a row of a cell in the block's own composition
-# row) does not grow it and is passed over.
+# row) does not grow it and is passed over. `lost(lay)` names what the
+# layout leaves out of its own accord beyond `emptied(lay)` (a cell's axis
+# title too long for its room even wrapped); a kind the solve gives back
+# once a legend has gone (`.solve_give_back()`) must not make it leave out
+# more.
 .solve_overrun <- function(
   lay,
   state,
@@ -437,13 +441,15 @@ NULL
   jump = function(lay) TRUE,
   emptied = function(lay) character(),
   first = function(lay) character(),
-  blocks = NULL
+  blocks = NULL,
+  lost = function(lay) character()
 ) {
   dropped <- character()
   kinds <- character()
   dirs <- character()
   skipped <- character()
   room_of <- if (is.function(room)) room else function(lay) room
+  first_dirs <- character()
   # a legend that cannot fit even wrapped (`first`) goes before the drop
   # step, which would otherwise give up rows a box without it does not need
   gb <- .give_back(first(lay), state, kinds, steps)
@@ -452,8 +458,15 @@ NULL
     dropped <- c(dropped, gb$dropped)
     kinds <- c(kinds, gb$kinds)
     dirs <- union(dirs, gb$dirs)
+    first_dirs <- gb$dirs
     lay <- layout(state)
   }
+  # what the drop step changes, in order, so a kind can be given back by
+  # placing the state again without it (`.solve_give_back()`): each entry
+  # a `kind` (NA for the unwrap of the x labels, never given back), its
+  # `dir` and `apply(state)`
+  state0 <- state
+  ops <- list()
   # (the first drop step of direction `dir` the state can take that grows a
   # block short in `dir`, NULL for none; a kind the solve only gives back
   # is never taken for room)
@@ -506,6 +519,13 @@ NULL
     if (short[["row"]]) {
       st <- unwrap(state, lay)
       if (!is.null(st)) {
+        ops[[length(ops) + 1L]] <- list(
+          kind = NA_character_,
+          apply = local({
+            at <- lay
+            function(s) unwrap(s, at)
+          })
+        )
         state <- st
         lay <- layout(state)
         next
@@ -523,6 +543,11 @@ NULL
     }
     for (s in take) {
       state <- s$apply(state)
+      ops[[length(ops) + 1L]] <- list(
+        kind = s$kind %||% s$label,
+        dir = s$dir,
+        apply = s$apply
+      )
     }
     dropped <- c(dropped, vapply(take, `[[`, "", "label"))
     kinds <- c(kinds, vapply(take, function(s) s$kind %||% s$label, ""))
@@ -531,6 +556,29 @@ NULL
       take[[1]]$next_lay
     } else {
       layout(state)
+    }
+  }
+  # a kind dropped before a later one (a legend) that freed more than the
+  # panels needed comes back while they stay readable
+  if (!any(short)) {
+    gb <- .solve_give_back(
+      state0,
+      ops,
+      layout,
+      tracks,
+      room_of,
+      panel,
+      lay,
+      blocks,
+      lost = function(l) c(emptied(l), lost(l))
+    )
+    if (!is.null(gb)) {
+      state <- gb$state
+      lay <- gb$lay
+      back <- match(gb$kinds, kinds)
+      dropped <- dropped[-back]
+      kinds <- kinds[-back]
+      dirs <- intersect(dirs, union(first_dirs, gb$dirs))
     }
   }
   # tick labels thinned away altogether leave an empty track: give it back
@@ -557,6 +605,117 @@ NULL
     # the directions an aspect-locked panel skipped its drops in
     skipped = if (any(short)) skipped else character()
   )
+}
+
+# The give-back of the drop step of `.solve_overrun()`. The drop table
+# takes the kinds of a direction in order until the panels are readable,
+# the legend last, so a legend much larger than the axis rows taken before
+# it can end the shortness with room to spare for them. Per direction whose
+# last kind taken is a legend, the kinds taken before it come back in
+# reverse drop order, up to the first that does not fit. A kind fits when
+# the layout placed without it (`ops` replayed on `state0`, the state
+# before the drop step) leaves the panels at `.PANEL_MIN_MM` or more in
+# both directions and, in a composition, squeezes no opaque block
+# (`.blocks_squeezed()`) of the layout as it stands (`lay_now`), and the
+# layout leaves out nothing of its own that `lay_now` keeps (`lost(lay)`:
+# tick labels thinned away, a title too long for its room). Returns
+# the state and layout with the kinds given back (`kinds`) and the
+# directions of the drops that stay (`dirs`), or NULL when none comes back.
+.solve_give_back <- function(
+  state0,
+  ops,
+  layout,
+  tracks,
+  room_of,
+  panel,
+  lay_now,
+  blocks = NULL,
+  lost = function(lay) character()
+) {
+  taken <- Filter(function(o) !is.na(o$kind), ops)
+  if (length(taken) < 2L) {
+    return(NULL)
+  }
+  replay <- function(without) {
+    st <- state0
+    for (o in ops) {
+      if (!is.na(o$kind) && o$kind %in% without) {
+        next
+      }
+      st <- o$apply(st) %||% st
+    }
+    st
+  }
+  back <- character()
+  state <- NULL
+  lay <- NULL
+  cur <- lay_now
+  cur_lost <- lost(cur)
+  for (dir in c("row", "col")) {
+    ks <- vapply(
+      Filter(function(o) identical(o$dir, dir), taken),
+      `[[`,
+      "",
+      "kind"
+    )
+    # (only after a legend: each kind before it was taken while the panels
+    # were still short, and only the legend, far larger than an axis row,
+    # frees room to spare)
+    if (length(ks) < 2L || !grepl("legend_", ks[length(ks)], fixed = TRUE)) {
+      next
+    }
+    for (k in rev(ks[-length(ks)])) {
+      st <- replay(c(back, k))
+      l <- layout(st)
+      ext <- .panel_extent(tracks(l), room_of(l), panel)
+      ok <- !.panel_short(ext[["h"]]) && !.panel_short(ext[["w"]])
+      if (ok && is.function(blocks)) {
+        ok <- !.blocks_squeezed(blocks, cur, l)
+      }
+      if (ok) {
+        l_lost <- lost(l)
+        ok <- !length(setdiff(l_lost, cur_lost))
+      }
+      # (a kind that does not fit keeps those before it out too, so what
+      # goes stays a prefix of the drop order)
+      if (!ok) {
+        break
+      }
+      back <- c(back, k)
+      state <- st
+      lay <- l
+      cur <- l
+      cur_lost <- l_lost
+    }
+  }
+  if (!length(back)) {
+    return(NULL)
+  }
+  stay <- Filter(function(o) !o$kind %in% back, taken)
+  list(
+    state = state,
+    lay = lay,
+    kinds = back,
+    dirs = unique(vapply(stay, `[[`, "", "dir"))
+  )
+}
+
+# Does layout `to` leave an opaque block of a composition (`blocks`, see
+# `.solve_overrun()`) short that layout `from` does not, or shorter than
+# there? Asked as short before the block gives up any kind of its own, so
+# a give-back never makes a nested composition or a polar cell drop its
+# own rows.
+.blocks_squeezed <- function(blocks, from, to) {
+  for (dir in c("row", "col")) {
+    was <- blocks(from, dir, names(.DROP_TABLE)[1])
+    now <- blocks(to, dir, names(.DROP_TABLE)[1])
+    for (b in names(now)) {
+      if (!b %in% names(was) || now[[b]] < was[[b]] - 1e-6) {
+        return(TRUE)
+      }
+    }
+  }
+  FALSE
 }
 
 # The kinds of the drop table that `e` names (with an optional `dirs`
