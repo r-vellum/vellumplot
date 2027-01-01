@@ -31,8 +31,10 @@ identity, \code{~ .}.}
 title, or \code{NULL} for none. \code{sec_axis()} draws none by default and
 \code{dup_axis()} the primary's.}
 
-\item{breaks}{Break positions in \strong{secondary} units, \code{\link[=waiver]{waiver()}} (the
-default) to compute them, or \code{NULL} for none.}
+\item{breaks}{Break positions in \strong{secondary} units, a function that
+takes the secondary axis's range and returns them (such as
+\code{scales::breaks_width()}), \code{\link[=waiver]{waiver()}} (the default) to compute them, or
+\code{NULL} for none.}
 
 \item{labels}{A character vector of labels (one per break) or a labelling
 function, \code{\link[=waiver]{waiver()}} for the default number format, or \code{NULL} for no
