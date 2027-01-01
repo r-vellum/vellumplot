@@ -383,7 +383,7 @@ NULL
   }
   lc <- .ctx_plot()$layer
   rows <- .grob_drawn_rows(grob, rows)
-  k <- as.character(lc$data_id[rows])
+  k <- .key_text(lc$data_id[rows])
   keep <- !is.na(k) & !duplicated(k)
   k <- k[keep]
   if (length(k) < 2L || .key_runs(k) > .ROW_KEYS_MAX_RUNS) {

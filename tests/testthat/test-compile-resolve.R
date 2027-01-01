@@ -33,6 +33,22 @@ ka_rects <- function(p) {
 
 ka_strip <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
 
+test_that("data_id keys are written as vellum writes a grob's keys", {
+  d <- data.frame(x = c(1e5, 100001, 0.1 + 0.2, -2e6), y = 1:4)
+  p <- vplot(d) |> mark_point(x = x, y = y, data_id = x)
+  svg <- plot_svg(p)
+  keys <- regmatches(svg, gregexpr('data-key="[^"]*"', svg))[[1]]
+  expect_identical(
+    keys,
+    sprintf('data-key="%s"', c("100000", "100001", "0.3", "-2000000"))
+  )
+  expect_identical(
+    .key_text(c(1e5, 1e20, 0.5, NA, Inf)),
+    c("100000", "1e+20", "0.5", NA, "Inf")
+  )
+  expect_identical(.key_text(c(1L, 100000L)), c("1", "100000"))
+})
+
 test_that("density keys take the default fill alpha", {
   for (th in list(identity, theme_dark)) {
     k <- ka_rects(th(
