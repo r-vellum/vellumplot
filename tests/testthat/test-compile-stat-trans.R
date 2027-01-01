@@ -1309,7 +1309,7 @@ test_that(".stat_trans_inverse() never gives a non-finite value", {
   expect_equal(.stat_trans_clamp(c(-5, 5), .TRANSFORMS$log10), c(-5, 5))
   expect_equal(.stat_trans_clamp(c(-5, 5), .STAT_REVERSE), c(-5, 5))
   p <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
-  tx <- function(tr) .stat_trans(p |> scale_x_continuous(trans = tr))$x
+  tx <- function(tr) .stat_trans(p |> scale_x_continuous(transform = tr))$x
   # a scales transform brings its own domain
   expect_equal(.stat_trans_clamp(-1, tx(scales::transform_sqrt())), 0)
   # the reciprocal's domain has no interval image: left alone
@@ -1325,36 +1325,36 @@ test_that("stats on a reciprocal axis stay finite and match ggplot2", {
   d <- sts_data()
   rec <- scales::transform_reciprocal()
   v <- sts_vals(
-    vplot(d) |> mark_density(x = x) |> scale_x_continuous(trans = rec)
+    vplot(d) |> mark_density(x = x) |> scale_x_continuous(transform = rec)
   )
   g <- sts_gg(
     ggplot2::ggplot(d, ggplot2::aes(x)) +
       ggplot2::geom_density() +
-      ggplot2::scale_x_continuous(trans = "reciprocal")
+      ggplot2::scale_x_continuous(transform = "reciprocal")
   )
   expect_true(all(is.finite(v$x)))
   expect_equal(1 / v$x, g$x, tolerance = 1e-6)
   v <- sts_vals(
     vplot(d) |>
       mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
-      scale_y_continuous(trans = rec)
+      scale_y_continuous(transform = rec)
   )
   g <- sts_gg(
     ggplot2::ggplot(d, ggplot2::aes(x, y)) +
       ggplot2::geom_smooth(method = "lm", formula = y ~ x) +
-      ggplot2::scale_y_continuous(trans = "reciprocal")
+      ggplot2::scale_y_continuous(transform = "reciprocal")
   )
   expect_true(all(is.finite(c(v$y, v$ymin, v$ymax))))
   expect_equal(1 / v$y, g$y, tolerance = 1e-6)
   s <- sts_vals(
     vplot(d) |>
       mark_summary(x = g, y = y, fun.data = "mean_se") |>
-      scale_y_continuous(trans = rec)
+      scale_y_continuous(transform = rec)
   )
   gs <- sts_gg(
     ggplot2::ggplot(d, ggplot2::aes(g, y)) +
       ggplot2::stat_summary(fun.data = ggplot2::mean_se) +
-      ggplot2::scale_y_continuous(trans = "reciprocal")
+      ggplot2::scale_y_continuous(transform = "reciprocal")
   )
   expect_true(all(is.finite(c(s$y, s$ymin, s$ymax))))
   expect_equal(1 / s$y, gs$y, tolerance = 1e-6)
@@ -1365,7 +1365,7 @@ test_that("a band beyond exp()'s image is left out, not infinite", {
   e <- data.frame(x = 1:20, y = log(1:20) + stats::rnorm(20, 0, 0.2))
   p <- vplot(e) |>
     mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
-    scale_y_continuous(trans = scales::transform_exp())
+    scale_y_continuous(transform = scales::transform_exp())
   v <- sts_vals(p)
   expect_false(any(is.infinite(c(v$y, v$ymin, v$ymax))))
   # the band's low end dips below 0 in exp units at the left: missing there
@@ -1504,7 +1504,7 @@ test_that("mark_ecdf() of a single value pads its step to the ends a decreasing 
   # the padding rows name axis ends in data units: on a decreasing axis the
   # step starts at the data's Inf end, which the axis draws on the left
   for (sc in list(
-    function(p) scale_x_continuous(p, trans = neg),
+    function(p) scale_x_continuous(p, transform = neg),
     function(p) scale_x_reverse(p)
   )) {
     v <- drawn_values(sc(vplot(d) |> mark_ecdf(x = x)))
@@ -1515,7 +1515,7 @@ test_that("mark_ecdf() of a single value pads its step to the ends a decreasing 
   v <- drawn_values(
     vplot(data.frame(x = c(5, 6))) |>
       mark_ecdf(x = x) |>
-      scale_x_continuous(trans = neg)
+      scale_x_continuous(transform = neg)
   )
   expect_equal(v$x, c(Inf, 6, 5, -Inf))
   # a transform with no infinite end reads its direction around the value

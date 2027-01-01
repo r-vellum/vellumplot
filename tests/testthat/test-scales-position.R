@@ -114,17 +114,35 @@ test_that("default continuous labels don't group thousands (#27)", {
   expect_false(any(grepl("[[:space:],]", x$labels)))
 })
 
-test_that("trans='sqrt' transforms the map and is continuous", {
-  p <- cars_pts() |> scale_y_continuous(trans = "sqrt")
+test_that("trans is a soft-deprecated alias of transform", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  by_transform <- train_scales(
+    cars_pts() |> scale_y_continuous(transform = "log10")
+  )$y
+  expect_warning(
+    by_trans <- train_scales(
+      cars_pts() |> scale_y_continuous(trans = "log10")
+    )$y,
+    "transform"
+  )
+  expect_identical(by_trans$transform, by_transform$transform)
+  expect_identical(by_trans$labels, by_transform$labels)
+  expect_warning(scale_x_continuous(cars_pts(), trans = "sqrt"), "transform")
+  # the shortcuts set the transform without a warning
+  expect_no_warning(scale_x_log10(cars_pts()))
+})
+
+test_that("transform = 'sqrt' transforms the map and is continuous", {
+  p <- cars_pts() |> scale_y_continuous(transform = "sqrt")
   y <- train_scales(p)$y
   expect_equal(y$map(16), 4)
   expect_false(y$discrete)
 })
 
-test_that("trans='symlog' is symmetric, linear through zero, log in the tails", {
+test_that("transform = 'symlog' is symmetric, linear through zero, log in the tails", {
   p <- vplot(data.frame(x = c(-100, -1, 0, 1, 100), y = 1:5)) |>
     mark_point(x = x, y = y) |>
-    scale_x_continuous(trans = "symlog")
+    scale_x_continuous(transform = "symlog")
   x <- train_scales(p)$x
   # sign(x) * log10(1 + |x|): zero stays put, and it is odd-symmetric
   expect_equal(x$map(0), 0)
@@ -146,14 +164,14 @@ test_that("a symlog axis reports its transform in the panel scales descriptor", 
   s <- scene_model_of(
     vplot(data.frame(x = c(-10, 0, 10), y = 1:3)) |>
       mark_point(x = x, y = y) |>
-      scale_x_continuous(trans = "symlog")
+      scale_x_continuous(transform = "symlog")
   )$panels
   i <- match("panel-1-1", s$name)
   expect_equal(s$meta[[i]]$scales$x$transform, "symlog")
 })
 
 test_that("trans='reverse' flips the axis via a decreasing domain", {
-  p <- cars_pts() |> scale_x_continuous(trans = "reverse")
+  p <- cars_pts() |> scale_x_continuous(transform = "reverse")
   x <- train_scales(p)$x
   # The data mapping stays identity; the domain decreases so the axis reverses
   # (negating the data too would double-flip and cancel out).
@@ -173,7 +191,7 @@ test_that("segment endpoints (yend) and a literal baseline both train the axis",
 })
 
 test_that("an unknown transform errors", {
-  p <- cars_pts() |> scale_x_continuous(trans = "wobble")
+  p <- cars_pts() |> scale_x_continuous(transform = "wobble")
   expect_error(train_scales(p), "transform")
 })
 
@@ -181,9 +199,9 @@ test_that("a scales transform name works as its transform object", {
   d <- data.frame(x = c(0.5, 1, 2, 3), y = 1:4)
   p <- vplot(d) |> mark_point(x = x, y = y)
   for (nm in c("exp", "reciprocal", "log", "log2", "log1p", "pseudo_log")) {
-    by_name <- train_scales(p |> scale_x_continuous(trans = nm))$x
+    by_name <- train_scales(p |> scale_x_continuous(transform = nm))$x
     by_obj <- train_scales(
-      p |> scale_x_continuous(trans = scales::as.transform(nm))
+      p |> scale_x_continuous(transform = scales::as.transform(nm))
     )$x
     expect_equal(by_name$map(d$x), by_obj$map(d$x), info = nm)
     expect_equal(by_name$domain, by_obj$domain, info = nm)
@@ -192,7 +210,7 @@ test_that("a scales transform name works as its transform object", {
     expect_identical(by_name$transform, by_obj$transform, info = nm)
   }
   # the y axis and the plotted scene too
-  s <- scene_model_of(p |> scale_y_continuous(trans = "reciprocal"))$panels
+  s <- scene_model_of(p |> scale_y_continuous(transform = "reciprocal"))$panels
   i <- match("panel-1-1", s$name)
   expect_equal(s$meta[[i]]$scales$y$transform, "reciprocal")
 })
@@ -201,30 +219,30 @@ test_that("a decreasing transform runs its axis as ggplot2 does", {
   skip_if_not_installed("ggplot2")
   d <- data.frame(x = c(0.5, 3), y = 1:2)
   p <- vplot(d) |> mark_point(x = x, y = y)
-  x <- train_scales(p |> scale_x_continuous(trans = "reciprocal"))$x
+  x <- train_scales(p |> scale_x_continuous(transform = "reciprocal"))$x
   g <- ggplot2::ggplot_build(
     ggplot2::ggplot(d, ggplot2::aes(x, y)) +
       ggplot2::geom_point() +
-      ggplot2::scale_x_continuous(trans = "reciprocal")
+      ggplot2::scale_x_continuous(transform = "reciprocal")
   )
   expect_equal(x$domain, g$layout$panel_params[[1]]$x.range)
   # so x = 0.5 (1/x = 2) is drawn right of x = 3
   expect_gt(x$map(0.5), x$map(3))
   # the transform object too
   xo <- train_scales(
-    p |> scale_x_continuous(trans = scales::transform_reciprocal())
+    p |> scale_x_continuous(transform = scales::transform_reciprocal())
   )$x
   expect_equal(xo$domain, x$domain)
   # limits given high-to-low still reverse the axis, and "reverse" still
   # reverses it
   lim <- train_scales(
-    p |> scale_x_continuous(trans = "reciprocal", limits = c(3, 0.5))
+    p |> scale_x_continuous(transform = "reciprocal", limits = c(3, 0.5))
   )$x
   expect_gt(lim$domain[1], lim$domain[2])
   desc <- train_scales(p |> scale_x_continuous(limits = c(3, 0.5)))$x
   expect_gt(desc$domain[1], desc$domain[2])
   for (rv in list("reverse", scales::transform_reverse())) {
-    r <- train_scales(p |> scale_x_continuous(trans = rv))$x
+    r <- train_scales(p |> scale_x_continuous(transform = rv))$x
     expect_gt(r$domain[1], r$domain[2])
   }
 })
@@ -241,7 +259,7 @@ test_that("log10 transform is preserved (breaks within range, log-mapped)", {
   d <- data.frame(x = c(1, 10, 100, 1000), y = 1:4)
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
-    scale_x_continuous(trans = "log10")
+    scale_x_continuous(transform = "log10")
   x <- train_scales(p)$x
   expect_equal(x$map(100), 2) # log10(100)
   expect_true(all(x$breaks >= log10(1) - 1e-9 & x$breaks <= log10(1000) + 1e-9))

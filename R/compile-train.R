@@ -179,12 +179,21 @@ NULL
 }
 
 # "Not enough <noun>" abort for a discrete palette that ran short of levels.
-# Shared by the shape / pattern / linetype trainers.
+# Shared by the colour / size / shape / pattern / linetype trainers.
 .not_enough_abort <- function(noun, field, arg, n, avail) {
-  cli::cli_abort(c(
-    "Not enough {noun} for {n} {.field {field}} level{?s} ({avail} available).",
-    i = "Supply at least {n} {noun} via {.arg {arg}}."
-  ))
+  # `arg` names the constructor and argument that take the values (or the
+  # arguments, any of which does); the plural follows `n` (`cli::qty()`),
+  # not the last value interpolated before it. `noun` is plural, and its
+  # singular drops the final "s". The error is the scale's, not this
+  # helper's, so it names no call.
+  one <- if (n == 1) sub("s$", "", noun) else noun
+  cli::cli_abort(
+    c(
+      "Not enough {noun} for {n} {.field {field}} {cli::qty(n)}level{?s} ({avail} available).",
+      i = "Supply at least {n} {one} via {.or {.arg {arg}}}."
+    ),
+    call = NULL
+  )
 }
 
 # Default perceptual ramp for continuous colour and qualitative palette for
@@ -935,8 +944,16 @@ NULL
 # Discrete colours for `levels`: NULL -> vellum qualitative; an hcl.pals() name
 # -> that palette at k colours; a named colour vector -> mapped by name (manual;
 # a level it does not name, or names with an NA colour, takes `na_value`, as
-# ggplot2 draws it); else a colour vector recycled to k.
-.discrete_colours <- function(palette, levels, na_value = "grey50") {
+# ggplot2 draws it); else a colour vector taken in order. A scale's own
+# unnamed vector (`short_abort`, the scale's aesthetic) must have a colour
+# for every level, as ggplot2 requires, since recycling would give two levels
+# one colour; a theme's palette is recycled.
+.discrete_colours <- function(
+  palette,
+  levels,
+  na_value = "grey50",
+  short_abort = NULL
+) {
   k <- length(levels)
   if (is.null(palette)) {
     return(.qual_palette(k))
@@ -957,6 +974,19 @@ NULL
   if (!.are_colours(palette)) {
     cli::cli_abort(
       "{.arg palette}/{.arg values} are not colours or a palette name."
+    )
+  }
+  if (
+    !is.null(short_abort) &&
+      is.null(.palette_names(palette)) &&
+      length(palette) < k
+  ) {
+    .not_enough_abort(
+      "colours",
+      short_abort,
+      c("values", "palette"),
+      k,
+      length(palette)
     )
   }
   if (!is.null(.palette_names(palette))) {
@@ -1815,6 +1845,11 @@ NULL
     no_data <- is.null(user_lim) &&
       !any(is.finite(suppressWarnings(as.numeric(raw))))
     auto <- NULL
+    user_breaks <- .breaks_from_function(
+      user_breaks,
+      .as_like_time(brng, raw),
+      aesthetic
+    )
     braw <- if (!is.null(user_breaks)) {
       user_breaks
     } else if (no_data) {
@@ -1934,6 +1969,7 @@ NULL
     # the axis keeps them to the data at an end (`pad_ends`).
     bdom <- .break_domain(domain, unpadded, pad_ends, degenerate)
     brng <- .break_range(bdom, rng, tr, squish = TRUE)
+    user_breaks <- .breaks_from_function(user_breaks, brng, aesthetic)
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
     } else {
@@ -2024,6 +2060,34 @@ NULL
   hidden <- .breaks_hidden(scalespec) ||
     (!is.null(scalespec) && isTRUE(scalespec@breaks_hidden))
   if (hidden) numeric(0) else breaks
+}
+
+# A scale's `breaks` given as a function (`scales::breaks_width(2)`, or any
+# function of the limits) as the breaks it returns for `limits`, the scale's
+# limits in data units (an axis's padding included), as ggplot2 calls it;
+# any other `breaks` as given. A result that is not numbers, dates or times
+# aborts naming the scale, rather than failing later in a coercion.
+.breaks_from_function <- function(breaks, limits, aesthetic) {
+  if (!is.function(breaks)) {
+    return(breaks)
+  }
+  out <- breaks(limits)
+  if (is.null(out)) {
+    return(limits[0])
+  }
+  if (!is.numeric(out) && !inherits(out, c("Date", "POSIXt", "difftime"))) {
+    cli::cli_abort(
+      c(
+        "The {.arg breaks} function of the {.field {aesthetic}} scale must return numbers, dates or times.",
+        i = "It returned {.obj_type_friendly {out}}."
+      ),
+      call = NULL
+    )
+  }
+  if (inherits(out, "POSIXlt")) {
+    out <- as.POSIXct(out)
+  }
+  out
 }
 
 # The minor breaks (native) a scale's `minor_breaks` asks for, as ggplot2
@@ -2449,7 +2513,7 @@ NULL
 # The tick labels of a discrete axis, one per level: the levels themselves, or
 # scale_*_discrete(labels =) -- a function of the levels, a vector named by
 # level (unnamed levels keep their own text), or an unnamed vector with one
-# label per level that gets a tick (`breaks`, else every level).
+# label per break (`breaks`, else per level).
 .discrete_axis_labels <- function(levs, scalespec, aesthetic) {
   ul <- if (!is.null(scalespec)) scalespec@labels else NULL
   if (is.null(ul)) {
@@ -2474,13 +2538,20 @@ NULL
     return(.splice_labels(levs, hit, unname(vals[levs[hit]])))
   }
   ub <- if (!is.null(scalespec)) scalespec@breaks else NULL
-  ticked <- if (!is.null(ub)) {
-    levs %in% as.character(ub)
-  } else {
-    rep(TRUE, length(levs))
+  if (is.null(ub)) {
+    return(.splice_labels(
+      levs,
+      rep(TRUE, length(levs)),
+      .match_labels(ul, levs, aesthetic)
+    ))
   }
-  lab <- .match_labels(ul, levs[ticked], aesthetic)
-  .splice_labels(levs, ticked, lab)
+  # As in ggplot2, an unnamed vector pairs each label with its break in the
+  # order the breaks are given, whatever the level order; a break that is not
+  # a level (a breaks vector reused across subsets) is dropped with its label.
+  ub <- as.character(ub)
+  lab <- .match_labels(ul, ub, aesthetic)
+  ticked <- levs %in% ub
+  .splice_labels(levs, ticked, lab[match(levs[ticked], ub)])
 }
 
 # The levels with the labels `lab` put in place of those at `hit`; a list
@@ -2510,7 +2581,9 @@ NULL
       "A binned {.field {aesthetic}} scale needs at least one finite value."
     )
   }
-  ub <- if (!is.null(scalespec)) scalespec@breaks
+  ub <- if (!is.null(scalespec)) {
+    .breaks_from_function(scalespec@breaks, range(v), aesthetic)
+  }
   brks <- if (!is.null(ub)) {
     # as ggplot2, the limits are range(data, breaks): explicit breaks are
     # all kept, and the data range frames those inside it
@@ -2701,6 +2774,11 @@ NULL
     .check_binned_values(values)
     v <- as.numeric(unlist(values, use.names = FALSE))
     v <- v[is.finite(v)]
+    user_breaks <- .breaks_from_function(
+      user_breaks,
+      .binned_limits(v, scalespec),
+      aes
+    )
     brks <- .binned_class_breaks(v, scalespec, user_breaks)
     # The ggplot2-named binned scales close classes on the right, as ggplot2.
     right <- identical(scalespec@style, "extended")
@@ -2760,6 +2838,7 @@ NULL
       bin_break = bl$bin_break,
       show_limits = bl$show_limits,
       colors = cols,
+      key_fields = c("levels", "labels", "colors"),
       class_label = class_label,
       na = has_na,
       na_value = na_value,
@@ -2857,7 +2936,30 @@ NULL
     all_levels <- .discrete_scale_levels(scalespec, values)
     scalespec <- .with_discrete_breaks(scalespec, all_levels)
     pal_levels <- .palette_levels(all_levels)
-    cols <- .discrete_colours(pal, pal_levels, na_value)
+    own_pal <- !is.null(scalespec) && !is.null(scalespec@palette)
+    if (own_pal && isTRUE(attr(pal, "vp_named_by_breaks"))) {
+      # Values the scale named by its `breaks` (`.name_values_by_breaks()`)
+      # count as unnamed in ggplot2: they need one colour per level of the
+      # data, not only per break.
+      unnamed <- scalespec
+      unnamed@palette <- NULL
+      n_all <- length(.palette_levels(.discrete_scale_levels(unnamed, values)))
+      if (length(pal) < n_all) {
+        .not_enough_abort(
+          "colours",
+          aes,
+          c("values", "palette"),
+          n_all,
+          length(pal)
+        )
+      }
+    }
+    cols <- .discrete_colours(
+      pal,
+      pal_levels,
+      na_value,
+      short_abort = if (own_pal) aes
+    )
     names(cols) <- pal_levels
     map <- function(x) {
       out <- unname(cols[as.character(x)])
@@ -2880,6 +2982,7 @@ NULL
       levels = levels,
       labels = labels,
       colors = map(levels),
+      key_fields = c("levels", "labels", "colors"),
       na = .discrete_na_key(scalespec, values, all_levels),
       na_value = na_value,
       key_glyph = key_glyph,
@@ -2910,6 +3013,11 @@ NULL
   dbreaks <- if (dated) scalespec@date_breaks
   dlabels <- if (dated) scalespec@date_labels
   fmt_time <- function(b) .format_time(.as_like_time(b, time_proto), dlabels)
+  user_breaks <- .breaks_from_function(
+    user_breaks,
+    if (!is.null(time_proto)) .as_like_time(rng, time_proto) else rng,
+    aes
+  )
   auto <- NULL
   lbrk <- if (!is.null(user_breaks)) {
     as.numeric(user_breaks)
@@ -3381,6 +3489,7 @@ NULL
     legend_breaks = lbrk,
     legend_labels = keys$labels,
     limit_labels = keys$limit_labels,
+    key_fields = c("legend_breaks", "legend_labels", legend_field),
     oob = oob,
     # days or seconds since 1970 for a date, date-time or time of day, and
     # the zone a date-time's labels are formatted in, as on a colour scale
@@ -3487,6 +3596,7 @@ NULL
     na_key_value = .key_values(map(NA), aes),
     legend_breaks = levels,
     legend_labels = labels,
+    key_fields = c("levels", "legend_breaks", "legend_labels", legend_field),
     !!!rlang::set_names(list(.key_values(map(levels), aes)), legend_field)
   )
 }
@@ -3669,7 +3779,7 @@ NULL
     .not_enough_abort(
       "shapes",
       "shape",
-      "scale_shape(values=)",
+      "scale_shape_manual(values=)",
       length(pal_levels),
       length(pal)
     )
@@ -3695,7 +3805,8 @@ NULL
     labels = keys$labels,
     na = .discrete_na_key(scalespec, values, levels),
     na_key_value = na_shape,
-    shapes = map(keys$levels)
+    shapes = map(keys$levels),
+    key_fields = c("levels", "labels", "shapes")
   )
 }
 
@@ -3786,7 +3897,8 @@ NULL
     name = titles$title[["pattern"]],
     objs = objs,
     levels = levels,
-    patterns = unname(objs)
+    patterns = unname(objs),
+    key_fields = c("levels", "patterns")
   )
 }
 
@@ -3854,8 +3966,12 @@ NULL
   if (is.null(names(pal)) && length(pal_levels) > length(pal)) {
     .not_enough_abort(
       "line types",
-      "linetype",
-      "scale_linetype(values=)",
+      aes,
+      if (identical(aes, "linetype")) {
+        "scale_linetype_manual(values=)"
+      } else {
+        paste0("scale_", aes, "(values=)")
+      },
       length(pal_levels),
       length(pal)
     )
@@ -3884,7 +4000,8 @@ NULL
     na = .discrete_na_key(scalespec, values, levels),
     # the NA key's line type: the scale's `na.value`, else none
     na_key_value = map(NA),
-    linetypes = map(keys$levels)
+    linetypes = map(keys$levels),
+    key_fields = c("levels", "labels", "linetypes")
   )
 }
 

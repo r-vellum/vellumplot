@@ -922,7 +922,7 @@ test_that("a secondary axis on a log10 scale gets log breaks, placed exactly", {
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(
-      trans = "log10",
+      transform = "log10",
       sec.axis = sec_axis(~ . * 2.20462, name = "lb")
     )
   sec <- train_scales(p)$x$sec
@@ -1158,7 +1158,7 @@ test_that("infinite positions sit on the panel edge", {
   rv <- build_panels(
     vplot(d) |>
       mark_point(x = x, y = y) |>
-      scale_x_continuous(trans = "reverse")
+      scale_x_continuous(transform = "reverse")
   )$scales$x
   expect_equal(rv$map(Inf), rv$domain[1])
   # a value a transform cannot show (0 on log10) is still dropped, not moved,
@@ -1167,7 +1167,7 @@ test_that("infinite positions sit on the panel edge", {
     lg <- build_panels(
       vplot(data.frame(x = c(0, 1, 10), y = 1:3)) |>
         mark_point(x = x, y = y) |>
-        scale_x_continuous(trans = "log10")
+        scale_x_continuous(transform = "log10")
     )$scales$x,
     "Removed 1 row"
   )
@@ -1248,7 +1248,7 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
   rec <- scales::transform_reciprocal()
   d <- data.frame(v = c(0.5, 1, 2, 4))
   sc <- build_panels(
-    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(transform = rec)
   )$scales
   expect_equal(sc$x$map(c(Inf, -Inf)), range(sc$x$domain))
   # a single value reads the direction around it, whatever the padding
@@ -1258,7 +1258,7 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
     b <- build_panels(
       vplot(data.frame(v = v)) |>
         mark_ecdf(x = v) |>
-        scale_x_continuous(trans = rec)
+        scale_x_continuous(transform = rec)
     )
     expect_equal(b$scales$x$map(c(Inf, -Inf)), range(b$scales$x$domain))
     val <- b$panels[[1]]$resolved[[1]]$values
@@ -1270,13 +1270,13 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
   sc <- build_panels(
     vplot(data.frame(v = -c(0.5, 1, 2))) |>
       mark_ecdf(x = v) |>
-      scale_x_continuous(trans = rec)
+      scale_x_continuous(transform = rec)
   )$scales
   expect_equal(sc$x$map(c(Inf, -Inf)), range(sc$x$domain))
   # the drawn step runs from the left panel edge to the right one, at 0 on
   # the left and 1 on the right
   s <- vellum::as_vellum_scene(
-    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(transform = rec)
   )
   n <- vellum:::.resolved_nodes(s)
   n <- n[n$kind == "lines", , drop = FALSE]
@@ -1292,7 +1292,7 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
   )
   # ggplot2 pads in transformed units: y = 0 at -Inf (the left edge), y = 1
   # at Inf (the right edge); vellumplot's data-unit padding lands there too
-  p <- vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+  p <- vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(transform = rec)
   b <- build_panels(p)
   v <- b$panels[[1]]$resolved[[1]]$values
   at <- b$scales$x$map(v$x)
@@ -1354,6 +1354,47 @@ test_that("scale_x_discrete() takes breaks, labels and drop", {
     "one entry per break"
   )
   expect_error(scale_y_discrete(base, drop = NA), "drop")
+})
+
+test_that("discrete labels pair with their breaks in the order the breaks are given", {
+  d <- data.frame(g = c("a", "b", "c"), v = 1:3)
+  base <- vplot(d) |> mark_point(x = g, y = v)
+  rev_br <- build_panels(
+    base |>
+      scale_x_discrete(breaks = c("c", "b", "a"), labels = c("C", "B", "A"))
+  )$scales$x
+  expect_equal(rev_br$breaks, c(1, 2, 3))
+  expect_identical(rev_br$labels, c("A", "B", "C"))
+  two <- build_panels(
+    base |> scale_x_discrete(breaks = c("c", "a"), labels = c("last", "first"))
+  )$scales$x
+  expect_equal(two$breaks, c(1, 3))
+  expect_identical(two$labels, c("first", "last"))
+  expect_error(
+    build_panels(base |> scale_x_discrete(breaks = c("c", "a"), labels = "x")),
+    "one entry per break"
+  )
+})
+
+test_that("a discrete break that is not a level is dropped with its label", {
+  d <- data.frame(g = c("a", "b", "c"), v = 1:3)
+  axis <- build_panels(
+    vplot(d) |>
+      mark_point(x = g, y = v) |>
+      scale_x_discrete(breaks = c("a", "zz", "c"), labels = c("A", "Z", "C"))
+  )$scales$x
+  expect_equal(axis$breaks, c(1, 3))
+  expect_identical(axis$labels, c("A", "C"))
+  legend <- build_panels(
+    vplot(d) |>
+      mark_point(x = v, y = v, color = g) |>
+      scale_color_discrete(
+        breaks = c("c", "zz", "a"),
+        labels = c("C", "Z", "A")
+      )
+  )$scales$color
+  expect_identical(legend$levels, c("c", "a"))
+  expect_identical(legend$labels, c("C", "A"))
 })
 
 test_that("a labels function is applied to the break values", {
@@ -1720,7 +1761,9 @@ test_that("a mapped size trains a size scale and is used by points", {
 
 test_that("a log-scaled bar drops the 0 baseline instead of erroring", {
   d <- data.frame(x = c("a", "b", "c"), y = c(10, 100, 1000))
-  p <- vplot(d) |> mark_bar(x = x, y = y) |> scale_y_continuous(trans = "log10")
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y) |>
+    scale_y_continuous(transform = "log10")
   expect_renders(p)
   ysc <- build_panels(p)$scales$y
   expect_true(all(is.finite(ysc$domain)))
@@ -1742,7 +1785,7 @@ test_that("numeric axes compute their breaks over the padded range, as ggplot2",
   r <- vplot(d) |> mark_point(x = x, y = y)
   expect_identical(train_scales(r)$x$labels, c("0", "10", "20", "30", "40"))
   expect_identical(
-    train_scales(r |> scale_x_continuous(trans = "sqrt"))$x$labels,
+    train_scales(r |> scale_x_continuous(transform = "sqrt"))$x$labels,
     c("10", "20", "30", "40", "50")
   )
   # no padding, no breaks beyond the data
@@ -1764,12 +1807,12 @@ test_that("a sqrt axis padded below zero computes its breaks from 0, as ggplot2"
   expect_identical(sc$labels, c("0", "2500", "5000", "7500"))
   expect_equal(sc$breaks, sqrt(c(0, 2500, 5000, 7500)))
   expect_identical(
-    train_scales(p |> scale_y_continuous(trans = "sqrt"))$y$labels,
+    train_scales(p |> scale_y_continuous(transform = "sqrt"))$y$labels,
     c("0", "2500", "5000", "7500")
   )
   expect_identical(
     train_scales(
-      p |> scale_y_continuous(trans = scales::transform_sqrt())
+      p |> scale_y_continuous(transform = scales::transform_sqrt())
     )$y$labels,
     c("0", "2500", "5000", "7500")
   )
@@ -1851,7 +1894,7 @@ test_that("a break at either end of the data range is kept on log2, log10 and sq
       # ... and the axis keeps it (unpadded, so the end is the range's)
       p <- vplot(data.frame(x = x, y = 1:2)) |>
         mark_point(x = x, y = y) |>
-        scale_x_continuous(trans = tn, expand = c(0, 0))
+        scale_x_continuous(transform = tn, expand = c(0, 0))
       xsc <- build_panels(p)$scales$x
       expect_true(
         any(abs(xsc$breaks - tr$transform(end)) < 1e-9),
@@ -2185,4 +2228,70 @@ test_that("date breaks are fitted to the page as rounded to whole pixels", {
   q <- p
   q@width <- round(4.1013 * 300) / 300
   expect_identical(fitted_len(p), fitted_len(q))
+})
+
+test_that("a breaks function is given the scale limits in data units", {
+  d <- data.frame(
+    x = c(1.5, 4.5),
+    y = c(10, 250),
+    day = as.Date(c("2024-01-01", "2024-12-31"))
+  )
+  base <- vplot(d) |> mark_point(x = x, y = y)
+  x <- build_panels(
+    base |> scale_x_continuous(breaks = function(l) c(2, 3, 4))
+  )$scales$x
+  expect_identical(x$labels, c("2", "3", "4"))
+  # a log axis passes its limits untransformed, padding included
+  seen <- NULL
+  y <- build_panels(
+    base |>
+      scale_y_log10(breaks = function(l) {
+        seen <<- l
+        c(10, 100)
+      })
+  )$scales$y
+  expect_identical(y$labels, c("10", "100"))
+  expect_true(seen[1] < 10 && seen[2] > 250)
+  dt <- build_panels(
+    vplot(d) |>
+      mark_point(x = day, y = y) |>
+      scale_x_date(breaks = scales::breaks_width("3 months"))
+  )$scales$x
+  months <- as.POSIXlt(as.Date(dt$labels))$mon
+  expect_true(length(months) >= 3L)
+  expect_true(all(diff(months) == 3L))
+  col <- build_panels(
+    vplot(d) |>
+      mark_point(x = x, y = y, color = y) |>
+      scale_color_continuous(breaks = scales::breaks_width(100))
+  )$scales$color
+  expect_identical(col$legend_labels, c("100", "200"))
+  binned <- build_panels(
+    vplot(d) |>
+      mark_point(x = x, y = y, color = y) |>
+      scale_color_steps(breaks = scales::breaks_width(100))
+  )$scales$color
+  expect_length(binned$colors, 3L)
+  size <- build_panels(
+    vplot(d) |>
+      mark_point(x = x, y = y, size = y) |>
+      scale_size_binned(breaks = scales::breaks_width(100))
+  )$scales$size
+  expect_length(size$legend_labels, 3L)
+  xb <- build_panels(
+    base |> scale_x_binned(breaks = function(l) c(2, 3, 4))
+  )$scales$x
+  expect_identical(xb$labels, c("2", "3", "4"))
+})
+
+test_that("a breaks function that returns no numbers aborts naming the scale", {
+  d <- data.frame(x = c(1.5, 4.5), y = c(10, 250))
+  expect_error(
+    build_panels(
+      vplot(d) |>
+        mark_point(x = x, y = y) |>
+        scale_x_continuous(breaks = function(l) "a")
+    ),
+    "breaks.*function\\s+of\\s+the\\s+x\\s+scale"
+  )
 })

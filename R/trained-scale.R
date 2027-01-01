@@ -62,6 +62,9 @@ NULL
 #   shape / linetype /pattern levels plus shapes / linetypes / patterns; a
 #                             linetype also has `na_key_value`, the NA key's
 #                             line type
+#   Every keyed legend (all but a continuous colour bar) also has
+#   `key_fields`, the names of its fields that hold one entry per key, which
+#   a reversed guide turns together (`.reverse_guide()`).
 #   A continuous colour, size, alpha or width over dates, date-times or times
 #   of day also has `time_unit` ("day" or "second") and, over date-times,
 #   `time_zone` (the zone its labels are formatted in, "" for the session's).
@@ -266,6 +269,14 @@ trained_scale <- function(aesthetic, type, map, name = NULL, ...) {
         paste0("`", fields, "`", collapse = ", "),
         " must have equal lengths"
       ))
+    }
+  }
+  kf <- sc$key_fields
+  if (!is.null(kf)) {
+    if (!is.character(kf)) {
+      bad("`key_fields` must be a character vector")
+    } else if (length(unique(lengths(sc[intersect(kf, names(sc))]))) > 1L) {
+      bad("the `key_fields` must have equal lengths")
     }
   }
   if (!identical(isTRUE(sc$identity), identical(sc$type, "identity"))) {

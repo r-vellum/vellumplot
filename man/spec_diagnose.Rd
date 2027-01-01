@@ -123,7 +123,7 @@ d$ok
 df <- data.frame(x = 1:4, y = c(-1, 1, 10, NA))
 p <- vplot(df) |>
   mark_point(x = x, y = y) |>
-  scale_y_continuous(trans = "log10")
+  scale_y_continuous(transform = "log10")
 spec_diagnose(p)
 }
 \seealso{
