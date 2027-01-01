@@ -161,6 +161,19 @@ test_that("a counting bar fills 90% of its own bin, the wider outer bins too, as
   expect_equal(sort(v$width), sort(0.9 * c(48, 100, 100, 35)))
 })
 
+test_that("a counting bar on bins with non-dyadic edges keeps every bar, at 90% of its bin", {
+  set.seed(1)
+  d <- data.frame(v = runif(50))
+  for (b in list(c(0.1, 0.2, 0.3, 0.7), c(1 / 3, 2 / 3), seq(0.1, 0.9, 0.1))) {
+    p <- vplot(d) |> mark_bar(x = v) |> scale_x_binned(breaks = b)
+    v <- build_panels(p)$panels[[1]]$resolved[[1]]$values
+    edges <- c(min(d$v), b, max(d$v))
+    expect_false(anyNA(v$width))
+    expect_equal(sort(v$width), sort(0.9 * diff(edges)), tolerance = 1e-9)
+    expect_equal(nrow(d2_rects(p)), length(b) + 1L)
+  }
+})
+
 test_that("a counting bar's bins on a binned x hold every row", {
   p <- vplot(mtcars) |> mark_bar(x = hp) |> scale_x_binned()
   v <- build_panels(p)$panels[[1]]$resolved[[1]]$values

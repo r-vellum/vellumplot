@@ -2059,8 +2059,16 @@ NULL
   out <- .stat_count(L)
   out$x <- as.numeric(as.character(out$x))
   if (is.null(L$params$width)) {
-    mids <- (bins[-length(bins)] + bins[-1L]) / 2
-    out$width <- 0.9 * diff(bins)[match(out$x, mids)]
+    # each bar's bin by its position among the bins, not by matching its
+    # centre, which has been through text and lost its last digits
+    i <- findInterval(
+      out$x,
+      bins,
+      rightmost.closed = TRUE,
+      all.inside = TRUE
+    )
+    out$width <- 0.9 * diff(bins)[i]
+    out$width[is.na(out$x)] <- NA_real_
   }
   out
 }
