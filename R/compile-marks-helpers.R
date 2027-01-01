@@ -296,7 +296,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # The gpar for a filled mark's style group `i` (fill from the group's colour, no
 # stroke, per-group alpha). Shared by the filled marks (band/bar/tile).
 .gp_fill <- function(fill, alpha, i, paint = NULL) {
-  vellum::vl_gpar(
+  vellum::new_vl_gpar(
     fill = paint %||% fill[i],
     col = NA,
     alpha = gp_alpha(alpha[i])
@@ -308,7 +308,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # matching an unset linetype). Shared by the stroked marks
 # (line/step/contour/segment/rug).
 .gp_stroke <- function(col, alpha, i, lwd, lty = NULL) {
-  vellum::vl_gpar(
+  vellum::new_vl_gpar(
     col = col[i],
     lwd = lwd,
     lty = if (is.null(lty)) NULL else lty[i],
@@ -956,9 +956,15 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
     return(.trans_xy(scales, x, y))
   }
   if (.flipped(scales)) {
-    list(x = vellum::vl_unit(y, "native"), y = vellum::vl_unit(x, "native"))
+    list(
+      x = vellum::new_vl_unit(y, "native"),
+      y = vellum::new_vl_unit(x, "native")
+    )
   } else {
-    list(x = vellum::vl_unit(x, "native"), y = vellum::vl_unit(y, "native"))
+    list(
+      x = vellum::new_vl_unit(x, "native"),
+      y = vellum::new_vl_unit(y, "native")
+    )
   }
 }
 
