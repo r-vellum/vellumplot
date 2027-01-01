@@ -2188,7 +2188,14 @@ render_plot <- function(
 # `plot` with `width` and `height` (in `units`; NULL keeps the plot's own)
 # set in inches. Pixels convert at `dpi`, else the plot's own resolution (a
 # plot, a composition and a table each carry one).
-.size_plot <- function(plot, width, height, units, dpi) {
+.size_plot <- function(
+  plot,
+  width,
+  height,
+  units,
+  dpi,
+  call = rlang::caller_env()
+) {
   if (is.null(width) && is.null(height)) {
     return(plot)
   }
@@ -2200,11 +2207,11 @@ render_plot <- function(
     px = dpi %||% plot@dpi
   )
   if (!is.null(width)) {
-    .check_dim(width, "width")
+    .check_dim(width, "width", call = call)
     plot <- S7::set_props(plot, width = as.double(width) / per_inch)
   }
   if (!is.null(height)) {
-    .check_dim(height, "height")
+    .check_dim(height, "height", call = call)
     plot <- S7::set_props(plot, height = as.double(height) / per_inch)
   }
   plot
