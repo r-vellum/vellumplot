@@ -1078,6 +1078,34 @@ test_that("infinite positions in ordinary layers export at the Vega-Lite view's 
   expect_identical(band$x2, list(value = "width"))
 })
 
+test_that("infinite dates and date-times export at the Vega-Lite view's edge", {
+  d <- data.frame(x = as.Date("2020-01-01") + 0:9, y = 1:10)
+  p <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    annotate(
+      "rect",
+      xmin = as.Date(-Inf),
+      xmax = as.Date("2020-01-05"),
+      ymin = 2,
+      ymax = 5
+    )
+  rect <- expect_no_warning(spec_to_vegalite(p))$layer[[2]]$encoding
+  expect_identical(rect$x$field, "xmax")
+  expect_identical(rect$x2, list(value = 0))
+  expect_true(vegalite_validator()(spec_to_vegalite(p, json = TRUE)))
+  # a column of infinite date-times in an ordinary layer
+  dt <- data.frame(
+    x = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * 0:2,
+    y = 1:3
+  )
+  dt$lo <- .POSIXct(rep(-Inf, 3), tz = "UTC")
+  enc <- spec_to_vegalite(
+    vplot(dt) |> mark_rect(xmin = lo, xmax = x, ymin = y, ymax = y)
+  )$encoding
+  expect_identical(enc$x$field, "x")
+  expect_identical(enc$x2, list(value = 0))
+})
+
 test_that("ordinary layers mixing infinite and finite positions are reported in Vega-Lite", {
   d <- data.frame(x = 1:3, y = c(1, 2, 3), lo = c(-Inf, 0, 1))
   expect_warning(

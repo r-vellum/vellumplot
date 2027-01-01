@@ -1101,6 +1101,11 @@ NULL
     } else if (is.character(d$field) && length(d$field) == 1L) {
       if (d$field %in% names(rows)) rows[[d$field]] else values[[vlc]]
     }
+    # a date or date-time at -Inf or Inf is infinite too (written as the
+    # text "-Inf" on a temporal field, which Vega-Lite would drop)
+    if (inherits(v, c("Date", "POSIXt"))) {
+      v <- as.numeric(unclass(v))
+    }
     if (!is.numeric(v) || !length(v) || !any(is.infinite(v))) {
       return(NULL)
     }
@@ -3462,6 +3467,14 @@ NULL
   cols <- cols[!.is_hidden_col(names(cols))]
   types <- data_ir$value_types %||% list()
   for (nm in names(cols)) {
+    # an infinite date or date-time ("-Inf", "Inf") is no date to Vega-Lite:
+    # a channel on it is drawn at the view's edge (`.vl_infinite_positions()`)
+    # and the value itself is written as null
+    if (isTRUE(types[[nm]] %in% c("Date", "POSIXct"))) {
+      x <- cols[[nm]]
+      x[!is.na(x) & x %in% c("Inf", "-Inf")] <- NA
+      cols[[nm]] <- x
+    }
     if (identical(types[[nm]], "POSIXct")) {
       # the spec stores a date-time as UTC wall-clock text with a space, which
       # a browser's date parser reads as local time (or rejects); ISO 8601 with
