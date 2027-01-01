@@ -38,6 +38,19 @@ test_that("plot_svg() takes anything vellum renders, and sizes only plots", {
   expect_error(plot_svg(sc, height = 2), "size a <PlotSpec>")
 })
 
+test_that("plot_svg() draws a freed plot and refuses an animation or an object vellum cannot draw", {
+  p <- cars_pts()
+  expect_identical(plot_svg(free(p)), plot_svg(p))
+  a <- cars_pts(width = 2, height = 2) |>
+    transition_states(cyl) |>
+    quiet_animate(nframes = 2)
+  expect_snapshot(error = TRUE, {
+    plot_svg(a)
+    plot_svg(1:3)
+    plot_svg(p, scaling = "Fit")
+  })
+})
+
 test_that("plot_svg() takes its size in units", {
   p <- cars_pts()
   inches <- plot_svg(p, width = 3, height = 2)

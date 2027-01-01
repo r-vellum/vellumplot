@@ -2039,7 +2039,10 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' uses 300.
 #'
 #' @param plot A [PlotSpec], a composition, a [vtable()], or an animation from
-#'   [animate()].
+#'   [animate()]. A plot wrapped in [free()] is drawn as the plot. Anything
+#'   else vellum renders also works, as in [plot_svg()]: a ggplot or a grid
+#'   grob (converted at 7 by 7 inches, see [vellum::as_vellum()]) or a vellum
+#'   scene, drawn at its own size.
 #' @param path Output file path; its extension picks the format.
 #' @param text For SVG and PowerPoint output, how text is written: `"native"`
 #'   (default) for selectable, editable text, `"outline"` for glyph outlines
@@ -2054,8 +2057,10 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #'   `"achromatopsia"`. Use it to preview how a palette reads for a
 #'   colour-blind viewer (pair with [plot_lint()], which flags low contrast, and
 #'   [scale_pattern()] / [pattern_hatch()], which add a redundant non-colour
-#'   encoding). Simulation is raster-only: a `.svg`, `.pdf` or `.pptx` is
-#'   written unsimulated, with a warning.
+#'   encoding). Simulation is raster-only: a `.svg`, `.pdf`, `.pptx` or
+#'   `.html` file is written unsimulated, with a warning. An `.html` widget
+#'   also ignores `text`, and `dpi` except to convert a size in pixels, with
+#'   the same warning.
 #' @param width,height The figure's size in `units`, replacing the plot's own
 #'   for this file. `NULL` (default) keeps the plot's.
 #' @param units The units of `width` and `height`: `"in"` (default), `"cm"`,
@@ -2096,16 +2101,7 @@ render_plot <- function(
     .check_dpi(dpi)
   }
   .check_dim(scale, "scale")
-  if (
-    !S7::S7_inherits(plot, vellum_animation) &&
-      !S7::S7_inherits(plot, PlotSpec) &&
-      !S7::S7_inherits(plot, PlotComposition) &&
-      !S7::S7_inherits(plot, VTable)
-  ) {
-    cli::cli_abort(
-      "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition}, {.cls VTable}, or an animation."
-    )
-  }
+  plot <- .output_plot(plot)
   ext <- tolower(tools::file_ext(path))
   # Checked here, before the plot compiles; other formats ignore it, so it
   # reaches `vl_render()` only for a JPEG.
@@ -2158,6 +2154,7 @@ render_plot <- function(
       i = "Add a transition (such as {.fn transition_states}) to animate the plot."
     ))
   }
+  .check_sizable(plot, width, height)
   plot <- .size_plot(plot, width, height, units, dpi)
   if (scale != 1 && ext %in% c("pdf", "pptx", "html")) {
     cli::cli_warn(
@@ -2165,6 +2162,18 @@ render_plot <- function(
     )
   }
   if (identical(ext, "html")) {
+    # The widget draws in the browser, at screen resolution and with its
+    # own text, so the raster and text settings do not reach it.
+    ignored <- c(
+      cvd = !identical(cvd, "none"),
+      text = !identical(text, "native"),
+      dpi = !is.null(dpi) && !identical(units, "px")
+    )
+    if (any(ignored)) {
+      cli::cli_warn(
+        "{.fn render_plot} ignores {.arg {names(ignored)[ignored]}} for an {.val .html} file."
+      )
+    }
     return(.render_widget(plot, path))
   }
   # Compiling the plot and rendering it are one render: its warnings (a font
@@ -2183,6 +2192,58 @@ render_plot <- function(
       quality = quality
     )
   })
+}
+
+# The object an output function (`render_plot()`, `plot_svg()`,
+# `plot_data_uri()`) draws: a freed cell is drawn as its plot, and anything
+# vellum can compile to a scene is taken (a ggplot or a grid grob, converted
+# by vellum, or a scene itself), as is an animation, which each caller
+# handles. Anything else is refused here, before a file is opened.
+.output_plot <- function(plot, call = rlang::caller_env()) {
+  plot <- .free_plot(plot)
+  if (S7::S7_inherits(plot, vellum_animation)) {
+    return(plot)
+  }
+  drawable <- tryCatch(
+    {
+      S7::method(vellum::as_vellum_scene, object = plot)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  if (!drawable) {
+    cli::cli_abort(
+      c(
+        "{.arg plot} must be a plot, a composition or a {.fn vtable}, not {.obj_type_friendly {plot}}.",
+        i = "A ggplot, a grid grob or a vellum scene also works."
+      ),
+      call = call
+    )
+  }
+  plot
+}
+
+# Only vellumplot's own objects carry a size to set (and the dpi that
+# converts pixels); anything else vellum renders (a ggplot, a grid grob, a
+# scene) is drawn at its own size.
+.check_sizable <- function(plot, width, height, call = rlang::caller_env()) {
+  if (is.null(width) && is.null(height)) {
+    return(invisible())
+  }
+  if (
+    S7::S7_inherits(plot, PlotSpec) ||
+      S7::S7_inherits(plot, PlotComposition) ||
+      S7::S7_inherits(plot, VTable)
+  ) {
+    return(invisible())
+  }
+  cli::cli_abort(
+    c(
+      "{.arg width} and {.arg height} size a {.cls PlotSpec}, {.cls PlotComposition} or {.cls VTable}, not {.obj_type_friendly {plot}}.",
+      i = "Size a ggplot or a grid grob as you convert it, with {.code vellum::as_vellum(x, width, height)}, and pass the scene."
+    ),
+    call = call
+  )
 }
 
 # `plot` with `width` and `height` (in `units`; NULL keeps the plot's own)

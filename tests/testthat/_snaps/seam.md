@@ -1,3 +1,20 @@
+# render_plot() and plot_data_uri() take what plot_svg() takes
+
+    Code
+      render_plot(list(), f)
+    Condition
+      Error in `render_plot()`:
+      ! `plot` must be a plot, a composition or a `vtable()`, not an empty list.
+      i A ggplot, a grid grob or a vellum scene also works.
+
+# render_plot() warns that an HTML file ignores cvd, text and dpi
+
+    Code
+      render_plot(p, f, cvd = "protanopia", text = "outline", dpi = 300)
+    Condition
+      Warning:
+      `render_plot()` ignores `cvd`, `text`, and `dpi` for an ".html" file.
+
 # render_plot() declines a still plot as WebP and suggests a PNG
 
     Code

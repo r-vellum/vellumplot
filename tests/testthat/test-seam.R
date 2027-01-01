@@ -71,6 +71,39 @@ test_that("render_plot() warns that scale does nothing for a vector or HTML file
   )
 })
 
+test_that("render_plot() and plot_data_uri() take what plot_svg() takes", {
+  sc <- vellum::vl_scene(2, 1) |> vellum::vl_draw(vellum::vl_rect_grob())
+  f <- local_tempfile(fileext = ".png")
+  expect_identical(render_plot(sc, f), f)
+  expect_identical(readBin(f, "raw", 4)[2:4], charToRaw("PNG"))
+  expect_identical(render_plot(grid::rectGrob(), f), f)
+  expect_match(plot_data_uri(sc, "png"), "^data:image/png;base64,")
+  p <- cars_pts()
+  g <- local_tempfile(fileext = ".svg")
+  render_plot(free(p), g)
+  h <- local_tempfile(fileext = ".svg")
+  render_plot(p, h)
+  expect_identical(readLines(g, warn = FALSE), readLines(h, warn = FALSE))
+  expect_error(render_plot(sc, f, width = 3), "size a <PlotSpec>")
+  expect_snapshot(error = TRUE, render_plot(list(), f))
+  skip_if_not_installed("ggplot2")
+  gg <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+  expect_identical(render_plot(gg, f), f)
+  expect_match(plot_data_uri(gg, "png"), "^data:image/png;base64,")
+})
+
+test_that("render_plot() warns that an HTML file ignores cvd, text and dpi", {
+  p <- cars_pts()
+  f <- local_tempfile(fileext = ".html")
+  local_mocked_bindings(.render_widget = function(plot, path) invisible(path))
+  expect_snapshot(
+    render_plot(p, f, cvd = "protanopia", text = "outline", dpi = 300)
+  )
+  expect_no_warning(render_plot(p, f))
+  # `dpi` converts a size in pixels, so it is not ignored then
+  expect_no_warning(render_plot(p, f, width = 600, units = "px", dpi = 150))
+})
+
 test_that("render_plot() declines video and animated WebP for any plot", {
   p <- cars_pts()
   for (ext in c(".mp4", ".webm", ".mov")) {
