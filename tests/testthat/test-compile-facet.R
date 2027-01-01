@@ -952,3 +952,22 @@ test_that("a text nudge given per row moves each row by its own amount in every 
   p <- base |> mark_text(x = x, y = y, label = lab, nudge_y = c(0, 10, 20, 30))
   expect_equal(label_y(spec_from_json(spec_to_json(p))), nudged)
 })
+
+test_that("a facetted plot with no rows draws one empty panel, as unfacetted", {
+  empty <- mtcars[0, ]
+  base <- vplot(empty) |> mark_point(x = wt, y = mpg)
+  want <- panels_of(base)$name
+  for (p in list(facet_wrap(base, ~cyl), facet_grid(base, cyl ~ am))) {
+    expect_no_error(s <- vellum::as_vellum_scene(p))
+    expect_identical(panels_of(p)$name, want)
+    m <- vellum::vl_scene_model(s)
+    expect_false(any(m$elements$mark == "circle"))
+  }
+})
+
+test_that("a facet takes its panels from a layer's own rows when the plot data has none", {
+  p <- vplot(mtcars[0, ]) |>
+    mark_point(x = wt, y = mpg, data = mtcars) |>
+    facet_wrap(~cyl)
+  expect_length(.facet_assign(p)$panels, 3L)
+})

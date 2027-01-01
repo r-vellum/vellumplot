@@ -158,11 +158,30 @@ NULL
   }
 }
 
+# Whether any data a facet could take its panels from has a row. With none,
+# there are no facet values to make panels from, so the plot draws one empty
+# panel, as the same plot unfacetted does (ggplot2 draws an empty panel too).
+.facet_has_rows <- function(spec) {
+  datas <- c(
+    list(spec@data),
+    lapply(spec@layers, function(l) l@data),
+    .ctx_anim()$facet_datas
+  )
+  any(vapply(
+    datas,
+    function(d) is.data.frame(d) && nrow(d) > 0L,
+    logical(1)
+  ))
+}
+
 # Assign every data row to a panel and lay panels out on a grid. Returns the grid
 # dimensions, the per-panel row indices and grid position, and strip labels.
 .facet_assign <- function(spec) {
   data <- spec@data
   facet <- spec@facet
+  if (!is.null(facet) && !.facet_has_rows(spec)) {
+    facet <- NULL
+  }
   if (is.null(facet)) {
     return(list(
       type = "none",
