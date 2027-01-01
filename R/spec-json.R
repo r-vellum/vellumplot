@@ -76,6 +76,7 @@ NULL
 #' p2 <- spec_from_json(json)
 #' @export
 spec_to_json <- function(plot, pretty = TRUE) {
+  .spec_enter()
   .need_pkg("jsonlite", "spec_to_json()")
   jsonlite::toJSON(
     .json_exact_doubles(as_spec(.free_plot(plot))),

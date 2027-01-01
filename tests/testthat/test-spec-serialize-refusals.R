@@ -29,3 +29,29 @@ test_that("as_spec() lets go of its call once it returns or fails", {
   as_spec(vplot(mtcars) |> mark_point(x = wt, y = mpg))
   expect_null(.spec_state$call)
 })
+
+test_that("spec export errors name the exported function the user called", {
+  skip_if_not_installed("jsonlite")
+  gradient <- vplot(mtcars) |>
+    mark_bar(
+      x = factor(cyl),
+      fill = vellum::vl_linear_gradient(c("steelblue", "white"))
+    )
+  called <- function(expr) {
+    cnd <- expect_error(expr)
+    conditionCall(cnd)[[1]]
+  }
+  expect_identical(called(spec_to_json(gradient)), quote(spec_to_json))
+  expect_identical(called(spec_to_vegalite(gradient)), quote(spec_to_vegalite))
+  expect_identical(called(spec_to_json(42)), quote(spec_to_json))
+  expect_identical(called(spec_to_vegalite(42)), quote(spec_to_vegalite))
+  expect_identical(called(as_spec(42)), quote(as_spec))
+  expect_error(
+    spec_to_json(42),
+    "must\\s+be\\s+a\\s+<PlotSpec>,\\s+not\\s+a\\s+number"
+  )
+  # and let go of it once they return or fail
+  expect_null(.spec_state$call)
+  spec_to_json(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  expect_null(.spec_state$call)
+})
