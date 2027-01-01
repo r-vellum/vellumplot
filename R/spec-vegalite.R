@@ -6058,9 +6058,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   if (isTRUE(json)) {
     .need_pkg("jsonlite", "spec_to_vegalite(json = TRUE)")
     # numbers in full (jsonlite's default keeps four digits) and a missing
-    # value as JSON null, not the string "NA"
+    # or infinite value as JSON null, not the string "NA" or "Inf"
     return(jsonlite::toJSON(
-      .json_exact_doubles(.vl_keep_arrays(out)),
+      .json_exact_doubles(.vl_keep_arrays(out), nonfinite = "null"),
       auto_unbox = TRUE,
       null = "null",
       na = "null",
