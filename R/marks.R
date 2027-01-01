@@ -521,8 +521,11 @@ after_stat <- function(x) x
 # is added, so the spec holds the rows it returns, which compile, animate and
 # serialise as any layer data does.
 .layer_data_arg <- function(plot, data, call = rlang::caller_env()) {
-  if (is.null(data) || is.data.frame(data)) {
+  if (is.null(data)) {
     return(data)
+  }
+  if (is.data.frame(data)) {
+    return(.posixct_columns(data))
   }
   .check_plot(plot, call = call)
   if (!is.function(data) && !rlang::is_formula(data, lhs = FALSE)) {
@@ -544,7 +547,7 @@ after_stat <- function(x) x
       call = call
     )
   }
-  out
+  .posixct_columns(out)
 }
 
 .add_layer <- function(
