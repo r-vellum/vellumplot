@@ -40,7 +40,9 @@ NULL
     # turns on with a bare `element_line()` is drawn black; the grid is white.
     line = element_line(colour = "black", linewidth = 1),
     panel.grid = element_line(colour = "white"),
-    panel.grid.minor = element_line(linewidth = 0.5),
+    # (half the major grid's width, as in ggplot2, so it follows a thinner
+    # or thicker grid)
+    panel.grid.minor = element_line(linewidth = rel(0.5)),
     axis.ticks = element_line(colour = "grey20"),
     axis.line = element_blank(),
     rect = element_rect(fill = NA, colour = NA),
@@ -557,7 +559,11 @@ theme_linedraw <- function(plot, base_size = 11, base_family = "") {
     list(
       panel.background = element_rect(fill = "white", colour = NA),
       panel.border = element_rect(colour = "black", linewidth = 1),
-      panel.grid = element_line(colour = "black", linewidth = 0.1),
+      # ggplot2's hairline grid: a tenth of the line width, the minor grid
+      # a twentieth
+      panel.grid = element_line(colour = "black"),
+      panel.grid.major = element_line(linewidth = rel(0.1)),
+      panel.grid.minor = element_line(linewidth = rel(0.05)),
       axis.ticks = element_line(colour = "black"),
       axis.text = element_text(colour = "black"),
       strip.background = element_rect(fill = "black", colour = NA)

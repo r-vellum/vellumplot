@@ -472,3 +472,44 @@ test_that("panel.border is clipped to the panel with boundary marks too", {
     expect_true(any(grepl("clip-path", stack)))
   }
 })
+
+test_that("every preset draws its minor grid no wider than its major grid", {
+  p <- cars_pts()
+  presets <- list(
+    theme_gray,
+    theme_bw,
+    theme_minimal,
+    theme_light,
+    theme_dark,
+    theme_linedraw,
+    theme_cyberpunk,
+    theme_sketch
+  )
+  for (f in presets) {
+    rt <- resolve_of(f(p))
+    for (ax in c("x", "y")) {
+      major <- rt[[paste0("panel.grid.major.", ax)]]@linewidth
+      minor <- rt[[paste0("panel.grid.minor.", ax)]]@linewidth
+      expect_lte(minor, major)
+    }
+  }
+  # theme_linedraw() draws ggplot2's hairlines: a tenth and a twentieth of
+  # the line width
+  rt <- resolve_of(theme_linedraw(p))
+  expect_equal(rt[["panel.grid.major.x"]]@linewidth, 0.1)
+  expect_equal(rt[["panel.grid.minor.x"]]@linewidth, 0.05)
+})
+
+test_that("the minor grid is half the width of the grid it inherits", {
+  p <- theme_gray(cars_pts())
+  rt <- resolve_of(theme(p, line = element_line(linewidth = 0.3)))
+  expect_equal(rt[["panel.grid.minor.y"]]@linewidth, 0.15)
+  rt <- resolve_of(theme(p, panel.grid = element_line(linewidth = 2)))
+  expect_equal(rt[["panel.grid.major.y"]]@linewidth, 2)
+  expect_equal(rt[["panel.grid.minor.y"]]@linewidth, 1)
+  rt <- resolve_of(theme(
+    theme_linedraw(p),
+    panel.grid = element_line(linewidth = 2)
+  ))
+  expect_equal(rt[["panel.grid.minor.y"]]@linewidth, 0.1)
+})
