@@ -19,6 +19,34 @@ test_that("initialize returns the protocol version and server info", {
   expect_identical(resp$result$serverInfo$name, "vellumplot")
 })
 
+test_that("initialize echoes a protocol version the server supports", {
+  for (version in vellumplot:::.MCP_PROTOCOLS) {
+    resp <- vellumplot:::.mcp_dispatch(list(
+      id = 1,
+      method = "initialize",
+      params = list(protocolVersion = version)
+    ))
+    expect_identical(resp$result$protocolVersion, version)
+  }
+})
+
+test_that("initialize offers the latest version for one it does not support", {
+  for (version in list(
+    "1999-01-01",
+    "2025-03-26",
+    42,
+    c("2024-11-05", "2025-06-18")
+  )) {
+    resp <- vellumplot:::.mcp_dispatch(list(
+      id = 1,
+      method = "initialize",
+      params = list(protocolVersion = version)
+    ))
+    expect_identical(resp$result$protocolVersion, vellumplot:::.MCP_PROTOCOL)
+  }
+  expect_identical(vellumplot:::.MCP_PROTOCOL, vellumplot:::.MCP_PROTOCOLS[[1]])
+})
+
 test_that("tools/list echoes the tool definitions", {
   resp <- vellumplot:::.mcp_dispatch(list(id = 2, method = "tools/list"))
   expect_length(resp$result$tools, 3L)
@@ -155,12 +183,51 @@ test_that("mcp_serve survives a malformed request and keeps serving", {
   expect_no_error(mcp_serve(input = input, output = outcon))
   close(outcon)
 
-  # Three replies: initialize, the -32600 for the missing-method line, and ping.
-  # The non-JSON line is silently skipped; nothing kills the loop.
+  # Four replies in order: initialize, a -32700 for the non-JSON line, the
+  # -32600 for the missing-method line, and ping; nothing kills the loop.
   resps <- lapply(captured, function(l) jsonlite::fromJSON(l))
-  ids <- vapply(resps, function(r) r$id, numeric(1))
-  expect_setequal(ids, c(1, 2, 3))
-  expect_equal(resps[[which(ids == 2)]]$error$code, -32600)
+  expect_length(resps, 4L)
+  expect_equal(resps[[1]]$id, 1)
+  expect_null(resps[[2]]$id)
+  expect_equal(resps[[2]]$error$code, -32700)
+  expect_equal(resps[[3]]$id, 2)
+  expect_equal(resps[[3]]$error$code, -32600)
+  expect_equal(resps[[4]]$id, 3)
+})
+
+test_that("mcp_serve() answers an unparsable line with a parse error and a null id", {
+  skip_if_not_installed("jsonlite")
+  input <- textConnection(c(
+    "{bad json",
+    '{"jsonrpc":"2.0","id":1,"method":"ping"}'
+  ))
+  on.exit(try(close(input), silent = TRUE), add = TRUE)
+  outcon <- textConnection("captured", open = "w", local = TRUE)
+  on.exit(try(close(outcon), silent = TRUE), add = TRUE)
+  mcp_serve(input = input, output = outcon)
+  close(outcon)
+  expect_length(captured, 2L)
+  expect_match(captured[[1]], '"id":null', fixed = TRUE)
+  first <- jsonlite::fromJSON(captured[[1]])
+  expect_identical(first$jsonrpc, "2.0")
+  expect_equal(first$error$code, -32700)
+  expect_identical(first$error$message, "Parse error")
+  expect_equal(jsonlite::fromJSON(captured[[2]])$id, 1)
+})
+
+test_that("mcp_serve() answers valid JSON that is not an object with -32600", {
+  skip_if_not_installed("jsonlite")
+  input <- textConnection(c("[1,2]", "[]", '"text"', "42", "null"))
+  on.exit(try(close(input), silent = TRUE), add = TRUE)
+  outcon <- textConnection("captured", open = "w", local = TRUE)
+  on.exit(try(close(outcon), silent = TRUE), add = TRUE)
+  mcp_serve(input = input, output = outcon)
+  close(outcon)
+  expect_length(captured, 5L)
+  for (line in captured) {
+    expect_match(line, '"id":null', fixed = TRUE)
+    expect_equal(jsonlite::fromJSON(line)$error$code, -32600)
+  }
 })
 
 test_that("mcp_serve() handles more than one request per stream (unopened connection)", {
@@ -419,4 +486,15 @@ test_that("mcp_serve() refuses an oversized request line and keeps serving", {
   expect_length(resps, 2L)
   expect_equal(resps[[1]]$error$code, -32600)
   expect_equal(resps[[2]]$id, 2)
+})
+
+test_that("mcp_serve() echoes a fractional request id exactly", {
+  skip_if_not_installed("jsonlite")
+  input <- textConnection('{"jsonrpc":"2.0","id":1.123456789,"method":"ping"}')
+  on.exit(try(close(input), silent = TRUE), add = TRUE)
+  outcon <- textConnection("captured", open = "w", local = TRUE)
+  on.exit(try(close(outcon), silent = TRUE), add = TRUE)
+  mcp_serve(input = input, output = outcon)
+  close(outcon)
+  expect_match(captured[[1]], '"id":1.123456789', fixed = TRUE)
 })
