@@ -153,8 +153,9 @@ NULL
 # Calls whose extra arguments set a size: a number of intervals, basis
 # functions or characters. Those arguments must be literals no larger than
 # `.MAX_SIZE_ARG`, so a spec cannot ask for a billion of them, and
-# `interaction()` may combine only a few variables, as the number of its
-# levels is their product.
+# `interaction()` may combine only a few variables. The sandbox's
+# `interaction()` also keeps only the combinations that occur when there
+# would be more than `.MAX_SIZE_ARG` of them (`.spec_interaction()`).
 .SIZE_CALLS <- c("cut", "ns", "bs", "poly", "s", "te", "ti", "format")
 .MAX_SIZE_ARG <- 1e4
 .MAX_INTERACTION <- 4L
@@ -848,6 +849,15 @@ NULL
           "`interaction()` may combine at most ",
           .MAX_INTERACTION,
           " variables."
+        )
+      )
+    }
+    if (identical(name, "interaction") && "drop" %in% names(args)) {
+      .unsafe_spec(
+        where,
+        paste0(
+          "`interaction()` in an untrusted spec chooses whether to keep ",
+          "unused combinations; leave out `drop`."
         )
       )
     }
@@ -1570,13 +1580,37 @@ NULL
     get0(nm, envir = asNamespace("stats"), inherits = FALSE)
 }
 
+# `interaction()` for untrusted expressions. Base R builds every
+# combination of levels before it drops any, so four columns of 60 values
+# take a gigabyte. Up to `.MAX_SIZE_ARG` combinations it keeps them all, as
+# the plot built in R does (a scale with `drop = FALSE` shows the unused
+# ones); above that it keeps only the combinations that occur, which are
+# never more than the rows.
+.spec_interaction <- function(...) {
+  args <- list(...)
+  fac <- args[!rlang::names2(args) %in% c("sep", "lex.order")]
+  n_levels <- vapply(
+    fac,
+    function(x) {
+      as.numeric(if (is.factor(x)) nlevels(x) else length(unique(x)))
+    },
+    numeric(1)
+  )
+  interaction(..., drop = prod(n_levels) > .MAX_SIZE_ARG)
+}
+
 # The environment untrusted expressions are evaluated in: the allowed
 # functions and constants, and nothing else, not even the base environment.
 .spec_sandbox <- function() {
   if (is.null(.spec_sandbox_env$env)) {
     env <- new.env(parent = emptyenv())
     for (nm in c(.SAFE_CALLS, .SAFE_SYMBOLS)) {
-      val <- if (identical(nm, "after_stat")) after_stat else .base_fun(nm)
+      val <- switch(
+        nm,
+        after_stat = after_stat,
+        interaction = .spec_interaction,
+        .base_fun(nm)
+      )
       if (!is.null(val)) {
         assign(nm, val, envir = env)
       }

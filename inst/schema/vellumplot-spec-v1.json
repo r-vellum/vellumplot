@@ -51,7 +51,9 @@
         "columns": { "type": "array", "items": { "type": "string" } },
         "values": { "type": "object", "description": "Column-wise arrays. A number column writes Inf, -Inf and NaN as the strings \"Inf\", \"-Inf\" and \"NaN\" (see $defs/nonfinite) and NA as null." },
         "value_types": { "type": "object" },
-        "value_levels": { "type": "object" }
+        "value_levels": { "type": "object" },
+        "value_tz": { "type": "object", "description": "The display time zone of each date-time column." },
+        "value_units": { "type": "object", "additionalProperties": { "enum": ["secs", "mins", "hours", "days", "weeks"] }, "description": "The units of each duration (value_types \"difftime\") column." }
       }
     },
     "channel": {
