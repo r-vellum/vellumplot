@@ -174,12 +174,21 @@ NULL
     !missing &
     is.finite(fs) &
     fs > 0
-  # In an animation, a plain label may carry frame variables:
-  # `label = "{round(frame_time)}"`. Each keyframe draws it filled in with
-  # that keyframe's values; the render then swaps every frame's string in.
+  # In an animation, a constant label given in the mark call may carry frame
+  # variables: `label = "{round(frame_time)}"`. Each keyframe draws it filled
+  # in with that keyframe's values; the render then swaps every frame's string
+  # in. Labels mapped from the data are text, never code, as in gganimate:
+  # data often comes from elsewhere, and its braces are drawn as they are.
   tpl <- NULL
   actx <- .ctx_anim()
-  if (!is.null(actx$kvars) && !rich_single && !rich_list && !repel_on) {
+  constant <- is.null(L$values$label)
+  if (
+    constant &&
+      !is.null(actx$kvars) &&
+      !rich_single &&
+      !rich_list &&
+      !repel_on
+  ) {
     is_tpl <- .is_frame_template(label)
     if (any(is_tpl)) {
       tpl <- ifelse(is_tpl, label, NA_character_)

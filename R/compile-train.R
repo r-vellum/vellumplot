@@ -1818,6 +1818,11 @@ NULL
     no_data <- is.null(user_lim) &&
       !any(is.finite(suppressWarnings(as.numeric(raw))))
     auto <- NULL
+    user_breaks <- .breaks_from_function(
+      user_breaks,
+      .as_like_time(brng, raw),
+      aesthetic
+    )
     braw <- if (!is.null(user_breaks)) {
       user_breaks
     } else if (no_data) {
@@ -1937,6 +1942,7 @@ NULL
     # the axis keeps them to the data at an end (`pad_ends`).
     bdom <- .break_domain(domain, unpadded, pad_ends, degenerate)
     brng <- .break_range(bdom, rng, tr, squish = TRUE)
+    user_breaks <- .breaks_from_function(user_breaks, brng, aesthetic)
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
     } else {
@@ -2027,6 +2033,34 @@ NULL
   hidden <- .breaks_hidden(scalespec) ||
     (!is.null(scalespec) && isTRUE(scalespec@breaks_hidden))
   if (hidden) numeric(0) else breaks
+}
+
+# A scale's `breaks` given as a function (`scales::breaks_width(2)`, or any
+# function of the limits) as the breaks it returns for `limits`, the scale's
+# limits in data units (an axis's padding included), as ggplot2 calls it;
+# any other `breaks` as given. A result that is not numbers, dates or times
+# aborts naming the scale, rather than failing later in a coercion.
+.breaks_from_function <- function(breaks, limits, aesthetic) {
+  if (!is.function(breaks)) {
+    return(breaks)
+  }
+  out <- breaks(limits)
+  if (is.null(out)) {
+    return(limits[0])
+  }
+  if (!is.numeric(out) && !inherits(out, c("Date", "POSIXt", "difftime"))) {
+    cli::cli_abort(
+      c(
+        "The {.arg breaks} function of the {.field {aesthetic}} scale must return numbers, dates or times.",
+        i = "It returned {.obj_type_friendly {out}}."
+      ),
+      call = NULL
+    )
+  }
+  if (inherits(out, "POSIXlt")) {
+    out <- as.POSIXct(out)
+  }
+  out
 }
 
 # The minor breaks (native) a scale's `minor_breaks` asks for, as ggplot2
@@ -2520,7 +2554,9 @@ NULL
       "A binned {.field {aesthetic}} scale needs at least one finite value."
     )
   }
-  ub <- if (!is.null(scalespec)) scalespec@breaks
+  ub <- if (!is.null(scalespec)) {
+    .breaks_from_function(scalespec@breaks, range(v), aesthetic)
+  }
   brks <- if (!is.null(ub)) {
     # as ggplot2, the limits are range(data, breaks): explicit breaks are
     # all kept, and the data range frames those inside it
@@ -2711,6 +2747,11 @@ NULL
     .check_binned_values(values)
     v <- as.numeric(unlist(values, use.names = FALSE))
     v <- v[is.finite(v)]
+    user_breaks <- .breaks_from_function(
+      user_breaks,
+      .binned_limits(v, scalespec),
+      aes
+    )
     brks <- .binned_class_breaks(v, scalespec, user_breaks)
     # The ggplot2-named binned scales close classes on the right, as ggplot2.
     right <- identical(scalespec@style, "extended")
@@ -2770,6 +2811,7 @@ NULL
       bin_break = bl$bin_break,
       show_limits = bl$show_limits,
       colors = cols,
+      key_fields = c("levels", "labels", "colors"),
       class_label = class_label,
       na = has_na,
       na_value = na_value,
@@ -2890,6 +2932,7 @@ NULL
       levels = levels,
       labels = labels,
       colors = map(levels),
+      key_fields = c("levels", "labels", "colors"),
       na = .discrete_na_key(scalespec, values, all_levels),
       na_value = na_value,
       key_glyph = key_glyph,
@@ -2920,6 +2963,11 @@ NULL
   dbreaks <- if (dated) scalespec@date_breaks
   dlabels <- if (dated) scalespec@date_labels
   fmt_time <- function(b) .format_time(.as_like_time(b, time_proto), dlabels)
+  user_breaks <- .breaks_from_function(
+    user_breaks,
+    if (!is.null(time_proto)) .as_like_time(rng, time_proto) else rng,
+    aes
+  )
   auto <- NULL
   lbrk <- if (!is.null(user_breaks)) {
     as.numeric(user_breaks)
@@ -3391,6 +3439,7 @@ NULL
     legend_breaks = lbrk,
     legend_labels = keys$labels,
     limit_labels = keys$limit_labels,
+    key_fields = c("legend_breaks", "legend_labels", legend_field),
     oob = oob,
     # days or seconds since 1970 for a date, date-time or time of day, and
     # the zone a date-time's labels are formatted in, as on a colour scale
@@ -3497,6 +3546,7 @@ NULL
     na_key_value = .key_values(map(NA), aes),
     legend_breaks = levels,
     legend_labels = labels,
+    key_fields = c("levels", "legend_breaks", "legend_labels", legend_field),
     !!!rlang::set_names(list(.key_values(map(levels), aes)), legend_field)
   )
 }
@@ -3705,7 +3755,8 @@ NULL
     labels = keys$labels,
     na = .discrete_na_key(scalespec, values, levels),
     na_key_value = na_shape,
-    shapes = map(keys$levels)
+    shapes = map(keys$levels),
+    key_fields = c("levels", "labels", "shapes")
   )
 }
 
@@ -3796,7 +3847,8 @@ NULL
     name = titles$title[["pattern"]],
     objs = objs,
     levels = levels,
-    patterns = unname(objs)
+    patterns = unname(objs),
+    key_fields = c("levels", "patterns")
   )
 }
 
@@ -3898,7 +3950,8 @@ NULL
     na = .discrete_na_key(scalespec, values, levels),
     # the NA key's line type: the scale's `na.value`, else none
     na_key_value = map(NA),
-    linetypes = map(keys$levels)
+    linetypes = map(keys$levels),
+    key_fields = c("levels", "labels", "linetypes")
   )
 }
 
