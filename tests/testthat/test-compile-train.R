@@ -1356,72 +1356,6 @@ test_that("scale_x_discrete() takes breaks, labels and drop", {
   expect_error(scale_y_discrete(base, drop = NA), "drop")
 })
 
-test_that("a breaks function is given the scale limits in data units", {
-  d <- data.frame(
-    x = c(1.5, 4.5),
-    y = c(10, 250),
-    day = as.Date(c("2024-01-01", "2024-12-31"))
-  )
-  base <- vplot(d) |> mark_point(x = x, y = y)
-  x <- build_panels(
-    base |> scale_x_continuous(breaks = function(l) c(2, 3, 4))
-  )$scales$x
-  expect_identical(x$labels, c("2", "3", "4"))
-  # a log axis passes its limits untransformed, padding included
-  seen <- NULL
-  y <- build_panels(
-    base |>
-      scale_y_log10(breaks = function(l) {
-        seen <<- l
-        c(10, 100)
-      })
-  )$scales$y
-  expect_identical(y$labels, c("10", "100"))
-  expect_true(seen[1] < 10 && seen[2] > 250)
-  dt <- build_panels(
-    vplot(d) |>
-      mark_point(x = day, y = y) |>
-      scale_x_date(breaks = scales::breaks_width("3 months"))
-  )$scales$x
-  months <- as.POSIXlt(as.Date(dt$labels))$mon
-  expect_true(length(months) >= 3L)
-  expect_true(all(diff(months) == 3L))
-  col <- build_panels(
-    vplot(d) |>
-      mark_point(x = x, y = y, color = y) |>
-      scale_color_continuous(breaks = scales::breaks_width(100))
-  )$scales$color
-  expect_identical(col$legend_labels, c("100", "200"))
-  binned <- build_panels(
-    vplot(d) |>
-      mark_point(x = x, y = y, color = y) |>
-      scale_color_steps(breaks = scales::breaks_width(100))
-  )$scales$color
-  expect_length(binned$colors, 3L)
-  size <- build_panels(
-    vplot(d) |>
-      mark_point(x = x, y = y, size = y) |>
-      scale_size_binned(breaks = scales::breaks_width(100))
-  )$scales$size
-  expect_length(size$legend_labels, 3L)
-  xb <- build_panels(
-    base |> scale_x_binned(breaks = function(l) c(2, 3, 4))
-  )$scales$x
-  expect_identical(xb$labels, c("2", "3", "4"))
-})
-
-test_that("a breaks function that returns no numbers aborts naming the scale", {
-  d <- data.frame(x = c(1.5, 4.5), y = c(10, 250))
-  expect_error(
-    build_panels(
-      vplot(d) |>
-        mark_point(x = x, y = y) |>
-        scale_x_continuous(breaks = function(l) "a")
-    ),
-    "breaks.*function\\s+of\\s+the\\s+x\\s+scale"
-  )
-})
-
 test_that("a labels function is applied to the break values", {
   d <- data.frame(x = 1:10 / 10, y = 1:10)
   base <- vplot(d) |> mark_point(x = x, y = y, color = y)
@@ -2251,4 +2185,70 @@ test_that("date breaks are fitted to the page as rounded to whole pixels", {
   q <- p
   q@width <- round(4.1013 * 300) / 300
   expect_identical(fitted_len(p), fitted_len(q))
+})
+
+test_that("a breaks function is given the scale limits in data units", {
+  d <- data.frame(
+    x = c(1.5, 4.5),
+    y = c(10, 250),
+    day = as.Date(c("2024-01-01", "2024-12-31"))
+  )
+  base <- vplot(d) |> mark_point(x = x, y = y)
+  x <- build_panels(
+    base |> scale_x_continuous(breaks = function(l) c(2, 3, 4))
+  )$scales$x
+  expect_identical(x$labels, c("2", "3", "4"))
+  # a log axis passes its limits untransformed, padding included
+  seen <- NULL
+  y <- build_panels(
+    base |>
+      scale_y_log10(breaks = function(l) {
+        seen <<- l
+        c(10, 100)
+      })
+  )$scales$y
+  expect_identical(y$labels, c("10", "100"))
+  expect_true(seen[1] < 10 && seen[2] > 250)
+  dt <- build_panels(
+    vplot(d) |>
+      mark_point(x = day, y = y) |>
+      scale_x_date(breaks = scales::breaks_width("3 months"))
+  )$scales$x
+  months <- as.POSIXlt(as.Date(dt$labels))$mon
+  expect_true(length(months) >= 3L)
+  expect_true(all(diff(months) == 3L))
+  col <- build_panels(
+    vplot(d) |>
+      mark_point(x = x, y = y, color = y) |>
+      scale_color_continuous(breaks = scales::breaks_width(100))
+  )$scales$color
+  expect_identical(col$legend_labels, c("100", "200"))
+  binned <- build_panels(
+    vplot(d) |>
+      mark_point(x = x, y = y, color = y) |>
+      scale_color_steps(breaks = scales::breaks_width(100))
+  )$scales$color
+  expect_length(binned$colors, 3L)
+  size <- build_panels(
+    vplot(d) |>
+      mark_point(x = x, y = y, size = y) |>
+      scale_size_binned(breaks = scales::breaks_width(100))
+  )$scales$size
+  expect_length(size$legend_labels, 3L)
+  xb <- build_panels(
+    base |> scale_x_binned(breaks = function(l) c(2, 3, 4))
+  )$scales$x
+  expect_identical(xb$labels, c("2", "3", "4"))
+})
+
+test_that("a breaks function that returns no numbers aborts naming the scale", {
+  d <- data.frame(x = c(1.5, 4.5), y = c(10, 250))
+  expect_error(
+    build_panels(
+      vplot(d) |>
+        mark_point(x = x, y = y) |>
+        scale_x_continuous(breaks = function(l) "a")
+    ),
+    "breaks.*function\\s+of\\s+the\\s+x\\s+scale"
+  )
 })
