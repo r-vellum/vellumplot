@@ -74,6 +74,10 @@ element customisation, which is styling orthogonal to the data spec: the
 theme \emph{preset} name and its scalar settings round-trip, but custom
 \verb{element_*()} overrides are dropped with a warning.
 
+Row names that are names (as \code{mtcars}' are) are written with the data
+and read back, so \code{\link[=plot_verify]{plot_verify()}} accepts the original data for a plot
+read back from a spec; integer row names are not written.
+
 A layer's own data (a layer's \verb{data =}, and the layers \code{\link[=annotate]{annotate()}} and
 \code{\link[=expand_limits]{expand_limits()}} add) is written inline on its layer record, as the
 plot's data is, up to the same size; \code{from_spec(data = )} replaces only
