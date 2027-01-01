@@ -155,6 +155,28 @@ test_that("an NA end of a date scale's limits comes from the data", {
   )
 })
 
+test_that("POSIXlt limits on a date-time scale act as the same POSIXct limits", {
+  at <- as.POSIXct(c("2024-01-01 06:00", "2024-01-01 18:00"), tz = "Asia/Tokyo")
+  d <- data.frame(t = at, y = 1:2)
+  lt <- as.POSIXlt(c("2024-01-01 00:00", "2024-01-02 00:00"), tz = "Asia/Tokyo")
+  axis <- function(lim) {
+    train_scales(
+      vplot(d) |> mark_point(x = t, y = y) |> scale_x_datetime(limits = lim)
+    )$x
+  }
+  expect_equal(axis(lt)$domain, axis(as.POSIXct(lt))$domain)
+  expect_equal(axis(lt)$labels, axis(as.POSIXct(lt))$labels)
+  colour <- function(lim) {
+    train_scales(
+      vplot(d) |>
+        mark_point(x = y, y = y, color = t) |>
+        scale_colour_datetime(limits = lim)
+    )$color
+  }
+  expect_equal(colour(lt)$range, as.numeric(as.POSIXct(lt)))
+  expect_equal(colour(lt)$time_zone, "Asia/Tokyo")
+})
+
 test_that("a date scale refuses data of another class, as ggplot2 does", {
   d <- date_df()
   expect_error(

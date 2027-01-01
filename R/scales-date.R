@@ -373,6 +373,11 @@ scale_alpha_datetime <- function(
   call = rlang::caller_env()
 ) {
   .check_plot(plot)
+  # date-times given as POSIXlt (`strptime()`) are kept as POSIXct, in their
+  # time zone
+  if (inherits(limits, "POSIXlt")) {
+    limits <- as.POSIXct(limits)
+  }
   .check_date_limits(limits, cls, call = call)
   .check_date_interval(
     date_breaks,
