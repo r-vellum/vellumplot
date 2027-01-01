@@ -96,17 +96,85 @@ test_that("binned position scales tick their outer limits only under show.limits
   expect_error(scale_x_binned(p, show.limits = NA), "show.limits")
 })
 
-test_that("binned position renders (points and bars)", {
+test_that("binned position renders points", {
   f <- tempfile(fileext = ".svg")
   on.exit(unlink(f), add = TRUE)
   expect_no_error(render_plot(
     vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_binned(n = 6),
     f
   ))
-  expect_no_error(render_plot(
-    vplot(mtcars) |> mark_bar(x = wt) |> scale_x_binned(n = 6),
-    f
-  ))
+})
+
+test_that("a counting mark_bar() on a binned x counts each bin, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  p <- vplot(mtcars) |> mark_bar(x = wt) |> scale_x_binned(n = 6)
+  g <- ggplot2::ggplot(mtcars, ggplot2::aes(wt)) +
+    ggplot2::geom_bar() +
+    ggplot2::scale_x_binned(n.breaks = 6)
+  expect_equal(d2_rects(p), d2_gg_rects(g))
+  # the axis ticks the weights' bin edges, as with an explicit length
+  sc <- build_panels(p)$scales$x
+  explicit <- build_panels(
+    vplot(mtcars) |> mark_bar(x = wt, y = 1) |> scale_x_binned(n = 6)
+  )$scales$x
+  expect_equal(sc$breaks, explicit$breaks)
+  expect_equal(sc$domain, explicit$domain)
+  expect_true(all(sc$breaks >= min(mtcars$wt) & sc$breaks <= max(mtcars$wt)))
+})
+
+test_that("a value on a bin edge counts in the lower bin, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  brks <- c(100, 150, 200, 250)
+  p <- vplot(mtcars) |> mark_bar(x = hp) |> scale_x_binned(breaks = brks)
+  g <- ggplot2::ggplot(mtcars, ggplot2::aes(hp)) +
+    ggplot2::geom_bar() +
+    ggplot2::scale_x_binned(breaks = brks)
+  # (the outer bins are wider, and their bars' widths follow a different
+  # rule, so compare the counts)
+  expect_equal(d2_rects(p)$ymax, d2_gg_rects(g)$ymax)
+  expect_equal(d2_rects(p)$ymax, c(9, 10, 6, 5, 2))
+  sc <- build_panels(p)$scales$x
+  # a point on an edge sits in the bin below it too
+  expect_equal(sc$map(100), sc$map(99))
+  expect_equal(sc$map(150), sc$map(100.5))
+})
+
+test_that("a counting bar's bins on a binned x hold every row", {
+  p <- vplot(mtcars) |> mark_bar(x = hp) |> scale_x_binned()
+  v <- build_panels(p)$panels[[1]]$resolved[[1]]$values
+  expect_equal(sum(v$y), nrow(mtcars))
+  expect_false(anyDuplicated(v$x) > 0)
+  # grouped bars count each group's rows per bin
+  p <- vplot(mtcars) |> mark_bar(x = hp, fill = factor(am)) |> scale_x_binned()
+  v <- build_panels(p)$panels[[1]]$resolved[[1]]$values
+  expect_equal(sum(v$ymax - v$ymin), nrow(mtcars))
+  expect_lte(length(unique(v$x)), length(build_panels(p)$scales$x$breaks) + 1L)
+})
+
+test_that("a counting horizontal bar on a binned y counts each bin", {
+  p <- vplot(mtcars) |> mark_bar(y = hp) |> scale_y_binned()
+  b <- build_panels(p)
+  v <- b$panels[[1]]$resolved[[1]]$values
+  expect_equal(sum(v$x), nrow(mtcars))
+  expect_true(all(b$scales$y$breaks > min(mtcars$hp)))
+})
+
+test_that("facetted counting bars on a binned x share the bins", {
+  p <- vplot(mtcars) |>
+    mark_bar(x = hp) |>
+    scale_x_binned() |>
+    facet_wrap(~am)
+  b <- build_panels(p)
+  totals <- vapply(
+    b$panels,
+    function(pn) sum(pn$resolved[[1]]$values$y),
+    numeric(1)
+  )
+  expect_equal(sum(totals), nrow(mtcars))
+  centres <- unique(unlist(lapply(b$panels, function(pn) {
+    pn$resolved[[1]]$values$x
+  })))
+  expect_true(all(b$scales$x$map(centres) == centres))
 })
 
 # scale_*_steps aliases for the binned colour scales.

@@ -622,9 +622,29 @@ NULL
   .marginal_bins(spec) ||
     any(vapply(
       spec@layers,
-      function(l) isTRUE(.stat_spec(l@stat)$scale_range),
+      function(l) {
+        isTRUE(.stat_spec(l@stat)$scale_range) ||
+          (.counts_layer(l) && length(.binned_position_axes(spec)) > 0L)
+      },
       logical(1)
     ))
+}
+
+# Whether layer spec `l` counts its rows: `stat = "count"`, or a `mark_bar()`
+# with no length (`.bar_counts_spec()`).
+.counts_layer <- function(l) {
+  identical(l@stat, "count") || .bar_counts_spec(l)
+}
+
+# The position axes ("x", "y") whose scale is binned.
+.binned_position_axes <- function(spec) {
+  Filter(
+    function(a) {
+      sc <- .scale_for(spec, a)
+      !is.null(sc) && identical(sc@type, "binned")
+    },
+    c("x", "y")
+  )
 }
 
 # Does `spec` draw marginal histograms (`add_marginal(type = "histogram")`)?
