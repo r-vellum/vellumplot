@@ -69,3 +69,66 @@ test_that("a spec with infinite values validates against the spec schema", {
     scale_x_continuous(limits = c(-Inf, 4))
   expect_true(v(spec_to_json(p)))
 })
+
+test_that("the bundled JSON Schema accepts what spec_to_json() writes", {
+  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  d <- data.frame(
+    x = c(-1.2, 0.3, 0.8, 1.5, -0.4, 2.1),
+    y = c(0.5, -0.7, 1.1, 0.2, 1.9, -1.3),
+    g = c("a", "b", "c", "a", "b", "c"),
+    dt = as.Date("2020-01-01") + 0:5,
+    t = as.POSIXct("2020-01-01 10:00:00", tz = "UTC") + (0:5) * 3600
+  )
+  plots <- list(
+    point = vplot(d) |> mark_point(x = x, y = y, color = g),
+    date = vplot(d) |>
+      mark_line(x = dt, y = y) |>
+      scale_x_date(date_breaks = "1 day"),
+    datetime = vplot(d) |> mark_line(x = t, y = y),
+    histogram = vplot(d) |> mark_histogram(x = x, bins = 3),
+    facet = vplot(d) |> mark_point(x = x, y = y) |> facet_grid(rows = vars(g)),
+    polar = vplot(d) |> mark_bar(x = g) |> coord_polar(),
+    theme = vplot(d) |>
+      mark_point(x = x, y = y) |>
+      labs(title = "T") |>
+      theme_minimal(),
+    log = vplot(d) |> mark_point(x = x, y = abs(y)) |> scale_y_log10(),
+    manual = vplot(d) |>
+      mark_point(x = x, y = y, color = g) |>
+      scale_color_manual(values = c(a = "red", b = "blue", c = "green")),
+    annotate = vplot(d) |>
+      mark_point(x = x, y = y) |>
+      annotate("text", x = 0, y = 0, label = "hi"),
+    colourbar_guide = vplot(d) |>
+      mark_point(x = x, y = y, color = y) |>
+      guides(color = guide_colorbar(reverse = TRUE)),
+    legend_guide = vplot(d) |>
+      mark_point(x = x, y = y, color = g) |>
+      guides(color = guide_legend(reverse = TRUE)),
+    axis_guide = vplot(d) |>
+      mark_point(x = x, y = y) |>
+      guides(x = guide_axis(n.dodge = 2)),
+    expression = vplot(d) |> mark_point(x = log(abs(x)), y = y)
+  )
+  for (nm in names(plots)) {
+    json <- suppressWarnings(spec_to_json(plots[[nm]]))
+    expect_true(v(json), label = nm)
+  }
+})
+
+test_that("a scale that only carries a guide is written without a type and reads back", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(x = 1:3, y = c(2, 5, 3))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = y) |>
+    guides(color = guide_colorbar(reverse = TRUE))
+  rec <- as_spec(p)$scales[[1]]
+  expect_identical(rec$aesthetic, "color")
+  expect_false("type" %in% names(rec))
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(back@scales[[1]]@type, "")
+  expect_identical(plot_svg(back), plot_svg(p))
+})
