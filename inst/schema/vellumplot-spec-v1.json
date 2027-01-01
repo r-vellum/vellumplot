@@ -45,6 +45,7 @@
       "description": "Inline data (values) when small, else a reference (name + hash + columns) needing from_spec(data=).",
       "properties": {
         "name": { "type": "string" },
+        "row_names": { "type": ["array", "string"], "items": { "type": "string" }, "description": "Row names that are names (as mtcars' are), one per row; absent for integer row names." },
         "hash": { "type": "string" },
         "nrow": { "type": "integer" },
         "columns": { "type": "array", "items": { "type": "string" } },

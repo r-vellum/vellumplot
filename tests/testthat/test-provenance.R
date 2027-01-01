@@ -775,6 +775,35 @@ test_that("plot_svg(manifest=TRUE) embeds a manifest that plot_verify reads", {
   expect_false(plot_verify(svg, mtcars[1:5, ])$ok)
 })
 
+test_that("a plot read back from JSON verifies against data with character row names", {
+  skip_if_not_installed("jsonlite")
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(rownames(back@data), rownames(mtcars))
+  svg <- plot_svg(back, manifest = TRUE)
+  expect_true(plot_verify(svg, mtcars)$data_ok)
+  # integer row names are not written: they are only the row count
+  d <- data.frame(x = 1:3, y = c(2, 4, 3))
+  expect_null(as_spec(vplot(d) |> mark_point(x = x, y = y))$data$row_names)
+  expect_true(
+    plot_verify(
+      plot_svg(
+        spec_from_json(spec_to_json(vplot(d) |> mark_point(x = x, y = y))),
+        manifest = TRUE
+      ),
+      d
+    )$data_ok
+  )
+})
+
+test_that("a spec refuses row names that are not one distinct name per row", {
+  spec <- as_spec(vplot(mtcars[1:3, ]) |> mark_point(x = wt, y = mpg))
+  for (rn in list(c("a", "b"), c("a", "a", "b"), c("a", NA, "b"), 1:3)) {
+    spec$data$row_names <- rn
+    expect_error(from_spec(spec), "row_names", class = "vellumplot_bad_spec")
+  }
+})
+
 test_that("a manifest lists the user's columns, not the hidden nudge ones", {
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
   p <- vplot(d) |>
