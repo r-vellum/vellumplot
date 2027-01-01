@@ -968,6 +968,46 @@ test_that("an annotation at an infinite position exports at the Vega-Lite view's
   expect_true(vegalite_validator()(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("infinite positions in ordinary layers export at the Vega-Lite view's edge", {
+  d <- data.frame(x = 1:3, y = c(1, 2, 3), lo = -Inf, hi = Inf)
+  # an infinite column
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_rect(xmin = x, xmax = y, ymin = lo, ymax = y)
+  )$encoding
+  expect_identical(enc$y$field, "y")
+  expect_identical(enc$y2, list(value = "height"))
+  # a constant, written or from the plot's environment
+  bottom <- -Inf
+  for (p in list(
+    vplot(d) |> mark_rect(xmin = x, xmax = y, ymin = -Inf, ymax = y),
+    vplot(d) |> mark_rect(xmin = x, xmax = y, ymin = bottom, ymax = y)
+  )) {
+    vl <- expect_no_warning(spec_to_vegalite(p))
+    expect_identical(vl$encoding$y2, list(value = "height"))
+    expect_true(vegalite_validator()(spec_to_vegalite(p, json = TRUE)))
+  }
+  # a point on an infinite column sits on the top edge
+  pt <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = hi))
+  expect_identical(pt$encoding$y, list(value = 0))
+  # a full-width band
+  band <- spec_to_vegalite(
+    vplot(d) |> mark_rect(xmin = -Inf, xmax = Inf, ymin = x, ymax = y)
+  )$encoding
+  expect_identical(band$x, list(value = 0))
+  expect_identical(band$x2, list(value = "width"))
+})
+
+test_that("ordinary layers mixing infinite and finite positions are reported in Vega-Lite", {
+  d <- data.frame(x = 1:3, y = c(1, 2, 3), lo = c(-Inf, 0, 1))
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_rect(xmin = x, xmax = y, ymin = lo, ymax = y)
+    ),
+    "y\\s+positions\\s+mixing\\s+infinite\\s+and\\s+finite"
+  )
+  expect_identical(vl$encoding$y$field, "lo")
+})
+
 test_that("annotation positions mixing infinite and finite values are reported in Vega-Lite", {
   p <- cars_pts() |>
     annotate("rect", xmin = c(-Inf, 4), xmax = c(2, 5), ymin = 10, ymax = 20)

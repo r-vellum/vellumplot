@@ -1078,19 +1078,28 @@ NULL
   env$differ <- c(env$differ, what)
 }
 
-# vellumplot draws an annotation at an infinite position on the panel's edge
-# (`annotate("rect", xmin = -Inf, xmax = Inf)` shades the whole panel).
-# Vega-Lite has no infinity and drops a mark whose position is missing, so a
-# position channel whose values are all the same infinity is drawn at the
-# view's edge in pixels instead; the finite end of a range keeps the field
-# and its scale. A channel whose rows mix infinite and other values is
-# reported, as Vega-Lite leaves those rows out.
-.vl_infinite_positions <- function(enc, rows, notes) {
-  inf_sign <- function(d) {
+# vellumplot draws a mark at an infinite position on the panel's edge
+# (`annotate("rect", xmin = -Inf, xmax = Inf)` shades the whole panel,
+# `mark_rect(ymin = -Inf)` runs from the bottom). Vega-Lite has no infinity
+# and drops a mark whose position is missing, so a position channel whose
+# values are all the same infinity is drawn at the view's edge in pixels
+# instead; the finite end of a range keeps the field and its scale. A
+# channel whose rows mix infinite and other values is reported, as
+# Vega-Lite leaves those rows out. `values` holds the values of a channel
+# whose field is no column of `rows` (a constant from the environment);
+# `what` names the layer in the note.
+.vl_infinite_positions <- function(
+  enc,
+  rows,
+  notes,
+  values = list(),
+  what = "annotation "
+) {
+  inf_sign <- function(d, vlc) {
     v <- if ("datum" %in% names(d)) {
       d$datum
     } else if (is.character(d$field) && length(d$field) == 1L) {
-      rows[[d$field]]
+      if (d$field %in% names(rows)) rows[[d$field]] else values[[vlc]]
     }
     if (!is.numeric(v) || !length(v) || !any(is.infinite(v))) {
       return(NULL)
@@ -1117,15 +1126,15 @@ NULL
       next
     }
     s <- enc[[ax2]]
-    sp <- inf_sign(p)
-    ss <- if (!is.null(s)) inf_sign(s)
+    sp <- inf_sign(p, ax)
+    ss <- if (!is.null(s)) inf_sign(s, ax2)
     if (identical(sp, NA) || identical(ss, NA)) {
       .vl_note_differ(
         notes,
         paste0(
-          "annotation ",
+          what,
           ax,
-          " positions mixing infinite and finite values"
+          " positions mixing infinite and finite values (rows left out)"
         )
       )
       next
@@ -1954,7 +1963,7 @@ NULL
 # A channel that is one constant (`y = 3`, `x = "b"`,
 # `y = as.Date("2020-01-05")`) -> Vega-Lite's datum, which its scale reads
 # in the data's units, as vellumplot's does: `list(datum, type)`, else NULL.
-.vl_constant_datum <- function(ch) {
+.vl_constant_datum <- function(ch, infinite = FALSE) {
   if (!is.null(ch$field) || !is.character(ch$expr)) {
     return(NULL)
   }
@@ -1971,13 +1980,22 @@ NULL
     }
     return(NULL)
   }
+  # `Inf` is a name; on a position (`infinite`) it is the panel's edge,
+  # which `.vl_infinite_positions()` writes
+  if (infinite && identical(e, as.name("Inf"))) {
+    e <- Inf
+  }
   if (is.call(e) && identical(e[[1]], as.name("-")) && length(e) == 2L) {
-    e <- if (is.numeric(e[[2]])) -e[[2]]
+    inner <- e[[2]]
+    if (infinite && identical(inner, as.name("Inf"))) {
+      inner <- Inf
+    }
+    e <- if (is.numeric(inner)) -inner
   }
   if (length(e) != 1L || is.na(e)) {
     return(NULL)
   }
-  if (is.numeric(e) && is.finite(e)) {
+  if (is.numeric(e) && (is.finite(e) || infinite)) {
     list(datum = as.numeric(e), type = "quantitative")
   } else if (is.character(e) || is.logical(e)) {
     list(datum = e, type = "nominal")
@@ -5068,11 +5086,13 @@ NULL
 #' widens every panel and warns that it draws them differently. An
 #' [annotate()] layer exports as a layer with its own data, as a layer's
 #' `data =` does; a `"rect"` is Vega-Lite's `rect`, its `xmin`/`xmax` and
-#' `ymin`/`ymax` on `x`/`x2` and `y`/`y2`. An annotation at `-Inf` or `Inf`
-#' is drawn at the view's edge, as the plot draws it at the panel's edge, so
+#' `ymin`/`ymax` on `x`/`x2` and `y`/`y2`. A position at `-Inf` or `Inf`, in
+#' an annotation or any other layer, is drawn at the view's edge, as the plot
+#' draws it at the panel's edge, so
 #' `annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)` shades
-#' the full height left of 0; positions that mix infinite and finite values
-#' across an annotation's rows are reported.
+#' the full height left of 0 and `mark_rect(ymin = -Inf)` runs from the
+#' bottom; positions that mix infinite and finite values across a layer's
+#' rows are reported, as Vega-Lite leaves those rows out.
 #'
 #' @param plot A [PlotSpec].
 #' @param vl A Vega-Lite spec as a parsed list or a JSON string.
@@ -5308,6 +5328,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     enc <- list()
     RL <- if (i <= length(resolved)) resolved[[i]]
+    # the values each position channel draws, for a field that is no
+    # column of `rows` (a constant from the plot's environment)
+    position_values <- list()
     lstat <- L[["stat"]] %||% "identity"
     # a histogram counts along the axis it does not bin (x for a horizontal
     # one), as does a bar with no length mapped (`mark_bar(x = )` counts its
@@ -5408,7 +5431,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       ch <- L$encoding[[aes]]
-      const <- .vl_constant_datum(ch)
+      if (vlc %in% c("x", "x2", "y", "y2")) {
+        position_values[[vlc]] <- RL$values[[aes]]
+      }
+      const <- .vl_constant_datum(
+        ch,
+        infinite = aes %in% c("x", "y", "xmin", "xmax", "ymin", "ymax")
+      )
       if (!is.null(const)) {
         # the type of the scale the constant is drawn on (a number on a
         # discrete axis is a level), and a continuous position's start where
@@ -5710,9 +5739,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # the type follows the field, where an imported channel has it
       enc[[vlc]] <- d[union(intersect(c("field", "type"), names(d)), names(d))]
     }
-    if (annotation) {
-      enc <- .vl_infinite_positions(enc, rows, notes)
-    }
+    enc <- .vl_infinite_positions(
+      enc,
+      rows,
+      notes,
+      values = position_values,
+      what = if (annotation) "annotation " else ""
+    )
     stack_order <- NULL
     if (pie && !is.null(enc$theta)) {
       enc$theta <- .vl_pie_theta(enc$theta, spec$coord)
