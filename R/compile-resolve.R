@@ -696,6 +696,10 @@ NULL
     },
     spec@selections
   )
+  # the ranges the bin stats lay their breaks over, and the bins a count on
+  # a binned scale counts in, trained before the stats as the compile trains
+  # them (over the whole data: `spec@data`, the only data this is given)
+  ranges <- .frozen_bin_range(spec)
   lapply(spec@layers, function(layer) {
     ld <- layer@data %||% data
     trans <- .stat_trans(spec)
@@ -703,7 +707,11 @@ NULL
       # no resolve context: the Vega-Lite export reads the layers' own
       # values, numbers on a discrete axis included, which Vega-Lite orders
       # itself
-      .apply_stat(.resolve_layer(layer, ld, NULL), trans = trans),
+      .apply_stat(
+        .resolve_layer(layer, ld, NULL),
+        trans = trans,
+        range = ranges
+      ),
       trans = trans
     )
     res$selgroup <- .realign_row_value(
