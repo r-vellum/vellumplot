@@ -623,8 +623,24 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         out <- c(out, list(pts(hit, part, parts[[part]])))
         next
       }
+      # One path per point, as R strokes each glyph on its own: a shared path
+      # would paint overlapping strokes once under a translucent colour and
+      # lose each point's own provenance. What is per point is only the grob;
+      # the offsets are summed for all the points at once, and the points
+      # sharing a style share one gpar.
       m <- length(xy$x)
-      for (k in hit) {
+      nh <- length(hit)
+      at <- rep(hit, each = m)
+      xs <- x[at] + vellum::vl_unit(rep(xy$x, nh) * size[at], "mm")
+      ys <- y[at] + vellum::vl_unit(rep(xy$y, nh) * size[at], "mm")
+      styles <- Filter(Negate(is.null), list(col, fill, alpha, lty))
+      style <- if (length(styles)) {
+        .combo_id(lapply(styles, `[`, hit))
+      } else {
+        rep(1L, nh)
+      }
+      gps <- lapply(match(seq_len(max(style)), style), function(j) {
+        k <- hit[j]
         gk <- gp
         if (!is.null(col)) {
           gk@col <- col[k]
@@ -638,20 +654,23 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         if (!is.null(lty)) {
           gk@lty <- lty[k]
         }
-        out <- c(
-          out,
-          list(list(
-            i = k,
-            grob = vellum::vl_path_grob(
-              x[rep(k, m)] + vellum::vl_unit(xy$x * size[k], "mm"),
-              y[rep(k, m)] + vellum::vl_unit(xy$y * size[k], "mm"),
-              path_id = xy$id,
-              sketch = sketch,
-              gp = gk
-            )
-          ))
+        gk
+      })
+      tri <- vector("list", nh)
+      for (j in seq_len(nh)) {
+        s <- (j - 1L) * m + seq_len(m)
+        tri[[j]] <- list(
+          i = hit[j],
+          grob = vellum::new_vl_path_grob(
+            xs[s],
+            ys[s],
+            path_id = xy$id,
+            sketch = sketch,
+            gp = gps[[style[j]]]
+          )
         )
       }
+      out <- c(out, tri)
     }
   }
   out

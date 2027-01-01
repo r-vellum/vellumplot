@@ -802,6 +802,43 @@ test_that("pch 7, 9, 10, 12, 13 and 14 overlay their two glyphs as R does", {
   expect_identical(parts(14), c("square 1.0000", "path"))
 })
 
+test_that("pch 11 and 14 draw one triangle path per point in row order, each in its own style", {
+  col <- c("red", "blue", "red", "green")
+  alpha <- c(NA, 0.5, 0.5, NA)
+  g <- vellumplot:::.marker_grobs(
+    vellum::vl_unit(1:4, "native"),
+    vellum::vl_unit(4:1, "native"),
+    c(1, 2, 1, 3),
+    rep("triangles", 4),
+    col = col,
+    alpha = alpha
+  )
+  expect_length(g, 4L)
+  expect_identical(vapply(g, `[[`, 1L, "i"), 1:4)
+  trc0 <- sqrt(4 * pi / (3 * sqrt(3)))
+  for (k in 1:4) {
+    path <- g[[k]]$grob
+    expect_identical(path@gp@col, col[k])
+    expect_identical(path@gp@alpha, if (is.na(alpha[k])) NULL else alpha[k])
+    expect_identical(vctrs::field(path@x, "value")[1], as.double(k))
+    # each point's offsets scale with its own size
+    expect_equal(
+      max(abs(vctrs::field(path@y, "offset"))),
+      trc0 * c(1, 2, 1, 3)[k]
+    )
+  }
+  # pch 14's triangle sits on the square's base; the square stays one grob
+  h <- vellumplot:::.marker_grobs(
+    vellum::vl_unit(1:3, "native"),
+    vellum::vl_unit(rep(1, 3), "native"),
+    1,
+    rep("square_triangle", 3),
+    col = c("red", "red", "blue")
+  )
+  expect_length(h, 4L)
+  expect_identical(vapply(h[-1], `[[`, 1L, "i"), 1:3)
+})
+
 # A mapped `shape` whose values are SVG paths is still a mapping (the
 # levels cycle through the shape palette), but it warns, pointing to the
 # literal-string form and scale_shape_identity().
