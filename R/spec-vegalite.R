@@ -5151,6 +5151,7 @@ NULL
 #' vl$mark
 #' @export
 spec_to_vegalite <- function(plot, json = FALSE) {
+  .spec_enter()
   notes <- new.env(parent = emptyenv())
   notes$dropped <- character(0)
   # Per-row interactivity is taken off the layers before the spec IR is
@@ -5598,7 +5599,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         # one in a named zone, which Vega-Lite cannot hold, is labelled in
         # UTC, and reported.
         shown <- !("legend" %in% names(d) && is.null(d$legend))
-        zone <- if (!aes %in% c("x", "y") && shown) {
+        # (a rect's `xmin`/`ymin` is on a position channel: it has an axis)
+        zone <- if (!vlc %in% c("x", "y", "x2", "y2") && shown) {
           .vl_legend_zone(trained[[pos]])
         }
         fmt <- if (!is.null(zone) && is.null(d$legend$format)) {
@@ -5665,7 +5667,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (hms_time) {
         hms_fields$temporal <- union(hms_fields$temporal, d$field)
         d$scale$type <- "utc"
-        guide <- if (aes %in% c("x", "y")) "axis" else "legend"
+        guide <- if (vlc %in% c("x", "y")) "axis" else "legend"
         hidden <- (guide %in% names(d) && is.null(d[[guide]])) ||
           identical(d[[guide]]$values, list())
         if (!hidden && is.null(d[[guide]]$format)) {
