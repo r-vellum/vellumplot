@@ -364,9 +364,18 @@
     },
     "theme": {
       "type": "object",
-      "description": "Styling by preset name plus scalar settings; custom element overrides do not round-trip.",
+      "description": "Styling by preset name, the preset's arguments and scalar settings; custom element overrides do not round-trip.",
       "properties": {
-        "preset": { "enum": ["gray", "minimal", "bw", "classic", "void", "cyberpunk"] },
+        "preset": { "enum": ["gray", "minimal", "bw", "classic", "void", "light", "dark", "linedraw", "cyberpunk"] },
+        "preset_args": {
+          "type": "object",
+          "description": "The preset constructor's arguments that differ from its defaults; absent when none do.",
+          "properties": {
+            "base_size": { "type": "number", "exclusiveMinimum": 0 },
+            "base_family": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
         "settings": { "type": "object" },
         "deferred": {
           "type": "boolean",

@@ -435,7 +435,7 @@ NULL
 theme_gray <- function(plot, base_size = 11, base_family = "") {
   .check_themeable(plot)
   plot@theme <- .theme_gray_complete(base_size, base_family)
-  attr(plot@theme, "vp_preset") <- "gray"
+  plot@theme <- .tag_preset(plot@theme, "gray", base_size, base_family)
   plot
 }
 
@@ -454,7 +454,7 @@ theme_minimal <- function(plot, base_size = 11, base_family = "") {
       axis.ticks = element_blank()
     )
   )
-  attr(plot@theme, "vp_preset") <- "minimal"
+  plot@theme <- .tag_preset(plot@theme, "minimal", base_size, base_family)
   plot
 }
 
@@ -475,7 +475,7 @@ theme_bw <- function(plot, base_size = 11, base_family = "") {
       )
     )
   )
-  attr(plot@theme, "vp_preset") <- "bw"
+  plot@theme <- .tag_preset(plot@theme, "bw", base_size, base_family)
   plot
 }
 
@@ -493,7 +493,7 @@ theme_classic <- function(plot, base_size = 11, base_family = "") {
       strip.background = element_blank()
     )
   )
-  attr(plot@theme, "vp_preset") <- "classic"
+  plot@theme <- .tag_preset(plot@theme, "classic", base_size, base_family)
   plot
 }
 
@@ -515,7 +515,7 @@ theme_void <- function(plot, base_size = 11, base_family = "") {
       plot.margin = c(0, 0, 0, 0)
     )
   )
-  attr(plot@theme, "vp_preset") <- "void"
+  plot@theme <- .tag_preset(plot@theme, "void", base_size, base_family)
   plot
 }
 
@@ -534,7 +534,7 @@ theme_light <- function(plot, base_size = 11, base_family = "") {
       strip.background = element_rect(fill = "grey70", colour = NA)
     )
   )
-  attr(plot@theme, "vp_preset") <- "light"
+  plot@theme <- .tag_preset(plot@theme, "light", base_size, base_family)
   plot
 }
 
@@ -551,7 +551,7 @@ theme_dark <- function(plot, base_size = 11, base_family = "") {
       strip.background = element_rect(fill = "grey15", colour = NA)
     )
   )
-  attr(plot@theme, "vp_preset") <- "dark"
+  plot@theme <- .tag_preset(plot@theme, "dark", base_size, base_family)
   plot
 }
 
@@ -574,7 +574,7 @@ theme_linedraw <- function(plot, base_size = 11, base_family = "") {
       strip.background = element_rect(fill = "black", colour = NA)
     )
   )
-  attr(plot@theme, "vp_preset") <- "linedraw"
+  plot@theme <- .tag_preset(plot@theme, "linedraw", base_size, base_family)
   plot
 }
 
@@ -621,9 +621,26 @@ theme_cyberpunk <- function(plot, base_size = 11, base_family = "") {
   # palette is set); they are plain keys, not drawn elements.
   th[["palette"]] <- .NEON_QUAL
   th[["palette.continuous"]] <- .NEON_RAMP
-  attr(th, "vp_preset") <- "cyberpunk"
+  th <- .tag_preset(th, "cyberpunk", base_size, base_family)
   plot@theme <- th
   plot
+}
+
+# Tag a preset's theme with its name and the constructor arguments that
+# differ from the defaults. A spec writes both, so the reader rebuilds the same
+# theme; a default argument is left out, so the spec of a plain preset names
+# only the preset.
+.tag_preset <- function(theme, preset, base_size, base_family) {
+  attr(theme, "vp_preset") <- preset
+  args <- list()
+  if (!isTRUE(base_size == 11)) {
+    args$base_size <- as.double(base_size)
+  }
+  if (!identical(base_family, "")) {
+    args$base_family <- base_family
+  }
+  attr(theme, "vp_preset_args") <- if (length(args)) args
+  theme
 }
 
 #' Hand-drawn plot theme
