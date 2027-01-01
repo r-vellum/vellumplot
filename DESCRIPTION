@@ -22,6 +22,7 @@ Imports:
     cli (>= 3.4.0),
     grDevices,
     farver,
+    lifecycle,
     rlang,
     S7 (>= 1.0.0),
     scales (>= 1.4.0),
