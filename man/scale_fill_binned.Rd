@@ -294,7 +294,9 @@ Ignored when \code{breaks} is supplied.}
 \item{breaks}{Explicit class boundaries, overriding \code{style}/\code{n}. Under
 \code{"extended"} the data range is added as the outer boundaries (as ggplot2
 adds its limits); under the other styles they are every boundary (length =
-number of classes + 1). \code{breaks = NULL} drops the legend.}
+number of classes + 1). \code{breaks = NULL} drops the legend. A function,
+such as \code{\link[scales:breaks_width]{scales::breaks_width()}}, is given the scale's limits and
+returns the breaks.}
 
 \item{palette}{A sequential palette: \code{NULL} (batlow), an \code{grDevices::hcl.pals()}
 name, or a vector of colours interpolated across the classes.}

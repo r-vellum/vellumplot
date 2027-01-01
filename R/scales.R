@@ -564,7 +564,10 @@ derive <- function() structure(list(), class = "derived")
 #'   `breaks = waiver()` (the default) computes the breaks and `breaks = NULL`
 #'   hides them: no ticks, labels or grid lines. As in ggplot2, the breaks
 #'   span the padded axis range (see `expand`), so a break can fall in the
-#'   padding beyond the data; pass `breaks` to choose them yourself. `labels = waiver()`
+#'   padding beyond the data; pass `breaks` to choose them yourself. `breaks`
+#'   may also be a function, such as [scales::breaks_width()], given the axis
+#'   limits in data units (padding included) that returns the breaks, as in
+#'   ggplot2. `labels = waiver()`
 #'   (the default) computes the labels and `labels = NULL` hides them, keeping
 #'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one
 #'   per break) or a labelling function such as [scales::label_percent()],
@@ -1495,7 +1498,9 @@ scale_y_discrete <- function(
 #'   such as `function(x) sub("^0", "", format(x, "%d %b"))`.
 #' @param breaks,labels Explicit break positions / labels (override
 #'   `date_breaks`/`date_labels`); `breaks = NULL` hides the breaks and
-#'   [waiver()] (the default) computes them. `labels` may also
+#'   [waiver()] (the default) computes them. `breaks` may also be a function
+#'   of the axis limits, such as [scales::breaks_width()] (`"2 months"`),
+#'   that returns the break dates. `labels` may also
 #'   be a labelling function of the break dates, such as
 #'   [scales::label_date()]; [waiver()] (the default) formats the dates and
 #'   `NULL` hides the tick labels.
@@ -2078,7 +2083,9 @@ expand_limits <- function(plot, ...) {
 #'   A vector that names only some colours is matched by name too, and its
 #'   unnamed colours go unused. Unnamed colours given with explicit `breaks`
 #'   pair with the breaks in order, and a level no break names draws in
-#'   `na.value`, as in ggplot2.
+#'   `na.value`, as in ggplot2. Otherwise unnamed colours are taken in level
+#'   order. Either way, fewer unnamed colours than levels (unused levels kept
+#'   by `drop = FALSE` included) is an error, as in ggplot2.
 #' @param colours For `scale_*_gradientn()`, an n-stop vector of colours the
 #'   continuous ramp interpolates through.
 #' @param limits For the continuous colour scales (including the gradient
@@ -2093,6 +2100,8 @@ expand_limits <- function(plot, ...) {
 #' @param breaks,labels Explicit legend breaks / labels. `breaks = waiver()`
 #'   (the default) computes the breaks and `breaks = NULL` drops the legend; `labels = waiver()` (the default)
 #'   computes the labels and `labels = NULL` hides them (the keys stay).
+#'   `breaks` may also be a function, such as [scales::breaks_width()],
+#'   given the scale's limits that returns the breaks.
 #'   `labels` may be a vector (one per break) or a labelling function of the
 #'   breaks. The default labels are plain numbers, in scientific notation only
 #'   for extreme breaks, as on [scale_x_continuous()].
@@ -2221,7 +2230,7 @@ scale_color_manual <- function(
   plot <- .discrete_colour_scale(
     plot,
     "color",
-    .name_values_by_breaks(values, breaks),
+    .name_values_by_breaks(values, breaks, mark = TRUE),
     name,
     breaks,
     labels,
@@ -2437,7 +2446,7 @@ scale_fill_manual <- function(
   plot <- .discrete_colour_scale(
     plot,
     "fill",
-    .name_values_by_breaks(values, breaks),
+    .name_values_by_breaks(values, breaks, mark = TRUE),
     name,
     breaks,
     labels,
@@ -3556,7 +3565,8 @@ scale_colour_distiller <- scale_color_distiller
 #'   default `c(1, 6)` (`c(2, 6)` for the discrete forms), as in ggplot2.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
-#'   them, or `NULL` for no legend.
+#'   them, `NULL` for no legend, or a function, such as
+#'   [scales::breaks_width()], given the scale's limits that returns them.
 #' @param labels Legend labels: a vector (one per break) or a labelling
 #'   function of the breaks, such as [scales::label_comma()]; [waiver()] (the
 #'   default) computes them and `NULL` hides them. For
@@ -3961,7 +3971,8 @@ scale_size_ordinal <- function(
 #'   default `c(0.5, 4)`.
 #' @param limits Data limits `c(min, max)`, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
-#'   them, or `NULL` for no legend.
+#'   them, `NULL` for no legend, or a function, such as
+#'   [scales::breaks_width()], given the scale's limits that returns them.
 #' @param labels Legend labels: a vector (one per break) or a labelling
 #'   function of the breaks, such as [scales::label_comma()]; [waiver()] (the
 #'   default) computes them and `NULL` hides them.
@@ -4141,7 +4152,8 @@ scale_linewidth_identity <- function(plot) {
 #'   default `c(0.3, 3)`.
 #' @param limits Data limits `c(min, max)`, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
-#'   them, or `NULL` for no legend.
+#'   them, `NULL` for no legend, or a function, such as
+#'   [scales::breaks_width()], given the scale's limits that returns them.
 #' @param name Legend title. The default, [waiver()], derives it from the
 #'   encoding; `NULL` draws none.
 #' @param oob What to do with values outside `limits`: `"censor"` (the edge
@@ -4448,7 +4460,7 @@ scale_edge_alpha <- function(
 # The legend keys of a discrete scale: the levels `breaks` selects (unknown
 # breaks dropped; all levels by default) and their labels -- from a function of
 # the levels, a vector named by level (unnamed levels keep their name), or a
-# plain vector with one entry per shown key.
+# plain vector with one entry per break (per shown key without `breaks`).
 .discrete_legend_keys <- function(scalespec, all_levels, aes) {
   ub <- if (!is.null(scalespec)) scalespec@breaks else NULL
   levels <- if (is.null(ub)) {
@@ -4465,6 +4477,10 @@ scale_edge_alpha <- function(
     vals <- .label_values(ul)
     names(vals) <- names(ul)
     ul <- .splice_labels(levels, hit, unname(vals[levels[hit]]))
+  } else if (!is.null(ul) && !is.null(ub) && !.labels_hidden(ul)) {
+    # one label per given break: a break that is not a level goes with its
+    # label, as in ggplot2
+    ul <- .match_labels(ul, ub, aes)[ub %in% all_levels]
   }
   list(
     levels = levels,
@@ -4720,7 +4736,7 @@ scale_shape_discrete <- scale_shape
 # break, and a level no break names gets no value (it draws in `na.value`).
 # More breaks than values name only as many as there are values. Named values,
 # a breaks function and computed or hidden breaks leave `values` as given.
-.name_values_by_breaks <- function(values, breaks) {
+.name_values_by_breaks <- function(values, breaks, mark = FALSE) {
   if (
     !is.vector(values) ||
       !is.null(names(values)) ||
@@ -4731,6 +4747,11 @@ scale_shape_discrete <- scale_shape
     return(values)
   }
   names(values) <- as.character(breaks)[seq_along(values)]
+  # a colour scale still needs one value per level, as ggplot2 counts these
+  # values as unnamed (`.discrete_colours()`)
+  if (mark) {
+    attr(values, "vp_named_by_breaks") <- TRUE
+  }
   values
 }
 
@@ -4866,7 +4887,8 @@ scale_linetype_identity <- function(plot) {
 #'   default `c(0.1, 1)`.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
-#'   them, or `NULL` for no legend.
+#'   them, `NULL` for no legend, or a function, such as
+#'   [scales::breaks_width()], given the scale's limits that returns them.
 #' @param labels Legend labels: a vector (one per break) or a labelling
 #'   function of the breaks, such as [scales::label_percent()]; [waiver()]
 #'   (the default) computes them and `NULL` hides them.

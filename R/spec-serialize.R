@@ -2573,5 +2573,8 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
   if (!is.null(spec[["theme"]])) {
     p@theme <- .theme_from_ir(spec[["theme"]])
   }
+  if (!trusted) {
+    p <- .mark_untrusted(p)
+  }
   p
 }

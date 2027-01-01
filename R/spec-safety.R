@@ -869,6 +869,24 @@ NULL
   walk(e, stat)
 }
 
+# A plot read from an untrusted spec carries a mark, an attribute that
+# survives later changes to it (`labs()`, `transition_states()`), so code
+# that evaluates its text later (`animate()`'s frame variables) evaluates it
+# in the sandbox too.
+.mark_untrusted <- function(plot) {
+  attr(plot, "vellumplot_untrusted") <- TRUE
+  plot
+}
+
+.is_untrusted <- function(plot) {
+  isTRUE(attr(plot, "vellumplot_untrusted", exact = TRUE))
+}
+
+# Is `env` the spec sandbox (`.spec_sandbox()`)?
+.is_spec_sandbox <- function(env) {
+  is.environment(env) && isTRUE(attr(env, "vellumplot_sandbox", exact = TRUE))
+}
+
 # Parse `text` from field `where` and check it; a parse failure is reported
 # as the refusal too, so no partial evaluation happens. A `formula` must be a
 # `~` call.
@@ -1602,6 +1620,9 @@ NULL
         assign(nm, val, envir = env)
       }
     }
+    # code that later evaluates text of an untrusted plot (`animate()`'s
+    # frame variables) recognises the sandbox by this mark
+    attr(env, "vellumplot_sandbox") <- TRUE
     lockEnvironment(env, bindings = TRUE)
     .spec_sandbox_env$env <- env
   }

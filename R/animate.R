@@ -372,7 +372,14 @@ vellum_animation <- S7::new_class(
 #' `"{round(frame_time)}"` or `"{format(frame_time, '%Y')}"` work; write `{{`
 #' and `}}` for literal braces. The label is updated on **every frame**, not
 #' only at keyframes: a `{frame_time}` title counts through the in-between
-#' times while the marks move.
+#' times while the marks move. In a plot read from an untrusted spec
+#' ([spec_from_json()], [vplot_from_spec()] and [from_spec()] with
+#' `trusted = FALSE`), each `{...}` in its labels and text labels may use only
+#' the frame variables and the functions a spec may use (see Security in
+#' [from_spec()]), and is evaluated among those alone; anything else is
+#' refused with a `vellumplot_unsafe_spec` error. The protection belongs to
+#' the plot read from the spec: copying its labels or data into a new plot,
+#' or reading the spec again with `trusted = TRUE`, drops it.
 #'
 #' * every transition: `frame` (the frame number), `nframes`, `progress`
 #'   (`frame / nframes`);
@@ -389,9 +396,12 @@ vellum_animation <- S7::new_class(
 #' A [mark_text()] label can use the same variables: `mark_text(data =
 #' data.frame(x = 3000, y = 40), x = x, y = y, label = "{round(frame_time)}",
 #' size = 60)` draws the year large behind a gapminder bubble chart, counting
-#' on every frame. A constant label or a column of labels may contain `{...}`;
-#' the label is placed (and moves) as the mark it belongs to, and only its
-#' string changes per frame. Repelled and rich-text labels are not templated.
+#' on every frame. Only a constant label given in the mark call is templated,
+#' as in gganimate; labels mapped from a data column are drawn as they are,
+#' braces included (build a per-state string in the data instead, with
+#' `paste()` or `sprintf()`). The label is placed (and moves) as the mark it
+#' belongs to, and only its string changes per frame. Repelled and rich-text
+#' labels are not templated.
 #' An ordinary data label whose string differs between two states takes the
 #' nearer state's string, switching halfway through.
 #'
@@ -444,7 +454,9 @@ animate <- function(
   overrun <- .ctx_overrun()
   ok <- FALSE
   on.exit(.overrun_flush(overrun, ok), add = TRUE)
-  env <- rlang::caller_env()
+  # the frame variables in a plot read from an untrusted spec are checked
+  # and evaluated among the spec sandbox's functions (`.glue_one()`)
+  env <- if (.is_untrusted(plot)) .spec_sandbox() else rlang::caller_env()
   pauses <- .anim_pauses(nframes, start_pause, end_pause, rewind)
   tr <- plot@transition
   if (is.null(tr)) {
@@ -820,6 +832,9 @@ animate <- function(
 
 # Substitute frame variables into each template, glue-style: every `{expr}` is
 # evaluated with `vars` in scope over `env`; `{{` and `}}` are literal braces.
+# With `env` the spec sandbox (a plot read from an untrusted spec), each
+# expression must pass the spec's allowlist, with the frame variables as its
+# columns, before it is evaluated.
 .glue_frame <- function(templates, vars, env) {
   lapply(templates, function(x) .glue_one(x, vars, env))
 }
@@ -836,6 +851,20 @@ animate <- function(
       exprs,
       function(e) {
         code <- substr(e, 2L, nchar(e) - 1L)
+        if (.is_spec_sandbox(env)) {
+          e <- .parse_safe_expr(
+            code,
+            "an animation label",
+            columns = names(vars)
+          )
+          # the sandbox has no `$` or `[[` to read the pronoun with
+          if (".data" %in% all.names(e)) {
+            .unsafe_spec(
+              "an animation label",
+              "name a frame variable directly, not through `.data`."
+            )
+          }
+        }
         v <- tryCatch(
           rlang::eval_tidy(rlang::parse_expr(code), data = vars, env = env),
           error = function(err) {
