@@ -355,6 +355,24 @@ test_that("pch codes map to open, solid and bordered markers", {
   )
 })
 
+test_that("a per-element style shared by every element collapses to its one value", {
+  expect_identical(.one_or_all(rep("#112233", 5)), "#112233")
+  expect_identical(
+    .one_or_all(c("red", "red", "blue")),
+    c("red", "red", "blue")
+  )
+  expect_identical(.one_or_all(rep(0.5, 3)), 0.5)
+  # a missing value counts as one value, as unique() counts it
+  expect_identical(.one_or_all(rep(NA_character_, 3)), NA_character_)
+  expect_identical(.one_or_all(c("red", NA)), c("red", NA))
+  expect_identical(.one_or_all(c(NA, "red")), c(NA, "red"))
+  # a classed vector compares by its values too
+  f <- factor(c("a", "a"))
+  expect_identical(.one_or_all(f), f[1L])
+  expect_identical(.one_or_all(NULL), NULL)
+  expect_identical(.one_or_all("red"), "red")
+})
+
 test_that("shape parts of repeated and missing shapes follow each row", {
   sh <- factor(c("square bare", "circle open", NA, "square bare", "M0 0"))
   sp <- .shape_parts(rep(sh, 3))

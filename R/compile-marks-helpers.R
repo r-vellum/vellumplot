@@ -623,7 +623,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   out <- list()
   plain <- which(!shape %in% .COMPOSITE_SHAPES)
   if (length(plain)) {
-    out <- list(pts(plain, shape[plain]))
+    out <- list(pts(plain, .one_or_all(shape[plain])))
   }
   for (cs in intersect(.COMPOSITE_SHAPES, shape)) {
     hit <- which(shape == cs)
@@ -672,7 +672,16 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # its one value when every element shares it (stored in the grob's gpar, as a
 # single colour always was), else the vector. NULL stays NULL.
 .one_or_all <- function(v) {
-  if (length(v) > 1L && length(unique(v)) == 1L) v[1L] else v
+  if (length(v) <= 1L) {
+    return(v)
+  }
+  # Comparing with the first value skips the hashing `unique()` does over a
+  # million colours. A vector with a missing value takes `unique()`, which
+  # counts NA as one value, and so does a classed one, whose `!=` may mean
+  # something else.
+  plain <- is.atomic(v) && !is.object(v) && !anyNA(v)
+  same <- if (plain) !any(v != v[1L]) else length(unique(v)) == 1L
+  if (same) v[1L] else v
 }
 
 # Per-element opacities as a grob constructor's `alpha` takes them, or NULL
