@@ -19,7 +19,7 @@ NULL
 #     slot -- never silently dropped. A constructor-built pattern fill is
 #     written as its recipe (`.pattern_to_ir()`). The one documented exception
 #     is theme element customisation, which is styling orthogonal to the data
-#     spec: it is dropped with a warning and the preset name is kept (see
+#     spec: it is dropped with a warning and the preset is kept (see
 #     `.theme_to_ir`).
 #   * Channels hold rlang quosures. The IR stores the *expression text* (via
 #     `as_label()`), not the quosure -- the captured environment is dropped. This
@@ -1734,7 +1734,9 @@ NULL
 # --- theme ------------------------------------------------------------------
 
 # Theme is styling, orthogonal to the data spec. It round-trips by *preset name*
-# (tagged on each theme_*() output) plus the plain scalar settings. Element-level
+# (tagged on each theme_*() output), the preset constructor's arguments that
+# differ from its defaults (`base_size`, `base_family`), plus the plain scalar
+# settings. Element-level
 # customisation (custom `element_*()` overrides, a sketch) is dropped with a
 # warning -- it cannot be expressed in a portable spec, and is not what an LLM /
 # Vega-Lite consumer needs.
@@ -1766,16 +1768,22 @@ NULL
   })
   # keep only plain settings (all are, defensively).
   settings <- settings[vapply(settings, .is_plain, logical(1))]
-  out <- list(preset = preset, settings = settings)
+  out <- list(preset = preset)
+  preset_args <- attr(theme, "vp_preset_args")
+  if (length(preset_args)) {
+    out$preset_args <- preset_args
+  }
+  out$settings <- settings
   if (deferred) {
     out$deferred <- TRUE
   }
   out
 }
 
-# The pristine theme a preset name builds (before any user customisation), used
-# to rebuild on read and to detect dropped customisations on write.
-.preset_theme <- function(preset) {
+# The pristine theme a preset name and its constructor arguments build (before
+# any user customisation), used to rebuild on read and to detect dropped
+# customisations on write.
+.preset_theme <- function(preset, args = NULL) {
   builder <- switch(
     preset,
     gray = theme_gray,
@@ -1789,10 +1797,57 @@ NULL
     cyberpunk = theme_cyberpunk,
     theme_gray
   )
-  builder(vplot(data.frame()))@theme
+  do.call(builder, c(list(vplot(data.frame())), args))@theme
 }
 
-.theme_from_ir <- function(rec) {
+# The preset constructor arguments a theme record carries, checked: only
+# `base_size` (a positive number) and `base_family` (a string).
+.preset_args_from_ir <- function(args, trusted = TRUE) {
+  if (is.null(args) || !length(args)) {
+    return(NULL)
+  }
+  where <- "theme$preset_args"
+  refuse <- function(what) {
+    if (!trusted) {
+      .unsafe_spec(where, what)
+    }
+    cli::cli_abort(
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  if (!trusted) {
+    .check_spec_keys(args, c("base_size", "base_family"), where)
+  }
+  if (!is.list(args) || is.null(names(args))) {
+    refuse("it must be a JSON object.")
+  }
+  args <- args[intersect(names(args), c("base_size", "base_family"))]
+  size <- args[["base_size"]]
+  if (
+    !is.null(size) &&
+      !(is.numeric(size) &&
+        length(size) == 1L &&
+        is.finite(size) &&
+        size > 0 &&
+        size <= .MAX_SIZE_ARG)
+  ) {
+    refuse("`base_size` must be one positive number.")
+  }
+  family <- args[["base_family"]]
+  if (
+    !is.null(family) &&
+      !(is.character(family) && length(family) == 1L && !is.na(family))
+  ) {
+    refuse("`base_family` must be one string.")
+  }
+  if (!is.null(size)) {
+    args$base_size <- as.double(size)
+  }
+  args
+}
+
+.theme_from_ir <- function(rec, trusted = TRUE) {
   if (is.null(rec)) {
     return(NULL)
   }
@@ -1819,9 +1874,12 @@ NULL
     }
     return(.theme_add_tweak(NULL, rec$settings, unblank = FALSE))
   }
-  # Rebuild the complete theme from the preset name, then merge the scalar
-  # settings back in.
-  th <- .preset_theme(rec$preset)
+  # Rebuild the complete theme from the preset name and its arguments, then
+  # merge the scalar settings back in.
+  th <- .preset_theme(
+    rec$preset,
+    .preset_args_from_ir(rec[["preset_args"]], trusted)
+  )
   if (length(rec$settings)) {
     th <- .merge_theme(th, rec$settings)
   }
@@ -2153,8 +2211,9 @@ NULL
 #' data column of any other class, such as a `units` or `vctrs` vector, or of
 #' complex or raw values, is refused. The single exception is theme
 #' element customisation, which is styling orthogonal to the data spec: the
-#' theme *preset* name and its scalar settings round-trip, but custom
-#' `element_*()` overrides are dropped with a warning.
+#' theme *preset* name, the `base_size` and `base_family` it was built with,
+#' and its scalar settings round-trip, but custom `element_*()` overrides are
+#' dropped with a warning.
 #'
 #' Row names that are names (as `mtcars`' are) are written with the data
 #' and read back, so [plot_verify()] accepts the original data for a plot
@@ -2424,7 +2483,10 @@ as_spec <- function(plot) {
     # rebuilds from the name, but a brand or user palette is dropped.
     elems <- setdiff(names(pth %||% list()), .theme_setting_names)
     if (length(elems)) {
-      pristine <- .preset_theme(attr(pth, "vp_preset") %||% "gray")
+      pristine <- .preset_theme(
+        attr(pth, "vp_preset") %||% "gray",
+        attr(pth, "vp_preset_args")
+      )
       dropped <- Filter(
         function(nm) !identical(pth[[nm]], pristine[[nm]]),
         elems
@@ -2571,7 +2633,7 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
     p@marginal <- do.call(MarginalSpec, args)
   }
   if (!is.null(spec[["theme"]])) {
-    p@theme <- .theme_from_ir(spec[["theme"]])
+    p@theme <- .theme_from_ir(spec[["theme"]], trusted = trusted)
   }
   if (!trusted) {
     p <- .mark_untrusted(p)

@@ -2674,6 +2674,10 @@ NULL
     attr(th, "vp_tweaks") <- tweaks
     return(th)
   }
+  # Vega-Lite has no preset to rebuild, so the arguments a preset was built
+  # with reach it only through the config block; what that block cannot
+  # carry is judged against the preset's defaults and reported.
+  attr(th, "vp_preset_args") <- NULL
   start <- .vl_theme_start(th)
   for (nm in intersect(names(th), covered)) {
     e <- th[[nm]]
