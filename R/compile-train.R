@@ -1864,11 +1864,30 @@ NULL
     no_data <- is.null(user_lim) &&
       !any(is.finite(suppressWarnings(as.numeric(raw))))
     auto <- NULL
+    fun_breaks <- is.function(user_breaks)
     user_breaks <- .breaks_from_function(
       user_breaks,
       .as_like_time(brng, raw),
       aesthetic
     )
+    # A date or date-time axis takes its breaks as dates or date-times:
+    # plain numbers from a breaks function would be labelled as numbers, so
+    # they abort, as ggplot2's date transforms refuse them.
+    if (
+      fun_breaks &&
+        is_classed &&
+        length(user_breaks) &&
+        !inherits(user_breaks, c("Date", "POSIXt"))
+    ) {
+      cls <- if (inherits(raw, "Date")) "Date" else "POSIXct"
+      cli::cli_abort(
+        c(
+          "The {.arg breaks} function of the {.field {aesthetic}} scale must return {.cls {cls}} values.",
+          i = "It returned {.obj_type_friendly {user_breaks}}."
+        ),
+        call = NULL
+      )
+    }
     braw <- if (!is.null(user_breaks)) {
       user_breaks
     } else if (no_data) {
@@ -2457,6 +2476,8 @@ NULL
   ) {
     levs <- c(levs, "NA")
     na_pos <- length(levs)
+    # an NA break ticks that trailing "NA" level, as ggplot2 draws it
+    scalespec <- .na_break_as_level(scalespec)
   }
   k <- length(levs)
   domain <- c(0.5, k + 0.5)
@@ -2512,6 +2533,22 @@ NULL
   )
 }
 
+# `scalespec` with an NA among its discrete `breaks` as "NA", the name of the
+# trailing level that holds the missing values (`.train_position_discrete()`),
+# its name (a label, `.discrete_axis_labels()`) kept.
+.na_break_as_level <- function(scalespec) {
+  ub <- if (!is.null(scalespec)) scalespec@breaks
+  if (is.null(ub) || isFALSE(ub) || is.function(ub) || !anyNA(ub)) {
+    return(scalespec)
+  }
+  nm <- names(ub)
+  ub <- as.character(ub)
+  ub[is.na(ub)] <- "NA"
+  names(ub) <- nm
+  scalespec@breaks <- ub
+  scalespec
+}
+
 # The levels a discrete scale's `limits` function keeps of the trained levels
 # `levs`: its result as text, or an error naming the scale when it returns
 # something that cannot name levels.
@@ -2536,7 +2573,7 @@ NULL
 .discrete_axis_labels <- function(levs, scalespec, aesthetic) {
   ul <- if (!is.null(scalespec)) scalespec@labels else NULL
   if (is.null(ul)) {
-    return(.na_level_text(levs))
+    return(.named_break_labels(levs, scalespec) %||% .na_level_text(levs))
   }
   if (is.function(ul)) {
     # levels from a numeric column reach the function as numbers, so
@@ -2571,6 +2608,24 @@ NULL
   lab <- .match_labels(ul, ub, aesthetic)
   ticked <- levs %in% ub
   .splice_labels(levs, ticked, lab[match(levs[ticked], ub)])
+}
+
+# Named discrete `breaks` with no `labels` label the levels they tick by
+# their names, as in ggplot2 (a break without a name gets an empty label);
+# NULL when the breaks carry no names.
+.named_break_labels <- function(levs, scalespec) {
+  ub <- if (!is.null(scalespec)) scalespec@breaks
+  if (is.null(names(ub)) || is.function(ub)) {
+    return(NULL)
+  }
+  nm <- names(ub)
+  nm[is.na(nm)] <- ""
+  hit <- levs %in% as.character(ub)
+  .splice_labels(
+    .na_level_text(levs),
+    hit,
+    nm[match(levs[hit], as.character(ub))]
+  )
 }
 
 # The levels with the labels `lab` put in place of those at `hit`; a list

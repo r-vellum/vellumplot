@@ -4497,6 +4497,14 @@ scale_edge_alpha <- function(
     ub[ub %in% all_levels]
   }
   ul <- if (!is.null(scalespec)) scalespec@labels else NULL
+  # named breaks with no labels label their keys by their names, as in
+  # ggplot2 (a break without a name gets an empty label)
+  named_ub <- if (!is.null(scalespec)) scalespec@breaks
+  if (is.null(ul) && !is.null(names(named_ub))) {
+    nm <- names(named_ub)
+    nm[is.na(nm)] <- ""
+    ul <- nm[match(levels, as.character(named_ub))]
+  }
   if (is.function(ul)) {
     ul <- ul(levels)
   } else if (!is.null(names(ul))) {
