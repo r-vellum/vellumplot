@@ -37,19 +37,23 @@ plot_data_uri(
 
 - width, height:
 
-  Optional size override in inches.
+  Optional size override in `units`; `NULL` (default) keeps the plot's
+  own size. Both formats lay the plot out at this size.
 
 - dpi:
 
-  For `format = "png"`, the render resolution.
+  For `format = "png"`, the render resolution (the plot's own when
+  `NULL`), which also converts a size in pixels. An SVG counts pixels at
+  the plot's own resolution.
 
 - ...:
 
-  Passed to
+  Further arguments: `units` (`"in"`, the default, `"cm"`, `"mm"` or
+  `"px"`) for either format, then the other arguments of
   [`plot_svg()`](https://r-vellum.github.io/vellumplot/reference/plot_svg.md)
-  (svg) or
+  for `"svg"` (such as `scaling`, `text` or `recolor`) or of
   [`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)
-  (png).
+  for `"png"` (such as `scale` or `cvd`).
 
 ## Value
 

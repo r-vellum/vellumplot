@@ -103,15 +103,21 @@ accepts).</p></dd>
 
 
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>
-<dd><p>Optional size override in inches.</p></dd>
+<dd><p>Optional size override in <code>units</code>; <code>NULL</code> (default)
+keeps the plot's own size. Both formats lay the plot out at this size.</p></dd>
 
 
 <dt id="arg-dpi">dpi<a class="anchor" aria-label="anchor" href="#arg-dpi"></a></dt>
-<dd><p>For <code>format = "png"</code>, the render resolution.</p></dd>
+<dd><p>For <code>format = "png"</code>, the render resolution (the plot's own
+when <code>NULL</code>), which also converts a size in pixels. An SVG counts pixels
+at the plot's own resolution.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Passed to <code><a href="plot_svg.html">plot_svg()</a></code> (svg) or <code><a href="render_plot.html">render_plot()</a></code> (png).</p></dd>
+<dd><p>Further arguments: <code>units</code> (<code>"in"</code>, the default, <code>"cm"</code>, <code>"mm"</code>
+or <code>"px"</code>) for either format, then the other arguments of <code><a href="plot_svg.html">plot_svg()</a></code>
+for <code>"svg"</code> (such as <code>scaling</code>, <code>text</code> or <code>recolor</code>) or of
+<code><a href="render_plot.html">render_plot()</a></code> for <code>"png"</code> (such as <code>scale</code> or <code>cvd</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
