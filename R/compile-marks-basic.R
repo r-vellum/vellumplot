@@ -332,7 +332,7 @@ NULL
     xy <- .xy_path(scales, xn[o], yn[o])
     scene <- .draw(
       scene,
-      vellum::vl_lines_grob(
+      vellum::new_vl_lines_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),
@@ -737,13 +737,13 @@ NULL
     pid <- unlist(lapply(parts, `[[`, "id"), use.names = FALSE)
     scene <- .draw(
       scene,
-      vellum::vl_path_grob(
+      vellum::new_vl_path_grob(
         px,
         py,
         path_id = pid,
         rule = "evenodd",
         sketch = .sketch_bump(sk, gi),
-        gp = vellum::vl_gpar(
+        gp = .gp_cached(
           fill = .pattern_at(L, scales, i0) %||% .paint_or(L, fo$fill[i0]),
           col = fo$col[i0],
           lwd = .lwd_at(lwv, lwd, i0),
@@ -781,7 +781,7 @@ NULL
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(
       scene,
-      vellum::vl_lines_grob(
+      vellum::new_vl_lines_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),
@@ -821,13 +821,13 @@ NULL
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(
       scene,
-      vellum::vl_path_grob(
+      vellum::new_vl_path_grob(
         xy$x,
         xy$y,
         path_id = ring[idx],
         rule = "evenodd",
         sketch = .sketch_bump(sk, gi),
-        gp = vellum::vl_gpar(
+        gp = .gp_cached(
           fill = fill[idx[1]],
           col = col[idx[1]],
           lwd = if (!is.na(col[idx[1]])) .lwd_at(lwv, lwd, idx[1]),
@@ -1575,11 +1575,11 @@ NULL
     ln <- .xy_path(scales, xn[o], yn[o])
     scene <- .draw(
       scene,
-      vellum::vl_lines_grob(
+      vellum::new_vl_lines_grob(
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, gi + 50L),
-        gp = vellum::vl_gpar(
+        gp = .gp_cached(
           col = cc,
           lwd = .lwd_at(lwv, lwd, idx[1]),
           lty = lty[idx[1]]
@@ -1665,11 +1665,11 @@ NULL
       }))
       scene <- .draw(
         scene,
-        vellum::vl_lines_grob(
+        vellum::new_vl_lines_grob(
           ln$x,
           ln$y,
           sketch = .sketch_bump(sk, gi + 50L),
-          gp = vellum::vl_gpar(
+          gp = .gp_cached(
             col = cc,
             lwd = lw,
             lty = lt,
@@ -1697,7 +1697,7 @@ NULL
         gp = gp
       )
     } else {
-      vellum::vl_path_grob(
+      vellum::new_vl_path_grob(
         do.call(c, lapply(polys, `[[`, "x")),
         do.call(c, lapply(polys, `[[`, "y")),
         path_id = rep(
@@ -2027,7 +2027,7 @@ NULL
     ln <- .xy_path(scales, ex, ey)
     scene <- .draw(
       scene,
-      vellum::vl_lines_grob(
+      vellum::new_vl_lines_grob(
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, gi),

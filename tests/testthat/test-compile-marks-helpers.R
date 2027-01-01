@@ -1117,6 +1117,47 @@ test_that("alpha forces a split", {
   expect_length(g, 2)
 })
 
+test_that("series of connected marks and sf features still check their colour and opacity", {
+  d <- data.frame(x = rep(1:3, 2), y = 1:6, g = rep(1:2, each = 3))
+  scene <- function(p) vellum::as_vellum_scene(p)
+  expect_error(
+    scene(vplot(d) |> mark_line(x = x, y = y, group = g, alpha = 2)),
+    "alpha must be in"
+  )
+  expect_error(
+    scene(
+      vplot(d) |>
+        mark_line(
+          x = x,
+          y = y,
+          group = g,
+          color = I(factor(rep(c("red", "blue"), 3)))
+        )
+    ),
+    "must be a colour"
+  )
+  expect_error(
+    scene(
+      vplot(d) |> mark_line(x = x, y = y, group = g, color = I("notacolour"))
+    ),
+    "invalid colour"
+  )
+  expect_error(
+    scene(vplot(d) |> mark_polygon(x = x, y = y, group = g, alpha = 2)),
+    "alpha must be in"
+  )
+  skip_if_not_installed("sf")
+  cells <- sf::st_make_grid(
+    sf::st_as_sfc(sf::st_bbox(c(xmin = 0, ymin = 0, xmax = 2, ymax = 1))),
+    n = c(2, 1)
+  )
+  s <- sf::st_sf(k = c("a", "b"), geometry = cells)
+  expect_error(
+    scene(vplot(s) |> mark_sf(fill = I("notacolour"))),
+    "invalid colour"
+  )
+})
+
 test_that(".bound_native tolerates NA bounds without an NA-subscript error", {
   sc <- list(domain = c(0, 10), map = function(x) x)
   expect_no_error(out <- vellumplot:::.bound_native(c(-Inf, NA, 5, Inf), sc))

@@ -300,6 +300,27 @@ NULL
   )
 }
 
+# A checked `vl_gpar()` of these arguments, built once per distinct set of
+# values and reused: a layer of thousands of series usually shares a handful
+# of styles, and building and validating a gpar costs more than the rest of a
+# series' grob. The checked constructor still sees every distinct style, so a
+# bad colour or opacity fails as it would without the memo. A gpar is never
+# modified in place, so one object can serve every series.
+.gp_memo <- new.env(parent = emptyenv())
+.gp_cached <- function(...) {
+  args <- list(...)
+  key <- rlang::hash(args)
+  gp <- .gp_memo[[key]]
+  if (is.null(gp)) {
+    gp <- do.call(vellum::vl_gpar, args)
+    if (length(.gp_memo) >= 10000L) {
+      rm(list = ls(.gp_memo, all.names = TRUE), envir = .gp_memo)
+    }
+    assign(key, gp, envir = .gp_memo)
+  }
+  gp
+}
+
 # Resolve a per-group alpha for a `vl_gpar`: `NA` means "no alpha set" (the mark's
 # native opacity), which vellum expects as `NULL` rather than `NA`.
 gp_alpha <- function(a) if (is.na(a)) NULL else a
@@ -307,7 +328,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # The gpar for a filled mark's style group `i` (fill from the group's colour, no
 # stroke, per-group alpha). Shared by the filled marks (band/bar/tile).
 .gp_fill <- function(fill, alpha, i, paint = NULL) {
-  vellum::vl_gpar(
+  .gp_cached(
     fill = paint %||% fill[i],
     col = NA,
     alpha = gp_alpha(alpha[i])
@@ -319,7 +340,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # matching an unset linetype). Shared by the stroked marks
 # (line/step/contour/segment/rug).
 .gp_stroke <- function(col, alpha, i, lwd, lty = NULL) {
-  vellum::vl_gpar(
+  .gp_cached(
     col = col[i],
     lwd = lwd,
     lty = if (is.null(lty)) NULL else lty[i],
@@ -995,9 +1016,15 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
     return(.trans_xy(scales, x, y))
   }
   if (.flipped(scales)) {
-    list(x = vellum::vl_unit(y, "native"), y = vellum::vl_unit(x, "native"))
+    list(
+      x = vellum::new_vl_unit(y, "native"),
+      y = vellum::new_vl_unit(x, "native")
+    )
   } else {
-    list(x = vellum::vl_unit(x, "native"), y = vellum::vl_unit(y, "native"))
+    list(
+      x = vellum::new_vl_unit(x, "native"),
+      y = vellum::new_vl_unit(y, "native")
+    )
   }
 }
 
