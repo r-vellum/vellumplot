@@ -79,12 +79,10 @@ values, as in ggplot2 (on a reversed \code{y}, the 0.25 line is the upper
 quartile of the data). Needs the \pkg{quantreg} package.
 }
 \examples{
-\donttest{
 if (requireNamespace("quantreg", quietly = TRUE)) {
   vplot(mtcars) |>
     mark_point(x = disp, y = mpg) |>
     mark_quantile(x = disp, y = mpg)
-}
 }
 }
 \seealso{
