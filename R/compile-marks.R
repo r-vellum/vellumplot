@@ -174,8 +174,11 @@ NULL
   # whole-page Figure carrying `plot_alt()`. `id`/`keys` are untouched, so
   # provenance and interactivity are unchanged; an emitter that set its own role
   # (e.g. "grid") keeps it.
+  # `role` and `id` take any value, so they are set without revalidating the
+  # whole grob, which costs more than building it with the unchecked
+  # constructors when a layer draws thousands of grobs.
   if (is.null(grob@role)) {
-    grob@role <- "presentation"
+    S7::prop(grob, "role", check = FALSE) <- "presentation"
   }
   # Per-element interactivity. Attach the data
   # key + tooltip/hover metadata only when the emitter refined `rows` to *this*
@@ -259,7 +262,7 @@ NULL
   }
   id <- .provenance_record(rows = rows, grob = grob)
   if (!is.null(id)) {
-    grob@id <- id
+    S7::prop(grob, "id", check = FALSE) <- id
     # provenance_join()'s compile: vl_scene_model() lists the elements of an
     # unkeyed label or single shape only when it has keys, so an unkeyed mark
     # takes stand-in keys here, after its record is made, and

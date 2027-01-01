@@ -24,7 +24,11 @@ NULL
     xn <- xy[[1]]
     yn <- xy[[2]]
   }
-  band_x <- scales[[if (hz) "y" else "x"]]$band_width %||% .resolution(xn)
+  # Only jitter and sina read the band; finding it sorts every distinct x, a
+  # noticeable share of a large scatter's compile, so other points skip it.
+  band_x <- if (L$position %in% c("jitter", "jitterdodge", "sina")) {
+    scales[[if (hz) "y" else "x"]]$band_width %||% .resolution(xn)
+  }
   # jitterdodge first offsets each element into its group's dodged slot, then
   # jitters it. As in ggplot2, the default jitter is 40% of the resolution
   # divided by (the most groups at any x of the whole layer + 2), and none
@@ -328,7 +332,7 @@ NULL
     xy <- .xy_path(scales, xn[o], yn[o])
     scene <- .draw(
       scene,
-      vellum::vl_lines_grob(
+      vellum::new_vl_lines_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),
@@ -733,13 +737,13 @@ NULL
     pid <- unlist(lapply(parts, `[[`, "id"), use.names = FALSE)
     scene <- .draw(
       scene,
-      vellum::vl_path_grob(
+      vellum::new_vl_path_grob(
         px,
         py,
         path_id = pid,
         rule = "evenodd",
         sketch = .sketch_bump(sk, gi),
-        gp = vellum::vl_gpar(
+        gp = .gp_cached(
           fill = .pattern_at(L, scales, i0) %||% .paint_or(L, fo$fill[i0]),
           col = fo$col[i0],
           lwd = .lwd_at(lwv, lwd, i0),
@@ -777,7 +781,7 @@ NULL
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(
       scene,
-      vellum::vl_lines_grob(
+      vellum::new_vl_lines_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),
@@ -817,13 +821,13 @@ NULL
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(
       scene,
-      vellum::vl_path_grob(
+      vellum::new_vl_path_grob(
         xy$x,
         xy$y,
         path_id = ring[idx],
         rule = "evenodd",
         sketch = .sketch_bump(sk, gi),
-        gp = vellum::vl_gpar(
+        gp = .gp_cached(
           fill = fill[idx[1]],
           col = col[idx[1]],
           lwd = if (!is.na(col[idx[1]])) .lwd_at(lwv, lwd, idx[1]),
@@ -1437,9 +1441,18 @@ NULL
   y0 <- if (disc) {
     rep(0, n)
   } else {
-    rep_len(.clamp_baseline(vsc$map(ymin_d), vsc$domain), n)
+    rep_len(.clamp_baseline(.bar_end(ymin_d, vsc), vsc$domain), n)
   }
-  list(y0 = y0, y1 = rep_len(vsc$map(ymax_d), n), discrete = disc)
+  list(y0 = y0, y1 = rep_len(.bar_end(ymax_d, vsc), n), discrete = disc)
+}
+
+# A bar end mapped through its length scale, an infinite end on the panel
+# edge (as ggplot2 draws `y = Inf`) rather than dropped as non-finite.
+.bar_end <- function(v, vsc) {
+  if (isTRUE(vsc$discrete) || !is.numeric(v) || !any(is.infinite(v))) {
+    return(vsc$map(v))
+  }
+  .bound_native(v, vsc)
 }
 
 .emit_bar <- function(scene, L, scales) {
@@ -1571,11 +1584,11 @@ NULL
     ln <- .xy_path(scales, xn[o], yn[o])
     scene <- .draw(
       scene,
-      vellum::vl_lines_grob(
+      vellum::new_vl_lines_grob(
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, gi + 50L),
-        gp = vellum::vl_gpar(
+        gp = .gp_cached(
           col = cc,
           lwd = .lwd_at(lwv, lwd, idx[1]),
           lty = lty[idx[1]]
@@ -1661,11 +1674,11 @@ NULL
       }))
       scene <- .draw(
         scene,
-        vellum::vl_lines_grob(
+        vellum::new_vl_lines_grob(
           ln$x,
           ln$y,
           sketch = .sketch_bump(sk, gi + 50L),
-          gp = vellum::vl_gpar(
+          gp = .gp_cached(
             col = cc,
             lwd = lw,
             lty = lt,
@@ -1693,7 +1706,7 @@ NULL
         gp = gp
       )
     } else {
-      vellum::vl_path_grob(
+      vellum::new_vl_path_grob(
         do.call(c, lapply(polys, `[[`, "x")),
         do.call(c, lapply(polys, `[[`, "y")),
         path_id = rep(
@@ -2023,7 +2036,7 @@ NULL
     ln <- .xy_path(scales, ex, ey)
     scene <- .draw(
       scene,
-      vellum::vl_lines_grob(
+      vellum::new_vl_lines_grob(
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, gi),

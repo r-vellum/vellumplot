@@ -40,7 +40,9 @@ NULL
     # turns on with a bare `element_line()` is drawn black; the grid is white.
     line = element_line(colour = "black", linewidth = 1),
     panel.grid = element_line(colour = "white"),
-    panel.grid.minor = element_line(linewidth = 0.5),
+    # (half the major grid's width, as in ggplot2, so it follows a thinner
+    # or thicker grid)
+    panel.grid.minor = element_line(linewidth = rel(0.5)),
     axis.ticks = element_line(colour = "grey20"),
     axis.line = element_blank(),
     rect = element_rect(fill = NA, colour = NA),
@@ -376,6 +378,11 @@ NULL
 #'   `panel.spacing` (mm, default 1.6) is the room between facet panels;
 #'   as in ggplot2, `panel.spacing.x` sets it between the panel columns and
 #'   `panel.spacing.y` between the rows (`NULL`: `panel.spacing`).
+#'   Every length among these settings (the margins, spacings, key sizes and
+#'   tick lengths) also takes an absolute grid unit, converted to mm, so
+#'   ported ggplot2 code such as `plot.margin = ggplot2::margin(1, 1, 1, 1,
+#'   "cm")` or `legend.key.size = grid::unit(1, "cm")` works; a relative unit
+#'   (`"npc"`, `"lines"`) has no fixed length and is refused.
 #'   `strip.clip` sets whether facet strip text is clipped to its strip, as
 #'   in ggplot2: `"inherit"` (the default) and `"on"` clip it at the strip's
 #'   edge; `"off"` lets it run past the strip (a neighbouring strip drawn
@@ -428,7 +435,7 @@ NULL
 theme_gray <- function(plot, base_size = 11, base_family = "") {
   .check_themeable(plot)
   plot@theme <- .theme_gray_complete(base_size, base_family)
-  attr(plot@theme, "vp_preset") <- "gray"
+  plot@theme <- .tag_preset(plot@theme, "gray", base_size, base_family)
   plot
 }
 
@@ -447,7 +454,7 @@ theme_minimal <- function(plot, base_size = 11, base_family = "") {
       axis.ticks = element_blank()
     )
   )
-  attr(plot@theme, "vp_preset") <- "minimal"
+  plot@theme <- .tag_preset(plot@theme, "minimal", base_size, base_family)
   plot
 }
 
@@ -468,7 +475,7 @@ theme_bw <- function(plot, base_size = 11, base_family = "") {
       )
     )
   )
-  attr(plot@theme, "vp_preset") <- "bw"
+  plot@theme <- .tag_preset(plot@theme, "bw", base_size, base_family)
   plot
 }
 
@@ -486,7 +493,7 @@ theme_classic <- function(plot, base_size = 11, base_family = "") {
       strip.background = element_blank()
     )
   )
-  attr(plot@theme, "vp_preset") <- "classic"
+  plot@theme <- .tag_preset(plot@theme, "classic", base_size, base_family)
   plot
 }
 
@@ -508,7 +515,7 @@ theme_void <- function(plot, base_size = 11, base_family = "") {
       plot.margin = c(0, 0, 0, 0)
     )
   )
-  attr(plot@theme, "vp_preset") <- "void"
+  plot@theme <- .tag_preset(plot@theme, "void", base_size, base_family)
   plot
 }
 
@@ -527,7 +534,7 @@ theme_light <- function(plot, base_size = 11, base_family = "") {
       strip.background = element_rect(fill = "grey70", colour = NA)
     )
   )
-  attr(plot@theme, "vp_preset") <- "light"
+  plot@theme <- .tag_preset(plot@theme, "light", base_size, base_family)
   plot
 }
 
@@ -544,7 +551,7 @@ theme_dark <- function(plot, base_size = 11, base_family = "") {
       strip.background = element_rect(fill = "grey15", colour = NA)
     )
   )
-  attr(plot@theme, "vp_preset") <- "dark"
+  plot@theme <- .tag_preset(plot@theme, "dark", base_size, base_family)
   plot
 }
 
@@ -557,13 +564,17 @@ theme_linedraw <- function(plot, base_size = 11, base_family = "") {
     list(
       panel.background = element_rect(fill = "white", colour = NA),
       panel.border = element_rect(colour = "black", linewidth = 1),
-      panel.grid = element_line(colour = "black", linewidth = 0.1),
+      # ggplot2's hairline grid: a tenth of the line width, the minor grid
+      # a twentieth
+      panel.grid = element_line(colour = "black"),
+      panel.grid.major = element_line(linewidth = rel(0.1)),
+      panel.grid.minor = element_line(linewidth = rel(0.05)),
       axis.ticks = element_line(colour = "black"),
       axis.text = element_text(colour = "black"),
       strip.background = element_rect(fill = "black", colour = NA)
     )
   )
-  attr(plot@theme, "vp_preset") <- "linedraw"
+  plot@theme <- .tag_preset(plot@theme, "linedraw", base_size, base_family)
   plot
 }
 
@@ -610,9 +621,26 @@ theme_cyberpunk <- function(plot, base_size = 11, base_family = "") {
   # palette is set); they are plain keys, not drawn elements.
   th[["palette"]] <- .NEON_QUAL
   th[["palette.continuous"]] <- .NEON_RAMP
-  attr(th, "vp_preset") <- "cyberpunk"
+  th <- .tag_preset(th, "cyberpunk", base_size, base_family)
   plot@theme <- th
   plot
+}
+
+# Tag a preset's theme with its name and the constructor arguments that
+# differ from the defaults. A spec writes both, so the reader rebuilds the same
+# theme; a default argument is left out, so the spec of a plain preset names
+# only the preset.
+.tag_preset <- function(theme, preset, base_size, base_family) {
+  attr(theme, "vp_preset") <- preset
+  args <- list()
+  if (!isTRUE(base_size == 11)) {
+    args$base_size <- as.double(base_size)
+  }
+  if (!identical(base_family, "")) {
+    args$base_family <- base_family
+  }
+  attr(theme, "vp_preset_args") <- if (length(args)) args
+  theme
 }
 
 #' Hand-drawn plot theme
@@ -717,7 +745,7 @@ theme_sketch <- function(
 #' @rdname theme_gray
 #' @export
 theme <- function(plot, ...) {
-  args <- rlang::list2(...)
+  args <- .theme_lengths_to_mm(rlang::list2(...))
   .validate_theme_args(args)
   # A composition carries its own figure-level theme (title bands, collected
   # legend, panel spacing, tags); merge onto its base like a plot's.

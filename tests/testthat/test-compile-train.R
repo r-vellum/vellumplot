@@ -922,7 +922,7 @@ test_that("a secondary axis on a log10 scale gets log breaks, placed exactly", {
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(
-      trans = "log10",
+      transform = "log10",
       sec.axis = sec_axis(~ . * 2.20462, name = "lb")
     )
   sec <- train_scales(p)$x$sec
@@ -1158,7 +1158,7 @@ test_that("infinite positions sit on the panel edge", {
   rv <- build_panels(
     vplot(d) |>
       mark_point(x = x, y = y) |>
-      scale_x_continuous(trans = "reverse")
+      scale_x_continuous(transform = "reverse")
   )$scales$x
   expect_equal(rv$map(Inf), rv$domain[1])
   # a value a transform cannot show (0 on log10) is still dropped, not moved,
@@ -1167,7 +1167,7 @@ test_that("infinite positions sit on the panel edge", {
     lg <- build_panels(
       vplot(data.frame(x = c(0, 1, 10), y = 1:3)) |>
         mark_point(x = x, y = y) |>
-        scale_x_continuous(trans = "log10")
+        scale_x_continuous(transform = "log10")
     )$scales$x,
     "Removed 1 row"
   )
@@ -1248,7 +1248,7 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
   rec <- scales::transform_reciprocal()
   d <- data.frame(v = c(0.5, 1, 2, 4))
   sc <- build_panels(
-    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(transform = rec)
   )$scales
   expect_equal(sc$x$map(c(Inf, -Inf)), range(sc$x$domain))
   # a single value reads the direction around it, whatever the padding
@@ -1258,7 +1258,7 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
     b <- build_panels(
       vplot(data.frame(v = v)) |>
         mark_ecdf(x = v) |>
-        scale_x_continuous(trans = rec)
+        scale_x_continuous(transform = rec)
     )
     expect_equal(b$scales$x$map(c(Inf, -Inf)), range(b$scales$x$domain))
     val <- b$panels[[1]]$resolved[[1]]$values
@@ -1270,13 +1270,13 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
   sc <- build_panels(
     vplot(data.frame(v = -c(0.5, 1, 2))) |>
       mark_ecdf(x = v) |>
-      scale_x_continuous(trans = rec)
+      scale_x_continuous(transform = rec)
   )$scales
   expect_equal(sc$x$map(c(Inf, -Inf)), range(sc$x$domain))
   # the drawn step runs from the left panel edge to the right one, at 0 on
   # the left and 1 on the right
   s <- vellum::as_vellum_scene(
-    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+    vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(transform = rec)
   )
   n <- vellum:::.resolved_nodes(s)
   n <- n[n$kind == "lines", , drop = FALSE]
@@ -1292,7 +1292,7 @@ test_that("an infinite position on a reciprocal axis sits on the panel edge its 
   )
   # ggplot2 pads in transformed units: y = 0 at -Inf (the left edge), y = 1
   # at Inf (the right edge); vellumplot's data-unit padding lands there too
-  p <- vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(trans = rec)
+  p <- vplot(d) |> mark_ecdf(x = v) |> scale_x_continuous(transform = rec)
   b <- build_panels(p)
   v <- b$panels[[1]]$resolved[[1]]$values
   at <- b$scales$x$map(v$x)
@@ -1761,7 +1761,9 @@ test_that("a mapped size trains a size scale and is used by points", {
 
 test_that("a log-scaled bar drops the 0 baseline instead of erroring", {
   d <- data.frame(x = c("a", "b", "c"), y = c(10, 100, 1000))
-  p <- vplot(d) |> mark_bar(x = x, y = y) |> scale_y_continuous(trans = "log10")
+  p <- vplot(d) |>
+    mark_bar(x = x, y = y) |>
+    scale_y_continuous(transform = "log10")
   expect_renders(p)
   ysc <- build_panels(p)$scales$y
   expect_true(all(is.finite(ysc$domain)))
@@ -1783,7 +1785,7 @@ test_that("numeric axes compute their breaks over the padded range, as ggplot2",
   r <- vplot(d) |> mark_point(x = x, y = y)
   expect_identical(train_scales(r)$x$labels, c("0", "10", "20", "30", "40"))
   expect_identical(
-    train_scales(r |> scale_x_continuous(trans = "sqrt"))$x$labels,
+    train_scales(r |> scale_x_continuous(transform = "sqrt"))$x$labels,
     c("10", "20", "30", "40", "50")
   )
   # no padding, no breaks beyond the data
@@ -1805,12 +1807,12 @@ test_that("a sqrt axis padded below zero computes its breaks from 0, as ggplot2"
   expect_identical(sc$labels, c("0", "2500", "5000", "7500"))
   expect_equal(sc$breaks, sqrt(c(0, 2500, 5000, 7500)))
   expect_identical(
-    train_scales(p |> scale_y_continuous(trans = "sqrt"))$y$labels,
+    train_scales(p |> scale_y_continuous(transform = "sqrt"))$y$labels,
     c("0", "2500", "5000", "7500")
   )
   expect_identical(
     train_scales(
-      p |> scale_y_continuous(trans = scales::transform_sqrt())
+      p |> scale_y_continuous(transform = scales::transform_sqrt())
     )$y$labels,
     c("0", "2500", "5000", "7500")
   )
@@ -1892,7 +1894,7 @@ test_that("a break at either end of the data range is kept on log2, log10 and sq
       # ... and the axis keeps it (unpadded, so the end is the range's)
       p <- vplot(data.frame(x = x, y = 1:2)) |>
         mark_point(x = x, y = y) |>
-        scale_x_continuous(trans = tn, expand = c(0, 0))
+        scale_x_continuous(transform = tn, expand = c(0, 0))
       xsc <- build_panels(p)$scales$x
       expect_true(
         any(abs(xsc$breaks - tr$transform(end)) < 1e-9),

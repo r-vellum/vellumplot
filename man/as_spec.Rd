@@ -74,8 +74,9 @@ is written as its numbers with its units and read back as a duration. A
 data column of any other class, such as a \code{units} or \code{vctrs} vector, or of
 complex or raw values, is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
-theme \emph{preset} name and its scalar settings round-trip, but custom
-\verb{element_*()} overrides are dropped with a warning.
+theme \emph{preset} name, the \code{base_size} and \code{base_family} it was built with,
+and its scalar settings round-trip, but custom \verb{element_*()} overrides are
+dropped with a warning.
 
 Row names that are names (as \code{mtcars}' are) are written with the data
 and read back, so \code{\link[=plot_verify]{plot_verify()}} accepts the original data for a plot

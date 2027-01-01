@@ -102,6 +102,33 @@ test_that("render_spec validates and renders an inlined spec", {
   expect_true(file.exists(out))
 })
 
+test_that("render_spec compiles the plot once and writes the checked scene", {
+  skip_if_not_installed("jsonlite")
+  p <- vplot(mtcars[1:10, ]) |> mark_point(x = wt, y = mpg)
+  json <- spec_to_json(p)
+  out <- local_tempfile(fileext = ".svg")
+  compiles <- 0L
+  compile <- vellumplot:::.compile_plot
+  local_mocked_bindings(
+    .compile_plot = function(...) {
+      compiles <<- compiles + 1L
+      compile(...)
+    }
+  )
+  resp <- vellumplot:::.mcp_dispatch(list(
+    id = 9,
+    method = "tools/call",
+    params = list(
+      name = "render_spec",
+      arguments = list(spec = json, out_path = out)
+    )
+  ))
+  expect_false(isTRUE(resp$result$isError))
+  expect_identical(compiles, 1L)
+  expect_true(file.exists(out))
+  expect_identical(readLines(out), strsplit(plot_svg(p), "\n")[[1]])
+})
+
 test_that("render_spec surfaces a bad spec as a tool error, not a crash", {
   skip_if_not_installed("jsonlite")
   resp <- vellumplot:::.mcp_dispatch(list(

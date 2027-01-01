@@ -51,7 +51,7 @@ test_that("expression channels and after_stat round-trip", {
 test_that("scales round-trip (continuous, manual, gradient2)", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
-    scale_x_continuous(trans = "log10", limits = c(1, 6)) |>
+    scale_x_continuous(transform = "log10", limits = c(1, 6)) |>
     scale_color_gradient2(midpoint = 100)
   s1 <- as_spec(p)
   s2 <- as_spec(from_spec(s1))
@@ -217,7 +217,7 @@ test_that("secondary axes and their guides round-trip through JSON", {
       ),
     base |>
       scale_y_continuous(
-        trans = "log10",
+        transform = "log10",
         sec.axis = sec_axis(
           scales::transform_log10(),
           breaks = c(1, 2),
@@ -567,7 +567,7 @@ test_that("a JSON round-trip renders identically across constructors", {
         labels = c("a", "b", "c")
       ),
     scale_expand = pt |> scale_x_continuous(expand = c(0, 1)),
-    scale_log = pt |> scale_y_continuous(trans = "log10"),
+    scale_log = pt |> scale_y_continuous(transform = "log10"),
     lims = pt |> lims(x = c(1, 6), y = c(10, 40)),
     scale_binned = pt |> scale_x_binned(n = 4),
     # colour / size / alpha / shape scales

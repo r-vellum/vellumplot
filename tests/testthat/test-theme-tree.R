@@ -178,6 +178,49 @@ test_that("rel() resolves against the parent element", {
   expect_snapshot(error = TRUE, rel("a"))
 })
 
+test_that("a rel() line width resolves against the parent element's width", {
+  p <- cars_pts() |>
+    theme(
+      panel.grid.major = element_line(linewidth = 3),
+      panel.grid.major.x = element_line(linewidth = rel(0.5))
+    )
+  rt <- resolved_theme(p@theme)
+  expect_equal(rt[["panel.grid.major.x"]]@linewidth, 1.5)
+  expect_equal(rt[["panel.grid.major.y"]]@linewidth, 3)
+  expect_false(inherits(rt[["panel.grid.major.x"]]@linewidth, "rel"))
+  # over an absolute width in the base theme it scales that width
+  rt <- resolved_theme(
+    (cars_pts() |> theme(line = element_line(linewidth = rel(2))))@theme
+  )
+  expect_equal(rt[["panel.grid.major.x"]]@linewidth, 2)
+  rt <- resolved_theme(
+    (theme_bw(cars_pts()) |>
+      theme(panel.border = element_rect(linewidth = rel(2))))@theme
+  )
+  expect_equal(rt[["panel.border"]]@linewidth, 2)
+  # with no width above it, it scales the width of an unset line
+  rt <- resolved_theme(
+    (cars_pts() |>
+      theme(
+        panel.border = element_rect(colour = "black", linewidth = rel(3))
+      ))@theme
+  )
+  expect_equal(rt[["panel.border"]]@linewidth, 3)
+  expect_false(inherits(rt[["panel.border"]]@linewidth, "rel"))
+})
+
+test_that("a rel() line width is drawn at its resolved width", {
+  p <- cars_pts() |>
+    theme(
+      panel.grid.major = element_line(linewidth = 3),
+      panel.grid.major.x = element_line(linewidth = rel(0.5))
+    )
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
+  widths <- regmatches(svg, gregexpr('stroke-width="[0-9.]+"', svg))[[1]]
+  expect_true('stroke-width="1.5"' %in% widths)
+  expect_true('stroke-width="3"' %in% widths)
+})
+
 test_that("a text colour still inherits where no preset colour is set", {
   p <- cars_pts() |> theme(text = element_text(colour = "red"))
   rt <- resolved_theme(p@theme)

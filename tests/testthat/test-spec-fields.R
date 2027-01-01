@@ -211,7 +211,7 @@ test_that("the report counts rows not shown per layer, and why", {
   )
   p <- vplot(df) |>
     mark_point(x = x, y = y) |>
-    scale_y_continuous(trans = "log10", limits = c(1, 50), oob = "keep") |>
+    scale_y_continuous(transform = "log10", limits = c(1, 50), oob = "keep") |>
     mark_line(x = x, y = x)
   d <- suppressWarnings(spec_diagnose(p))
   expect_true(d$ok) # rows not shown are a warning, not a failure
@@ -235,7 +235,7 @@ test_that("the report counts rows not shown per layer, and why", {
   dflt <- suppressWarnings(spec_diagnose(
     vplot(df) |>
       mark_point(x = x, y = y) |>
-      scale_y_continuous(trans = "log10", limits = c(1, 50))
+      scale_y_continuous(transform = "log10", limits = c(1, 50))
   ))$report
   expect_identical(c(dflt$limits, dflt$dropped, dflt$oob), c(1L, 3L, 0L))
 })
@@ -698,4 +698,17 @@ test_that("a row both off a log axis and missing its size keeps its first reason
     vplot(df) |> mark_point(x = x, y = y, size = s) |> scale_x_log10()
   ))$report
   expect_identical(c(r$transform, r$missing, r$dropped), c(1L, 0L, 1L))
+})
+
+test_that("spec_diagnose() keeps the scene of its dry-run compile only when the spec is fine", {
+  p <- vplot(mtcars[1:10, ]) |> mark_point(x = wt, y = mpg)
+  good <- spec_diagnose(spec_to_json(p), data = mtcars[1:10, ])
+  expect_true(good$ok)
+  expect_s3_class(attr(good, "scene"), "vellum::vellum_scene")
+  bad <- spec_diagnose(
+    spec_to_json(p),
+    data = data.frame(a = 1)
+  )
+  expect_false(bad$ok)
+  expect_null(attr(bad, "scene"))
 })

@@ -220,10 +220,10 @@
     },
     "scale": {
       "type": "object",
-      "required": ["aesthetic", "type"],
+      "required": ["aesthetic"],
       "properties": {
         "aesthetic": { "enum": ["x", "y", "color", "fill", "size", "shape", "alpha", "linetype", "linewidth", "pattern"] },
-        "type": { "enum": ["continuous", "discrete", "binned", "area", "radius", "identity", "date", "datetime", "time"], "description": "date, datetime and time: a scale of Date, POSIXct or time-of-day values (an axis, or a colour, fill, size or alpha scale)." },
+        "type": { "enum": ["continuous", "discrete", "binned", "area", "radius", "identity", "date", "datetime", "time"], "description": "date, datetime and time: a scale of Date, POSIXct or time-of-day values (an axis, or a colour, fill, size or alpha scale). Left out for a scale that only carries a guide; the type is then inferred from the data." },
         "domain": {
           "anyOf": [
             { "type": "array" },
@@ -364,9 +364,18 @@
     },
     "theme": {
       "type": "object",
-      "description": "Styling by preset name plus scalar settings; custom element overrides do not round-trip.",
+      "description": "Styling by preset name, the preset's arguments and scalar settings; custom element overrides do not round-trip.",
       "properties": {
-        "preset": { "enum": ["gray", "minimal", "bw", "classic", "void", "cyberpunk"] },
+        "preset": { "enum": ["gray", "minimal", "bw", "classic", "void", "light", "dark", "linedraw", "cyberpunk"] },
+        "preset_args": {
+          "type": "object",
+          "description": "The preset constructor's arguments that differ from its defaults; absent when none do.",
+          "properties": {
+            "base_size": { "type": "number", "exclusiveMinimum": 0 },
+            "base_family": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
         "settings": { "type": "object" },
         "deferred": {
           "type": "boolean",
