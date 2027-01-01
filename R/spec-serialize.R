@@ -945,7 +945,12 @@ NULL
 }
 
 .scale_to_ir <- function(s) {
-  out <- list(aesthetic = s@aesthetic, type = s@type)
+  out <- list(aesthetic = s@aesthetic)
+  # A scale that only carries a guide has no type (the compile infers it);
+  # the key is left out rather than written as "", which the schema refuses.
+  if (nzchar(s@type)) {
+    out$type <- s@type
+  }
   where <- paste0("scale(", s@aesthetic, ")$")
   if (!is.null(s@sec_axis)) {
     out$sec_axis <- .sec_axis_to_ir(s@sec_axis, paste0(where, "sec_axis"))
