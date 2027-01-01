@@ -190,13 +190,15 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=selection anim=none
-      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), and cell legends.
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell secondary x axes, cell x-axis titles, and cell legends.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
+      cell-1-axis-x-3
       cell-1-axis-title-y
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-12
+      cell-2-axis-x-3
       cell-2-axis-title-y
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
@@ -207,10 +209,12 @@
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
       model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-2-axis-y-12 (no meta)
+      model cell-2-axis-x-3 (no meta)
       meta cell-1:p1-1:l1: legend=32 cond=32 join=32
       meta cell-2:p1-1:l1: legend=32 cond=32 join=32
       cond: cell-1:pick:color, cell-2:pick:color
@@ -2693,9 +2697,11 @@
       cell-2-axis-x-3
       cell-2-axis-title-x
       cell-3-panel-1-1 {layer-1-point-g6}
+      cell-3-axis-y-4
       cell-3-axis-x-3
       cell-3-axis-title-x
       cell-4-panel-1-1 {layer-1-point-g7}
+      cell-4-axis-y-12
       cell-4-axis-x-3
       cell-4-axis-title-x
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
@@ -2748,10 +2754,12 @@
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
         y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-3-axis-y-4 (no meta)
       model cell-3-axis-x-3 (no meta)
       model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      model cell-4-axis-y-12 (no meta)
       model cell-4-axis-x-3 (no meta)
       meta cell-1:p1-1:l1: legend=15 cond=15 join=15
       meta cell-1:p1-2:l1: legend=4 cond=4 join=4
@@ -2965,16 +2973,19 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
-      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell x-axis titles, cell x tick labels (with their ticks), and cell legends.
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell x-axis titles, and cell legends.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-5
+      cell-1-axis-x-3
       cell-1-axis-title-y
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-panel-1-2 {layer-1-point-g3}
       cell-2-panel-2-1 {layer-1-point-g4}
       cell-2-axis-y-5
       cell-2-axis-y-14
+      cell-2-axis-x-8
+      cell-2-axis-x-10
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -2989,6 +3000,7 @@
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
       model cell-1-axis-y-5 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
@@ -3000,6 +3012,8 @@
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-2-axis-y-5 (no meta)
       model cell-2-axis-y-14 (no meta)
+      model cell-2-axis-x-8 (no meta)
+      model cell-2-axis-x-10 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -3618,7 +3632,7 @@
       case 02 09ecf55a59364fa25d6032fee00e63f9
       case 03 45d74f94cba552c93f8928f0f56538e8
       case 04 bc41f4b2bf31e03712d27277a90b40b2
-      case 05 e4b1da546e1bd2ea503969c45ce396ec
+      case 05 7ba2d37d1b8ae6a8a5d86bf70a244917
       case 06 e824c2ed047d4f6913ab36dc289844ae
       case 07 13937f272979177d3c4e8a51f50b0ff2
       case 08 fbe75c3193e28a22818b5005e683d25b
@@ -3666,7 +3680,7 @@
       case 50 d235b6e4f649f9023d750ca9cc7c33e7
       case 51 3d1e2e499653e5d482f8076371c93c37
       case 52 ee5e8d1aebba1791277753fa042af6ac
-      case 53 3d84b5eef7eebbe9b5bcbe0d5094660c
+      case 53 654e7eb808f105bdbf8e6ba5f3188c8a
       case 54 444691eedcf9bb625436d3b3912f853e b94b7db7d15cc017d715a3aec1dde2fa
       case 55 57c30eee23343363710b66876abb7b98
       case 56 62c23842d1b12ff0425c54e91267e2af f042ff14c5a620a7518910bae6f7ec1a
@@ -3689,7 +3703,7 @@
       case 73 755d6f93b88a795b77a9c6029bf31177
       case 74 99072a214360726c293eccdbd55f4c27
       case 75 2e2a83dfa81941cc5b397ca26482df2c
-      case 76 d3674683ff7f1e065aa1abac0e27b79e
+      case 76 afd0ea815f6d52b9f8469f00a93d1b1b
       case 77 b8a258a685519163342ce5d41cc9dd6e
       case 78 77a746433706a43b5d75472610312c6d
       case 79 16e79cdf86635aad56430cfb318efbb9

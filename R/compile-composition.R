@@ -5130,6 +5130,21 @@ NULL
     blocks = function(lay, dir, kind) {
       .comp_blocks_short(lay, page, dir, kind, nested_plans)
     },
+    # the cells' axis titles and legends left out as too long for their
+    # room even wrapped (`.comp_wrap_titles()`)
+    lost = function(lay) {
+      flags <- c(
+        "ytitle_dropped",
+        "y2title_dropped",
+        "xtitle_dropped",
+        "legend_dropped",
+        "legend_rows_dropped"
+      )
+      unlist(lapply(seq_along(lay$plans), function(i) {
+        on <- vapply(flags, function(f) isTRUE(lay$plans[[i]][[f]]), NA)
+        if (any(on)) paste(i, flags[on])
+      }))
+    },
     # a kind whose labels thin away in every cell that draws them
     # (the solve asks last of the layout it returns, so the cells thinned
     # here are the ones drawn)

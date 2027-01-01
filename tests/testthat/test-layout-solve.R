@@ -304,7 +304,8 @@ test_that("text is measured once per compile", {
 })
 
 test_that("a short plot drops its bottom legend last", {
-  p <- vplot(mtcars, width = 3.72, height = 0.72) |>
+  # (short enough that the axis rows stay out once the legend has gone)
+  p <- vplot(mtcars, width = 3.72, height = 0.4) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     theme(legend.position = "bottom")
   w <- ls_warning(plan <- solved_plan(p))
@@ -315,7 +316,8 @@ test_that("a short plot drops its bottom legend last", {
 })
 
 test_that("a narrow plot drops its y rows, then its legend", {
-  p <- vplot(mtcars, width = 0.92, height = 2.72) |>
+  # (narrow enough that the y rows stay out once the legend has gone)
+  p <- vplot(mtcars, width = 0.4, height = 2.72) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     labs(y = "Miles per gallon")
   w <- ls_warning(plan <- solved_plan(p))
@@ -326,7 +328,7 @@ test_that("a narrow plot drops its y rows, then its legend", {
   margin_mm <- 2 * 5.5 * 25.4 / 72.27
   ext <- .panel_extent(
     plan$tracks,
-    c(w = 0.92 * 25.4 - margin_mm, h = 2.72 * 25.4 - margin_mm)
+    c(w = 0.4 * 25.4 - margin_mm, h = 2.72 * 25.4 - margin_mm)
   )
   expect_gte(ext[["w"]], .PANEL_MIN_MM)
   # under coord_flip() they are the vertical axis's
