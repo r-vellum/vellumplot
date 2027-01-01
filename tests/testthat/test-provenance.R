@@ -432,6 +432,15 @@ test_that("provenance_payload_from_scene() gives the payload of the scene it is 
   expect_identical(pl$sources$plot$data, pl$data)
 })
 
+test_that("provenance_payload_from_scene() refuses a scene that is no vellum scene", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(
+    provenance_payload_from_scene(p, 42),
+    "must\\s+be\\s+a\\s+vellum\\s+scene,\\s+not\\s+a\\s+number"
+  )
+  expect_error(provenance_payload_from_scene(p, p), "as_vellum_scene")
+})
+
 # Feature 3: consuming provenance (provenance_join) + reproducibility manifest.
 
 test_that("provenance_join ties elements to source rows and geometry", {
