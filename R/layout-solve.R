@@ -650,7 +650,7 @@ NULL
   state <- NULL
   lay <- NULL
   cur <- lay_now
-  cur_lost <- lost(cur)
+  cur_lost <- NULL
   for (dir in c("row", "col")) {
     ks <- vapply(
       Filter(function(o) identical(o$dir, dir), taken),
@@ -663,6 +663,10 @@ NULL
     # frees room to spare)
     if (length(ks) < 2L || !grepl("legend_", ks[length(ks)], fixed = TRUE)) {
       next
+    }
+    # (asked only once a direction has a kind to give back)
+    if (is.null(cur_lost)) {
+      cur_lost <- lost(cur)
     }
     for (k in rev(ks[-length(ks)])) {
       st <- replay(c(back, k))

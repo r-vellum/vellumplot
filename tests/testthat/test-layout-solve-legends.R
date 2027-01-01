@@ -890,4 +890,65 @@ test_that("axis rows come back after a legend goes only while the panels stay re
       expect_true(any(drawn_text(s)$label %in% c("10", "20", "30")))
     }
   }
+  # pages so narrow that the y axis would squeeze the panels under the
+  # minimum once the legend has gone: it stays out, and the warning says so
+  b <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    labs(color = strrep("legend ", 15))
+  narrow <- list(
+    plot = S7::set_props(b, width = 0.7, height = 1),
+    cells = hconcat(b, b, width = 1.5, height = 1)
+  )
+  for (nm in names(narrow)) {
+    s <- layout_scene(narrow[[nm]])
+    pn <- drawn_panels(s)
+    expect_gte(min(px_mm(pn$x1 - pn$x0)), min_mm - 1e-6)
+    expect_gte(min(px_mm(pn$y1 - pn$y0)), min_mm - 1e-6)
+    w <- scene_warnings(s)
+    tx <- drawn_text(s)$label
+    if (!any(grepl("y-axis\\s+title", w))) {
+      expect_true("mpg" %in% tx, info = nm)
+    } else {
+      expect_false("mpg" %in% tx, info = nm)
+    }
+    if (!any(grepl("y\\s+tick\\s+labels", w))) {
+      expect_true(any(tx %in% c("15", "20", "25", "30", "35")), info = nm)
+    }
+  }
+})
+
+test_that("an axis row that comes back after a legend goes leaves out no title it had room for", {
+  # the y rows would narrow the panels until the long x title no longer
+  # fits even wrapped: they stay out and the x title is drawn
+  p <- vplot(mtcars, width = 3, height = 2) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    labs(
+      color = strrep("legend ", 15),
+      title = strrep("Title ", 20),
+      x = strrep("x title ", 10),
+      y = strrep("y title ", 10)
+    )
+  s <- layout_scene(p)
+  expect_no_match(scene_warnings(s), "x-axis\\s+title")
+  expect_true(any(startsWith(drawn_text(s)$label, "x title")))
+})
+
+test_that("an axis row that comes back after a figure legend goes takes no room from a nested composition's axes", {
+  b <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    labs(color = strrep("legend ", 15))
+  for (wh in list(c(1, 1), c(1.5, 1), c(1.5, 4))) {
+    s <- layout_scene(hconcat(b, vconcat(b, b), width = wh[1], height = wh[2]))
+    axes <- grep("axis-y-[0-9]+$", scene_panels(s)$name, value = TRUE)
+    # the plot cell's y axis comes back only where the nested cells keep
+    # theirs
+    if (any(startsWith(axes, "cell-1-"))) {
+      expect_true(
+        any(startsWith(axes, "cell-2-")) && any(startsWith(axes, "cell-3-")),
+        info = toString(wh)
+      )
+    }
+    pn <- drawn_panels(s)
+    expect_gte(min(px_mm(pn$x1 - pn$x0)), vellumplot:::.PANEL_MIN_MM - 1e-6)
+  }
 })
