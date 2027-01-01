@@ -492,7 +492,7 @@ NULL
       )
     )
   }
-  rec <- .data_to_ir(df, name = paste0("layer", i))
+  rec <- .data_to_ir(df, name = paste0("layer", i), where = where)
   if (is.null(rec$values)) {
     .unserializable(
       where,
@@ -1844,7 +1844,10 @@ NULL
   rlang::hash(list(names(df), df))
 }
 
-.data_to_ir <- function(df, name = "data") {
+# `where` names the data in a refusal of a column that has no spec form;
+# without it (a manifest, a Vega-Lite export) such a column is written as
+# it is.
+.data_to_ir <- function(df, name = "data", where = NULL) {
   if (is.null(df)) {
     return(NULL)
   }
@@ -1870,6 +1873,7 @@ NULL
     types <- list()
     levs <- list()
     tzs <- list()
+    units <- list()
     for (nm in names(df)) {
       col <- df[[nm]]
       if (inherits(col, "Date")) {
@@ -1879,6 +1883,11 @@ NULL
         # a time of day as its seconds: JSON would write it as text
         types[[nm]] <- "hms"
         cols[[nm]] <- as.numeric(col)
+      } else if (inherits(col, "difftime")) {
+        # a duration as its number, in the units it was given in
+        types[[nm]] <- "difftime"
+        cols[[nm]] <- as.numeric(col)
+        units[[nm]] <- units(col)
       } else if (inherits(col, "POSIXct")) {
         types[[nm]] <- "POSIXct"
         cols[[nm]] <- format(col, "%Y-%m-%d %H:%M:%OS6", tz = "UTC")
@@ -1894,6 +1903,9 @@ NULL
         cols[[nm]] <- as.character(col)
         levs[[nm]] <- levels(col)
       } else {
+        if (!is.null(where)) {
+          .check_plain_column(col, paste0(where, "$values$", nm))
+        }
         types[[nm]] <- typeof(col)
         cols[[nm]] <- col
       }
@@ -1906,9 +1918,43 @@ NULL
     if (length(tzs)) {
       out$value_tz <- tzs
     }
+    if (length(units)) {
+      out$value_units <- units
+    }
   }
   out
 }
+
+# A column the inline writer stores as it is must be a plain logical,
+# number or text vector; any other class or type (a `units` or `vctrs`
+# vector, complex numbers) has no JSON form that reads back, so it is
+# refused rather than written as something else.
+.check_plain_column <- function(col, slot, call = rlang::caller_env()) {
+  cls <- setdiff(oldClass(col), c("AsIs", "glue", "character", "integer64"))
+  if (
+    length(cls) ||
+      !typeof(col) %in% c("logical", "integer", "double", "character")
+  ) {
+    what <- if (length(cls)) {
+      paste0("a column of class ", paste(oldClass(col), collapse = "/"))
+    } else {
+      paste0("a column of type ", typeof(col))
+    }
+    .unserializable(
+      slot,
+      paste0(
+        what,
+        " has no spec form; convert it to numbers, text, a factor, a date ",
+        "or a date-time first."
+      ),
+      call = call
+    )
+  }
+  invisible()
+}
+
+# The units a duration column of a spec may name, those `difftime()` takes.
+.DIFFTIME_UNITS <- c("secs", "mins", "hours", "days", "weeks")
 
 .data_from_ir <- function(rec, supplied, trusted = TRUE) {
   # Supplied data wins whether or not the spec carries a data block -- checked
@@ -1934,6 +1980,7 @@ NULL
   types <- rec$value_types %||% list()
   levs <- rec$value_levels %||% list()
   tzs <- rec$value_tz %||% list()
+  units <- rec$value_units %||% list()
   cols <- lapply(names(rec$values), function(nm) {
     v <- unlist(rec$values[[nm]], use.names = FALSE)
     where <- paste0("data$values$", nm)
@@ -1951,6 +1998,7 @@ NULL
         where,
         trusted
       ),
+      difftime = .difftime_from_ir(v, units[[nm]], nm),
       factor = factor(v, levels = levs[[nm]] %||% unique(v)),
       ordered = factor(v, levels = levs[[nm]] %||% unique(v), ordered = TRUE),
       # JSON collapses integer/logical to double/character on the way out, so
@@ -1977,6 +2025,40 @@ NULL
     ))
   }
   as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+}
+
+# A duration column: its numbers and the units recorded beside them, which
+# must be units `difftime()` takes (seconds when none are recorded).
+.difftime_from_ir <- function(v, units, nm) {
+  units <- units %||% "secs"
+  if (
+    !is.character(units) ||
+      length(units) != 1L ||
+      !units %in% .DIFFTIME_UNITS
+  ) {
+    what <- paste0(
+      "it must be one of ",
+      paste0("\"", .DIFFTIME_UNITS, "\"", collapse = ", "),
+      "."
+    )
+    cli::cli_abort(
+      c(
+        "Cannot read {.field {paste0('data$value_units$', nm)}}.",
+        "x" = "{what}"
+      ),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  if (!is.numeric(v) && !all(is.na(v))) {
+    cli::cli_abort(
+      c(
+        "Cannot read {.field {paste0('data$values$', nm)}}.",
+        "x" = "a duration column must hold numbers."
+      ),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  as.difftime(as.double(v), units = units)
 }
 
 # --- top-level --------------------------------------------------------------
@@ -2019,7 +2101,10 @@ NULL
 #' of day as its seconds) and read back as such; a date-time keeps its time
 #' zone, the session's too (`tz: ""`). A spec's dates must be whole
 #' `YYYY-MM-DD` text and its date-times `YYYY-MM-DD hh:mm:ss` text or epoch
-#' milliseconds; anything else is refused. The single exception is theme
+#' milliseconds; anything else is refused. A duration (`difftime`) column
+#' is written as its numbers with its units and read back as a duration. A
+#' data column of any other class, such as a `units` or `vctrs` vector, or of
+#' complex or raw values, is refused. The single exception is theme
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.
@@ -2224,7 +2309,7 @@ as_spec <- function(plot) {
     height = plot@height,
     dpi = plot@dpi
   )
-  out$data <- .data_to_ir(plot@data)
+  out$data <- .data_to_ir(plot@data, where = "data")
   out$layers <- lapply(seq_along(plot@layers), function(i) {
     L <- plot@layers[[i]]
     rec <- .layer_to_ir(L)
