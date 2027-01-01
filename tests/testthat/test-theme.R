@@ -144,16 +144,58 @@ test_that("layout settings are validated at theme() construction", {
   expect_no_error(theme(p, aspect.ratio = NULL))
 })
 
+test_that("theme() takes lengths as absolute grid units, converted to mm", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  rt <- resolve_of(theme(
+    p,
+    plot.margin = grid::unit(c(1, 1, 1, 1), "cm"),
+    legend.margin = grid::unit(c(2, 4, 2, 4), "mm"),
+    legend.key.size = grid::unit(1, "cm"),
+    panel.spacing = grid::unit(72.27, "pt"),
+    axis.ticks.length = grid::unit(0.5, "cm")
+  ))
+  expect_equal(rt[["plot.margin"]], c(10, 10, 10, 10))
+  expect_equal(rt[["legend.margin"]], c(2, 4, 2, 4))
+  expect_equal(rt[["legend.key.size"]], 10)
+  expect_equal(rt[["panel.spacing"]], 25.4)
+  expect_equal(rt[["axis.ticks.length"]], 5)
+  # a relative unit has no length in mm
+  expect_error(
+    theme(p, plot.margin = grid::unit(1, "npc")),
+    "plot.margin.*absolute\\s+units"
+  )
+  expect_error(
+    theme(p, panel.spacing = grid::unit(1, "lines")),
+    "number\\s+of\\s+mm"
+  )
+  # the unit still has to be the right length
+  expect_error(
+    theme(p, legend.key.size = grid::unit(c(1, 2), "cm")),
+    "legend.key.size"
+  )
+})
+
+test_that("theme() takes a ggplot2::margin() as a plot or legend margin", {
+  skip_if_not_installed("ggplot2")
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  rt <- resolve_of(theme(
+    p,
+    plot.margin = ggplot2::margin(1, 2, 3, 4, "cm"),
+    legend.margin = ggplot2::margin(5.5, 5.5, 5.5, 5.5)
+  ))
+  expect_equal(rt[["plot.margin"]], c(10, 20, 30, 40))
+  expect_equal(rt[["legend.margin"]], rep(5.5 * 25.4 / 72.27, 4))
+  expect_no_error(render_plot(
+    theme(p, plot.margin = ggplot2::margin(1, 1, 1, 1, "cm")),
+    tempfile(fileext = ".svg")
+  ))
+})
+
 test_that("per-side tick lengths take a number of mm or rel()", {
   p <- cars_pts()
   # a negative length points the ticks into the panel, as in ggplot2
   expect_no_error(theme(p, axis.ticks.length.x.bottom = -1))
   expect_no_error(theme(p, axis.ticks.length = -1))
-  # a grid unit is refused at theme(), with the number of mm to give instead
-  expect_error(
-    theme(p, axis.ticks.length = grid::unit(2, "mm")),
-    "number of mm"
-  )
   expect_error(
     theme(p, axis.ticks.length.x.bottom = Inf),
     "axis.ticks.length.x.bottom"
@@ -172,11 +214,6 @@ test_that("per-side tick lengths take a number of mm or rel()", {
   expect_error(
     theme(p, axis.minor.ticks.x.bottom = element_text()),
     "element_line"
-  )
-  # a grid unit gets a message that says what to give instead
-  expect_error(
-    theme(p, axis.ticks.length.x = grid::unit(2, "mm")),
-    "number of mm"
   )
 })
 

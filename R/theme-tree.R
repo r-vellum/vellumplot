@@ -622,6 +622,34 @@ NULL
   base
 }
 
+# The theme settings that are lengths in millimetres.
+.THEME_LENGTHS <- c(
+  names(.TICK_LENGTH_PARENTS),
+  "legend.key.size",
+  "legend.key.width",
+  "legend.key.height",
+  "legend.key.point.min",
+  "legend.spacing",
+  "legend.margin",
+  "panel.spacing",
+  "panel.spacing.x",
+  "panel.spacing.y",
+  "plot.margin"
+)
+
+# theme()'s arguments with every length given as an absolute grid unit (or a
+# `ggplot2::margin()`, which is one) converted to millimetres, as ported
+# ggplot2 code passes them. A relative unit (`npc`, `lines`) has no fixed
+# length and is refused.
+.theme_lengths_to_mm <- function(args, call = rlang::caller_env()) {
+  for (nm in intersect(names(args), .THEME_LENGTHS)) {
+    if (inherits(args[[nm]], "unit")) {
+      args[[nm]] <- .unit_to_mm(args[[nm]], call, arg = nm)
+    }
+  }
+  args
+}
+
 # Validate the named arguments to theme(): each must be a known element slot
 # (with a matching element/blank value) or a known scalar setting.
 .validate_theme_args <- function(args, call = rlang::caller_env()) {

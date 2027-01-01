@@ -764,8 +764,9 @@ print.rel <- function(x, ...) {
 
 # The millimetres in a grid unit vector `u` of absolute units (`pt`,
 # `bigpts`, `mm`, `cm`, `inches`, `picas`, ...); relative units (`npc`,
-# `lines`, `char`) have no fixed length and are refused.
-.unit_to_mm <- function(u, call = rlang::caller_env()) {
+# `lines`, `char`) have no fixed length and are refused, the message naming
+# the argument `arg`.
+.unit_to_mm <- function(u, call = rlang::caller_env(), arg = "margin") {
   mm_per <- c(
     points = 25.4 / 72.27,
     pt = 25.4 / 72.27,
@@ -781,7 +782,10 @@ print.rel <- function(x, ...) {
   type <- grid::unitType(u)
   if (!all(type %in% names(mm_per))) {
     cli::cli_abort(
-      "{.arg margin} must be in absolute units such as {.val pt} or {.val mm}, not {.val {setdiff(type, names(mm_per))}}.",
+      c(
+        "{.arg {arg}} must be in absolute units such as {.val pt} or {.val mm}, not {.val {setdiff(type, names(mm_per))}}.",
+        i = "Give it as a number of mm, or in {.val pt}, {.val cm} or {.val in}."
+      ),
       call = call
     )
   }
