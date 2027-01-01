@@ -655,7 +655,7 @@ NULL
     return(NULL)
   }
   list(
-    data_id = if (!is.null(data_id)) as.character(data_id) else NULL,
+    data_id = if (!is.null(data_id)) .key_text(data_id) else NULL,
     tooltip = tooltip,
     hover_group = hover_group,
     hover_color = hover_color,
@@ -728,6 +728,20 @@ NULL
 
 # Resolve every layer of a spec against its full data.
 .resolve_layers <- function(spec) .resolve_on(spec, spec@data)
+
+# Keys as text, by the rule vellum writes a grob's keys with (it exports no
+# helper for it): a whole double below 2^53, where every whole number is
+# exact, in full, so `1e5` is "100000" like its neighbour 100001 where
+# `as.character()` gives "1e+05"; any other key by `as.character()` (15
+# significant digits for a fraction, "NaN", "Inf", NA).
+.key_text <- function(key) {
+  out <- as.character(key)
+  if (is.double(key)) {
+    w <- is.finite(key) & key == trunc(key) & abs(key) < 2^53
+    out[w] <- sprintf("%.0f", key[w] + 0)
+  }
+  out
+}
 
 # Does layer `L` draw with `.fill_and_outline()` semantics? A dot plot is a
 # point layer whose dots are filled shapes.
