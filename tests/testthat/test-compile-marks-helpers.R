@@ -1070,3 +1070,26 @@ test_that(".bound_native tolerates NA bounds without an NA-subscript error", {
   expect_true(is.na(out[2])) # NA stays NA (row is dropped downstream)
   expect_identical(out[3], 5) # finite value mapped through
 })
+
+test_that("explicit-group series split the same whether a style is given per row or once", {
+  d <- data.frame(
+    x = rep(1:4, 6),
+    y = seq_len(24),
+    g = rep(1:6, each = 4)
+  )
+  L <- vellumplot:::.resolve_layers(
+    vplot(d) |> mark_line(x = x, y = y, group = g)
+  )[[1]]
+  one <- .series_groups(L, L$n, list(col = "black", alpha = 1))
+  per_row <- .series_groups(
+    L,
+    L$n,
+    list(col = rep("black", L$n), alpha = rep(1, L$n))
+  )
+  expect_identical(per_row, one)
+  expect_length(one, 6L)
+  # a style that varies within a series still breaks it into runs
+  runs <- .series_groups(L, L$n, list(col = rep(c("red", "blue"), 12)))
+  expect_length(runs, 12L)
+  expect_true(all(lengths(runs) == 2L))
+})
