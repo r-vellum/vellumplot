@@ -284,6 +284,11 @@ NULL
   }
   sdf <- .stat_time_out(.stat_trans_out(sdf, applied, stat), L_data)
   out <- .merge_stat(L_data, sdf, stat)
+  # a count of a binned axis's bins trains that axis on the rows' own
+  # values (`.stat_count_binned()`)
+  if (identical(stat, "count") && !is.null(attr(L$stat_range$x, "bins"))) {
+    out$binned_seen <- list(x = L_data$values$x)
+  }
   # A `weight` feeds the stat only (`.stat_weights()`): its input-row values
   # describe no output row, train no scale and draw no legend.
   out$values$weight <- NULL
@@ -465,7 +470,7 @@ NULL
     nms[hit] <- .FLIP_NAMES[nms[hit]]
     nms
   }
-  for (f in c("values", "types", "after")) {
+  for (f in c("values", "types", "after", "binned_seen")) {
     if (length(L[[f]])) {
       names(L[[f]]) <- swap(names(L[[f]]))
     }
@@ -654,10 +659,15 @@ NULL
   out <- rep(list(NULL), np)
   # a marginal histogram bins over its panel's range too
   marg <- .marginal_bins(spec)
+  # a count on a binned axis counts the scale's bins
+  binned_axes <- .binned_position_axes(spec)
+  counts <- length(binned_axes) > 0L &&
+    any(vapply(spec@layers, .counts_layer, logical(1)))
   binned <- vapply(
     inputs,
     function(inp) {
       marg ||
+        counts ||
         any(vapply(
           inp,
           function(x) isTRUE(.stat_spec(x$L$stat)$scale_range),
@@ -682,6 +692,14 @@ NULL
       rng <- .stat_scale_range(spec, lays, axis, trans[[axis]])
       if (is.null(rng)) {
         next
+      }
+      if (axis %in% binned_axes) {
+        # the bin edges the scale trains, from the same values
+        attr(rng, "bins") <- .binned_position_breaks(
+          .pre_stat_positions(lays, axis),
+          .scale_for(spec, axis),
+          axis
+        )$breaks
       }
       for (i in sel) {
         out[[i]][[axis]] <- rng
@@ -1932,6 +1950,10 @@ NULL
 # With a `weight`, each row counts its weight (`.stat_weights()`), as in
 # ggplot2; a category with rows keeps its bar even when its weights sum to 0.
 .stat_count <- function(L) {
+  bins <- attr(L$stat_range$x, "bins")
+  if (!is.null(bins)) {
+    return(.stat_count_binned(L, bins))
+  }
   xlevs <- .cat_levels(L$values$x)
   x <- .level_factor(as.character(L$values$x), xlevs)
   grp <- .group_key(L)
@@ -1986,6 +2008,22 @@ NULL
     out$density <- out$prop
     out
   }
+}
+
+# `.stat_count()` on a binned x scale, whose edges are `bins`
+# (`.stat_bin_ranges()`): each row counts in the bin its x falls in, and x
+# comes out as the bins' centres, as ggplot2 maps a binned scale before its
+# stat. The scale trains on the rows' own x values (`L$binned_seen`), so its
+# ticks are those of the same plot with an explicit `y`.
+.stat_count_binned <- function(L, bins) {
+  raw <- L$values$x
+  centres <- .binned_centres(raw, bins)
+  centres[is.na(raw)] <- NA_real_
+  L$values$x <- centres
+  L$stat_range <- NULL
+  out <- .stat_count(L)
+  out$x <- as.numeric(as.character(out$x))
+  out
 }
 
 # Count coincident (x, y) observations (per group), keeping one row per unique

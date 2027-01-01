@@ -2567,13 +2567,11 @@ NULL
   out
 }
 
-# A binned position scale: bin the continuous data, tick at bin boundaries, and
-# map each datum to its bin centre. `band_width` (the bin width) lets mark_bar
-# size bars to a bin; unequal bins use the median width. As in ggplot2, the
-# outer edges of the bins are the scale's limits (the rounded edges of
-# computed bins, or range(data, breaks) around explicit ones) and get no tick
-# unless `show.limits = TRUE` or they are explicit breaks themselves.
-.train_position_binned <- function(aesthetic, raw, scalespec, name) {
+# The bin edges of a binned position scale `scalespec` over the values `raw`
+# of `aesthetic` (`breaks`), with its explicit breaks (`user`, or NULL). The
+# scale's trainer ticks at them, and a count on the binned axis
+# (`.stat_count()`) counts each bin's rows, so both read the one set of edges.
+.binned_position_breaks <- function(raw, scalespec, aesthetic) {
   v <- as.numeric(raw)
   v <- v[is.finite(v)]
   if (!length(v)) {
@@ -2598,9 +2596,34 @@ NULL
   if (length(brks) < 2L) {
     brks <- range(v) + c(-0.5, 0.5)
   }
+  list(breaks = brks, user = ub)
+}
+
+# The centre of the bin (of edges `brks`) each value of `x` falls in; a
+# value outside the edges takes the nearest bin, as the scale draws it.
+.binned_centres <- function(x, brks) {
+  centers <- (brks[-length(brks)] + brks[-1L]) / 2
+  i <- findInterval(
+    as.numeric(x),
+    brks,
+    rightmost.closed = TRUE,
+    all.inside = TRUE
+  )
+  centers[i]
+}
+
+# A binned position scale: bin the continuous data, tick at bin boundaries, and
+# map each datum to its bin centre. `band_width` (the bin width) lets mark_bar
+# size bars to a bin; unequal bins use the median width. As in ggplot2, the
+# outer edges of the bins are the scale's limits (the rounded edges of
+# computed bins, or range(data, breaks) around explicit ones) and get no tick
+# unless `show.limits = TRUE` or they are explicit breaks themselves.
+.train_position_binned <- function(aesthetic, raw, scalespec, name) {
+  bins <- .binned_position_breaks(raw, scalespec, aesthetic)
+  brks <- bins$breaks
+  ub <- bins$user
   lo <- min(brks)
   hi <- max(brks)
-  centers <- (brks[-length(brks)] + brks[-1L]) / 2
   widths <- diff(brks)
   bw <- if (isTRUE(all.equal(max(widths), min(widths)))) {
     widths[1]
@@ -2621,15 +2644,7 @@ NULL
   trained_scale(
     aesthetic,
     "binned",
-    map = function(x) {
-      i <- findInterval(
-        as.numeric(x),
-        brks,
-        rightmost.closed = TRUE,
-        all.inside = TRUE
-      )
-      centers[i]
-    },
+    map = function(x) .binned_centres(x, brks),
     name = name,
     discrete = FALSE,
     band_width = bw,
@@ -4070,7 +4085,9 @@ NULL
     if (!is.null(seen)) {
       vs <- c(vs, list(seen))
     }
-    v <- L$values[[channel]]
+    # a count of a binned axis's bins trains on the rows' values, not the
+    # bin centres it draws at (`.stat_count_binned()`)
+    v <- L$binned_seen[[channel]] %||% L$values[[channel]]
     if (is.null(v)) {
       # (an intercept: it does not decide the axis type,
       # `.time_with_numbers()`)
