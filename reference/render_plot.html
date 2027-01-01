@@ -96,7 +96,10 @@ file extension:</p>
 
 <dl><dt id="arg-plot">plot<a class="anchor" aria-label="anchor" href="#arg-plot"></a></dt>
 <dd><p>A <a href="PlotSpec.html">PlotSpec</a>, a composition, a <code><a href="vtable.html">vtable()</a></code>, or an animation from
-<code><a href="animate.html">animate()</a></code>.</p></dd>
+<code><a href="animate.html">animate()</a></code>. A plot wrapped in <code><a href="free.html">free()</a></code> is drawn as the plot. Anything
+else vellum renders also works, as in <code><a href="plot_svg.html">plot_svg()</a></code>: a ggplot or a grid
+grob (converted at 7 by 7 inches, see <code><a href="https://r-vellum.github.io/vellum/reference/as_vellum.html" class="external-link">vellum::as_vellum()</a></code>) or a vellum
+scene, drawn at its own size.</p></dd>
 
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
@@ -123,8 +126,10 @@ resolution-independent, except to convert a size in pixels.</p></dd>
 <code>"achromatopsia"</code>. Use it to preview how a palette reads for a
 colour-blind viewer (pair with <code><a href="plot_lint.html">plot_lint()</a></code>, which flags low contrast, and
 <code><a href="scale_pattern.html">scale_pattern()</a></code> / <code><a href="pattern_hatch.html">pattern_hatch()</a></code>, which add a redundant non-colour
-encoding). Simulation is raster-only: a <code>.svg</code>, <code>.pdf</code> or <code>.pptx</code> is
-written unsimulated, with a warning.</p></dd>
+encoding). Simulation is raster-only: a <code>.svg</code>, <code>.pdf</code>, <code>.pptx</code> or
+<code>.html</code> file is written unsimulated, with a warning. An <code>.html</code> widget
+also ignores <code>text</code>, and <code>dpi</code> except to convert a size in pixels, with
+the same warning.</p></dd>
 
 
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>

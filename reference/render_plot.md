@@ -35,6 +35,13 @@ render_plot(
   [`vtable()`](https://r-vellum.github.io/vellumplot/reference/vtable.md),
   or an animation from
   [`animate()`](https://r-vellum.github.io/vellumplot/reference/animate.md).
+  A plot wrapped in
+  [`free()`](https://r-vellum.github.io/vellumplot/reference/free.md) is
+  drawn as the plot. Anything else vellum renders also works, as in
+  [`plot_svg()`](https://r-vellum.github.io/vellumplot/reference/plot_svg.md):
+  a ggplot or a grid grob (converted at 7 by 7 inches, see
+  [`vellum::as_vellum()`](https://r-vellum.github.io/vellum/reference/as_vellum.html))
+  or a vellum scene, drawn at its own size.
 
 - path:
 
@@ -70,7 +77,9 @@ render_plot(
   /
   [`pattern_hatch()`](https://r-vellum.github.io/vellumplot/reference/pattern_hatch.md),
   which add a redundant non-colour encoding). Simulation is raster-only:
-  a `.svg`, `.pdf` or `.pptx` is written unsimulated, with a warning.
+  a `.svg`, `.pdf`, `.pptx` or `.html` file is written unsimulated, with
+  a warning. An `.html` widget also ignores `text`, and `dpi` except to
+  convert a size in pixels, with the same warning.
 
 - width, height:
 
