@@ -632,3 +632,67 @@ test_that("a grouped or faceted density exports per group and facet, unstacked",
     json = TRUE
   )))
 })
+
+test_that("a density export reads back as the density stat", {
+  d <- data.frame(
+    len = c(1, 2, 2.5, 3, 5, 1.5, 4, 4.5),
+    g = rep(c("u", "v"), 4),
+    h = rep(c("p", "q"), each = 4)
+  )
+  for (p in list(
+    vplot(d) |> mark_density(x = len),
+    vplot(d) |> mark_density(x = len, bw = 0.5),
+    vplot(d) |> mark_density(x = len, fill = g),
+    vplot(d) |> mark_density(x = len, fill = g, position = "stack"),
+    vplot(d) |> mark_density(x = len, fill = g, position = "fill"),
+    vplot(d) |> mark_line(x = len, colour = g, stat = "density"),
+    vplot(d) |> mark_density(x = len) |> labs(y = "Share"),
+    vplot(d) |> mark_density(x = len) |> labs(y = NULL),
+    vplot(d) |> mark_density(x = len, colour = g) |> facet_wrap(vars(h)),
+    vplot(d) |> mark_density(x = len) |> mark_rug(x = len),
+    vplot(d) |> mark_density(x = log(len))
+  )) {
+    # (an expression channel is reported by the export)
+    vl <- suppressWarnings(spec_to_vegalite(p, json = TRUE))
+    back <- expect_no_warning(spec_from_vegalite(vl))
+    density_layer <- back@layers[[1]]
+    expect_identical(density_layer@stat, "density")
+    expect_false("y" %in% names(density_layer@encoding))
+    expect_identical(plot_svg(back), plot_svg(p))
+  }
+})
+
+test_that("a density transform of another shape reads as the density stat, reporting what it drops", {
+  vl <- list(
+    data = list(values = lapply(c(1, 2, 2.5, 4), function(v) list(a = v))),
+    transform = list(list(density = "a", counts = TRUE)),
+    mark = "area",
+    encoding = list(
+      x = list(field = "value", type = "quantitative"),
+      y = list(field = "density", type = "quantitative")
+    )
+  )
+  expect_warning(back <- spec_from_vegalite(vl), "density\\s+counts")
+  expect_identical(back@layers[[1]]@stat, "density")
+  expect_identical(
+    rlang::as_label(rlang::quo_get_expr(back@layers[[1]]@encoding$x@expr)),
+    "a"
+  )
+})
+
+test_that("a negative or non-numeric density bandwidth is reported and left to the default", {
+  for (bw in list(-1, "wide")) {
+    vl <- list(
+      data = list(values = lapply(c(1, 2, 2.5, 4), function(v) list(a = v))),
+      transform = list(list(density = "a", bandwidth = bw)),
+      mark = "area",
+      encoding = list(
+        x = list(field = "value", type = "quantitative"),
+        y = list(field = "density", type = "quantitative")
+      )
+    )
+    expect_warning(back <- spec_from_vegalite(vl), "density\\s+bandwidth")
+    expect_identical(back@layers[[1]]@stat, "density")
+    expect_null(back@layers[[1]]@stat_params$bw)
+  }
+})

@@ -1203,9 +1203,28 @@ NULL
     .unsafe_spec(where, paste0("`", field, "` cannot name a column."))
   }
   if (!is.null(columns) && !field %in% columns) {
-    .unsafe_spec(where, paste0("`", field, "` is not a column of the data."))
+    .missing_field(where, field)
   }
   invisible()
+}
+
+# A field that names no column of the data is refused, since the name would
+# be looked up outside the data, but it is a mistake in the spec or in the
+# data given with it rather than code: the message says so and does not
+# suggest reading the spec as trusted, which would not help. The condition
+# keeps the class of the other refusals.
+.missing_field <- function(where, field) {
+  what <- paste0("`", field, "` is not a column of the data.")
+  cli::cli_abort(
+    c(
+      "{.field {where}} names a column the data does not have.",
+      "x" = "{what}",
+      "i" = "Check the field name, or supply data that has the column."
+    ),
+    class = c("vellumplot_missing_field", "vellumplot_unsafe_spec"),
+    field = where,
+    call = NULL
+  )
 }
 
 # Check every piece of a spec IR that becomes code, before `from_spec()`
