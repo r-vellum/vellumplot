@@ -326,7 +326,10 @@ scale_colour_gradient2(
   vector that names only some colours is matched by name too, and its
   unnamed colours go unused. Unnamed colours given with explicit
   `breaks` pair with the breaks in order, and a level no break names
-  draws in `na.value`, as in ggplot2.
+  draws in `na.value`, as in ggplot2. Otherwise unnamed colours are
+  taken in level order. Either way, fewer unnamed colours than levels
+  (unused levels kept by `drop = FALSE` included) is an error, as in
+  ggplot2.
 
 - low, high:
 
