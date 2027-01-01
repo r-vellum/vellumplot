@@ -284,7 +284,7 @@ test_that("the not-enough-values error counts levels and names the manual scale"
   expect_match(msg, "scale_linetype_manual\\(values=\\)")
   expect_error(
     .not_enough_abort("shapes", "shape", "scale_shape_manual(values=)", 1, 0),
-    "1\\s+shape\\s+level\\s"
+    "1\\s+shape\\s+level\\s.*at\\s+least\\s+1\\s+shape\\s+via"
   )
 })
 

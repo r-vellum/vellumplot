@@ -1024,16 +1024,11 @@ coord_radial <- function(
     if (length(direction) != 1L || !direction %in% c(1, -1)) {
       cli::cli_abort("{.arg direction} must be {.val 1} or {.val -1}.")
     }
-    cli::cli_warn(
-      c(
-        paste(
-          "The {.arg direction} argument of {.fn coord_radial} is deprecated",
-          "as of ggplot2 4.0.0."
-        ),
-        i = "Please use the {.arg reverse} argument instead."
-      ),
-      .frequency = "regularly",
-      .frequency_id = "vellumplot_coord_radial_direction"
+    lifecycle::deprecate_warn(
+      "0.29.0",
+      "coord_radial(direction)",
+      "coord_radial(reverse)",
+      details = "As in ggplot2 4.0.0, any given `direction` reverses the angle."
     )
     # ggplot2 4 reads any given `direction`, 1 included, as a reversed
     # angle: a reversed radius stays reversed, and every other `reverse`

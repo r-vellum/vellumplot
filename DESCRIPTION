@@ -19,7 +19,7 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.2)
 Imports:
-    cli,
+    cli (>= 3.4.0),
     grDevices,
     farver,
     lifecycle,
@@ -57,7 +57,7 @@ Suggests:
     rmarkdown,
     sf,
     systemfonts (>= 1.2.0),
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.2),
     vctrs,
     vellumwidget,
     withr,
@@ -140,6 +140,7 @@ Collate:
     'select.R'
     'sparkline.R'
     'spec-vegalite.R'
+    'standalone-vellum-checks.R'
     'stat-registry.R'
     'svg.R'
     'table.R'
