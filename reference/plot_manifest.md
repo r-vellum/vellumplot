@@ -21,7 +21,10 @@ plot_manifest(x)
 - x:
 
   A
-  [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
+  [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md),
+  or a
+  [`free()`](https://r-vellum.github.io/vellumplot/reference/free.md)
+  one, whose manifest is its plot's.
 
 ## Value
 
