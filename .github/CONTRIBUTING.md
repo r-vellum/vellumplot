@@ -7,11 +7,16 @@ Before a PR, run `devtools::test()` and format the code with `air format .`.
 ## A PR that needs an unmerged vellum change
 
 vellumplot's CI installs `vellum` as it is on `main`: on pushes and PRs as an
-r-universe binary when r-universe has built the head of `main`, otherwise
-(and on the nightly run) from GitHub source, as the `Remotes:` field in
-`DESCRIPTION` says. A vellumplot PR that builds on a vellum PR that has not
-been merged yet would therefore run against the old vellum, and the tests
-that feature-detect the new vellum would skip or fail.
+r-universe binary when that meets the vellum floor in `DESCRIPTION`,
+otherwise (and on the nightly run) from GitHub source, as the `Remotes:`
+field in `DESCRIPTION` says. r-universe rebuilds `main` an hour or two after
+a merge, so the binary can lag `main`; the job's notice names the commit it
+was built from. A PR that needs a vellum change merged since then: if that
+change bumped the vellum version, raise the floor in `DESCRIPTION`;
+otherwise add `vellum-ref: main` to the PR description (see below). Either
+sends the job to the source build. A vellumplot PR that builds on a vellum
+PR that has not been merged yet would run against the old vellum, and the
+tests that feature-detect the new vellum would skip or fail.
 
 To check such a PR against the vellum branch, put a line like this in the PR
 description (on its own line, anywhere in the text):

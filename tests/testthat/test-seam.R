@@ -129,6 +129,11 @@ test_that("render_plot() warns that an HTML file ignores cvd, text and dpi", {
   expect_no_warning(render_plot(p, f))
   # `dpi` converts a size in pixels, so it is not ignored then
   expect_no_warning(render_plot(p, f, width = 600, units = "px", dpi = 150))
+  # with no size in pixels to convert it is ignored
+  expect_warning(
+    render_plot(p, f, units = "px", dpi = 100),
+    "ignores\\s+`dpi`"
+  )
 })
 
 test_that("render_plot() declines video and animated WebP for any plot", {

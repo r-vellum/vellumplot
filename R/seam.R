@@ -2168,11 +2168,13 @@ render_plot <- function(
   }
   if (identical(ext, "html")) {
     # The widget draws in the browser, at screen resolution and with its
-    # own text, so the raster and text settings do not reach it.
+    # own text, so the raster and text settings do not reach it. `dpi` only
+    # converts a width or height given in pixels.
+    px_size <- identical(units, "px") && (!is.null(width) || !is.null(height))
     ignored <- c(
       cvd = !identical(cvd, "none"),
       text = !identical(text, "native"),
-      dpi = !is.null(dpi) && !identical(units, "px")
+      dpi = !is.null(dpi) && !px_size
     )
     if (any(ignored)) {
       cli::cli_warn(
