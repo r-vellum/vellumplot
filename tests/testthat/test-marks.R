@@ -1020,3 +1020,42 @@ test_that("an aesthetic a mark does not draw still groups its rows, as in ggplot
   L <- .resolve_layers(p)[[1]]
   expect_length(unique(.group_key(L)), 3L)
 })
+
+test_that("a constant alpha outside [0, 1] aborts when the layer is added", {
+  for (a in list(-1, -0.5, 2)) {
+    expect_error(
+      vplot(mtcars) |> mark_bar(x = factor(cyl), alpha = !!a),
+      "alpha`\\s+must\\s+be\\s+a\\s+number\\s+in\\s+\\[0,\\s+1\\]"
+    )
+  }
+  # written as literals, as a user types them
+  expect_error(
+    vplot(mtcars) |> mark_bar(x = factor(cyl), alpha = -1),
+    "must\\s+be\\s+a\\s+number",
+    class = "rlang_error"
+  )
+  expect_error(
+    vplot(mtcars) |> mark_tile(x = cyl, y = gear, alpha = -1),
+    "must\\s+be\\s+a\\s+number"
+  )
+  expect_error(
+    vplot(mtcars) |> mark_tile(x = cyl, y = gear, alpha = "a"),
+    "must\\s+be\\s+a\\s+number"
+  )
+  # the ends and NA (the mark's default) are opacities
+  expect_no_error(vplot(mtcars) |> mark_bar(x = factor(cyl), alpha = 0))
+  expect_no_error(vplot(mtcars) |> mark_bar(x = factor(cyl), alpha = NA))
+  expect_no_error(vplot(mtcars) |> mark_tile(x = cyl, y = gear, alpha = 1))
+})
+
+test_that("a negative number is a constant setting, as a positive one is", {
+  p <- vplot(mtcars) |>
+    mark_text(x = wt, y = mpg, label = cyl, hjust = -0.2, angle = -45)
+  L <- p@layers[[1]]
+  expect_identical(L@params$hjust, -0.2)
+  expect_identical(L@params$angle, -45)
+  expect_false(any(c("hjust", "angle") %in% names(L@encoding)))
+  # a negative position stays a coordinate, as `y = 0` does
+  L <- (vplot(mtcars) |> mark_point(x = wt, y = -1))@layers[[1]]
+  expect_true("y" %in% names(L@encoding))
+})
