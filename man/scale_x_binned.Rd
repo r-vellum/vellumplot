@@ -39,7 +39,7 @@ scale_y_binned(
 (the default) to compute them, or \code{NULL} for no ticks, labels or grid
 lines. As in ggplot2, explicit breaks are framed by \code{range(data, breaks)}:
 every break is kept, and the outer bins run to the data's extremes beyond
-them.}
+them. A function is given the data range and returns the breaks.}
 
 \item{labels}{Explicit boundary labels, \code{\link[=waiver]{waiver()}} (the default) to format
 the boundaries, or \code{NULL} for no tick labels (the ticks stay).}

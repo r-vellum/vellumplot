@@ -564,7 +564,10 @@ derive <- function() structure(list(), class = "derived")
 #'   `breaks = waiver()` (the default) computes the breaks and `breaks = NULL`
 #'   hides them: no ticks, labels or grid lines. As in ggplot2, the breaks
 #'   span the padded axis range (see `expand`), so a break can fall in the
-#'   padding beyond the data; pass `breaks` to choose them yourself. `labels = waiver()`
+#'   padding beyond the data; pass `breaks` to choose them yourself. `breaks`
+#'   may also be a function, such as [scales::breaks_width()], given the axis
+#'   limits in data units (padding included) that returns the breaks, as in
+#'   ggplot2. `labels = waiver()`
 #'   (the default) computes the labels and `labels = NULL` hides them, keeping
 #'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one
 #'   per break) or a labelling function such as [scales::label_percent()],
@@ -1495,7 +1498,9 @@ scale_y_discrete <- function(
 #'   such as `function(x) sub("^0", "", format(x, "%d %b"))`.
 #' @param breaks,labels Explicit break positions / labels (override
 #'   `date_breaks`/`date_labels`); `breaks = NULL` hides the breaks and
-#'   [waiver()] (the default) computes them. `labels` may also
+#'   [waiver()] (the default) computes them. `breaks` may also be a function
+#'   of the axis limits, such as [scales::breaks_width()] (`"2 months"`),
+#'   that returns the break dates. `labels` may also
 #'   be a labelling function of the break dates, such as
 #'   [scales::label_date()]; [waiver()] (the default) formats the dates and
 #'   `NULL` hides the tick labels.
@@ -2093,6 +2098,8 @@ expand_limits <- function(plot, ...) {
 #' @param breaks,labels Explicit legend breaks / labels. `breaks = waiver()`
 #'   (the default) computes the breaks and `breaks = NULL` drops the legend; `labels = waiver()` (the default)
 #'   computes the labels and `labels = NULL` hides them (the keys stay).
+#'   `breaks` may also be a function, such as [scales::breaks_width()],
+#'   given the scale's limits that returns the breaks.
 #'   `labels` may be a vector (one per break) or a labelling function of the
 #'   breaks. The default labels are plain numbers, in scientific notation only
 #'   for extreme breaks, as on [scale_x_continuous()].
@@ -3556,7 +3563,8 @@ scale_colour_distiller <- scale_color_distiller
 #'   default `c(1, 6)` (`c(2, 6)` for the discrete forms), as in ggplot2.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
-#'   them, or `NULL` for no legend.
+#'   them, `NULL` for no legend, or a function, such as
+#'   [scales::breaks_width()], given the scale's limits that returns them.
 #' @param labels Legend labels: a vector (one per break) or a labelling
 #'   function of the breaks, such as [scales::label_comma()]; [waiver()] (the
 #'   default) computes them and `NULL` hides them. For
@@ -3961,7 +3969,8 @@ scale_size_ordinal <- function(
 #'   default `c(0.5, 4)`.
 #' @param limits Data limits `c(min, max)`, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
-#'   them, or `NULL` for no legend.
+#'   them, `NULL` for no legend, or a function, such as
+#'   [scales::breaks_width()], given the scale's limits that returns them.
 #' @param labels Legend labels: a vector (one per break) or a labelling
 #'   function of the breaks, such as [scales::label_comma()]; [waiver()] (the
 #'   default) computes them and `NULL` hides them.
@@ -4141,7 +4150,8 @@ scale_linewidth_identity <- function(plot) {
 #'   default `c(0.3, 3)`.
 #' @param limits Data limits `c(min, max)`, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
-#'   them, or `NULL` for no legend.
+#'   them, `NULL` for no legend, or a function, such as
+#'   [scales::breaks_width()], given the scale's limits that returns them.
 #' @param name Legend title. The default, [waiver()], derives it from the
 #'   encoding; `NULL` draws none.
 #' @param oob What to do with values outside `limits`: `"censor"` (the edge
@@ -4870,7 +4880,8 @@ scale_linetype_identity <- function(plot) {
 #'   default `c(0.1, 1)`.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
-#'   them, or `NULL` for no legend.
+#'   them, `NULL` for no legend, or a function, such as
+#'   [scales::breaks_width()], given the scale's limits that returns them.
 #' @param labels Legend labels: a vector (one per break) or a labelling
 #'   function of the breaks, such as [scales::label_percent()]; [waiver()]
 #'   (the default) computes them and `NULL` hides them.

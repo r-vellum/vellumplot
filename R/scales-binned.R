@@ -120,6 +120,19 @@ NULL
   sort(unique(c(lim[1], brks, lim[2])))
 }
 
+# The limits of a binned colour / size scale, in data units: its `limits`,
+# else the range of the finite values `v`. A `breaks` function is given them.
+.binned_limits <- function(v, scalespec) {
+  rng <- if (length(v)) range(v) else c(NA_real_, NA_real_)
+  dom <- scalespec@domain
+  if (is.null(dom)) {
+    return(rng)
+  }
+  dom <- as.numeric(dom)
+  dom[is.na(dom)] <- rng[is.na(dom)]
+  dom
+}
+
 # The class boundaries of a binned colour / size scale. Explicit `breaks` win:
 # as given for the classic binned scales, and -- for the ggplot2-named ones
 # (`style = "extended"`) -- framed by the limits (or the data range), as
@@ -220,6 +233,11 @@ NULL
   v <- as.numeric(unlist(values, use.names = FALSE))
   has_na <- anyNA(v)
   v <- v[is.finite(v)]
+  scalespec@breaks <- .breaks_from_function(
+    scalespec@breaks,
+    .binned_limits(v, scalespec),
+    aes
+  )
   brks <- .binned_class_breaks(v, scalespec)
   k <- length(brks) - 1L
   if (k < 1L) {
@@ -534,7 +552,9 @@ NULL
 #' @param breaks Explicit class boundaries, overriding `style`/`n`. Under
 #'   `"extended"` the data range is added as the outer boundaries (as ggplot2
 #'   adds its limits); under the other styles they are every boundary (length =
-#'   number of classes + 1). `breaks = NULL` drops the legend.
+#'   number of classes + 1). `breaks = NULL` drops the legend. A function,
+#'   such as [scales::breaks_width()], is given the scale's limits and
+#'   returns the breaks.
 #' @param show.limits Under `"extended"`, also label the outer class
 #'   boundaries: the limits, the data range around explicit `breaks`, or the
 #'   rounded bin edges around computed ones. `FALSE` (default) labels only
@@ -1143,7 +1163,7 @@ scale_colour_viridis_b <- scale_color_viridis_b
 #'   (the default) to compute them, or `NULL` for no ticks, labels or grid
 #'   lines. As in ggplot2, explicit breaks are framed by `range(data, breaks)`:
 #'   every break is kept, and the outer bins run to the data's extremes beyond
-#'   them.
+#'   them. A function is given the data range and returns the breaks.
 #' @param labels Explicit boundary labels, [waiver()] (the default) to format
 #'   the boundaries, or `NULL` for no tick labels (the ticks stay).
 #' @param name Axis title. The default, [waiver()], derives it from the
