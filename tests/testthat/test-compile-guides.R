@@ -224,7 +224,7 @@ test_that("guide_axis_logticks() draws long, mid and short log10 ticks", {
   d <- data.frame(x = c(1, 1000), y = 1:2)
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
-    scale_x_continuous(trans = "log10", guide = guide_axis_logticks())
+    scale_x_continuous(transform = "log10", guide = guide_axis_logticks())
   sc <- vellumplot:::.build_panels(p)$scales$x
   expect_false(is.null(sc$axis_guide$logticks))
   t <- vellumplot:::.log_ticks(sc, sc$axis_guide$logticks)
@@ -252,7 +252,7 @@ test_that("guide_axis_logticks() on a secondary axis places its ticks in the sec
   # a log10 axis with a secondary axis three times its values: the long
   # ticks sit at secondary 1, 10, 100, ..., i.e. primary 1/3, 10/3, ...
   p <- base |>
-    scale_x_continuous(trans = "log10", sec.axis = sec_axis(~ . * 3)) |>
+    scale_x_continuous(transform = "log10", sec.axis = sec_axis(~ . * 3)) |>
     guides(x.sec = guide_axis_logticks())
   sec <- vellumplot:::.build_panels(p)$scales$x$sec
   t <- vellumplot:::.log_ticks(sec, sec$axis_guide$logticks)
@@ -271,7 +271,7 @@ test_that("guide_axis_logticks() on a secondary axis places its ticks in the sec
   expect_equal(tq$pos[tq$len == 2.25], c(1, 10, 100, 1000), tolerance = 1e-3)
   # the right gutter makes room for the long ticks, as the primary's does
   plain <- base |>
-    scale_x_continuous(trans = "log10", sec.axis = sec_axis(~ . * 3))
+    scale_x_continuous(transform = "log10", sec.axis = sec_axis(~ . * 3))
   room <- function(p) {
     sc <- vellumplot:::.build_panels(p)$scales$x
     vellumplot:::.axis_tick_room(plot_theme(p), "x.top", sc$sec, sec = TRUE)

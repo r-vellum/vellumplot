@@ -253,7 +253,7 @@ vplot(df) |>
 
 `scale_x_continuous()` and `scale_y_continuous()` control the axes. By default
 they train from the data with a small expansion; override them to set `limits`,
-apply a `trans` (`"log10"`, `"sqrt"`, `"symlog"`, `"reverse"`), or supply
+apply a `transform` (`"log10"`, `"sqrt"`, `"symlog"`, `"reverse"`), or supply
 explicit `breaks` and `labels`. Categorical axes use `scale_x_discrete()` and
 `scale_y_discrete()`, whose `limits` set the order or subset of levels.
 
@@ -261,7 +261,7 @@ explicit `breaks` and `labels`. Categorical axes use `scale_x_discrete()` and
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
   scale_y_continuous(limits = c(10, 35), breaks = seq(10, 35, 5)) |>
-  scale_x_continuous(trans = "log10", name = "Weight (log scale)")
+  scale_x_continuous(transform = "log10", name = "Weight (log scale)")
 ```
 
 Where `"log10"` cannot go — data that crosses zero or spans positive and negative
@@ -273,7 +273,7 @@ powers of ten.
 signed <- data.frame(v = c(-1000, -100, -10, 0, 10, 100, 1000), y = 1:7)
 vplot(signed) |>
   mark_point(x = v, y = y) |>
-  scale_x_continuous(trans = "symlog")
+  scale_x_continuous(transform = "symlog")
 ```
 
 To set limits without spelling out a whole scale, use the shortcuts `xlim()`,
@@ -313,7 +313,7 @@ vplot(mtcars) |>
 
 ### Scale transform vs display transform
 
-A `scale_*(trans=)` (above) transforms the *data*: it picks its breaks in the
+A `scale_*(transform=)` (above) transforms the *data*: it picks its breaks in the
 transformed space, so a `"log10"` axis is labelled `1, 10, 100`. `coord_trans()`
 instead warps only the *display*, after the scale has trained — the breaks stay at
 their original data values, so the axis keeps those labels but they sit at warped

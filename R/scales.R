@@ -554,12 +554,14 @@ derive <- function() structure(list(), class = "derived")
 #'   function that takes the trained levels and returns those to show, such as
 #'   `rev`, as in ggplot2 (a missing value reaches it as a last `NA` level).
 #'   `NULL` trains from the data.
-#' @param trans Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
+#' @param transform Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
 #'   `"symlog"` (symmetric log --- linear through zero, logarithmic in the tails,
 #'   so signed data and zero/negatives read on one axis), `"reverse"`, any
 #'   other transform name scales knows (`"exp"`, `"reciprocal"`, `"log2"`,
 #'   `"pseudo_log"`, ...), or a [scales::transform_log10()]-style transform
 #'   object.
+#' @param trans Deprecated: use `transform` instead, as
+#'   in ggplot2 3.5 and later.
 #' @param breaks,labels Explicit break positions (data units) and their labels.
 #'   `breaks = waiver()` (the default) computes the breaks and `breaks = NULL`
 #'   hides them: no ticks, labels or grid lines. As in ggplot2, the breaks
@@ -593,7 +595,7 @@ derive <- function() structure(list(), class = "derived")
 #' @param expand Axis padding beyond the data. `NULL` (default) keeps the usual
 #'   5% breathing room; a numeric `c(mult, add)` sets a proportion of the range
 #'   plus a constant (either may be `0`), applied to both ends. Both act in the
-#'   scale's *transformed* space, so on a `trans = "log10"` axis `add` is in log
+#'   scale's *transformed* space, so on a `transform = "log10"` axis `add` is in log
 #'   units (matching how the axis is drawn). Use `expand = c(0, 0)` to clamp the
 #'   axis exactly to the data (e.g. a bar chart's baseline), or `expand = c(0.1,
 #'   0)` for a wider margin.
@@ -632,12 +634,12 @@ derive <- function() structure(list(), class = "derived")
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_continuous(limits = c(0, 6))
-#' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_y_continuous(trans = "sqrt")
+#' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_y_continuous(transform = "sqrt")
 #' @export
 scale_x_continuous <- function(
   plot,
   limits = NULL,
-  trans = "identity",
+  transform = "identity",
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
@@ -645,16 +647,25 @@ scale_x_continuous <- function(
   sec.axis = NULL,
   oob = NULL,
   guide = NULL,
-  minor_breaks = waiver()
+  minor_breaks = waiver(),
+  trans = lifecycle::deprecated()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_continuous"))
+  }
+  if (lifecycle::is_present(trans)) {
+    lifecycle::deprecate_soft(
+      "0.32.0",
+      "scale_x_continuous(trans)",
+      "scale_x_continuous(transform)"
+    )
+    transform <- trans
   }
   plot <- .continuous_position_scale(
     plot,
     "x",
     limits,
-    trans,
+    transform,
     breaks,
     labels,
     name,
@@ -671,7 +682,7 @@ scale_x_continuous <- function(
 scale_y_continuous <- function(
   plot,
   limits = NULL,
-  trans = "identity",
+  transform = "identity",
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
@@ -679,16 +690,25 @@ scale_y_continuous <- function(
   sec.axis = NULL,
   oob = NULL,
   guide = NULL,
-  minor_breaks = waiver()
+  minor_breaks = waiver(),
+  trans = lifecycle::deprecated()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_continuous"))
+  }
+  if (lifecycle::is_present(trans)) {
+    lifecycle::deprecate_soft(
+      "0.32.0",
+      "scale_y_continuous(trans)",
+      "scale_y_continuous(transform)"
+    )
+    transform <- trans
   }
   plot <- .continuous_position_scale(
     plot,
     "y",
     limits,
-    trans,
+    transform,
     breaks,
     labels,
     name,
@@ -703,43 +723,43 @@ scale_y_continuous <- function(
 #' @rdname scale_x_continuous
 #' @description
 #' `scale_x_log10()`, `scale_x_sqrt()` and `scale_x_reverse()` (and their `y`
-#' forms) are shortcuts for `scale_x_continuous(trans = "log10")` and so on,
+#' forms) are shortcuts for `scale_x_continuous(transform = "log10")` and so on,
 #' as in ggplot2; `...` takes the other arguments of `scale_x_continuous()`.
 #' @param ... For the transform shortcuts, further arguments to
-#'   `scale_x_continuous()` / `scale_y_continuous()` (not `trans`).
+#'   `scale_x_continuous()` / `scale_y_continuous()` (not `transform`).
 #' @export
 scale_x_log10 <- function(plot, ...) {
-  scale_x_continuous(plot, ..., trans = "log10")
+  scale_x_continuous(plot, ..., transform = "log10")
 }
 
 #' @rdname scale_x_continuous
 #' @export
 scale_x_sqrt <- function(plot, ...) {
-  scale_x_continuous(plot, ..., trans = "sqrt")
+  scale_x_continuous(plot, ..., transform = "sqrt")
 }
 
 #' @rdname scale_x_continuous
 #' @export
 scale_x_reverse <- function(plot, ...) {
-  scale_x_continuous(plot, ..., trans = "reverse")
+  scale_x_continuous(plot, ..., transform = "reverse")
 }
 
 #' @rdname scale_x_continuous
 #' @export
 scale_y_log10 <- function(plot, ...) {
-  scale_y_continuous(plot, ..., trans = "log10")
+  scale_y_continuous(plot, ..., transform = "log10")
 }
 
 #' @rdname scale_x_continuous
 #' @export
 scale_y_sqrt <- function(plot, ...) {
-  scale_y_continuous(plot, ..., trans = "sqrt")
+  scale_y_continuous(plot, ..., transform = "sqrt")
 }
 
 #' @rdname scale_x_continuous
 #' @export
 scale_y_reverse <- function(plot, ...) {
-  scale_y_continuous(plot, ..., trans = "reverse")
+  scale_y_continuous(plot, ..., transform = "reverse")
 }
 
 # Shared body of scale_x_continuous() / scale_y_continuous() (identical but for
