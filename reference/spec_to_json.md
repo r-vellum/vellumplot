@@ -60,7 +60,9 @@ returns a
 
 Numbers are written in the fewest digits that read back to the same
 double, so inline data, limits and breaks survive a round trip bit for
-bit.
+bit. JSON has no infinity or NaN, so `Inf`, `-Inf` and `NaN` are written
+as the strings `"Inf"`, `"-Inf"` and `"NaN"` and read back as numbers;
+`NA` is written as `null`.
 
 ## Security
 

@@ -161,6 +161,9 @@ milliseconds; anything else is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme <em>preset</em> name and its scalar settings round-trip, but custom
 <code>element_*()</code> overrides are dropped with a warning.</p>
+<p>Row names that are names (as <code>mtcars</code>' are) are written with the data
+and read back, so <code><a href="plot_verify.html">plot_verify()</a></code> accepts the original data for a plot
+read back from a spec; integer row names are not written.</p>
 <p>A layer's own data (a layer's <code>data =</code>, and the layers <code><a href="annotate.html">annotate()</a></code> and
 <code><a href="expand_limits.html">expand_limits()</a></code> add) is written inline on its layer record, as the
 plot's data is, up to the same size; <code>from_spec(data = )</code> replaces only

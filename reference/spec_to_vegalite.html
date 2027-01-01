@@ -496,7 +496,11 @@ the plot, but a Vega-Lite domain is shared by the panels, so the export
 widens every panel and warns that it draws them differently. An
 <code><a href="annotate.html">annotate()</a></code> layer exports as a layer with its own data, as a layer's
 <code>data =</code> does; a <code>"rect"</code> is Vega-Lite's <code>rect</code>, its <code>xmin</code>/<code>xmax</code> and
-<code>ymin</code>/<code>ymax</code> on <code>x</code>/<code>x2</code> and <code>y</code>/<code>y2</code>.</p>
+<code>ymin</code>/<code>ymax</code> on <code>x</code>/<code>x2</code> and <code>y</code>/<code>y2</code>. An annotation at <code>-Inf</code> or <code>Inf</code>
+is drawn at the view's edge, as the plot draws it at the panel's edge, so
+<code>annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)</code> shades
+the full height left of 0; positions that mix infinite and finite values
+across an annotation's rows are reported.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

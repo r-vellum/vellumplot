@@ -122,7 +122,10 @@ returns a <a href="PlotSpec.html">PlotSpec</a>.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Numbers are written in the fewest digits that read back to the same
-double, so inline data, limits and breaks survive a round trip bit for bit.</p>
+double, so inline data, limits and breaks survive a round trip bit for bit.
+JSON has no infinity or NaN, so <code>Inf</code>, <code>-Inf</code> and <code>NaN</code> are written as the
+strings <code>"Inf"</code>, <code>"-Inf"</code> and <code>"NaN"</code> and read back as numbers; <code>NA</code> is
+written as <code>null</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="security">Security<a class="anchor" aria-label="anchor" href="#security"></a></h2>

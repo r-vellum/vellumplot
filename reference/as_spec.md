@@ -108,6 +108,12 @@ element customisation, which is styling orthogonal to the data spec: the
 theme *preset* name and its scalar settings round-trip, but custom
 `element_*()` overrides are dropped with a warning.
 
+Row names that are names (as `mtcars`' are) are written with the data
+and read back, so
+[`plot_verify()`](https://r-vellum.github.io/vellumplot/reference/plot_verify.md)
+accepts the original data for a plot read back from a spec; integer row
+names are not written.
+
 A layer's own data (a layer's `data =`, and the layers
 [`annotate()`](https://r-vellum.github.io/vellumplot/reference/annotate.md)
 and

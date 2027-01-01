@@ -487,7 +487,11 @@ widens every panel and warns that it draws them differently. An
 [`annotate()`](https://r-vellum.github.io/vellumplot/reference/annotate.md)
 layer exports as a layer with its own data, as a layer's `data =` does;
 a `"rect"` is Vega-Lite's `rect`, its `xmin`/`xmax` and `ymin`/`ymax` on
-`x`/`x2` and `y`/`y2`.
+`x`/`x2` and `y`/`y2`. An annotation at `-Inf` or `Inf` is drawn at the
+view's edge, as the plot draws it at the panel's edge, so
+`annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)`
+shades the full height left of 0; positions that mix infinite and finite
+values across an annotation's rows are reported.
 
 ## See also
 
