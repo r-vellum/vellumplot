@@ -74,9 +74,9 @@ vconcat(
 
 - widths, heights:
 
-  Relative panel sizes per column / row (recycled numeric vector), or
-  `NULL` for equal panels. `hconcat()` takes `widths` and `vconcat()`
-  takes `heights`.
+  Relative panel sizes: one weight per column / row, or a single weight
+  for all, or `NULL` for equal panels. `hconcat()` takes `widths` and
+  `vconcat()` takes `heights`.
 
 - guides:
 
