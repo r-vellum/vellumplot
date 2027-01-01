@@ -4132,7 +4132,7 @@ NULL
 # `hi` bands (a nudge along a discrete axis shifts every category, in bands).
 .footprint_cats <- function(L, sc, aes, cats, lo, hi) {
   nud <- L$nudge_native[[aes]] %||% 0
-  pos <- sc$map(.cat_levels(cats)) + nud
+  pos <- sc$map(.cat_values(cats, .cat_levels(cats))) + nud
   # every row censored: no category to extend the axis
   if (!length(pos)) {
     return(NULL)
@@ -4179,7 +4179,7 @@ NULL
   }
   # a ridge rises `height * band` above its category baseline
   nud <- L$nudge_native[[aes]] %||% 0
-  pos <- sc$map(.cat_levels(L$values$y)) + nud
+  pos <- sc$map(.cat_values(L$values$y, .cat_levels(L$values$y))) + nud
   if (!length(pos)) {
     return(NULL)
   }

@@ -900,7 +900,7 @@ test_that("an untrusted spec resolves a transform name only from scales", {
   spec <- as_spec(
     vplot(df) |>
       mark_point(x = wt, y = mpg) |>
-      scale_y_continuous(trans = "log10")
+      scale_y_continuous(transform = "log10")
   )
   # a scale's transform
   evil <- spec

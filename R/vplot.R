@@ -49,13 +49,19 @@ vplot <- function(data, width = 6, height = 4, dpi = 96) {
   p
 }
 
-# A page dimension / resolution must be a single positive finite number.
-# `!is.finite()` rejects NA and Inf (only reached once length == 1, so it never
-# sees a vector).
+# A page dimension / resolution must be a single positive finite number. A
+# value of the wrong type or length is described by its type; a number out of
+# range is printed, since "not a number" would contradict the message.
 .check_dim <- function(x, arg, call = rlang::caller_env()) {
-  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x <= 0) {
+  if (!is.numeric(x) || length(x) != 1L || is.na(x)) {
     cli::cli_abort(
       "{.arg {arg}} must be a single positive number, not {.obj_type_friendly {x}}.",
+      call = call
+    )
+  }
+  if (!is.finite(x) || x <= 0) {
+    cli::cli_abort(
+      "{.arg {arg}} must be a single positive number, not {x}.",
       call = call
     )
   }

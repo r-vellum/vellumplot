@@ -74,11 +74,22 @@ NULL
     g <- paste(g, rep_len(piece, n), sep = "\r")
   }
   fields <- fields[!vapply(fields, is.null, logical(1))]
+  # Recycle each field once, not once per series: with thousands of series a
+  # per-series `rep_len()` copies every full-length field again each time. A
+  # field holding one value throughout is kept as that value, so the per-series
+  # style split skips it.
+  fields <- lapply(fields, function(v) {
+    if (length(v) <= 1L) {
+      v
+    } else if (length(unique(v)) == 1L) {
+      v[1L]
+    } else {
+      rep_len(v, n)
+    }
+  })
   out <- list()
   for (idx in unname(split(seq_len(n), match(g, unique(g))))) {
-    sub <- lapply(fields, function(v) {
-      if (length(v) > 1L) rep_len(v, n)[idx] else v
-    })
+    sub <- lapply(fields, function(v) if (length(v) > 1L) v[idx] else v)
     for (j in .style_groups(length(idx), sub)) {
       out[[length(out) + 1L]] <- idx[j]
     }
@@ -289,6 +300,27 @@ NULL
   )
 }
 
+# A checked `vl_gpar()` of these arguments, built once per distinct set of
+# values and reused: a layer of thousands of series usually shares a handful
+# of styles, and building and validating a gpar costs more than the rest of a
+# series' grob. The checked constructor still sees every distinct style, so a
+# bad colour or opacity fails as it would without the memo. A gpar is never
+# modified in place, so one object can serve every series.
+.gp_memo <- new.env(parent = emptyenv())
+.gp_cached <- function(...) {
+  args <- list(...)
+  key <- rlang::hash(args)
+  gp <- .gp_memo[[key]]
+  if (is.null(gp)) {
+    gp <- do.call(vellum::vl_gpar, args)
+    if (length(.gp_memo) >= 10000L) {
+      rm(list = ls(.gp_memo, all.names = TRUE), envir = .gp_memo)
+    }
+    assign(key, gp, envir = .gp_memo)
+  }
+  gp
+}
+
 # Resolve a per-group alpha for a `vl_gpar`: `NA` means "no alpha set" (the mark's
 # native opacity), which vellum expects as `NULL` rather than `NA`.
 gp_alpha <- function(a) if (is.na(a)) NULL else a
@@ -296,7 +328,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # The gpar for a filled mark's style group `i` (fill from the group's colour, no
 # stroke, per-group alpha). Shared by the filled marks (band/bar/tile).
 .gp_fill <- function(fill, alpha, i, paint = NULL) {
-  vellum::vl_gpar(
+  .gp_cached(
     fill = paint %||% fill[i],
     col = NA,
     alpha = gp_alpha(alpha[i])
@@ -308,7 +340,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # matching an unset linetype). Shared by the stroked marks
 # (line/step/contour/segment/rug).
 .gp_stroke <- function(col, alpha, i, lwd, lty = NULL) {
-  vellum::vl_gpar(
+  .gp_cached(
     col = col[i],
     lwd = lwd,
     lty = if (is.null(lty)) NULL else lty[i],
@@ -612,7 +644,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   out <- list()
   plain <- which(!shape %in% .COMPOSITE_SHAPES)
   if (length(plain)) {
-    out <- list(pts(plain, shape[plain]))
+    out <- list(pts(plain, .one_or_all(shape[plain])))
   }
   for (cs in intersect(.COMPOSITE_SHAPES, shape)) {
     hit <- which(shape == cs)
@@ -623,8 +655,24 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         out <- c(out, list(pts(hit, part, parts[[part]])))
         next
       }
+      # One path per point, as R strokes each glyph on its own: a shared path
+      # would paint overlapping strokes once under a translucent colour and
+      # lose each point's own provenance. What is per point is only the grob;
+      # the offsets are summed for all the points at once, and the points
+      # sharing a style share one gpar.
       m <- length(xy$x)
-      for (k in hit) {
+      nh <- length(hit)
+      at <- rep(hit, each = m)
+      xs <- x[at] + vellum::vl_unit(rep(xy$x, nh) * size[at], "mm")
+      ys <- y[at] + vellum::vl_unit(rep(xy$y, nh) * size[at], "mm")
+      styles <- Filter(Negate(is.null), list(col, fill, alpha, lty))
+      style <- if (length(styles)) {
+        .combo_id(lapply(styles, `[`, hit))
+      } else {
+        rep(1L, nh)
+      }
+      gps <- lapply(match(seq_len(max(style)), style), function(j) {
+        k <- hit[j]
         gk <- gp
         if (!is.null(col)) {
           gk@col <- col[k]
@@ -638,20 +686,23 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         if (!is.null(lty)) {
           gk@lty <- lty[k]
         }
-        out <- c(
-          out,
-          list(list(
-            i = k,
-            grob = vellum::vl_path_grob(
-              x[rep(k, m)] + vellum::vl_unit(xy$x * size[k], "mm"),
-              y[rep(k, m)] + vellum::vl_unit(xy$y * size[k], "mm"),
-              path_id = xy$id,
-              sketch = sketch,
-              gp = gk
-            )
-          ))
+        gk
+      })
+      tri <- vector("list", nh)
+      for (j in seq_len(nh)) {
+        s <- (j - 1L) * m + seq_len(m)
+        tri[[j]] <- list(
+          i = hit[j],
+          grob = vellum::new_vl_path_grob(
+            xs[s],
+            ys[s],
+            path_id = xy$id,
+            sketch = sketch,
+            gp = gps[[style[j]]]
+          )
         )
       }
+      out <- c(out, tri)
     }
   }
   out
@@ -661,7 +712,16 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # its one value when every element shares it (stored in the grob's gpar, as a
 # single colour always was), else the vector. NULL stays NULL.
 .one_or_all <- function(v) {
-  if (length(v) > 1L && length(unique(v)) == 1L) v[1L] else v
+  if (length(v) <= 1L) {
+    return(v)
+  }
+  # Comparing with the first value skips the hashing `unique()` does over a
+  # million colours. A vector with a missing value takes `unique()`, which
+  # counts NA as one value, and so does a classed one, whose `!=` may mean
+  # something else.
+  plain <- is.atomic(v) && !is.object(v) && !anyNA(v)
+  same <- if (plain) !any(v != v[1L]) else length(unique(v)) == 1L
+  if (same) v[1L] else v
 }
 
 # Per-element opacities as a grob constructor's `alpha` takes them, or NULL
@@ -956,9 +1016,15 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
     return(.trans_xy(scales, x, y))
   }
   if (.flipped(scales)) {
-    list(x = vellum::vl_unit(y, "native"), y = vellum::vl_unit(x, "native"))
+    list(
+      x = vellum::new_vl_unit(y, "native"),
+      y = vellum::new_vl_unit(x, "native")
+    )
   } else {
-    list(x = vellum::vl_unit(x, "native"), y = vellum::vl_unit(y, "native"))
+    list(
+      x = vellum::new_vl_unit(x, "native"),
+      y = vellum::new_vl_unit(y, "native")
+    )
   }
 }
 

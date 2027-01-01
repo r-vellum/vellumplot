@@ -40,7 +40,7 @@ NULL
   if (!length(cells)) {
     return(cells)
   }
-  centres <- scales[[axis]]$map(attr(cells, "levels"))
+  centres <- scales[[axis]]$map(attr(cells, "values"))
   for (k in seq_along(cells)) {
     cells[[k]]$centre <- centres[cells[[k]]$level]
     cells[[k]]$share <- 1
@@ -123,7 +123,19 @@ NULL
     }
   }
   attr(cells, "levels") <- levs
+  attr(cells, "values") <- .cat_values(cv, levs)
   cells
+}
+
+# The category values `x` holds at its levels `levs` (from `.cat_levels()`),
+# in their own type, for a position scale to map: a date or time category
+# keeps its class, which its continuous scale reads, where the level's text
+# ("2024-01-01") would map to NA. Other values map as their levels.
+.cat_values <- function(x, levs) {
+  if (!inherits(x, c("Date", "POSIXt"))) {
+    return(levs)
+  }
+  x[match(levs, as.character(x))]
 }
 
 # The width of a layer's boxes, as a fraction of the band: its constant

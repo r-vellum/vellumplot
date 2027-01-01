@@ -63,8 +63,8 @@ grid.}
 
 \item{byrow}{Fill the grid by row (default) or by column.}
 
-\item{widths, heights}{Relative panel sizes per column / row (recycled numeric
-vector), or \code{NULL} for equal panels. \code{hconcat()} takes \code{widths} and
+\item{widths, heights}{Relative panel sizes: one weight per column / row, or
+a single weight for all, or \code{NULL} for equal panels. \code{hconcat()} takes \code{widths} and
 \code{vconcat()} takes \code{heights}.}
 
 \item{guides}{\code{"collect"} (default) to dedupe identical legends across

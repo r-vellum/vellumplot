@@ -10,8 +10,9 @@ rel(x)
 \item{x}{A single positive number, the multiplier.}
 }
 \value{
-A number of class \code{rel}, for the \code{size} of \code{\link[=element_text]{element_text()}} or a
-tick length in \code{\link[=theme]{theme()}}.
+A number of class \code{rel}, for the \code{size} of \code{\link[=element_text]{element_text()}}, the
+\code{linewidth} of \code{\link[=element_line]{element_line()}} or \code{\link[=element_rect]{element_rect()}}, or a tick length in
+\code{\link[=theme]{theme()}}.
 }
 \description{
 \code{rel()} gives a theme element size as a multiple of the size it inherits,
@@ -25,6 +26,11 @@ A \code{rel()} size is resolved against the parent element in the theme tree
 already holds an absolute size, such as the \code{text} root, it scales that
 size instead: \code{theme(text = element_text(size = rel(2)))} doubles every
 text size.
+
+The \code{linewidth} of \code{\link[=element_line]{element_line()}} and \code{\link[=element_rect]{element_rect()}} takes a \code{rel()}
+the same way, as in ggplot2: \code{theme(panel.grid.minor = element_line( linewidth = rel(0.5)))} draws the minor grid half as wide as the major
+grid it inherits from. A relative width with no width above it scales the
+width of an unset line, 1.
 
 Tick lengths below \code{axis.ticks.length} take a \code{rel()} too (see \code{\link[=theme]{theme()}}):
 \code{theme(axis.minor.ticks.length = rel(0.5))} draws minor ticks at half the

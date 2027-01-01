@@ -56,23 +56,16 @@ plot_svg <- function(
   manifest = FALSE,
   units = c("in", "cm", "mm", "px")
 ) {
-  scaling <- match.arg(scaling)
+  scaling <- rlang::arg_match(scaling)
   units <- rlang::arg_match(units)
-  # Sizing sets the plot's own size (and reads its dpi for pixels), which
-  # only vellumplot's objects carry; anything else vellum renders (a ggplot,
-  # a grid grob, a scene) is taken at its own size.
-  sized <- !is.null(width) || !is.null(height)
-  if (
-    sized &&
-      !S7::S7_inherits(plot, PlotSpec) &&
-      !S7::S7_inherits(plot, PlotComposition) &&
-      !S7::S7_inherits(plot, VTable)
-  ) {
+  plot <- .output_plot(plot)
+  if (S7::S7_inherits(plot, vellum_animation)) {
     cli::cli_abort(c(
-      "{.arg width} and {.arg height} size a {.cls PlotSpec}, {.cls PlotComposition} or {.cls VTable}, not {.obj_type_friendly {plot}}.",
-      i = "Size a ggplot or a grid grob as you convert it, with {.code vellum::as_vellum(x, width, height)}, and pass the scene."
+      "{.fn plot_svg} draws a still, and {.arg plot} is an animation.",
+      i = "Write the animation as an SVG file with {.code anim_save(\"file.svg\", animation)}, or one of its frames with {.fn anim_frame}."
     ))
   }
+  .check_sizable(plot, width, height)
   plot <- .size_plot(plot, width, height, units, dpi = NULL)
   .plot_svg(plot, NULL, NULL, scaling, inline, recolor, text, manifest)
 }
@@ -154,9 +147,15 @@ plot_svg <- function(
 #' @param plot A [PlotSpec] (or any object [plot_svg()] / [render_plot()]
 #'   accepts).
 #' @param format `"svg"` (vector, default) or `"png"` (raster).
-#' @param width,height Optional size override in inches.
-#' @param dpi For `format = "png"`, the render resolution.
-#' @param ... Passed to [plot_svg()] (svg) or [render_plot()] (png).
+#' @param width,height Optional size override in `units`; `NULL` (default)
+#'   keeps the plot's own size. Both formats lay the plot out at this size.
+#' @param dpi For `format = "png"`, the render resolution (the plot's own
+#'   when `NULL`), which also converts a size in pixels. An SVG counts pixels
+#'   at the plot's own resolution.
+#' @param ... Further arguments: `units` (`"in"`, the default, `"cm"`, `"mm"`
+#'   or `"px"`) for either format, then the other arguments of [plot_svg()]
+#'   for `"svg"` (such as `scaling`, `text` or `recolor`) or of
+#'   [render_plot()] for `"png"` (such as `scale` or `cvd`).
 #' @return A length-1 character `data:` URI.
 #' @seealso [plot_svg()], [render_plot()]
 #' @examples
@@ -171,20 +170,14 @@ plot_data_uri <- function(
   dpi = NULL,
   ...
 ) {
-  format <- match.arg(format)
+  format <- rlang::arg_match(format)
   if (identical(format, "svg")) {
     svg <- plot_svg(plot, width = width, height = height, ...)
     paste0("data:image/svg+xml;base64,", jsonlite::base64_enc(svg))
   } else {
     f <- tempfile(fileext = ".png")
     on.exit(unlink(f), add = TRUE)
-    if (!is.null(width)) {
-      plot <- S7::set_props(plot, width = as.double(width))
-    }
-    if (!is.null(height)) {
-      plot <- S7::set_props(plot, height = as.double(height))
-    }
-    render_plot(plot, f, dpi = dpi, ...)
+    render_plot(plot, f, dpi = dpi, width = width, height = height, ...)
     bytes <- readBin(f, "raw", n = file.info(f)$size)
     paste0("data:image/png;base64,", jsonlite::base64_enc(bytes))
   }

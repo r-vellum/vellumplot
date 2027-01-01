@@ -19,11 +19,17 @@ accepts).}
 
 \item{format}{\code{"svg"} (vector, default) or \code{"png"} (raster).}
 
-\item{width, height}{Optional size override in inches.}
+\item{width, height}{Optional size override in \code{units}; \code{NULL} (default)
+keeps the plot's own size. Both formats lay the plot out at this size.}
 
-\item{dpi}{For \code{format = "png"}, the render resolution.}
+\item{dpi}{For \code{format = "png"}, the render resolution (the plot's own
+when \code{NULL}), which also converts a size in pixels. An SVG counts pixels
+at the plot's own resolution.}
 
-\item{...}{Passed to \code{\link[=plot_svg]{plot_svg()}} (svg) or \code{\link[=render_plot]{render_plot()}} (png).}
+\item{...}{Further arguments: \code{units} (\code{"in"}, the default, \code{"cm"}, \code{"mm"}
+or \code{"px"}) for either format, then the other arguments of \code{\link[=plot_svg]{plot_svg()}}
+for \code{"svg"} (such as \code{scaling}, \code{text} or \code{recolor}) or of
+\code{\link[=render_plot]{render_plot()}} for \code{"png"} (such as \code{scale} or \code{cvd}).}
 }
 \value{
 A length-1 character \verb{data:} URI.
