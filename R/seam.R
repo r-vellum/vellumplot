@@ -2214,7 +2214,7 @@ render_plot <- function(
   if (!drawable) {
     cli::cli_abort(
       c(
-        "{.arg plot} must be a plot, a composition or a {.fn vtable}, not {.obj_type_friendly {plot}}.",
+        "{.arg plot} must be a {.cls PlotSpec}, {.cls PlotComposition} or {.cls VTable}, not {.obj_type_friendly {plot}}.",
         i = "A ggplot, a grid grob or a vellum scene also works."
       ),
       call = call

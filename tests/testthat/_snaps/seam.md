@@ -4,7 +4,7 @@
       render_plot(list(), f)
     Condition
       Error in `render_plot()`:
-      ! `plot` must be a plot, a composition or a `vtable()`, not an empty list.
+      ! `plot` must be a <PlotSpec>, <PlotComposition> or <VTable>, not an empty list.
       i A ggplot, a grid grob or a vellum scene also works.
 
 # render_plot() warns that an HTML file ignores cvd, text and dpi

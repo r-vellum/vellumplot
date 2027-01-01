@@ -10,7 +10,7 @@
       plot_svg(1:3)
     Condition
       Error in `plot_svg()`:
-      ! `plot` must be a plot, a composition or a `vtable()`, not an integer vector.
+      ! `plot` must be a <PlotSpec>, <PlotComposition> or <VTable>, not an integer vector.
       i A ggplot, a grid grob or a vellum scene also works.
     Code
       plot_svg(p, scaling = "Fit")
