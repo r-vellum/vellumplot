@@ -838,6 +838,16 @@ provenance_payload <- function(x, values = FALSE) {
 #' @keywords internal
 #' @export
 provenance_payload_from_scene <- function(x, scene, values = FALSE) {
+  # anything but a scene has no provenance, and would give no elements
+  # without a word
+  if (!inherits(scene, "vellum::vellum_scene")) {
+    cli::cli_abort(
+      c(
+        "{.arg scene} must be a vellum scene, not {.obj_type_friendly {scene}}.",
+        i = "Compile it with {.code vellum::as_vellum_scene(x)}."
+      )
+    )
+  }
   prov <- attr(scene, "vellumplot_provenance") %||% list()
   is_plot <- S7::S7_inherits(x, PlotSpec)
   data <- if (is_plot) .user_columns(x@data) else NULL
