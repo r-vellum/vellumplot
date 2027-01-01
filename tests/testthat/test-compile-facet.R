@@ -971,3 +971,22 @@ test_that("a facet takes its panels from a layer's own rows when the plot data h
     facet_wrap(~cyl)
   expect_length(.facet_assign(p)$panels, 3L)
 })
+
+test_that("a facet with no values draws one empty panel though a layer's data has rows", {
+  empty <- mtcars[0, ]
+  base <- vplot(empty) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_text(x = 3, y = 20, label = "hi", data = data.frame(z = 1))
+  want <- panels_of(base)$name
+  for (p in list(facet_wrap(base, ~cyl), facet_grid(base, cyl ~ am))) {
+    expect_no_error(vellum::as_vellum_scene(p))
+    expect_identical(panels_of(p)$name, want)
+  }
+})
+
+test_that("a facet on a missing variable errors on empty data as with rows", {
+  for (d in list(mtcars, mtcars[0, ])) {
+    p <- vplot(d) |> mark_point(x = wt, y = mpg) |> facet_wrap(~nonexistent)
+    expect_error(vellum::as_vellum_scene(p), "nonexistent")
+  }
+})

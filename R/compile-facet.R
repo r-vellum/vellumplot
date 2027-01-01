@@ -158,20 +158,22 @@ NULL
   }
 }
 
-# Whether any data a facet could take its panels from has a row. With none,
-# there are no facet values to make panels from, so the plot draws one empty
-# panel, as the same plot unfacetted does (ggplot2 draws an empty panel too).
-.facet_has_rows <- function(spec) {
-  datas <- c(
-    list(spec@data),
-    lapply(spec@layers, function(l) l@data),
-    .ctx_anim()$facet_datas
+# The layout of an unfacetted plot: one panel holding every row of `data`.
+.facet_none <- function(data) {
+  list(
+    type = "none",
+    R = 1L,
+    C = 1L,
+    panels = list(list(
+      r = 1L,
+      c = 1L,
+      idx = seq_len(nrow(data)),
+      lvl = NULL
+    )),
+    col_labels = NULL,
+    row_labels = NULL,
+    wrap_labels = NULL
   )
-  any(vapply(
-    datas,
-    function(d) is.data.frame(d) && nrow(d) > 0L,
-    logical(1)
-  ))
 }
 
 # Assign every data row to a panel and lay panels out on a grid. Returns the grid
@@ -179,24 +181,8 @@ NULL
 .facet_assign <- function(spec) {
   data <- spec@data
   facet <- spec@facet
-  if (!is.null(facet) && !.facet_has_rows(spec)) {
-    facet <- NULL
-  }
   if (is.null(facet)) {
-    return(list(
-      type = "none",
-      R = 1L,
-      C = 1L,
-      panels = list(list(
-        r = 1L,
-        c = 1L,
-        idx = seq_len(nrow(data)),
-        lvl = NULL
-      )),
-      col_labels = NULL,
-      row_labels = NULL,
-      wrap_labels = NULL
-    ))
+    return(.facet_none(data))
   }
 
   # Levels come from the plot data and every layer's own data; rows of the
@@ -213,6 +199,12 @@ NULL
     dim <- .facet_dim(facet@cols, datas)
     levs <- dim$levels
     n <- length(levs)
+    # No facet values (no data row holds the facet variables): the plot
+    # draws one empty panel, as the same plot unfacetted does (ggplot2 draws
+    # an empty panel too).
+    if (!n) {
+      return(.facet_none(data))
+    }
     # With neither given, ggplot2's `wrap_dims()`: `grDevices::n2mfrow()`'s
     # rows and columns swapped, so three panels lie in one row, not 2 x 2.
     ncol <- facet@ncol %||%
@@ -263,6 +255,9 @@ NULL
     clevs <- cdim$levels
     R <- length(rlevs)
     C <- length(clevs)
+    if (!R || !C) {
+      return(.facet_none(data))
+    }
     # Each row's cell, numbered row-major like the panels.
     rcode <- match(levels(keys$r), rlevs)[as.integer(keys$r)]
     ccode <- match(levels(keys$c), clevs)[as.integer(keys$c)]
