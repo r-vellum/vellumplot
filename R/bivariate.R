@@ -527,6 +527,7 @@ guide_bivariate <- function(
     levels = lv,
     labels = lv,
     colors = unname(cols),
+    key_fields = c("levels", "labels", "colors"),
     na = has_na,
     na_value = na_value,
     key_glyph = key_glyph,
