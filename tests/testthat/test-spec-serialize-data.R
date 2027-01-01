@@ -69,3 +69,30 @@ test_that("spec reading errors print braces in spec text instead of evaluating t
   expect_false(file.exists(flag))
   expect_match(conditionMessage(err), payload, fixed = TRUE)
 })
+
+test_that("infinite dates and date-times round-trip through an untrusted JSON spec", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(x = 1:3, y = 1:3)
+  d$day <- as.Date(c(0, -Inf, Inf))
+  d$at <- .POSIXct(c(0, Inf, -Inf), tz = "Europe/Berlin")
+  p <- vplot(d) |> mark_point(x = x, y = y)
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(back@data$day, d$day)
+  expect_identical(back@data$at, d$at)
+  # an annotation at a date axis's edge reads back too
+  pd <- data.frame(x = as.Date("2020-01-01") + 0:9, y = 1:10)
+  q <- vplot(pd) |>
+    mark_point(x = x, y = y) |>
+    annotate(
+      "rect",
+      xmin = as.Date(-Inf),
+      xmax = as.Date("2020-01-05"),
+      ymin = 2,
+      ymax = 5
+    )
+  back <- spec_from_json(spec_to_json(q))
+  expect_identical(back@layers[[2]]@data$xmin, as.Date(-Inf))
+  # other text is still no date
+  bad <- sub("-Inf", "-Infinity", spec_to_json(p), fixed = TRUE)
+  expect_error(spec_from_json(bad), "is\\s+not\\s+a\\s+date")
+})
