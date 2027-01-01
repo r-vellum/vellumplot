@@ -154,8 +154,8 @@ NULL
 # functions or characters. Those arguments must be literals no larger than
 # `.MAX_SIZE_ARG`, so a spec cannot ask for a billion of them, and
 # `interaction()` may combine only a few variables. The sandbox's
-# `interaction()` also keeps only the combinations that occur
-# (`.spec_interaction()`), so its levels never outnumber the rows.
+# `interaction()` also keeps only the combinations that occur when there
+# would be more than `.MAX_SIZE_ARG` of them (`.spec_interaction()`).
 .SIZE_CALLS <- c("cut", "ns", "bs", "poly", "s", "te", "ti", "format")
 .MAX_SIZE_ARG <- 1e4
 .MAX_INTERACTION <- 4L
@@ -856,8 +856,8 @@ NULL
       .unsafe_spec(
         where,
         paste0(
-          "`interaction()` in an untrusted spec keeps only the combinations ",
-          "that occur; leave out `drop`."
+          "`interaction()` in an untrusted spec chooses whether to keep ",
+          "unused combinations; leave out `drop`."
         )
       )
     }
@@ -1567,11 +1567,23 @@ NULL
     get0(nm, envir = asNamespace("stats"), inherits = FALSE)
 }
 
-# `interaction()` for untrusted expressions. Keeping only the combinations
-# that occur caps the levels at the number of rows; base R builds every
-# combination first, so four columns of 60 values take a gigabyte.
+# `interaction()` for untrusted expressions. Base R builds every
+# combination of levels before it drops any, so four columns of 60 values
+# take a gigabyte. Up to `.MAX_SIZE_ARG` combinations it keeps them all, as
+# the plot built in R does (a scale with `drop = FALSE` shows the unused
+# ones); above that it keeps only the combinations that occur, which are
+# never more than the rows.
 .spec_interaction <- function(...) {
-  interaction(..., drop = TRUE)
+  args <- list(...)
+  fac <- args[!rlang::names2(args) %in% c("sep", "lex.order")]
+  n_levels <- vapply(
+    fac,
+    function(x) {
+      as.numeric(if (is.factor(x)) nlevels(x) else length(unique(x)))
+    },
+    numeric(1)
+  )
+  interaction(..., drop = prod(n_levels) > .MAX_SIZE_ARG)
 }
 
 # The environment untrusted expressions are evaluated in: the allowed
