@@ -1933,9 +1933,10 @@ NULL
   )
   if (atomic_cols && ncell <= .INLINE_CELL_LIMIT) {
     # row names that are names (mtcars' car models) are data too: a manifest
-    # hashes them. Integer row names are only the row count.
+    # hashes them. Integer row names are only the row count, and no rows
+    # have none.
     rn <- attr(df, "row.names")
-    if (is.character(rn)) {
+    if (is.character(rn) && length(rn)) {
       out$row_names <- rn
     }
     # inline column-wise; Date/POSIXct/factor become character with a type tag so
@@ -2128,6 +2129,10 @@ NULL
     return(NULL)
   }
   rn <- unlist(rn, use.names = FALSE)
+  # no rows have no names (JSON reads an empty array as an empty list)
+  if (identical(n, 0L) && !length(rn)) {
+    return(NULL)
+  }
   if (!is.character(rn) || length(rn) != n || anyNA(rn) || anyDuplicated(rn)) {
     cli::cli_abort(
       c(
