@@ -173,8 +173,9 @@ literally, as ggplot2 does there. See \code{\link[=scale_x_date]{scale_x_date()}
 
 \item{breaks, labels}{Explicit legend breaks (dates) and labels; they
 override \code{date_breaks} and \code{date_labels}. \code{breaks = NULL} drops the
-legend and \code{labels = NULL} hides its labels. \code{labels} may be a labelling
-function of the break dates.}
+legend and \code{labels = NULL} hides its labels. \code{breaks} may be a function
+of the scale's limits, such as \code{\link[scales:breaks_width]{scales::breaks_width()}}, and \code{labels} a
+labelling function of the break dates.}
 
 \item{low, high}{For the colour and fill forms, the colours at the start
 and end of the ramp.}

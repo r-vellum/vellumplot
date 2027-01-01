@@ -15,7 +15,7 @@ dir.create(outdir, showWarnings = FALSE)
 if (requireNamespace("gapminder", quietly = TRUE)) {
   a <- vplot(gapminder::gapminder) |>
     mark_point(x = gdpPercap, y = lifeExp, size = pop, color = continent) |>
-    scale_x_continuous(trans = "log10") |>
+    scale_x_continuous(transform = "log10") |>
     labs(title = "Gapminder", x = "GDP per capita", y = "Life expectancy") |>
     transition_time(year) |>
     animate(nframes = 250, fps = 25)

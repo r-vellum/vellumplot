@@ -258,6 +258,8 @@ the scale covers.}
 \item{breaks, labels}{Explicit legend breaks / labels. \code{breaks = waiver()}
 (the default) computes the breaks and \code{breaks = NULL} drops the legend; \code{labels = waiver()} (the default)
 computes the labels and \code{labels = NULL} hides them (the keys stay).
+\code{breaks} may also be a function, such as \code{\link[scales:breaks_width]{scales::breaks_width()}},
+given the scale's limits that returns the breaks.
 \code{labels} may be a vector (one per break) or a labelling function of the
 breaks. The default labels are plain numbers, in scientific notation only
 for extreme breaks, as on \code{\link[=scale_x_continuous]{scale_x_continuous()}}.}
@@ -303,7 +305,9 @@ with no colour draws in \code{na.value} and gets no legend key, as in ggplot2.
 A vector that names only some colours is matched by name too, and its
 unnamed colours go unused. Unnamed colours given with explicit \code{breaks}
 pair with the breaks in order, and a level no break names draws in
-\code{na.value}, as in ggplot2.}
+\code{na.value}, as in ggplot2. Otherwise unnamed colours are taken in level
+order. Either way, fewer unnamed colours than levels (unused levels kept
+by \code{drop = FALSE} included) is an error, as in ggplot2.}
 
 \item{low, high}{For \verb{scale_*_gradient()}/\verb{scale_*_gradient2()}, the endpoint
 colours.}

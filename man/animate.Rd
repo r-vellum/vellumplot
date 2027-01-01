@@ -101,7 +101,9 @@ times while the marks move. In a plot read from an untrusted spec
 \code{trusted = FALSE}), each \code{{...}} in its labels and text labels may use only
 the frame variables and the functions a spec may use (see Security in
 \code{\link[=from_spec]{from_spec()}}), and is evaluated among those alone; anything else is
-refused with a \code{vellumplot_unsafe_spec} error.
+refused with a \code{vellumplot_unsafe_spec} error. The protection belongs to
+the plot read from the spec: copying its labels or data into a new plot,
+or reading the spec again with \code{trusted = TRUE}, drops it.
 \itemize{
 \item every transition: \code{frame} (the frame number), \code{nframes}, \code{progress}
 (\code{frame / nframes});
@@ -117,9 +119,12 @@ column's class (\code{Date}, \code{POSIXct}, or double);
 }
 
 A \code{\link[=mark_text]{mark_text()}} label can use the same variables: \code{mark_text(data = data.frame(x = 3000, y = 40), x = x, y = y, label = "{round(frame_time)}", size = 60)} draws the year large behind a gapminder bubble chart, counting
-on every frame. A constant label or a column of labels may contain \code{{...}};
-the label is placed (and moves) as the mark it belongs to, and only its
-string changes per frame. Repelled and rich-text labels are not templated.
+on every frame. Only a constant label given in the mark call is templated,
+as in gganimate; labels mapped from a data column are drawn as they are,
+braces included (build a per-state string in the data instead, with
+\code{paste()} or \code{sprintf()}). The label is placed (and moves) as the mark it
+belongs to, and only its string changes per frame. Repelled and rich-text
+labels are not templated.
 An ordinary data label whose string differs between two states takes the
 nearer state's string, switching halfway through.
 }
