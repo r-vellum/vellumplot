@@ -58,6 +58,23 @@ test_that("a spec refuses row names that are not one distinct name per row", {
   }
 })
 
+test_that("a spec of a plot with no data rows reads back", {
+  skip_if_not_installed("jsonlite")
+  p <- vplot(mtcars[0, ]) |> mark_point(x = wt, y = mpg)
+  # no rows write no row names
+  expect_null(as_spec(p)$data$row_names)
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(dim(back@data), dim(mtcars[0, ]))
+  # an empty array, as an older spec writes it, reads as none
+  spec <- as_spec(p)
+  spec$data$row_names <- list()
+  expect_identical(nrow(from_spec(spec)@data), 0L)
+  # rows still need their names
+  spec <- as_spec(vplot(mtcars[1:3, ]) |> mark_point(x = wt, y = mpg))
+  spec$data$row_names <- list()
+  expect_error(from_spec(spec), "row_names", class = "vellumplot_bad_spec")
+})
+
 test_that("spec reading errors print braces in spec text instead of evaluating them", {
   flag <- tempfile()
   withr::defer(unlink(flag))
