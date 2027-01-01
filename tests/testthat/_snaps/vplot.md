@@ -4,17 +4,17 @@
       render_plot(p, f, dpi = -1)
     Condition
       Error in `render_plot()`:
-      ! `dpi` must be a finite positive number, not -1.
+      ! `dpi` must be a single positive number, not -1.
     Code
       render_plot(p, f, width = 0)
     Condition
       Error in `render_plot()`:
-      ! `width` must be a finite positive number, not 0.
+      ! `width` must be a single positive number, not 0.
     Code
       render_plot(p, f, height = Inf)
     Condition
       Error in `render_plot()`:
-      ! `height` must be a finite positive number, not Inf.
+      ! `height` must be a single positive number, not Inf.
     Code
       render_plot(p, f, dpi = "hi")
     Condition
