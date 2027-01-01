@@ -700,15 +700,24 @@ test_that("a row both off a log axis and missing its size keeps its first reason
   expect_identical(c(r$transform, r$missing, r$dropped), c(1L, 0L, 1L))
 })
 
-test_that("spec_diagnose() keeps the scene of its dry-run compile only when the spec is fine", {
+test_that("the dry-run scene rides on a diagnosis only when asked for and the spec is fine", {
   p <- vplot(mtcars[1:10, ]) |> mark_point(x = wt, y = mpg)
-  good <- spec_diagnose(spec_to_json(p), data = mtcars[1:10, ])
+  good <- .spec_diagnose(
+    spec_to_json(p),
+    data = mtcars[1:10, ],
+    keep_scene = TRUE
+  )
   expect_true(good$ok)
   expect_s3_class(attr(good, "scene"), "vellum::vellum_scene")
-  bad <- spec_diagnose(
+  bad <- .spec_diagnose(
     spec_to_json(p),
-    data = data.frame(a = 1)
+    data = data.frame(a = 1),
+    keep_scene = TRUE
   )
   expect_false(bad$ok)
   expect_null(attr(bad, "scene"))
+  # spec_diagnose() itself keeps no scene
+  plain <- spec_diagnose(spec_to_json(p), data = mtcars[1:10, ])
+  expect_true(plain$ok)
+  expect_null(attr(plain, "scene"))
 })

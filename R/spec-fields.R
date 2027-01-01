@@ -774,6 +774,20 @@ spec_diagnose <- function(
   env = globalenv(),
   trusted = FALSE
 ) {
+  .spec_diagnose(spec, data = data, env = env, trusted = trusted)
+}
+
+# `spec_diagnose()`, keeping the dry-run scene on the result (`keep_scene`)
+# for a caller that renders next (the MCP server), which writes it instead
+# of compiling the plot a second time. Other results do not carry it: a
+# scene is large, and would show in `str()`.
+.spec_diagnose <- function(
+  spec,
+  data = NULL,
+  env = globalenv(),
+  trusted = FALSE,
+  keep_scene = FALSE
+) {
   diags <- list()
   add <- function(
     severity,
@@ -880,12 +894,17 @@ spec_diagnose <- function(
   }
   ok <- ok_compile &&
     !any(vapply(diags, function(d) d$severity == "error", logical(1)))
-  .diagnosis(ok, if (ok) plot else NULL, diags, report, if (ok) scene)
+  .diagnosis(
+    ok,
+    if (ok) plot else NULL,
+    diags,
+    report,
+    if (ok && keep_scene) scene
+  )
 }
 
-# The `spec_diagnose()` result object. The dry-run scene rides along as an
-# attribute so a caller that renders next (the MCP server) writes it instead
-# of compiling the plot a second time.
+# The `spec_diagnose()` result object, with the dry-run scene as an
+# attribute when `.spec_diagnose()` is asked to keep it.
 .diagnosis <- function(ok, plot, diagnostics, report, scene = NULL) {
   structure(
     list(ok = ok, plot = plot, diagnostics = diagnostics, report = report),
