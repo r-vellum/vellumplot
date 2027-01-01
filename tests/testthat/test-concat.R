@@ -388,6 +388,34 @@ test_that("widths and heights must be positive weights, one or one per track", {
   expect_identical(vconcat(a, a, heights = c(3, 1))@heights, c(3, 1))
 })
 
+test_that("ncol and nrow must be whole numbers of at least one", {
+  a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  for (bad in list(0, -1, NA, 1.5, "2", c(1, 2), Inf)) {
+    expect_error(concat(a, a, ncol = bad), "`ncol`\\s+must\\s+be\\s+a\\s+whole")
+    expect_error(concat(a, a, nrow = bad), "`nrow`\\s+must\\s+be\\s+a\\s+whole")
+  }
+  expect_error(wrap_plots(list(a, a), ncol = 0), "`ncol`")
+  expect_identical(concat(a, a, ncol = 2L)@ncol, 2)
+})
+
+test_that("a concat() grid with fewer cells than plots is an error", {
+  a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(
+    concat(a, a, a, ncol = 1, nrow = 2),
+    "gives\\s+2\\s+cells\\s+for\\s+3\\s+plots"
+  )
+  expect_error(
+    wrap_plots(list(a, a, a), ncol = 2, nrow = 1),
+    "for\\s+3\\s+plots"
+  )
+  # one dimension alone grows the other to fit
+  expect_identical(concat(a, a, a, ncol = 1)@nrow, 3)
+  # a design sets the grid itself
+  comp <- concat(a, a, design = "AB")
+  expect_identical(c(comp@nrow, comp@ncol), c(1, 2))
+  expect_renders(concat(a, a, a, ncol = 2, nrow = 2))
+})
+
 test_that("a design composition draws its title, subtitle and caption", {
   p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
   faceted <- vplot(mtcars) |>

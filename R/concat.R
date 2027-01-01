@@ -96,8 +96,8 @@ PlotComposition <- S7::new_class(
 #'   2 x 2 grid, five or six in two rows of three, seven to nine in a 3 x 3
 #'   grid.
 #' @param byrow Fill the grid by row (default) or by column.
-#' @param widths,heights Relative panel sizes per column / row (recycled numeric
-#'   vector), or `NULL` for equal panels. `hconcat()` takes `widths` and
+#' @param widths,heights Relative panel sizes: one weight per column / row, or
+#'   a single weight for all, or `NULL` for equal panels. `hconcat()` takes `widths` and
 #'   `vconcat()` takes `heights`.
 #' @param guides `"collect"` (default) to dedupe identical legends across
 #'   sub-plots into one, or `"keep"` to leave each sub-plot's legend in place.
@@ -179,6 +179,8 @@ concat <- function(
   if (!is.null(height)) {
     .check_dim(height, "height", call = call)
   }
+  .check_count(ncol, null_ok = TRUE, call = call)
+  .check_count(nrow, null_ok = TRUE, call = call)
   n <- length(plots)
   design <- .parse_design(design, n, call = call)
   if (!is.null(design)) {
@@ -199,6 +201,17 @@ concat <- function(
   }
   ncol <- as.double(ncol)
   nrow <- as.double(nrow)
+  # A grid with fewer cells than plots has nowhere to put the last ones;
+  # caught here rather than as an out-of-bounds subscript at render time.
+  if (is.null(design) && ncol * nrow < n) {
+    cli::cli_abort(
+      c(
+        "{.arg ncol} x {.arg nrow} gives {ncol * nrow} cell{?s} for {n} plots.",
+        i = "Give a grid of at least {n} cells, or leave {.arg ncol} or {.arg nrow} out."
+      ),
+      call = call
+    )
+  }
   .check_track_weights(widths, "widths", ncol, "column", call)
   .check_track_weights(heights, "heights", nrow, "row", call)
   # Inherit size / dpi from the first real sub-plot; a leading spacer must not
