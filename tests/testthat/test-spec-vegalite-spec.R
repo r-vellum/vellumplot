@@ -1340,3 +1340,132 @@ test_that("a per-side axis element is reported dropped, not written to the axis 
     "#FF0000"
   )
 })
+
+test_that("a channel on a field a dropped transform makes is dropped, naming the transform", {
+  view <- function(transform, encoding, mark = "point") {
+    list(
+      data = list(
+        values = list(list(a = 1, b = 2, c = 3), list(a = 2, b = 3, c = 1))
+      ),
+      transform = transform,
+      mark = mark,
+      encoding = encoding
+    )
+  }
+  q <- function(field) list(field = field, type = "quantitative")
+  w <- expect_warning(
+    back <- spec_from_vegalite(view(
+      list(list(calculate = "datum.a * 2", as = "a2")),
+      list(x = q("a2"), y = q("b"), color = q("a"))
+    )),
+    "transform\\s+'calculate'"
+  )
+  expect_match(
+    conditionMessage(w),
+    "channel 'x' \\(field 'a2' made by\\s+transform 'calculate'\\)"
+  )
+  expect_named(back@layers[[1]]@encoding, c("y", "color"), ignore.order = TRUE)
+  # fold's default key and value
+  w <- expect_warning(
+    back <- spec_from_vegalite(view(
+      list(list(fold = list("b", "c"))),
+      list(x = list(field = "key", type = "nominal"), y = q("value")),
+      mark = "bar"
+    ))
+  )
+  expect_match(conditionMessage(w), "field 'key' made by\\s+transform 'fold'")
+  expect_match(conditionMessage(w), "field 'value' made by\\s+transform 'fold'")
+  expect_length(back@layers[[1]]@encoding, 0L)
+  # a window's and an aggregate's outputs
+  w <- expect_warning(spec_from_vegalite(view(
+    list(list(window = list(list(op = "rank", as = "r")))),
+    list(x = q("r"), y = q("b"))
+  )))
+  expect_match(conditionMessage(w), "field 'r' made by\\s+transform 'window'")
+  # a transform that writes over a column the data has leaves its channel
+  back <- suppressWarnings(spec_from_vegalite(view(
+    list(list(calculate = "datum.a * 2", as = "a")),
+    list(x = q("a"), y = q("b"))
+  )))
+  expect_named(back@layers[[1]]@encoding, c("x", "y"), ignore.order = TRUE)
+})
+
+test_that("a channel on a field a layered view's transform makes is dropped in each layer", {
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 3))),
+    transform = list(list(calculate = "datum.a * 2", as = "a2")),
+    layer = list(
+      list(
+        mark = "point",
+        encoding = list(
+          x = list(field = "a", type = "quantitative"),
+          y = list(field = "a2", type = "quantitative")
+        )
+      ),
+      list(
+        mark = "line",
+        encoding = list(
+          x = list(field = "a", type = "quantitative"),
+          y = list(field = "b", type = "quantitative")
+        )
+      )
+    )
+  )
+  w <- expect_warning(back <- spec_from_vegalite(vl))
+  expect_match(conditionMessage(w), "channel 'y' \\(field 'a2'")
+  expect_named(back@layers[[1]]@encoding, "x")
+  expect_named(back@layers[[2]]@encoding, c("x", "y"), ignore.order = TRUE)
+})
+
+test_that("a concatenated, repeated or markless Vega-Lite view is refused as not supported", {
+  one <- list(
+    data = list(values = list(list(a = 1, b = 2))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  for (key in c("hconcat", "vconcat", "concat")) {
+    vl <- stats::setNames(list(list(one, one)), key)
+    expect_error(
+      spec_from_vegalite(vl),
+      paste0("A\\s+", key, "\\s+view is not supported"),
+      class = "vellumplot_vl_unsupported"
+    )
+  }
+  expect_error(
+    spec_from_vegalite(list(
+      data = one$data,
+      `repeat` = list("a", "b"),
+      spec = one[c("mark", "encoding")]
+    )),
+    "A\\s+repeat\\s+view",
+    class = "vellumplot_vl_unsupported"
+  )
+  expect_error(
+    spec_from_vegalite(one[c("data", "encoding")]),
+    "neither a\\s+mark\\s+nor a\\s+layer",
+    class = "vellumplot_vl_unsupported"
+  )
+})
+
+test_that("a field the data does not have is reported as missing, not as code", {
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a.b", type = "quantitative"),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  err <- expect_error(
+    spec_from_vegalite(vl),
+    class = "vellumplot_missing_field"
+  )
+  msg <- conditionMessage(err)
+  expect_match(msg, "names a column the data does not have")
+  expect_match(msg, "`a.b` is not a column of the data", fixed = TRUE)
+  expect_no_match(msg, "trusted")
+  expect_no_match(msg, "Refusing")
+})

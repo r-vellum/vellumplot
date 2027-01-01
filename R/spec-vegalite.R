@@ -4945,8 +4945,12 @@ NULL
 #' panel on a free axis) rather than from panel edge to panel edge. The
 #' axis a density or ECDF computes takes the title the plot gives it (a
 #' scale's `name` or `labs()`), else the computed name (`"density"`,
-#' `"ecdf"`); an ECDF's reads back as the axis name. Other stats are
-#' reported.
+#' `"ecdf"`); an ECDF's reads back as the axis name. A density's
+#' transform imports back as the density stat (its bandwidth as `bw`, its
+#' stacking as the position, a title other than the computed name as the
+#' axis name), as does any `density` transform whose estimate a position
+#' channel reads; its `counts`, `cumulative`, `extent` and step settings are
+#' reported. Other stats are reported.
 #'
 #' A layer's own data (a layer's `data =`) exports as that layer's `data`:
 #' its rows inline as `values`, up to the size the plot's data is written
@@ -4956,7 +4960,13 @@ NULL
 #' `data =`, and an empty `values` array is a layer with no rows, which draws
 #' nothing, as in Vega-Lite. A view `transform` the export did not write (a `filter`, a
 #' `calculate`, ...) is reported and not applied, as is a layer's data given
-#' by name or URL.
+#' by name or URL. A channel that reads a field such a transform makes (its
+#' `as`, `fold`'s `key` and `value`) is reported and left out, as the data
+#' has no such column. `spec_from_vegalite()` reads one view, single,
+#' layered or faceted: a `concat`, `hconcat`, `vconcat` or `repeat` view, or
+#' one with neither a `mark` nor a `layer`, is refused with a
+#' `vellumplot_vl_unsupported` error. A field that names no column of the
+#' data is refused with a `vellumplot_missing_field` error.
 #'
 #' [expand_limits()] writes no layer: its x and y values extend the x and y
 #' scale domains of the other layers (`scale: {domain: {unionWith: [...]}}`),
@@ -6158,14 +6168,53 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # The plain name a facet field is copied to when its own needs escaping.
 .VL_FACET_COPY <- "vellumplot_facet_"
 
-# The transforms of an imported view the import does not draw, reported
-# through `note`. Those the export writes and the import reads elsewhere
-# are left alone: a stacking order (read from the `order` channel) and a
-# filter of a field's invalid values (vellumplot leaves those rows out
-# itself). A nudged copy or a facet copy is taken off before this runs.
-.vl_note_transforms <- function(tr, note) {
+# A Vega-Lite spec the import reads is one view: a single, layered or
+# faceted one. A concatenation or a repeat, or a view with neither a mark nor
+# layers, is refused before anything of it is read, rather than failing
+# later on a layer with no mark.
+.vl_check_view <- function(vl) {
+  if (!is.list(vl) || is.null(names(vl))) {
+    cli::cli_abort(
+      "{.fn spec_from_vegalite} needs a Vega-Lite spec: a JSON object.",
+      class = c("vellumplot_vl_unsupported", "vellumplot_bad_spec"),
+      call = NULL
+    )
+  }
+  comp <- intersect(c("concat", "hconcat", "vconcat", "repeat"), names(vl))
+  if (length(comp)) {
+    cli::cli_abort(
+      c(
+        "{.fn spec_from_vegalite} reads a single, layered or faceted view.",
+        "x" = "A {.field {comp[[1]]}} view is not supported.",
+        "i" = "Import each of its views on its own and compose the plots in vellumplot."
+      ),
+      class = c("vellumplot_vl_unsupported", "vellumplot_bad_spec"),
+      call = NULL
+    )
+  }
+  view <- if (is.list(vl$facet) && is.list(vl$spec)) vl$spec else vl
+  if (!is.list(view) || (is.null(view$mark) && is.null(view$layer))) {
+    cli::cli_abort(
+      c(
+        "{.fn spec_from_vegalite} reads a single, layered or faceted view.",
+        "x" = "The view has neither a {.field mark} nor a {.field layer}."
+      ),
+      class = c("vellumplot_vl_unsupported", "vellumplot_bad_spec"),
+      call = NULL
+    )
+  }
+  invisible()
+}
+
+# The transforms of an imported view the import does not draw, as a list of
+# `list(kind, transform)`. Those the export writes and the import reads
+# elsewhere are left out: a stacking order (read from the `order` channel)
+# and a filter of a field's invalid values (vellumplot leaves those rows out
+# itself). A nudged copy, a facet copy, an ECDF's, a frequency polygon's and
+# a density's transforms are taken off before this runs.
+.vl_dropped_transforms <- function(tr) {
   if (!is.list(tr)) {
-    return(invisible())
+    return(list())
   }
   if (!is.null(names(tr))) {
     tr <- list(tr)
@@ -6191,6 +6240,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     "timeUnit",
     "window"
   )
+  out <- list()
   for (t in tr) {
     if (!is.list(t)) {
       next
@@ -6207,9 +6257,170 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (is.na(kind)) {
       kind <- names(t)[1L] %||% "?"
     }
-    note(paste0("transform '", kind, "'"))
+    out[[length(out) + 1L]] <- list(kind = kind, transform = t)
+  }
+  out
+}
+
+# Report the transforms the import does not draw through `note`.
+.vl_note_transforms <- function(tr, note) {
+  for (d in .vl_dropped_transforms(tr)) {
+    note(paste0("transform '", d$kind, "'"))
   }
   invisible()
+}
+
+# The fields the transforms the import drops would make, named by their
+# transform's kind: a channel that reads one reads a field the imported data
+# does not have. Vega-Lite's default names count (`fold`'s key and value, a
+# density's value and density, a quantile's prob and value); a transform
+# whose output keeps its input's name (an impute, a regression without
+# `as`) or takes names from the data (a pivot) makes none this can name.
+.vl_transform_made <- function(tr) {
+  as_of <- function(t, default = NULL) {
+    a <- t$as %||% default
+    a <- unlist(a)
+    if (is.character(a)) a else character()
+  }
+  ops_as <- function(ops) {
+    if (!is.list(ops)) {
+      return(character())
+    }
+    if (!is.null(names(ops))) {
+      ops <- list(ops)
+    }
+    unlist(lapply(ops, function(o) {
+      if (is.list(o) && .is_string(o$as)) o$as
+    }))
+  }
+  made <- character()
+  for (d in .vl_dropped_transforms(tr)) {
+    t <- d$transform
+    fields <- switch(
+      d$kind,
+      calculate = ,
+      bin = ,
+      timeUnit = ,
+      flatten = ,
+      stack = ,
+      regression = ,
+      loess = as_of(t),
+      fold = as_of(t, list("key", "value")),
+      density = as_of(t, list("value", "density")),
+      quantile = as_of(t, list("prob", "value")),
+      lookup = as_of(t, if (is.list(t$from)) t$from$fields),
+      aggregate = ops_as(t$aggregate),
+      joinaggregate = ops_as(t$joinaggregate),
+      window = ops_as(t$window),
+      character()
+    )
+    fields <- fields[!is.na(fields) & nzchar(fields)]
+    made <- c(made, stats::setNames(rep(d$kind, length(fields)), fields))
+  }
+  made[!duplicated(names(made))]
+}
+
+# View `v` without the channels that read a field a dropped transform makes
+# (`made`, from `.vl_transform_made()`) and that is none of the data's
+# `columns` (NULL: the data is not known, so every such field is missing).
+# Each is reported, naming the transform, rather than left to fail as a
+# field the data does not have.
+.vl_drop_made_channels <- function(v, made, columns, note) {
+  enc <- if (is.list(v)) v$encoding
+  if (!length(made) || !is.list(enc) || !length(enc)) {
+    return(v)
+  }
+  for (vlc in names(enc)) {
+    def <- enc[[vlc]]
+    field <- if (is.list(def)) def$field
+    if (
+      !.is_string(field) ||
+        !field %in% names(made) ||
+        (!is.null(columns) && field %in% columns)
+    ) {
+      next
+    }
+    note(paste0(
+      "channel '",
+      vlc,
+      "' (field '",
+      field,
+      "' made by transform '",
+      made[[field]],
+      "')"
+    ))
+    enc[[vlc]] <- NULL
+  }
+  v$encoding <- enc
+  v
+}
+
+# The reverse of the density export (`.vl_stat_transforms()`), on import: a
+# view whose one density transform estimates a field and writes it back
+# under the name one position channel reads (`as: [<x field>, <y field>]`),
+# the other position reading the estimate, reads as the density stat on
+# that field, as `mark_density()` draws it. The transform's bandwidth is
+# `bw`; the estimate's stacking (`stack`: null overlays the groups,
+# "normalize" fills) is the position, and its title, other than the
+# computed name, the axis name. Returns the view without the transform and
+# the estimate's channel, the stat's settings as its `vellumplot_density`
+# attribute; any other view as it is.
+.vl_density_from_vl <- function(v) {
+  tr <- if (is.list(v)) v$transform
+  if (!is.list(tr) || !length(tr)) {
+    return(v)
+  }
+  named <- !is.null(names(tr))
+  if (named) {
+    tr <- list(tr)
+  }
+  k <- which(vapply(tr, function(t) is.list(t) && !is.null(t$density), NA))
+  mk <- if (is.list(v$mark)) v$mark$type else v$mark
+  if (length(k) != 1L || !isTRUE(mk %in% c("area", "line"))) {
+    return(v)
+  }
+  t <- tr[[k]]
+  as <- unlist(t$as %||% list("value", "density"))
+  enc <- v$encoding
+  if (!.is_string(t$density) || !is.character(as) || length(as) != 2L) {
+    return(v)
+  }
+  ca <- if (identical(enc$x$field, as[[1]])) {
+    "x"
+  } else if (identical(enc$y$field, as[[1]])) {
+    "y"
+  }
+  va <- setdiff(c("x", "y"), ca)
+  if (is.null(ca) || !identical(enc[[va]]$field, as[[2]])) {
+    return(v)
+  }
+  est <- enc[[va]]
+  position <- if ("stack" %in% names(est) && is.null(est$stack)) {
+    NULL
+  } else if (identical(est$stack, "normalize")) {
+    "fill"
+  } else {
+    "stack"
+  }
+  titled <- "title" %in% names(est) && !identical(est$title, as[[2]])
+  bw <- t$bandwidth
+  enc[[ca]]$field <- t$density
+  enc[[va]] <- NULL
+  v$encoding <- enc
+  rest <- tr[-k]
+  v$transform <- if (length(rest)) rest
+  unread <- intersect(
+    c("cumulative", "counts", "extent", "steps", "minsteps", "maxsteps"),
+    names(t)
+  )
+  attr(v, "vellumplot_density") <- list(
+    bw = if (is.numeric(bw) && length(bw) == 1L && isTRUE(bw > 0)) bw,
+    position = position,
+    axis = va,
+    title = if (titled) list(est$title),
+    unread = unread
+  )
+  v
 }
 
 # The reverse of that copy: a facet on a column `spec_to_vegalite()` copied
@@ -6733,6 +6944,7 @@ spec_from_vegalite <- function(
     # Also accepts a file path (matching spec_from_json), via the shared reader.
     vl <- .read_json_spec(vl, "spec_from_vegalite()")
   }
+  .vl_check_view(vl)
   if (!trusted) {
     .check_vl_guide_values(vl)
   }
@@ -6752,6 +6964,8 @@ spec_from_vegalite <- function(
       list(encoding = vl$spec$encoding, transform = vl$transform)
     )
     fp <- .vl_ecdf_from_vl(.vl_freqpoly_from_vl(top$view))
+    fp$mark <- vl$spec$mark
+    fp <- .vl_density_from_vl(fp)
     vl$spec$encoding <- fp$encoding
     vl$transform <- fp$transform
     attr(vl$spec, "vellumplot_freqpoly_pad") <- attr(
@@ -6759,6 +6973,7 @@ spec_from_vegalite <- function(
       "vellumplot_freqpoly_pad"
     )
     attr(vl$spec, "vellumplot_ecdf") <- attr(fp, "vellumplot_ecdf")
+    attr(vl$spec, "vellumplot_density") <- attr(fp, "vellumplot_density")
     top_shifts <- top$shifts
   }
   dropped <- character(0)
@@ -6915,16 +7130,51 @@ spec_from_vegalite <- function(
   utc_fields <- character(0)
   # temporal fields labelled with a clock time alone: times of day (`hms`)
   hms_fields <- character(0)
+  # the fields the transforms around the layers (a layered view's, a
+  # facet's) make, and the columns of the data a layer reads (NULL when
+  # neither inline values nor `data` give them)
+  outer_made <- c(
+    if (!is.null(view$layer)) .vl_transform_made(view$transform),
+    if (!is.null(facet_ir)) .vl_transform_made(vl$transform)
+  )
+  keys_of <- function(values) {
+    if (is.list(values)) {
+      unique(unlist(lapply(values, function(r) if (is.list(r)) names(r))))
+    }
+  }
+  data_columns <- function(v) {
+    own <- if (is.list(v$data)) v$data$values
+    if (is.list(own)) {
+      return(keys_of(own) %||% character())
+    }
+    if (!is.null(data)) {
+      return(names(data))
+    }
+    if (is.list(vl$data$values)) keys_of(vl$data$values) %||% character()
+  }
   view_to_layer <- function(v) {
     nudged <- .vl_position_nudge_from_vl(v)
     pad <- attr(v, "vellumplot_freqpoly_pad")
     ecdf <- attr(v, "vellumplot_ecdf")
-    v <- .vl_ecdf_from_vl(.vl_freqpoly_from_vl(nudged$view))
+    density <- attr(v, "vellumplot_density")
+    v <- .vl_density_from_vl(
+      .vl_ecdf_from_vl(.vl_freqpoly_from_vl(nudged$view))
+    )
     if (isTRUE(pad)) {
       attr(v, "vellumplot_freqpoly_pad") <- TRUE
     }
     ecdf <- attr(v, "vellumplot_ecdf") %||% ecdf
+    density <- attr(v, "vellumplot_density") %||% density
     .vl_note_transforms(v$transform, note_dropped)
+    # a channel on a field a dropped transform (this layer's, or the
+    # layered view's or facet's around it) makes has nothing to read
+    made <- c(.vl_transform_made(v$transform), outer_made)
+    v <- .vl_drop_made_channels(
+      v,
+      made[!duplicated(names(made))],
+      data_columns(v),
+      note_dropped
+    )
     nudged$shifts <- c(nudged$shifts, top_shifts)
     # a conditional tooltip keeps its default definition, as a link does
     if (is.list(v$encoding$tooltip) && !is.null(v$encoding$tooltip$condition)) {
@@ -7661,6 +7911,39 @@ spec_from_vegalite <- function(
         if (!length(at)) {
           scales[[length(scales) + 1L]] <<- list(
             aesthetic = ecdf$axis,
+            type = "continuous",
+            name = name
+          )
+        } else if (is.null(scales[[at[1]]]$name)) {
+          scales[[at[1]]]$name <<- name
+        }
+      }
+    }
+    # a density's transform (`.vl_density_from_vl()`) is the density stat
+    if (!is.null(density)) {
+      L$stat <- "density"
+      if (!is.null(density$bw)) {
+        L$stat_params <- list(bw = density$bw)
+      }
+      # the estimate's own stacking, which the view's colour would
+      # otherwise decide as Vega-Lite stacks a coloured area
+      stacking <- NULL
+      if (!is.null(density$position)) {
+        L$position <- density$position
+      }
+      for (u in density$unread) {
+        note_dropped(paste0("density ", u))
+      }
+      if (length(density$title)) {
+        name <- density$title[[1]] %||% ""
+        at <- which(vapply(
+          scales,
+          function(sr) identical(sr$aesthetic, density$axis),
+          NA
+        ))
+        if (!length(at)) {
+          scales[[length(scales) + 1L]] <<- list(
+            aesthetic = density$axis,
             type = "continuous",
             name = name
           )

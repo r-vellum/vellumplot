@@ -407,8 +407,12 @@ of tied values as one step) on a step line, and imports back as
 panel on a free axis) rather than from panel edge to panel edge. The
 axis a density or ECDF computes takes the title the plot gives it (a
 scale's \code{name} or \code{labs()}), else the computed name (\code{"density"},
-\code{"ecdf"}); an ECDF's reads back as the axis name. Other stats are
-reported.
+\code{"ecdf"}); an ECDF's reads back as the axis name. A density's
+transform imports back as the density stat (its bandwidth as \code{bw}, its
+stacking as the position, a title other than the computed name as the
+axis name), as does any \code{density} transform whose estimate a position
+channel reads; its \code{counts}, \code{cumulative}, \code{extent} and step settings are
+reported. Other stats are reported.
 
 A layer's own data (a layer's \verb{data =}) exports as that layer's \code{data}:
 its rows inline as \code{values}, up to the size the plot's data is written
@@ -418,7 +422,13 @@ On import, a layer's own inline \code{data} \code{values} are its data, as a lay
 \verb{data =}, and an empty \code{values} array is a layer with no rows, which draws
 nothing, as in Vega-Lite. A view \code{transform} the export did not write (a \code{filter}, a
 \code{calculate}, ...) is reported and not applied, as is a layer's data given
-by name or URL.
+by name or URL. A channel that reads a field such a transform makes (its
+\code{as}, \code{fold}'s \code{key} and \code{value}) is reported and left out, as the data
+has no such column. \code{spec_from_vegalite()} reads one view, single,
+layered or faceted: a \code{concat}, \code{hconcat}, \code{vconcat} or \code{repeat} view, or
+one with neither a \code{mark} nor a \code{layer}, is refused with a
+\code{vellumplot_vl_unsupported} error. A field that names no column of the
+data is refused with a \code{vellumplot_missing_field} error.
 
 \code{\link[=expand_limits]{expand_limits()}} writes no layer: its x and y values extend the x and y
 scale domains of the other layers (\verb{scale: \{domain: \{unionWith: [...]\}\}}),
