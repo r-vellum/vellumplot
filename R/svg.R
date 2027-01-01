@@ -73,6 +73,7 @@ plot_svg <- function(
       i = "Size a ggplot or a grid grob as you convert it, with {.code vellum::as_vellum(x, width, height)}, and pass the scene."
     ))
   }
+  .warn_still_transition(plot)
   plot <- .size_plot(plot, width, height, units, dpi = NULL)
   .plot_svg(plot, NULL, NULL, scaling, inline, recolor, text, manifest)
 }

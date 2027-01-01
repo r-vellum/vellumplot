@@ -85,6 +85,10 @@ from \code{\link[=animate]{animate()}} is written by \code{\link[=anim_save]{ani
 (from \code{\link[=transition_states]{transition_states()}} and friends) written to \code{.gif} or \code{.apng} is
 animated with \code{\link[=animate]{animate()}}'s defaults first, at the \code{width}, \code{height},
 \code{dpi} and \code{scale} given here; call \code{\link[=animate]{animate()}} yourself to set the frames.
+Written to any other format, such a plot is a still that draws all of
+its states at once, and \code{render_plot()} warns (class
+\code{vellumplot_still_transition}), as \code{\link[=plot_svg]{plot_svg()}}, printing and knitting
+do; use \code{\link[=anim_frame]{anim_frame()}} for a still of one frame.
 }
 
 Prefer PNG or TIFF to JPEG where you can: they are lossless, and a

@@ -2010,6 +2010,10 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #'   (from [transition_states()] and friends) written to `.gif` or `.apng` is
 #'   animated with [animate()]'s defaults first, at the `width`, `height`,
 #'   `dpi` and `scale` given here; call [animate()] yourself to set the frames.
+#'   Written to any other format, such a plot is a still that draws all of
+#'   its states at once, and `render_plot()` warns (class
+#'   `vellumplot_still_transition`), as [plot_svg()], printing and knitting
+#'   do; use [anim_frame()] for a still of one frame.
 #'
 #' Prefer PNG or TIFF to JPEG where you can: they are lossless, and a
 #' plot's flat colours and sharp edges are what JPEG compresses worst. Video
@@ -2158,6 +2162,7 @@ render_plot <- function(
       i = "Add a transition (such as {.fn transition_states}) to animate the plot."
     ))
   }
+  .warn_still_transition(plot)
   plot <- .size_plot(plot, width, height, units, dpi)
   if (scale != 1 && ext %in% c("pdf", "pptx", "html")) {
     cli::cli_warn(

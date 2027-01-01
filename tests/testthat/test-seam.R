@@ -71,6 +71,28 @@ test_that("render_plot() warns that scale does nothing for a vector or HTML file
   )
 })
 
+test_that("render_plot() and plot_svg() warn that a still of a plot with a transition draws every state", {
+  d <- data.frame(t = rep(1:2, each = 2), g = rep(c("a", "b"), 2), v = 1:4)
+  anim <- vplot(d) |> mark_bar(x = g, y = v) |> transition_states(t)
+  for (ext in c(".png", ".svg", ".pdf")) {
+    w <- testthat::capture_warnings(
+      render_plot(anim, local_tempfile(fileext = ext))
+    )
+    expect_length(w, 1L)
+    expect_match(w, "transition")
+  }
+  expect_warning(plot_svg(anim), class = "vellumplot_still_transition")
+  expect_warning(plot_svg(free(anim)), class = "vellumplot_still_transition")
+  # the warning can be muffled by its class
+  expect_no_warning(withCallingHandlers(
+    plot_svg(anim),
+    vellumplot_still_transition = function(w) invokeRestart("muffleWarning")
+  ))
+  p <- vplot(d) |> mark_bar(x = g, y = v)
+  expect_no_warning(render_plot(p, local_tempfile(fileext = ".png")))
+  expect_no_warning(plot_svg(p))
+})
+
 test_that("render_plot() declines video and animated WebP for any plot", {
   p <- cars_pts()
   for (ext in c(".mp4", ".webm", ".mov")) {
