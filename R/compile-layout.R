@@ -1871,6 +1871,17 @@ NULL
 }
 .tk_units <- function(t) do.call(c, t$u)
 
+# Tracks as one unit vector, from a unit vector or a list of units.
+.track_units <- function(u) {
+  if (vellum::vl_is_unit(u)) {
+    u
+  } else if (length(u)) {
+    do.call(c, unname(u))
+  } else {
+    vellum::vl_unit(double(), "mm")
+  }
+}
+
 # Tick labels are thinned only on a panel smaller than this share of the
 # room they take end to end (`.axis_keep()`), and a y label's room is
 # this share of its font size per line (its glyphs, not its line box).
@@ -5047,17 +5058,8 @@ NULL
     warp <- function(sc, axis) .warp_scale(sc, tf[[axis]])
   }
   track_mm <- function(units, idx) {
-    sum(vapply(
-      units[idx],
-      function(u) {
-        if (.null_weight(u) > 0) {
-          0
-        } else {
-          tryCatch(vellum::vl_convert(u, "mm"), error = function(e) 0)
-        }
-      },
-      numeric(1)
-    ))
+    p <- .unit_parts(.track_units(units)[idx])
+    sum(ifelse(p$weight > 0 | is.na(p$mm), 0, p$mm))
   }
   avail <- c(
     t = pm[1] + track_mm(hu, outer$t),
@@ -5199,19 +5201,11 @@ NULL
     if (is.null(total) || !is.finite(total)) {
       return(NA_real_)
     }
-    fixed <- vapply(
-      units,
-      function(u) {
-        if (.null_weight(u) > 0) {
-          0
-        } else {
-          tryCatch(vellum::vl_convert(u, "mm"), error = function(e) NA_real_)
-        }
-      },
-      numeric(1)
-    )
-    nulls <- sum(vapply(units, .null_weight, numeric(1)))
-    out <- (total - sum(fixed)) / nulls
+    # The whole track vector is read at once: converting track by track
+    # costs a `format()` and a conversion per unit, on every layout pass.
+    parts <- .unit_parts(.track_units(units))
+    fixed <- ifelse(parts$weight > 0, 0, parts$mm)
+    out <- (total - sum(fixed)) / sum(parts$weight)
     # `overflow = TRUE` keeps a negative size (the fixed tracks overrun the
     # page), for callers asking whether the panels are squeezed at all
     if (is.finite(out) && (out > 0 || overflow)) out else NA_real_
@@ -5234,13 +5228,12 @@ NULL
   if (is.null(pm) || !isTRUE(lay$respect) || lay$R != 1L || lay$C != 1L) {
     return(NULL)
   }
-  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
-  wu <- as_list(lay$widths)
-  hu <- as_list(lay$heights)
+  wu <- lay$widths
+  hu <- lay$heights
   m <- .panel_mm(wu, hu, page[1], page[2], rt, FALSE)
   wt <- c(
-    w = max(vapply(wu, .null_weight, numeric(1))),
-    h = max(vapply(hu, .null_weight, numeric(1)))
+    w = max(.unit_parts(wu)$weight),
+    h = max(.unit_parts(hu)$weight)
   )
   slack <- pmax((wt * m - pm) / 2, 0)
   if (!all(is.finite(slack))) {
@@ -5260,13 +5253,12 @@ NULL
   if (is.null(page) || length(page) != 2L || !all(is.finite(page))) {
     return(NULL)
   }
-  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
-  wu <- as_list(lay$widths)
-  hu <- as_list(lay$heights)
+  wu <- lay$widths
+  hu <- lay$heights
   m <- .panel_mm(wu, hu, page[1], page[2], rt, isTRUE(lay$respect))
   wt <- c(
-    w = max(vapply(wu, .null_weight, numeric(1))),
-    h = max(vapply(hu, .null_weight, numeric(1)))
+    w = max(.unit_parts(wu)$weight),
+    h = max(.unit_parts(hu)$weight)
   )
   # Under `respect` one null unit is the same mm both ways (`.panel_mm()`), so
   # the panel takes its tracks' weights as its shape: the largest box of the
