@@ -108,8 +108,9 @@ is written as its numbers with its units and read back as a duration. A
 data column of any other class, such as a `units` or `vctrs` vector, or
 of complex or raw values, is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
-theme *preset* name and its scalar settings round-trip, but custom
-`element_*()` overrides are dropped with a warning.
+theme *preset* name, the `base_size` and `base_family` it was built
+with, and its scalar settings round-trip, but custom `element_*()`
+overrides are dropped with a warning.
 
 Row names that are names (as `mtcars`' are) are written with the data
 and read back, so

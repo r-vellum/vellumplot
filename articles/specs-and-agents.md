@@ -48,11 +48,11 @@ naming the slot, never silently dropped. A pattern fill from
 and its siblings is carried as its constructor and arguments and rebuilt
 from them; one built with
 [`vellum::vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.html)
-directly is refused. (Theme is the one exception: the preset name and
-scalar settings round-trip; custom element overrides drop with a
-warning, since styling is orthogonal to the data spec.) Data is inlined
-when small and stored by reference (a content hash + column schema)
-otherwise.
+directly is refused. (Theme is the one exception: the preset name, the
+`base_size` and `base_family` it was built with, and scalar settings
+round-trip; custom element overrides drop with a warning, since styling
+is orthogonal to the data spec.) Data is inlined when small and stored
+by reference (a content hash + column schema) otherwise.
 
 ## Generating plots from an agent
 

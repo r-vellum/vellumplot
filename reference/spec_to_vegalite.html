@@ -134,7 +134,11 @@ if <code>json = TRUE</code>); <code>spec_from_vegalite()</code> returns a <a hre
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The plot title exports with the frame <code><a href="theme_gray.html">theme()</a></code>'s <code>plot.title.position</code>
+    <p>Vega-Lite has no R expressions, so a channel mapped to an expression of
+columns (<code>y = abs(y)</code>) exports as a column of its values, named after the
+expression's text and added to the inline data; the chart draws as the
+plot does, and the expression itself is reported.</p>
+<p>The plot title exports with the frame <code><a href="theme_gray.html">theme()</a></code>'s <code>plot.title.position</code>
 aligns it with: <code>"group"</code>, the data area, for <code>"panel"</code> and <code>"bounds"</code>,
 the whole view with its axes, for <code>"plot"</code>. On import a title's <code>frame</code>
 sets <code>plot.title.position</code>; a title with none takes the frame Vega-Lite

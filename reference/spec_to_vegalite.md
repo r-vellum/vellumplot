@@ -60,6 +60,11 @@ spec_from_vegalite(vl, data = NULL, env = globalenv(), trusted = FALSE)
 
 ## Details
 
+Vega-Lite has no R expressions, so a channel mapped to an expression of
+columns (`y = abs(y)`) exports as a column of its values, named after
+the expression's text and added to the inline data; the chart draws as
+the plot does, and the expression itself is reported.
+
 The plot title exports with the frame
 [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)'s
 `plot.title.position` aligns it with: `"group"`, the data area, for
