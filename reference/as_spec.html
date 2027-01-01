@@ -157,7 +157,10 @@ or as a scale's limits and breaks, are written with their class (a time
 of day as its seconds) and read back as such; a date-time keeps its time
 zone, the session's too (<code>tz: ""</code>). A spec's dates must be whole
 <code>YYYY-MM-DD</code> text and its date-times <code>YYYY-MM-DD hh:mm:ss</code> text or epoch
-milliseconds; anything else is refused. The single exception is theme
+milliseconds; anything else is refused. A duration (<code>difftime</code>) column
+is written as its numbers with its units and read back as a duration. A
+data column of any other class, such as a <code>units</code> or <code>vctrs</code> vector, or of
+complex or raw values, is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme <em>preset</em> name and its scalar settings round-trip, but custom
 <code>element_*()</code> overrides are dropped with a warning.</p>
