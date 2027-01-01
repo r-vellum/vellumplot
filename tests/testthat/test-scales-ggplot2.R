@@ -250,7 +250,8 @@ test_that("unnamed manual values pair with the breaks in order, as in ggplot2", 
   sc <- train_scales(p)$color
   expect_identical(sc$map(d$g), c("blue", "grey50", "red"))
   expect_identical(sc$levels, c("c", "a"))
-  # every manual scale pairs them alike
+  # every manual scale pairs them alike (with one value per level, which
+  # ggplot2 requires of values it pairs with breaks)
   q <- vplot(d) |>
     mark_point(x = x, y = y, fill = g, shape = g, size = g, alpha = g) |>
     mark_line(x = x, y = y, linetype = g) |>
@@ -259,12 +260,15 @@ test_that("unnamed manual values pair with the breaks in order, as in ggplot2", 
       breaks = c("b", "c")
     ) |>
     scale_shape_manual(
-      values = c("square", "triangle"),
+      values = c("square", "triangle", "circle"),
       breaks = c("b", "c")
     ) |>
-    scale_size_manual(values = c(2, 4), breaks = c("b", "c")) |>
-    scale_alpha_manual(values = c(0.2, 0.4), breaks = c("b", "c")) |>
-    scale_linetype_manual(values = c("dashed", "dotted"), breaks = c("b", "c"))
+    scale_size_manual(values = c(2, 4, 6), breaks = c("b", "c")) |>
+    scale_alpha_manual(values = c(0.2, 0.4, 0.6), breaks = c("b", "c")) |>
+    scale_linetype_manual(
+      values = c("dashed", "dotted", "solid"),
+      breaks = c("b", "c")
+    )
   sq <- train_scales(q)
   expect_identical(sq$fill$map(c("b", "c")), c("red", "blue"))
   expect_identical(sq$shape$map(c("b", "c")), c("square", "triangle"))

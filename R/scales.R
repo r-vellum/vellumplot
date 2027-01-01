@@ -2250,7 +2250,7 @@ scale_color_manual <- function(
   plot <- .discrete_colour_scale(
     plot,
     "color",
-    .name_values_by_breaks(values, breaks, mark = TRUE),
+    .name_values_by_breaks(values, breaks),
     name,
     breaks,
     labels,
@@ -2466,7 +2466,7 @@ scale_fill_manual <- function(
   plot <- .discrete_colour_scale(
     plot,
     "fill",
-    .name_values_by_breaks(values, breaks, mark = TRUE),
+    .name_values_by_breaks(values, breaks),
     name,
     breaks,
     labels,
@@ -4729,7 +4729,7 @@ scale_shape_manual <- function(
   .check_manual_present(values)
   plot <- scale_shape(
     plot,
-    values = .name_values_by_breaks(values, breaks),
+    values = .name_values_by_breaks(.pch_to_shape(values), breaks),
     name = name,
     breaks = breaks,
     labels = labels,
@@ -4756,7 +4756,10 @@ scale_shape_discrete <- scale_shape
 # break, and a level no break names gets no value (it draws in `na.value`).
 # More breaks than values name only as many as there are values. Named values,
 # a breaks function and computed or hidden breaks leave `values` as given.
-.name_values_by_breaks <- function(values, breaks, mark = FALSE) {
+# The values are marked as named by breaks: the scale still needs one value
+# per level of the data, as ggplot2 counts them as unnamed
+# (`.check_by_breaks_count()`).
+.name_values_by_breaks <- function(values, breaks) {
   if (
     !is.vector(values) ||
       !is.null(names(values)) ||
@@ -4767,11 +4770,7 @@ scale_shape_discrete <- scale_shape
     return(values)
   }
   names(values) <- as.character(breaks)[seq_along(values)]
-  # a colour scale still needs one value per level, as ggplot2 counts these
-  # values as unnamed (`.discrete_colours()`)
-  if (mark) {
-    attr(values, "vp_named_by_breaks") <- TRUE
-  }
+  attr(values, "vp_named_by_breaks") <- TRUE
   values
 }
 
@@ -5142,7 +5141,7 @@ scale_linetype_manual <- function(
   .check_manual_present(values)
   plot <- scale_linetype(
     plot,
-    values = .name_values_by_breaks(values, breaks),
+    values = .name_values_by_breaks(.lty_to_linetype(values), breaks),
     name = name,
     breaks = breaks,
     labels = labels,

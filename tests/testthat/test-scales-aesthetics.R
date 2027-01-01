@@ -288,6 +288,43 @@ test_that("the not-enough-values error counts levels and names the manual scale"
   )
 })
 
+test_that("manual shapes, sizes, opacities and line types named by their breaks still need one per level", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  b <- c("a", "b", "c")
+  pt <- function(...) vplot(d) |> mark_point(x = x, y = y, ...)
+  ln <- function(...) vplot(d) |> mark_line(x = x, y = y, group = 1, ...)
+  short <- list(
+    shape = pt(shape = g) |> scale_shape_manual(values = c(1, 2), breaks = b),
+    size = pt(size = g) |> scale_size_manual(values = c(1, 2), breaks = b),
+    alpha = pt(alpha = g) |>
+      scale_alpha_manual(values = c(0.2, 0.5), breaks = b),
+    linetype = ln(linetype = g) |>
+      scale_linetype_manual(values = c(1, 2), breaks = b),
+    linewidth = ln(linewidth = g) |>
+      scale_linewidth_manual(values = c(1, 2), breaks = b)
+  )
+  for (aes in names(short)) {
+    expect_error(
+      train_scales(short[[aes]]),
+      paste0("3\\s+", aes, "\\s+levels\\s+\\(2\\s+available\\)"),
+      info = aes
+    )
+  }
+  # as in ggplot2, the count is of the data's levels, not of the breaks:
+  # two values for two levels do, with a third break
+  two <- vplot(d[1:2, ]) |>
+    mark_point(x = x, y = y, shape = g) |>
+    scale_shape_manual(values = c(1, 2), breaks = b)
+  expect_identical(
+    unname(train_scales(two)$shape$map(c("a", "b"))),
+    c("circle open", "triangle open")
+  )
+  # enough values with fewer breaks: the level no break names takes na.value
+  ok <- pt(size = g) |>
+    scale_size_manual(values = c(1, 2, 3), breaks = c("a", "b"))
+  expect_no_error(suppressWarnings(train_scales(ok)))
+})
+
 test_that("triangle_down and star extend the default palette and are valid values", {
   # 7th/8th default shapes cover 7-8 levels without an explicit scale.
   expect_identical(
