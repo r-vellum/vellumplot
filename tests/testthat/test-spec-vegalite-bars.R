@@ -632,6 +632,26 @@ test_that("a counting bar on a binned scale exports the scale's bins to Vega-Lit
   d2 <- data.frame(x = c(d$x, edges[[2]]))
   expect_warning(
     spec_to_vegalite(vplot(d2) |> mark_bar(x = x) |> scale_x_binned()),
-    "closed\\s+on\\s+the\\s+right"
+    "bar\\s+count\\s+bins\\s+closed\\s+on\\s+the\\s+right"
   )
+})
+
+test_that("a counting bar on free binned scales in facets reports its per-panel bins", {
+  d <- data.frame(
+    x = c(1.5, 3.2, 4.4, 7.7, 120.5, 151.3, 172.2, 188.1),
+    g = rep(c("a", "b"), each = 4)
+  )
+  p <- vplot(d) |>
+    mark_bar(x = x) |>
+    scale_x_binned() |>
+    facet_wrap(~g, scales = "free_x")
+  expect_warning(
+    vl <- spec_to_vegalite(p),
+    "bar\\s+count\\s+bins\\s+\\(per\\s+facet\\s+panel\\)"
+  )
+  expect_true(isTRUE(vl$spec$encoding$x$bin))
+  # a fixed scale shares its bins across the panels: no note
+  fixed <- vplot(d) |> mark_bar(x = x) |> scale_x_binned() |> facet_wrap(~g)
+  vl <- expect_no_warning(spec_to_vegalite(fixed))
+  expect_false(is.null(vl$spec$encoding$x$bin$step))
 })
