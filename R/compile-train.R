@@ -179,10 +179,12 @@ NULL
 }
 
 # "Not enough <noun>" abort for a discrete palette that ran short of levels.
-# Shared by the shape / pattern / linetype trainers.
+# Shared by the shape / pattern / linetype trainers. `arg` names the
+# constructor and argument that take the values. The plural follows `n`
+# (`cli::qty()`), not the last value interpolated before it.
 .not_enough_abort <- function(noun, field, arg, n, avail) {
   cli::cli_abort(c(
-    "Not enough {noun} for {n} {.field {field}} level{?s} ({avail} available).",
+    "Not enough {noun} for {n} {.field {field}} {cli::qty(n)}level{?s} ({avail} available).",
     i = "Supply at least {n} {noun} via {.arg {arg}}."
   ))
 }
@@ -3669,7 +3671,7 @@ NULL
     .not_enough_abort(
       "shapes",
       "shape",
-      "scale_shape(values=)",
+      "scale_shape_manual(values=)",
       length(pal_levels),
       length(pal)
     )
@@ -3854,8 +3856,12 @@ NULL
   if (is.null(names(pal)) && length(pal_levels) > length(pal)) {
     .not_enough_abort(
       "line types",
-      "linetype",
-      "scale_linetype(values=)",
+      aes,
+      if (identical(aes, "linetype")) {
+        "scale_linetype_manual(values=)"
+      } else {
+        paste0("scale_", aes, "(values=)")
+      },
       length(pal_levels),
       length(pal)
     )

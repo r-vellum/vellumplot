@@ -266,6 +266,28 @@ test_that("more shape levels than the palette errors, not silent recycling", {
   expect_error(train_scales(p), "Not enough shapes")
 })
 
+test_that("the not-enough-values error counts levels and names the manual scale", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  shp <- vplot(d) |>
+    mark_point(x = x, y = y, shape = g) |>
+    scale_shape_manual(values = c(1, 2))
+  err <- tryCatch(train_scales(shp), error = function(e) e)
+  msg <- cli::ansi_strip(conditionMessage(err))
+  expect_match(msg, "3\\s+shape\\s+levels\\s+\\(2\\s+available\\)")
+  expect_match(msg, "scale_shape_manual\\(values=\\)")
+  lty <- vplot(d) |>
+    mark_line(x = x, y = y, linetype = g) |>
+    scale_linetype_manual(values = c("solid", "dashed"))
+  err <- tryCatch(train_scales(lty), error = function(e) e)
+  msg <- cli::ansi_strip(conditionMessage(err))
+  expect_match(msg, "3\\s+linetype\\s+levels")
+  expect_match(msg, "scale_linetype_manual\\(values=\\)")
+  expect_error(
+    .not_enough_abort("shapes", "shape", "scale_shape_manual(values=)", 1, 0),
+    "1\\s+shape\\s+level\\s"
+  )
+})
+
 test_that("triangle_down and star extend the default palette and are valid values", {
   # 7th/8th default shapes cover 7-8 levels without an explicit scale.
   expect_identical(
