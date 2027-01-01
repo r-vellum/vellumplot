@@ -107,6 +107,8 @@ NULL
     S <- .stack_spans(L, fill = fill)
     vj <- L$stat_params$stack_vjust %||% 1
     L$values$y <- S$start + vj * (S$end - S$start)
+    L$values$y[S$nonfinite] <- NA_real_
+    L$position_nonfinite <- S$nonfinite
   }
   if (!is.null(tr)) {
     for (nm in intersect(c("y", "ymin", "ymax"), names(L$values))) {
@@ -653,6 +655,7 @@ NULL
   L$values$ymax <- pmax(S$start, S$end)
   L$values$y <- S$end # the far end, for any y reference / training
   hide <- if (is.null(gap)) S$unknown else gap | S$unknown
+  L$position_nonfinite <- S$nonfinite
   if (any(hide)) {
     L$values$ymin[hide] <- NA_real_
     L$values$ymax[hide] <- NA_real_
@@ -721,8 +724,14 @@ NULL
   # fill, every proportion in it). ggplot2 drops NA rows before stacking; treat
   # it as a zero-height contribution so the rest of the stack is sound. An
   # infinite height stacks as ggplot2 stacks it: its row reaches the panel edge
-  # and the rows above it start there. Under fill it has no proportion, so it
-  # stacks as zero.
+  # and the rows above it start there. Under fill the total it is part of is
+  # infinite, so no row on its side of the axis at its x has a proportion:
+  # ggplot2 leaves them all undrawn, and `nonfinite` marks them, to be left
+  # out with the "Removed n rows" warning. The infinite height stacks as zero
+  # so the other side's proportions stay sound.
+  inf <- if (fill) is.infinite(y) else rep(FALSE, n)
+  inf_neg <- inf & y < 0
+  nonfinite <- rep(FALSE, n)
   y[if (fill) !is.finite(y) else is.na(y)] <- 0
   grp <- .group_key(L)
   rank <- if (is.null(grp)) {
@@ -739,10 +748,16 @@ NULL
   }
   for (rows in split(seq_len(n), match(x, unique(x)))) {
     rows <- rows[order(-rank[rows], rows)]
+    # an infinite height stays on its own side of the axis though it stacks
+    # as zero
+    side_neg <- y[rows] < 0 | inf_neg[rows]
     for (neg in c(FALSE, TRUE)) {
-      r <- rows[(y[rows] < 0) == neg]
+      r <- rows[side_neg == neg]
       if (!length(r)) {
         next
+      }
+      if (any(inf[r])) {
+        nonfinite[r] <- TRUE
       }
       h <- y[r]
       if (any(unknown[r])) {
@@ -763,7 +778,12 @@ NULL
       start[r] <- c(0, cum[-length(cum)])
     }
   }
-  list(start = start, end = end, unknown = unknown)
+  list(
+    start = start,
+    end = end,
+    unknown = unknown | nonfinite,
+    nonfinite = nonfinite
+  )
 }
 
 # Interpolate a grouped area onto the union of its groups' x values, as

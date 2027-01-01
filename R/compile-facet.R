@@ -799,6 +799,10 @@ NULL
     # into the layer's one "Removed n rows" warning.
     sr <- res$stat_removed
     res$nonfinite_rows <- as.integer(idx[sr$nonfinite])
+    # and the rows `position = "fill"` left without a proportion, beside an
+    # infinite height (`.stack_spans()`)
+    pn <- which(res$position_nonfinite %||% logical(0))
+    res$position_nonfinite <- NULL
     res$outside_break_rows <- as.integer(idx[sr$breaks])
     # A row the stat leaves out itself is its stat's to report.
     if (length(res$stat_dropped) && any(unshown)) {
@@ -813,10 +817,28 @@ NULL
       res$stat_map
     )
     res$source <- .layer_source(res, layer, i, idx)
+    if (length(pn)) {
+      res$nonfinite_rows <- c(
+        res$nonfinite_rows,
+        .source_input_rows(res$source, pn)
+      )
+    }
     res$missing_rows <- as.integer(inp$missing_rows)
     res$censored_rows <- as.integer(censored_rows)
     res
   })
+}
+
+# The input rows behind elements `k` of a resolved layer, by its `source`
+# (`.layer_source()`): their members, or the rows themselves when the layer
+# keeps one element per row; none when its elements do not map back.
+.source_input_rows <- function(src, k) {
+  rows <- if (!is.null(src$members)) {
+    src$rows[unlist(src$members[k])]
+  } else if (isTRUE(src$per_row)) {
+    src$rows[k]
+  }
+  as.integer(rows)
 }
 
 # Is `v` a continuous position value (numeric, date or date-time)? A discrete
