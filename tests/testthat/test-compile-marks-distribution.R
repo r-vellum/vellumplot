@@ -47,6 +47,23 @@ test_that("boxplot y axis covers the raw data (not forced to zero)", {
   expect_gt(sc$y$domain[1], 0) # mpg minimum is ~10, so the axis need not include 0
 })
 
+test_that("box plots on a numeric category axis widen it to their boxes, as ggplot2's", {
+  p <- vplot(mtcars) |> mark_boxplot(x = cyl, y = mpg)
+  dom <- train_scales(p)$x$domain
+  # boxes 0.75 of the 2-unit spacing wide: 3.25..8.75, plus 5% each side
+  expect_equal(dom, c(3.25, 8.75) + c(-1, 1) * 0.05 * 5.5)
+  # dodged boxes share that span, and a horizontal box plot widens y alike
+  dodged <- vplot(mtcars) |> mark_boxplot(x = cyl, y = mpg, fill = factor(am))
+  expect_equal(train_scales(dodged)$x$domain, dom)
+  flat <- vplot(mtcars) |> mark_boxplot(x = mpg, y = cyl, orientation = "y")
+  expect_equal(train_scales(flat)$y$domain, dom)
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::ggplot(mtcars, ggplot2::aes(cyl, mpg, group = cyl)) +
+    ggplot2::geom_boxplot()
+  gdom <- ggplot2::layer_scales(g)$x$dimension(ggplot2::expansion(mult = 0.05))
+  expect_equal(dom, gdom)
+})
+
 test_that("errorbar pools ymin/ymax into the y domain", {
   sc <- train_scales(vplot(eb) |> mark_errorbar(x = g, ymin = lo, ymax = hi))
   expect_lte(sc$y$domain[1], min(eb$lo))

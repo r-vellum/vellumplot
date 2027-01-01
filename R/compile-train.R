@@ -4283,9 +4283,9 @@ NULL
     pad_ends,
     pad_trans
   )
-  # Bars on a continuous x, and tiles / rasters on either axis, reach half a
-  # cell past their centres: train on those edges too, as ggplot2 does, so the
-  # end bars and tiles are not clipped.
+  # Bars and box plots on a continuous x, and tiles / rasters on either axis,
+  # reach half a cell past their centres: train on those edges too, as
+  # ggplot2 does, so the end bars, boxes and tiles are not clipped.
   ext <- .mark_extent_data(
     sc,
     resolved,
@@ -4421,10 +4421,13 @@ NULL
     v <- L$values[[aes]]
     if (
       is.null(v) ||
-        !L$mark %in% c("bar", "tile", "raster", "errorbar", "crossbar") ||
+        !L$mark %in%
+          c("bar", "tile", "raster", "errorbar", "crossbar", "boxplot") ||
         (L$mark %in%
           c("bar", "errorbar", "crossbar") &&
           !identical(aes, .dodge_axis(L))) ||
+        (identical(L$mark, "boxplot") &&
+          (polar || !identical(aes, .dist_axes(.dist_orient(L))[["cat"]]))) ||
         (!is.numeric(v) && !inherits(v, c("Date", "POSIXct")))
     ) {
       next
@@ -4454,7 +4457,15 @@ NULL
         t <- .tile_native(L, aes, sc$map, length(vp))
         c(t$centre[ok] - t$size[ok] / 2, t$centre[ok] + t$size[ok] / 2)
       },
-      raster = sc$map(.raster_extent(v))
+      raster = sc$map(.raster_extent(v)),
+      # a box plot's boxes, `.box_width()` of the category resolution wide
+      # around each category, as `.emit_boxplot()` draws them (its dodged
+      # boxes share that span)
+      boxplot = {
+        at <- vp[ok] + (L$nudge_native[[aes]] %||% 0)
+        hw <- .box_width(L) / 2 * .resolution(vp)
+        c(at - hw, at + hw)
+      }
     )
     ext <- range(c(ext, edges), finite = TRUE)
   }
