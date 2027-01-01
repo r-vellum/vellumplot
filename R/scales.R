@@ -2079,7 +2079,8 @@ expand_limits <- function(plot, ...) {
 #'   unnamed colours go unused. Unnamed colours given with explicit `breaks`
 #'   pair with the breaks in order, and a level no break names draws in
 #'   `na.value`, as in ggplot2. Otherwise unnamed colours are taken in level
-#'   order, and fewer colours than levels is an error, as in ggplot2.
+#'   order. Either way, fewer unnamed colours than levels (unused levels kept
+#'   by `drop = FALSE` included) is an error, as in ggplot2.
 #' @param colours For `scale_*_gradientn()`, an n-stop vector of colours the
 #'   continuous ramp interpolates through.
 #' @param limits For the continuous colour scales (including the gradient
@@ -2222,7 +2223,7 @@ scale_color_manual <- function(
   plot <- .discrete_colour_scale(
     plot,
     "color",
-    .name_values_by_breaks(values, breaks),
+    .name_values_by_breaks(values, breaks, mark = TRUE),
     name,
     breaks,
     labels,
@@ -2438,7 +2439,7 @@ scale_fill_manual <- function(
   plot <- .discrete_colour_scale(
     plot,
     "fill",
-    .name_values_by_breaks(values, breaks),
+    .name_values_by_breaks(values, breaks, mark = TRUE),
     name,
     breaks,
     labels,
@@ -4725,7 +4726,7 @@ scale_shape_discrete <- scale_shape
 # break, and a level no break names gets no value (it draws in `na.value`).
 # More breaks than values name only as many as there are values. Named values,
 # a breaks function and computed or hidden breaks leave `values` as given.
-.name_values_by_breaks <- function(values, breaks) {
+.name_values_by_breaks <- function(values, breaks, mark = FALSE) {
   if (
     !is.vector(values) ||
       !is.null(names(values)) ||
@@ -4736,6 +4737,11 @@ scale_shape_discrete <- scale_shape
     return(values)
   }
   names(values) <- as.character(breaks)[seq_along(values)]
+  # a colour scale still needs one value per level, as ggplot2 counts these
+  # values as unnamed (`.discrete_colours()`)
+  if (mark) {
+    attr(values, "vp_named_by_breaks") <- TRUE
+  }
   values
 }
 

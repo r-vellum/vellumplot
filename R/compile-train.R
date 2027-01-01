@@ -181,13 +181,19 @@ NULL
 # "Not enough <noun>" abort for a discrete palette that ran short of levels.
 # Shared by the colour / size / shape / pattern / linetype trainers.
 .not_enough_abort <- function(noun, field, arg, n, avail) {
-  # `arg` names the constructor and argument that take the values; the
-  # plural follows `n` (`cli::qty()`), not the last value interpolated
-  # before it
-  cli::cli_abort(c(
-    "Not enough {noun} for {n} {.field {field}} {cli::qty(n)}level{?s} ({avail} available).",
-    i = "Supply at least {n} {noun} via {.arg {arg}}."
-  ))
+  # `arg` names the constructor and argument that take the values (or the
+  # arguments, any of which does); the plural follows `n` (`cli::qty()`),
+  # not the last value interpolated before it. `noun` is plural, and its
+  # singular drops the final "s". The error is the scale's, not this
+  # helper's, so it names no call.
+  one <- if (n == 1) sub("s$", "", noun) else noun
+  cli::cli_abort(
+    c(
+      "Not enough {noun} for {n} {.field {field}} {cli::qty(n)}level{?s} ({avail} available).",
+      i = "Supply at least {n} {one} via {.or {.arg {arg}}}."
+    ),
+    call = NULL
+  )
 }
 
 # Default perceptual ramp for continuous colour and qualitative palette for
@@ -970,19 +976,23 @@ NULL
       "{.arg palette}/{.arg values} are not colours or a palette name."
     )
   }
+  if (
+    !is.null(short_abort) &&
+      is.null(.palette_names(palette)) &&
+      length(palette) < k
+  ) {
+    .not_enough_abort(
+      "colours",
+      short_abort,
+      c("values", "palette"),
+      k,
+      length(palette)
+    )
+  }
   if (!is.null(.palette_names(palette))) {
     cols <- unname(palette[match(levels, names(palette))])
     cols[is.na(cols)] <- na_value
     return(cols)
-  }
-  if (!is.null(short_abort) && length(palette) < k) {
-    .not_enough_abort(
-      "colours",
-      short_abort,
-      paste0("scale_", short_abort, "_manual(values=)"),
-      k,
-      length(palette)
-    )
   }
   rep_len(palette, k)
 }
@@ -2885,6 +2895,23 @@ NULL
     scalespec <- .with_discrete_breaks(scalespec, all_levels)
     pal_levels <- .palette_levels(all_levels)
     own_pal <- !is.null(scalespec) && !is.null(scalespec@palette)
+    if (own_pal && isTRUE(attr(pal, "vp_named_by_breaks"))) {
+      # Values the scale named by its `breaks` (`.name_values_by_breaks()`)
+      # count as unnamed in ggplot2: they need one colour per level of the
+      # data, not only per break.
+      unnamed <- scalespec
+      unnamed@palette <- NULL
+      n_all <- length(.palette_levels(.discrete_scale_levels(unnamed, values)))
+      if (length(pal) < n_all) {
+        .not_enough_abort(
+          "colours",
+          aes,
+          c("values", "palette"),
+          n_all,
+          length(pal)
+        )
+      }
+    }
     cols <- .discrete_colours(
       pal,
       pal_levels,
