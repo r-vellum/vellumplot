@@ -31,7 +31,12 @@ test_that("initialize echoes a protocol version the server supports", {
 })
 
 test_that("initialize offers the latest version for one it does not support", {
-  for (version in list("1999-01-01", 42, c("2024-11-05", "2025-06-18"))) {
+  for (version in list(
+    "1999-01-01",
+    "2025-03-26",
+    42,
+    c("2024-11-05", "2025-06-18")
+  )) {
     resp <- vellumplot:::.mcp_dispatch(list(
       id = 1,
       method = "initialize",
@@ -454,4 +459,15 @@ test_that("mcp_serve() refuses an oversized request line and keeps serving", {
   expect_length(resps, 2L)
   expect_equal(resps[[1]]$error$code, -32600)
   expect_equal(resps[[2]]$id, 2)
+})
+
+test_that("mcp_serve() echoes a fractional request id exactly", {
+  skip_if_not_installed("jsonlite")
+  input <- textConnection('{"jsonrpc":"2.0","id":1.123456789,"method":"ping"}')
+  on.exit(try(close(input), silent = TRUE), add = TRUE)
+  outcon <- textConnection("captured", open = "w", local = TRUE)
+  on.exit(try(close(outcon), silent = TRUE), add = TRUE)
+  mcp_serve(input = input, output = outcon)
+  close(outcon)
+  expect_match(captured[[1]], '"id":1.123456789', fixed = TRUE)
 })

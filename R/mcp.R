@@ -16,8 +16,9 @@ NULL
 
 # The protocol versions the server speaks, latest first. `initialize` echoes
 # the client's requested version when it is one of these and offers the latest
-# otherwise, as the MCP lifecycle asks.
-.MCP_PROTOCOLS <- c("2025-06-18", "2025-03-26", "2024-11-05")
+# otherwise, as the MCP lifecycle asks. 2025-03-26 is left out: it requires
+# accepting JSON-RPC batches, which this server answers as invalid requests.
+.MCP_PROTOCOLS <- c("2025-06-18", "2024-11-05")
 .MCP_PROTOCOL <- .MCP_PROTOCOLS[[1L]]
 
 # The protocol version to answer an `initialize` request with.
@@ -522,7 +523,8 @@ mcp_serve <- function(
     )
     if (!is.null(resp)) {
       writeLines(
-        jsonlite::toJSON(resp, auto_unbox = TRUE, null = "null"),
+        # all digits, so a fractional request id echoes exactly
+        jsonlite::toJSON(resp, auto_unbox = TRUE, null = "null", digits = NA),
         output
       )
       flush(output)
