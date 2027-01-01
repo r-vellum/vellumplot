@@ -671,7 +671,7 @@ test_that("the range follows the axis transform", {
       vplot(m) |>
         mark_histogram(x = v, bins = 6) |>
         facet_wrap(~a) |>
-        scale_x_continuous(trans = tr)
+        scale_x_continuous(transform = tr)
     )
     g <- sr_gg(
       ggplot2::ggplot(m, ggplot2::aes(v)) +
@@ -683,7 +683,7 @@ test_that("the range follows the axis transform", {
     v <- sr_vp(
       vplot(m) |>
         mark_histogram(x = v, bins = 6) |>
-        scale_x_continuous(limits = c(8, 30), trans = tr)
+        scale_x_continuous(limits = c(8, 30), transform = tr)
     )
     g <- sr_gg(
       ggplot2::ggplot(m, ggplot2::aes(v)) +
