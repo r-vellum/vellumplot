@@ -196,6 +196,23 @@ NULL
   )
 }
 
+# Values a manual scale named by its `breaks` (`.name_values_by_breaks()`)
+# count as unnamed in ggplot2: they need one value per level of the data, not
+# only per break, so too few abort as too few unnamed values do.
+.check_by_breaks_count <- function(scalespec, values, noun, field, arg) {
+  pal <- if (!is.null(scalespec)) scalespec@palette
+  if (!isTRUE(attr(pal, "vp_named_by_breaks"))) {
+    return(invisible())
+  }
+  unnamed <- scalespec
+  unnamed@palette <- NULL
+  n_all <- length(.palette_levels(.discrete_scale_levels(unnamed, values)))
+  if (length(pal) < n_all) {
+    .not_enough_abort(noun, field, arg, n_all, length(pal))
+  }
+  invisible()
+}
+
 # Default perceptual ramp for continuous colour and qualitative palette for
 # discrete colour. Batlow (Crameri's scientific colour maps) is perceptually
 # uniform, colour-vision-deficient safe, and grayscale-safe like viridis, but
@@ -2958,22 +2975,14 @@ NULL
     scalespec <- .with_discrete_breaks(scalespec, all_levels)
     pal_levels <- .palette_levels(all_levels)
     own_pal <- !is.null(scalespec) && !is.null(scalespec@palette)
-    if (own_pal && isTRUE(attr(pal, "vp_named_by_breaks"))) {
-      # Values the scale named by its `breaks` (`.name_values_by_breaks()`)
-      # count as unnamed in ggplot2: they need one colour per level of the
-      # data, not only per break.
-      unnamed <- scalespec
-      unnamed@palette <- NULL
-      n_all <- length(.palette_levels(.discrete_scale_levels(unnamed, values)))
-      if (length(pal) < n_all) {
-        .not_enough_abort(
-          "colours",
-          aes,
-          c("values", "palette"),
-          n_all,
-          length(pal)
-        )
-      }
+    if (own_pal) {
+      .check_by_breaks_count(
+        scalespec,
+        values,
+        "colours",
+        aes,
+        c("values", "palette")
+      )
     }
     cols <- .discrete_colours(
       pal,
@@ -3574,6 +3583,13 @@ NULL
       class = "vellumplot_discrete_sized_aes"
     )
   }
+  .check_by_breaks_count(
+    scalespec,
+    values,
+    "values",
+    aes,
+    paste0("scale_", aes, "_manual(values=)")
+  )
   pal_levels <- .palette_levels(all_levels)
   n <- length(pal_levels)
   out <- if (!is.null(pal)) {
@@ -3795,6 +3811,13 @@ NULL
   } else {
     .SHAPE_PALETTE
   }
+  .check_by_breaks_count(
+    scalespec,
+    values,
+    "shapes",
+    "shape",
+    "scale_shape_manual(values=)"
+  )
   pal_levels <- .palette_levels(levels)
   if (is.null(names(pal)) && length(pal_levels) > length(pal)) {
     .not_enough_abort(
@@ -3983,6 +4006,13 @@ NULL
   } else {
     .LINETYPE_PALETTE
   }
+  .check_by_breaks_count(
+    scalespec,
+    values,
+    "line types",
+    aes,
+    paste0("scale_", aes, "_manual(values=)")
+  )
   pal_levels <- .palette_levels(levels)
   if (is.null(names(pal)) && length(pal_levels) > length(pal)) {
     .not_enough_abort(
