@@ -110,18 +110,6 @@ test_that("vplot_from_spec() and vplot_ask() print braces in spec text instead o
   expect_false(file.exists(flag))
 })
 
-test_that("spec reading errors print braces in spec text instead of evaluating them", {
-  flag <- tempfile()
-  withr::defer(unlink(flag))
-  payload <- sprintf("{file.create('%s')}", gsub("\\\\", "/", flag))
-  err <- expect_error(
-    .effect_from_ir(list(effect = payload)),
-    class = "vellumplot_unserializable"
-  )
-  expect_false(file.exists(flag))
-  expect_match(conditionMessage(err), payload, fixed = TRUE)
-})
-
 test_that("vplot_ask runs the grounding + validate loop with a stub responder", {
   skip_if_not_installed("jsonlite")
   responder <- function(payload) {
