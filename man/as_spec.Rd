@@ -76,7 +76,9 @@ complex or raw values, is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme \emph{preset} name, the \code{base_size} and \code{base_family} it was built with,
 and its scalar settings round-trip, but custom \verb{element_*()} overrides are
-dropped with a warning.
+dropped with a warning. A spec holds a \code{base_size} from 1 to 10,000 points
+and a \code{base_family} of at most 200 characters; others are refused, when
+written as when read.
 
 Row names that are names (as \code{mtcars}' are) are written with the data
 and read back, so \code{\link[=plot_verify]{plot_verify()}} accepts the original data for a plot

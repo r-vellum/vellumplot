@@ -1779,6 +1779,12 @@ NULL
   out <- list(preset = preset)
   preset_args <- attr(theme, "vp_preset_args")
   if (length(preset_args)) {
+    # written only as a reader takes them back (a vector `base_size` would
+    # not read)
+    bad <- .preset_args_problem(preset_args)
+    if (!is.null(bad)) {
+      .unserializable("theme$preset_args", bad, call = call)
+    }
     out$preset_args <- preset_args
   }
   out$settings <- settings
@@ -1808,8 +1814,51 @@ NULL
   do.call(builder, c(list(vplot(data.frame())), args))@theme
 }
 
+# The bounds on a preset's arguments in a spec: a `base_size` in points
+# from 1 to `.MAX_SIZE_ARG`, and a `base_family` of at most 200 characters
+# (font family names are short; a long one is no font).
+.MIN_BASE_SIZE <- 1
+.MAX_BASE_FAMILY <- 200L
+
+# What is wrong with preset constructor arguments `args` (`base_size`,
+# `base_family`), as a message, or NULL when nothing is.
+.preset_args_problem <- function(args) {
+  size <- args[["base_size"]]
+  if (
+    !is.null(size) &&
+      !(is.numeric(size) &&
+        length(size) == 1L &&
+        is.finite(size) &&
+        size >= .MIN_BASE_SIZE &&
+        size <= .MAX_SIZE_ARG)
+  ) {
+    return(paste0(
+      "`base_size` must be one number from ",
+      .MIN_BASE_SIZE,
+      " to ",
+      format(.MAX_SIZE_ARG, scientific = FALSE),
+      "."
+    ))
+  }
+  family <- args[["base_family"]]
+  if (
+    !is.null(family) &&
+      !(is.character(family) && length(family) == 1L && !is.na(family))
+  ) {
+    return("`base_family` must be one string.")
+  }
+  if (!is.null(family) && nchar(family, "chars") > .MAX_BASE_FAMILY) {
+    return(paste0(
+      "`base_family` must be at most ",
+      .MAX_BASE_FAMILY,
+      " characters."
+    ))
+  }
+  NULL
+}
+
 # The preset constructor arguments a theme record carries, checked: only
-# `base_size` (a positive number) and `base_family` (a string).
+# `base_size` and `base_family`, within `.preset_args_problem()`'s bounds.
 .preset_args_from_ir <- function(args, trusted = TRUE) {
   if (is.null(args) || !length(args)) {
     return(NULL)
@@ -1831,24 +1880,11 @@ NULL
     refuse("it must be a JSON object.")
   }
   args <- args[intersect(names(args), c("base_size", "base_family"))]
+  bad <- .preset_args_problem(args)
+  if (!is.null(bad)) {
+    refuse(bad)
+  }
   size <- args[["base_size"]]
-  if (
-    !is.null(size) &&
-      !(is.numeric(size) &&
-        length(size) == 1L &&
-        is.finite(size) &&
-        size > 0 &&
-        size <= .MAX_SIZE_ARG)
-  ) {
-    refuse("`base_size` must be one positive number.")
-  }
-  family <- args[["base_family"]]
-  if (
-    !is.null(family) &&
-      !(is.character(family) && length(family) == 1L && !is.na(family))
-  ) {
-    refuse("`base_family` must be one string.")
-  }
   if (!is.null(size)) {
     args$base_size <- as.double(size)
   }
@@ -2221,7 +2257,9 @@ NULL
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name, the `base_size` and `base_family` it was built with,
 #' and its scalar settings round-trip, but custom `element_*()` overrides are
-#' dropped with a warning.
+#' dropped with a warning. A spec holds a `base_size` from 1 to 10,000 points
+#' and a `base_family` of at most 200 characters; others are refused, when
+#' written as when read.
 #'
 #' Row names that are names (as `mtcars`' are) are written with the data
 #' and read back, so [plot_verify()] accepts the original data for a plot

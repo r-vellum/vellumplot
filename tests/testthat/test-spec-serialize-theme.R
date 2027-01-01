@@ -70,6 +70,9 @@ test_that("bad preset_args in a spec are refused, naming the field", {
     list(base_size = -1),
     list(base_size = c(1, 2)),
     list(base_family = 3),
+    list(base_size = 1e-300),
+    list(base_size = 1e5),
+    list(base_family = strrep("a", 201)),
     list(base_size = 16, rm = "-rf")
   )) {
     expect_error(
@@ -82,6 +85,35 @@ test_that("bad preset_args in a spec are refused, naming the field", {
     spec_from_json(edited(list(base_size = -1)), trusted = TRUE),
     "base_size",
     class = "vellumplot_bad_spec"
+  )
+})
+
+test_that("preset_args a spec could not read back are refused on write", {
+  d <- data.frame(x = 1:3, y = c(2, 5, 3))
+  base <- vplot(d) |> mark_point(x = x, y = y)
+  # arguments set on the theme other than through its constructor
+  with_args <- function(args) {
+    p <- base |> theme_minimal(base_size = 16)
+    attr(p@theme, "vp_preset_args") <- args
+    p
+  }
+  for (p in list(
+    with_args(list(base_size = c(10, 12))),
+    with_args(list(base_family = c("serif", "sans"))),
+    base |> theme_minimal(base_size = 0.5),
+    base |> theme_bw(base_family = strrep("a", 201))
+  )) {
+    expect_error(
+      as_spec(p),
+      "theme\\$preset_args",
+      class = "vellumplot_unserializable"
+    )
+  }
+  # the bounds themselves are written and read back
+  p <- base |> theme_bw(base_size = 1, base_family = strrep("a", 200))
+  expect_identical(
+    attr(from_spec(as_spec(p))@theme, "vp_preset_args"),
+    attr(p@theme, "vp_preset_args")
   )
 })
 
