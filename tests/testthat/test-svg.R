@@ -175,3 +175,27 @@ test_that("plot_data_uri encodes a valid png data URI", {
   # PNG magic number
   expect_equal(as.integer(bytes[1:4]), c(137L, 80L, 78L, 71L))
 })
+
+test_that("plot_data_uri sizes a png in the units it is given, as the svg branch does", {
+  skip_if_not_installed("png")
+  png_dim <- function(uri) {
+    f <- withr::local_tempfile(fileext = ".png")
+    writeBin(jsonlite::base64_dec(sub("^data:image/png;base64,", "", uri)), f)
+    dim(png::readPNG(f))[1:2]
+  }
+  expect_equal(
+    png_dim(plot_data_uri(p, "png", width = 300, height = 200, units = "px")),
+    c(200L, 300L)
+  )
+  expect_equal(
+    png_dim(plot_data_uri(p, "png", width = 2, height = 1, dpi = 50)),
+    c(50L, 100L)
+  )
+  svg <- rawToChar(jsonlite::base64_dec(sub(
+    "^data:image/svg\\+xml;base64,",
+    "",
+    plot_data_uri(p, width = 300, height = 200, units = "px")
+  )))
+  expect_match(svg, 'width="300"', fixed = TRUE)
+  expect_error(plot_data_uri(p, "png", width = -1), "width")
+})

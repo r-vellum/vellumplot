@@ -154,9 +154,15 @@ plot_svg <- function(
 #' @param plot A [PlotSpec] (or any object [plot_svg()] / [render_plot()]
 #'   accepts).
 #' @param format `"svg"` (vector, default) or `"png"` (raster).
-#' @param width,height Optional size override in inches.
-#' @param dpi For `format = "png"`, the render resolution.
-#' @param ... Passed to [plot_svg()] (svg) or [render_plot()] (png).
+#' @param width,height Optional size override in `units`; `NULL` (default)
+#'   keeps the plot's own size. Both formats lay the plot out at this size.
+#' @param dpi For `format = "png"`, the render resolution (the plot's own
+#'   when `NULL`), which also converts a size in pixels. An SVG counts pixels
+#'   at the plot's own resolution.
+#' @param ... Further arguments: `units` (`"in"`, the default, `"cm"`, `"mm"`
+#'   or `"px"`) for either format, then the other arguments of [plot_svg()]
+#'   for `"svg"` (such as `scaling`, `text` or `recolor`) or of
+#'   [render_plot()] for `"png"` (such as `scale` or `cvd`).
 #' @return A length-1 character `data:` URI.
 #' @seealso [plot_svg()], [render_plot()]
 #' @examples
@@ -178,13 +184,7 @@ plot_data_uri <- function(
   } else {
     f <- tempfile(fileext = ".png")
     on.exit(unlink(f), add = TRUE)
-    if (!is.null(width)) {
-      plot <- S7::set_props(plot, width = as.double(width))
-    }
-    if (!is.null(height)) {
-      plot <- S7::set_props(plot, height = as.double(height))
-    }
-    render_plot(plot, f, dpi = dpi, ...)
+    render_plot(plot, f, dpi = dpi, width = width, height = height, ...)
     bytes <- readBin(f, "raw", n = file.info(f)$size)
     paste0("data:image/png;base64,", jsonlite::base64_enc(bytes))
   }
