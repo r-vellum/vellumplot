@@ -739,7 +739,7 @@ NULL
         path_id = pid,
         rule = "evenodd",
         sketch = .sketch_bump(sk, gi),
-        gp = vellum::new_vl_gpar(
+        gp = .gp_cached(
           fill = .pattern_at(L, scales, i0) %||% .paint_or(L, fo$fill[i0]),
           col = fo$col[i0],
           lwd = .lwd_at(lwv, lwd, i0),
@@ -823,7 +823,7 @@ NULL
         path_id = ring[idx],
         rule = "evenodd",
         sketch = .sketch_bump(sk, gi),
-        gp = vellum::new_vl_gpar(
+        gp = .gp_cached(
           fill = fill[idx[1]],
           col = col[idx[1]],
           lwd = if (!is.na(col[idx[1]])) .lwd_at(lwv, lwd, idx[1]),
@@ -1575,7 +1575,7 @@ NULL
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, gi + 50L),
-        gp = vellum::new_vl_gpar(
+        gp = .gp_cached(
           col = cc,
           lwd = .lwd_at(lwv, lwd, idx[1]),
           lty = lty[idx[1]]
@@ -1665,7 +1665,7 @@ NULL
           ln$x,
           ln$y,
           sketch = .sketch_bump(sk, gi + 50L),
-          gp = vellum::new_vl_gpar(
+          gp = .gp_cached(
             col = cc,
             lwd = lw,
             lty = lt,
