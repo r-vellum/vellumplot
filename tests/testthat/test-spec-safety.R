@@ -741,6 +741,43 @@ test_that("a data column cannot set a size, and interaction() takes few variable
   expect_no_error(check(quote(cut(x, c(0, 5e4, Inf)))))
 })
 
+test_that("interaction() in an untrusted spec keeps only the combinations that occur", {
+  skip_if_not_installed("jsonlite")
+  n <- 60
+  d <- data.frame(
+    a = seq_len(n),
+    b = seq_len(n),
+    c = seq_len(n),
+    e = seq_len(n)
+  )
+  p <- vplot(d) |>
+    mark_point(x = a, y = b, color = interaction(a, b, c, e)) |>
+    guides(color = "none")
+  # every combination would be 60^4 levels; only the 60 that occur are built
+  levs <- eval(
+    quote(interaction(a, b, c, e)),
+    as.list(d),
+    vellumplot:::.spec_sandbox()
+  )
+  expect_length(levels(levs), n)
+  expect_no_error(vellum::as_vellum_scene(spec_from_json(spec_to_json(p))))
+
+  # the untrusted plot draws as the trusted one does
+  q <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = interaction(cyl, gear))
+  json <- spec_to_json(q)
+  expect_identical(plot_svg(spec_from_json(json)), plot_svg(q))
+
+  check <- function(e) {
+    vellumplot:::.check_safe_expr(e, "x", columns = c("x", "y"))
+  }
+  expect_error(
+    check(quote(interaction(x, y, drop = FALSE))),
+    "leave out `drop`",
+    class = "vellumplot_unsafe_spec"
+  )
+})
+
 test_that("a field must name a column of the data", {
   refused <- function(layer, where, msg) {
     err <- expect_error(

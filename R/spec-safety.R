@@ -153,8 +153,9 @@ NULL
 # Calls whose extra arguments set a size: a number of intervals, basis
 # functions or characters. Those arguments must be literals no larger than
 # `.MAX_SIZE_ARG`, so a spec cannot ask for a billion of them, and
-# `interaction()` may combine only a few variables, as the number of its
-# levels is their product.
+# `interaction()` may combine only a few variables. The sandbox's
+# `interaction()` also keeps only the combinations that occur
+# (`.spec_interaction()`), so its levels never outnumber the rows.
 .SIZE_CALLS <- c("cut", "ns", "bs", "poly", "s", "te", "ti", "format")
 .MAX_SIZE_ARG <- 1e4
 .MAX_INTERACTION <- 4L
@@ -848,6 +849,15 @@ NULL
           "`interaction()` may combine at most ",
           .MAX_INTERACTION,
           " variables."
+        )
+      )
+    }
+    if (identical(name, "interaction") && "drop" %in% names(args)) {
+      .unsafe_spec(
+        where,
+        paste0(
+          "`interaction()` in an untrusted spec keeps only the combinations ",
+          "that occur; leave out `drop`."
         )
       )
     }
@@ -1557,13 +1567,25 @@ NULL
     get0(nm, envir = asNamespace("stats"), inherits = FALSE)
 }
 
+# `interaction()` for untrusted expressions. Keeping only the combinations
+# that occur caps the levels at the number of rows; base R builds every
+# combination first, so four columns of 60 values take a gigabyte.
+.spec_interaction <- function(...) {
+  interaction(..., drop = TRUE)
+}
+
 # The environment untrusted expressions are evaluated in: the allowed
 # functions and constants, and nothing else, not even the base environment.
 .spec_sandbox <- function() {
   if (is.null(.spec_sandbox_env$env)) {
     env <- new.env(parent = emptyenv())
     for (nm in c(.SAFE_CALLS, .SAFE_SYMBOLS)) {
-      val <- if (identical(nm, "after_stat")) after_stat else .base_fun(nm)
+      val <- switch(
+        nm,
+        after_stat = after_stat,
+        interaction = .spec_interaction,
+        .base_fun(nm)
+      )
       if (!is.null(val)) {
         assign(nm, val, envir = env)
       }
