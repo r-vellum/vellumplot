@@ -161,6 +161,89 @@ test_that("scale_color_manual / scale_fill_manual reject missing or bad values",
   expect_error(scale_fill_manual(base, values = 1:3), "character vector")
 })
 
+test_that("too few unnamed manual colours abort instead of repeating a colour", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  pt <- vplot(d) |> mark_point(x = x, y = y, color = g)
+  expect_error(
+    train_scales(pt |> scale_color_manual(values = c("red", "blue"))),
+    "Not enough colours.*2 available"
+  )
+  expect_error(
+    train_scales(pt |> scale_color_discrete(palette = c("red", "blue"))),
+    "Not enough colours"
+  )
+  bar <- vplot(d) |> mark_bar(x = g, y = y, fill = g)
+  expect_error(
+    train_scales(bar |> scale_fill_manual(values = c("red", "blue"))),
+    "3\\s+fill\\s+levels"
+  )
+  # enough colours, or colours named by level, keep working
+  three <- train_scales(
+    pt |> scale_color_manual(values = c("red", "blue", "green"))
+  )
+  expect_identical(three$color$colors, c("red", "blue", "green"))
+  named <- train_scales(
+    pt |> scale_color_manual(values = c(a = "red", b = "blue"))
+  )
+  expect_identical(named$color$colors[1:2], c("red", "blue"))
+})
+
+test_that("the too-few-colours error names the arguments that take colours, not a missing function", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  err <- tryCatch(
+    train_scales(
+      vplot(d) |>
+        mark_point(x = x, y = y, color = g) |>
+        scale_color_discrete(palette = c("red", "blue"))
+    ),
+    error = function(e) e
+  )
+  msg <- cli::ansi_strip(conditionMessage(err))
+  expect_match(msg, "`values`\\s+or\\s+`palette`")
+  expect_no_match(msg, "_manual")
+  # the error is the scale's: no internal helper in its header
+  expect_null(conditionCall(err))
+})
+
+test_that("manual colours named by their breaks still need one colour per level", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  pt <- vplot(d) |> mark_point(x = x, y = y, color = g)
+  expect_error(
+    train_scales(
+      pt |> scale_color_manual(values = c("red", "blue"), breaks = c("a", "b"))
+    ),
+    "Not enough colours.*3.*2 available"
+  )
+  # enough colours with fewer breaks: the level no break names is na.value
+  ok <- train_scales(
+    pt |>
+      scale_color_manual(
+        values = c("red", "blue", "green", "black"),
+        breaks = c("a", "b")
+      )
+  )$color
+  expect_identical(ok$map(c("a", "b")), c("red", "blue"))
+})
+
+test_that("unused levels kept by drop = FALSE need manual colours too", {
+  d <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    g = factor(c("a", "b", "c"), levels = c("a", "b", "c", "z"))
+  )
+  pt <- vplot(d) |> mark_point(x = x, y = y, color = g)
+  expect_error(
+    train_scales(
+      pt |>
+        scale_color_manual(values = c("red", "blue", "green"), drop = FALSE)
+    ),
+    "4\\s+color\\s+levels"
+  )
+  expect_no_error(
+    train_scales(pt |> scale_color_manual(values = c("red", "blue", "green")))
+  )
+})
+
 # Perceptual (Oklab) interpolation is the default for continuous/binned ramps.
 
 test_that("a two-point continuous ramp blends perceptually (Oklab) by default", {

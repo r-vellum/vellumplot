@@ -199,3 +199,11 @@ test_that("plot_data_uri sizes a png in the units it is given, as the svg branch
   expect_match(svg, 'width="300"', fixed = TRUE)
   expect_error(plot_data_uri(p, "png", width = -1), "width")
 })
+
+test_that("plot_data_uri draws a free() plot as the plot it wraps", {
+  uri <- plot_data_uri(free(p), format = "png", width = 3, dpi = 50)
+  expect_identical(
+    uri,
+    plot_data_uri(p, format = "png", width = 3, dpi = 50)
+  )
+})

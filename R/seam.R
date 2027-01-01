@@ -223,7 +223,7 @@ NULL
     if (length(zero_marks)) {
       cli::cli_abort(c(
         "{.fn coord_trans} cannot place the zero baseline of the {.val {zero_marks}} mark{?s} on a nonlinear {.field {aes}} axis.",
-        i = "Transform the scale instead: {.code scale_{aes}_continuous(trans = ...)}."
+        i = "Transform the scale instead: {.code scale_{aes}_continuous(transform = ...)}."
       ))
     }
   }
@@ -2091,6 +2091,9 @@ render_plot <- function(
   scale = 1,
   quality = 90
 ) {
+  # A free() plot drawn on its own has nothing to be freed from: it draws
+  # as the plot it wraps, as in plot_svg() and spec_to_json().
+  plot <- .free_plot(plot)
   units <- rlang::arg_match(units)
   if (!is.null(dpi)) {
     .check_dpi(dpi)

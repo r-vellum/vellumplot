@@ -582,7 +582,7 @@ CoordSpec <- S7::new_class(
 .POLAR_MIN_RIM <- 0.4
 
 # --- coord_trans (nonlinear display remap) ---------------------------------
-# Unlike scale_*(trans=), which transforms the scale (breaks chosen in
+# Unlike scale_*(transform=), which transforms the scale (breaks chosen in
 # transformed space, data rescaled), coord_trans leaves the trained scale alone
 # and warps only the final data->position mapping: gridlines/ticks relocate but
 # their labels keep the original data values, and straight lines curve.
@@ -1057,7 +1057,7 @@ coord_radial <- function(
 #'
 #' `coord_trans()` applies a nonlinear transform to the **display** of one or both
 #' position axes, *after* the scale has trained. This differs from a
-#' `scale_*(trans=)`: a scale transform rescales the data and picks its breaks in
+#' `scale_*(transform=)`: a scale transform rescales the data and picks its breaks in
 #' the transformed space (so a log scale is labelled `1, 10, 100`), whereas
 #' `coord_trans()` keeps the trained breaks at their original data values and only
 #' warps *where* they are drawn — so the axis is still labelled with the raw
@@ -1068,7 +1068,7 @@ coord_radial <- function(
 #' (`"identity"`, `"log10"`, `"sqrt"`, or another name scales knows, such as
 #' `"log2"`) or a `scales::transform_*()` object. It is
 #' intended for continuous position axes; `"reverse"` is better expressed as
-#' `scale_*(trans = "reverse")`.
+#' `scale_*(transform = "reverse")`.
 #'
 #' As in ggplot2, the scale's padding (`expand =`) is added in the transformed
 #' space, so a log axis over 1234 to 98765 runs from about 990 to 123000
@@ -1111,7 +1111,7 @@ coord_trans <- function(plot, x = "identity", y = "identity", expand = TRUE) {
   is_rev <- (is.character(t) && identical(t, "reverse")) ||
     (is.list(t) && identical(t$name, "reverse"))
   if (is_rev) {
-    scale_fn <- paste0("scale_", arg, "_continuous(trans = \"reverse\")")
+    scale_fn <- paste0("scale_", arg, "_continuous(transform = \"reverse\")")
     cli::cli_abort(c(
       "{.fn coord_trans} does not support a {.val reverse} {.arg {arg}} transform.",
       i = "It would be a silent no-op; reverse the axis with {.code {scale_fn}} instead."

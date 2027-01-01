@@ -553,12 +553,14 @@ test_that("a log-y area draws finite geometry from the axis floor", {
   dp <- data.frame(x = 1:5, y = c(1, 10, 100, 1000, 10000))
   # the baseline 0 maps to -Inf on log10; without the clamp the polygon is degenerate
   expect_no_error(render_px(
-    vplot(dp) |> mark_area(x = x, y = y) |> scale_y_continuous(trans = "log10")
+    vplot(dp) |>
+      mark_area(x = x, y = y) |>
+      scale_y_continuous(transform = "log10")
   ))
   img <- render_px(
     vplot(dp) |>
       mark_area(x = x, y = y, fill = "black") |>
-      scale_y_continuous(trans = "log10")
+      scale_y_continuous(transform = "log10")
   )
   expect_true(has_ink(img, rows = c(0.3, 0.9), cols = c(0.55, 0.9)))
 })
@@ -1609,7 +1611,9 @@ test_that("a bar chart renders with bars on a zero baseline", {
 
 test_that("a sqrt-scaled area renders", {
   d <- data.frame(x = 1:5, y = c(1, 4, 9, 16, 25))
-  p <- vplot(d) |> mark_area(x = x, y = y) |> scale_y_continuous(trans = "sqrt")
+  p <- vplot(d) |>
+    mark_area(x = x, y = y) |>
+    scale_y_continuous(transform = "sqrt")
   expect_renders(p)
 })
 

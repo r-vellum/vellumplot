@@ -16,7 +16,7 @@
 scale_x_continuous(
   plot,
   limits = NULL,
-  trans = "identity",
+  transform = "identity",
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
@@ -24,13 +24,14 @@ scale_x_continuous(
   sec.axis = NULL,
   oob = NULL,
   guide = NULL,
-  minor_breaks = waiver()
+  minor_breaks = waiver(),
+  trans = lifecycle::deprecated()
 )
 
 scale_y_continuous(
   plot,
   limits = NULL,
-  trans = "identity",
+  transform = "identity",
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
@@ -38,7 +39,8 @@ scale_y_continuous(
   sec.axis = NULL,
   oob = NULL,
   guide = NULL,
-  minor_breaks = waiver()
+  minor_breaks = waiver(),
+  trans = lifecycle::deprecated()
 )
 
 scale_x_log10(plot, ...)
@@ -88,7 +90,7 @@ function that takes the trained levels and returns those to show, such as
 \code{rev}, as in ggplot2 (a missing value reaches it as a last \code{NA} level).
 \code{NULL} trains from the data.}
 
-\item{trans}{Transformation: \code{"identity"} (default), \code{"log10"}, \code{"sqrt"},
+\item{transform}{Transformation: \code{"identity"} (default), \code{"log10"}, \code{"sqrt"},
 \code{"symlog"} (symmetric log --- linear through zero, logarithmic in the tails,
 so signed data and zero/negatives read on one axis), \code{"reverse"}, any
 other transform name scales knows (\code{"exp"}, \code{"reciprocal"}, \code{"log2"},
@@ -130,7 +132,7 @@ scale reads it as its one level; write \verb{name = } there.}
 \item{expand}{Axis padding beyond the data. \code{NULL} (default) keeps the usual
 5\% breathing room; a numeric \code{c(mult, add)} sets a proportion of the range
 plus a constant (either may be \code{0}), applied to both ends. Both act in the
-scale's \emph{transformed} space, so on a \code{trans = "log10"} axis \code{add} is in log
+scale's \emph{transformed} space, so on a \code{transform = "log10"} axis \code{add} is in log
 units (matching how the axis is drawn). Use \code{expand = c(0, 0)} to clamp the
 axis exactly to the data (e.g. a bar chart's baseline), or \code{expand = c(0.1, 0)} for a wider margin.}
 
@@ -168,8 +170,11 @@ function is given the axis limits (in data units, padding included) and
 returns them; a function of two arguments is also given the breaks. A
 minor break outside the axis or on a break is not drawn.}
 
+\item{trans}{Deprecated: use \code{transform} instead, as
+in ggplot2 3.5 and later.}
+
 \item{...}{For the transform shortcuts, further arguments to
-\code{scale_x_continuous()} / \code{scale_y_continuous()} (not \code{trans}).}
+\code{scale_x_continuous()} / \code{scale_y_continuous()} (not \code{transform}).}
 
 \item{drop}{For discrete scales, drop factor levels that do not occur in
 the data (default \code{TRUE}, as in ggplot2). \code{limits} overrides it.}
@@ -191,7 +196,7 @@ histogram's or a smooth's \code{x}) or draws its own geometry from it (a
 polygon) keeps the whole axis continuous.
 
 \code{scale_x_log10()}, \code{scale_x_sqrt()} and \code{scale_x_reverse()} (and their \code{y}
-forms) are shortcuts for \code{scale_x_continuous(trans = "log10")} and so on,
+forms) are shortcuts for \code{scale_x_continuous(transform = "log10")} and so on,
 as in ggplot2; \code{...} takes the other arguments of \code{scale_x_continuous()}.
 }
 \details{
@@ -203,5 +208,5 @@ that reaches past a limit is kept; see \href{https://r-vellum.github.io/vellumpl
 }
 \examples{
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_continuous(limits = c(0, 6))
-vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_y_continuous(trans = "sqrt")
+vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_y_continuous(transform = "sqrt")
 }
