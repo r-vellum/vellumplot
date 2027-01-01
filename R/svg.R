@@ -104,7 +104,8 @@ plot_svg <- function(
   # Compiling the plot and rendering it are one render: its warnings (a font
   # that is not installed) show once, on every call.
   vellum::vl_render_scope({
-    scene <- vellum::as_vellum_scene(plot)
+    compiled <- vellum::as_vellum_scene(plot)
+    scene <- compiled
     if (!is.null(id_prefix) && is.null(scene@a11y_prefix)) {
       scene <- vellum::vl_describe(scene, id_prefix = id_prefix)
     }
@@ -138,7 +139,11 @@ plot_svg <- function(
   }
   if (isTRUE(manifest) && S7::S7_inherits(plot, PlotSpec)) {
     # inject the manifest comment just before the root <svg> element.
-    svg <- sub("(<svg)", paste0(.manifest_comment(plot), "\n\\1"), svg)
+    svg <- sub(
+      "(<svg)",
+      paste0(.manifest_comment(plot, compiled), "\n\\1"),
+      svg
+    )
   }
   svg
 }

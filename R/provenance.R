@@ -580,6 +580,14 @@ provenance_join <- function(x, level = c("grob", "element")) {
 #' plot_manifest(vplot(mtcars) |> mark_point(x = wt, y = mpg))$data$hash
 #' @export
 plot_manifest <- function(x) {
+  .plot_manifest(x)
+}
+
+# `plot_manifest()` of `x` from its compiled `scene` (compiled here when
+# NULL): the fonts and the element count both read the one scene, and
+# `plot_svg(manifest = TRUE)` passes the scene it has just drawn.
+.plot_manifest <- function(x, scene = NULL) {
+  scene <- scene %||% vellum::as_vellum_scene(x)
   data_ir <- .data_to_ir(x@data)
   data_rec <- if (is.null(data_ir)) {
     NULL
@@ -599,7 +607,7 @@ plot_manifest <- function(x) {
   # from an assumption into something plot_verify() can check.
   fonts <- tryCatch(
     {
-      pin <- vellum::vl_font_pin(vellum::as_vellum_scene(x))
+      pin <- vellum::vl_font_pin(scene)
       f <- pin$fonts
       if (is.null(f) || !nrow(f)) NULL else f
     },
@@ -619,9 +627,7 @@ plot_manifest <- function(x) {
       rlang::hash(skel)
     }
   )
-  n_elements <- length(
-    attr(vellum::as_vellum_scene(x), "vellumplot_provenance") %||% list()
-  )
+  n_elements <- length(attr(scene, "vellumplot_provenance") %||% list())
   list(
     version = .MANIFEST_VERSION,
     data = data_rec,
@@ -882,9 +888,13 @@ provenance_payload <- function(x, values = FALSE) {
 # JSON is base64-encoded so a column name containing `--` (or `>`) can never
 # corrupt the enclosing comment; `plot_verify()` decodes it (and still reads the
 # legacy raw-JSON form).
-.manifest_comment <- function(x) {
+.manifest_comment <- function(x, scene = NULL) {
   .need_pkg("jsonlite", "plot_svg(manifest = TRUE)")
-  json <- jsonlite::toJSON(plot_manifest(x), auto_unbox = TRUE, null = "null")
+  json <- jsonlite::toJSON(
+    .plot_manifest(x, scene),
+    auto_unbox = TRUE,
+    null = "null"
+  )
   enc <- gsub("\\s", "", jsonlite::base64_enc(json))
   paste0("<!-- vellumplot-manifest: ", enc, " -->")
 }

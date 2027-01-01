@@ -775,6 +775,26 @@ test_that("plot_svg(manifest=TRUE) embeds a manifest that plot_verify reads", {
   expect_false(plot_verify(svg, mtcars[1:5, ])$ok)
 })
 
+test_that("plot_svg(manifest = TRUE) compiles the plot once and embeds plot_manifest()", {
+  skip_if_not_installed("jsonlite")
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  compile <- .plot_scene
+  n <- 0L
+  local_mocked_bindings(.plot_scene = function(...) {
+    n <<- n + 1L
+    compile(...)
+  })
+  svg <- plot_svg(p, manifest = TRUE)
+  expect_identical(n, 1L)
+  m <- plot_manifest(p)
+  expect_identical(n, 2L)
+  enc <- sub(".*vellumplot-manifest: ([^ ]+) -->.*", "\\1", svg)
+  embedded <- jsonlite::fromJSON(rawToChar(jsonlite::base64_dec(enc)))
+  expect_identical(embedded$n_elements, m$n_elements)
+  expect_identical(embedded$spec_hash, m$spec_hash)
+  expect_identical(embedded$data$hash, m$data$hash)
+})
+
 test_that("plots whose data has a column the spec cannot write keep distinct spec hashes", {
   d <- data.frame(x = c(1, 2, 3), y = c(2, 5, 3))
   d$r <- as.roman(1:3)
