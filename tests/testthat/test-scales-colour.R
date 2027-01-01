@@ -161,6 +161,33 @@ test_that("scale_color_manual / scale_fill_manual reject missing or bad values",
   expect_error(scale_fill_manual(base, values = 1:3), "character vector")
 })
 
+test_that("too few unnamed manual colours abort instead of repeating a colour", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  pt <- vplot(d) |> mark_point(x = x, y = y, color = g)
+  expect_error(
+    train_scales(pt |> scale_color_manual(values = c("red", "blue"))),
+    "Not enough colours.*2 available.*scale_color_manual"
+  )
+  expect_error(
+    train_scales(pt |> scale_color_discrete(palette = c("red", "blue"))),
+    "Not enough colours"
+  )
+  bar <- vplot(d) |> mark_bar(x = g, y = y, fill = g)
+  expect_error(
+    train_scales(bar |> scale_fill_manual(values = c("red", "blue"))),
+    "scale_fill_manual"
+  )
+  # enough colours, or colours named by level, keep working
+  three <- train_scales(
+    pt |> scale_color_manual(values = c("red", "blue", "green"))
+  )
+  expect_identical(three$color$colors, c("red", "blue", "green"))
+  named <- train_scales(
+    pt |> scale_color_manual(values = c(a = "red", b = "blue"))
+  )
+  expect_identical(named$color$colors[1:2], c("red", "blue"))
+})
+
 # Perceptual (Oklab) interpolation is the default for continuous/binned ramps.
 
 test_that("a two-point continuous ramp blends perceptually (Oklab) by default", {

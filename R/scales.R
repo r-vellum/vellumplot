@@ -2078,7 +2078,8 @@ expand_limits <- function(plot, ...) {
 #'   A vector that names only some colours is matched by name too, and its
 #'   unnamed colours go unused. Unnamed colours given with explicit `breaks`
 #'   pair with the breaks in order, and a level no break names draws in
-#'   `na.value`, as in ggplot2.
+#'   `na.value`, as in ggplot2. Otherwise unnamed colours are taken in level
+#'   order, and fewer colours than levels is an error, as in ggplot2.
 #' @param colours For `scale_*_gradientn()`, an n-stop vector of colours the
 #'   continuous ramp interpolates through.
 #' @param limits For the continuous colour scales (including the gradient

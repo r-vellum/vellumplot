@@ -179,7 +179,7 @@ NULL
 }
 
 # "Not enough <noun>" abort for a discrete palette that ran short of levels.
-# Shared by the shape / pattern / linetype trainers.
+# Shared by the colour / size / shape / pattern / linetype trainers.
 .not_enough_abort <- function(noun, field, arg, n, avail) {
   cli::cli_abort(c(
     "Not enough {noun} for {n} {.field {field}} level{?s} ({avail} available).",
@@ -935,8 +935,16 @@ NULL
 # Discrete colours for `levels`: NULL -> vellum qualitative; an hcl.pals() name
 # -> that palette at k colours; a named colour vector -> mapped by name (manual;
 # a level it does not name, or names with an NA colour, takes `na_value`, as
-# ggplot2 draws it); else a colour vector recycled to k.
-.discrete_colours <- function(palette, levels, na_value = "grey50") {
+# ggplot2 draws it); else a colour vector taken in order. A scale's own
+# unnamed vector (`short_abort`, the scale's aesthetic) must have a colour
+# for every level, as ggplot2 requires, since recycling would give two levels
+# one colour; a theme's palette is recycled.
+.discrete_colours <- function(
+  palette,
+  levels,
+  na_value = "grey50",
+  short_abort = NULL
+) {
   k <- length(levels)
   if (is.null(palette)) {
     return(.qual_palette(k))
@@ -963,6 +971,15 @@ NULL
     cols <- unname(palette[match(levels, names(palette))])
     cols[is.na(cols)] <- na_value
     return(cols)
+  }
+  if (!is.null(short_abort) && length(palette) < k) {
+    .not_enough_abort(
+      "colours",
+      short_abort,
+      paste0("scale_", short_abort, "_manual(values=)"),
+      k,
+      length(palette)
+    )
   }
   rep_len(palette, k)
 }
@@ -2857,7 +2874,13 @@ NULL
     all_levels <- .discrete_scale_levels(scalespec, values)
     scalespec <- .with_discrete_breaks(scalespec, all_levels)
     pal_levels <- .palette_levels(all_levels)
-    cols <- .discrete_colours(pal, pal_levels, na_value)
+    own_pal <- !is.null(scalespec) && !is.null(scalespec@palette)
+    cols <- .discrete_colours(
+      pal,
+      pal_levels,
+      na_value,
+      short_abort = if (own_pal) aes
+    )
     names(cols) <- pal_levels
     map <- function(x) {
       out <- unname(cols[as.character(x)])
