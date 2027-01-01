@@ -74,11 +74,22 @@ NULL
     g <- paste(g, rep_len(piece, n), sep = "\r")
   }
   fields <- fields[!vapply(fields, is.null, logical(1))]
+  # Recycle each field once, not once per series: with thousands of series a
+  # per-series `rep_len()` copies every full-length field again each time. A
+  # field holding one value throughout is kept as that value, so the per-series
+  # style split skips it.
+  fields <- lapply(fields, function(v) {
+    if (length(v) <= 1L) {
+      v
+    } else if (length(unique(v)) == 1L) {
+      v[1L]
+    } else {
+      rep_len(v, n)
+    }
+  })
   out <- list()
   for (idx in unname(split(seq_len(n), match(g, unique(g))))) {
-    sub <- lapply(fields, function(v) {
-      if (length(v) > 1L) rep_len(v, n)[idx] else v
-    })
+    sub <- lapply(fields, function(v) if (length(v) > 1L) v[idx] else v)
     for (j in .style_groups(length(idx), sub)) {
       out[[length(out) + 1L]] <- idx[j]
     }
