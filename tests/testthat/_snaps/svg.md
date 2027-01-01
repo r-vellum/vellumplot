@@ -19,3 +19,18 @@
       ! `scaling` must be one of "fixed" or "fit", not "Fit".
       i Did you mean "fit"?
 
+# plot_data_uri() names itself when it refuses its plot
+
+    Code
+      plot_data_uri(1, "png")
+    Condition
+      Error in `plot_data_uri()`:
+      ! `plot` must be a <PlotSpec>, <PlotComposition> or <VTable>, not a number.
+      i A ggplot, a grid grob or a vellum scene also works.
+    Code
+      plot_data_uri(a)
+    Condition
+      Error in `plot_data_uri()`:
+      ! `plot_data_uri(format = "svg")` draws a still, and `plot` is an animation.
+      i Use `format = "png"` for an animated PNG, or `anim_frame()` for one of its frames.
+

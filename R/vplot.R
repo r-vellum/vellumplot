@@ -61,7 +61,7 @@ vplot <- function(data, width = 6, height = 4, dpi = 96) {
   }
   if (!is.finite(x) || x <= 0) {
     cli::cli_abort(
-      "{.arg {arg}} must be a single positive number, not {x}.",
+      "{.arg {arg}} must be a single positive number, not {format(x, digits = 6)}.",
       call = call
     )
   }

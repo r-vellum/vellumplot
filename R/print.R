@@ -362,6 +362,7 @@ S7::method(plot, PlotSpec) <- function(x, y, ...) {
 # like it does for render_plot() and for an HTML knit: the layout is solved
 # at that size, and the device redraws it at its own size as before.
 .display_plot <- function(x) {
+  .warn_still_transition(x, call = NULL)
   free <- .size_defaults(x)
   # With no device to draw in (Rscript, R CMD check), vl_display() draws
   # nothing; the plot is still compiled at its own size, so printing a plot
@@ -383,6 +384,44 @@ S7::method(plot, PlotSpec) <- function(x, y, ...) {
   )
 }
 
+# A plot with a transition drawn as a still shows every state at once (bars
+# stacked to the sum over states, points piled up), which reads as a wrong
+# chart, so each still path says so once. Only `animate()` and the animated
+# formats play the states in turn.
+.warn_still_transition <- function(x, call = rlang::caller_env()) {
+  if (!.has_transition(x)) {
+    return(invisible())
+  }
+  what <- if (S7::S7_inherits(x, PlotComposition)) {
+    "A plot in this composition has"
+  } else {
+    "This plot has"
+  }
+  cli::cli_warn(
+    c(
+      "{what} a transition, and a still image draws all of its states at once.",
+      i = "Use {.fn animate} and {.fn anim_save} (or {.fn render_plot} to a {.val .gif} or {.val .apng} file) to animate it, or {.fn anim_frame} to draw one frame."
+    ),
+    class = "vellumplot_still_transition",
+    call = call
+  )
+  invisible()
+}
+
+# Does a plot, or any plot of a composition (its insets and freed cells
+# included), carry a transition?
+.has_transition <- function(x) {
+  x <- .free_plot(x)
+  if (S7::S7_inherits(x, PlotSpec)) {
+    return(!is.null(x@transition))
+  }
+  if (S7::S7_inherits(x, PlotComposition)) {
+    insets <- lapply(x@insets, function(i) i$plot)
+    return(any(vapply(c(x@plots, insets), .has_transition, NA)))
+  }
+  FALSE
+}
+
 S7::method(summary, PlotSpec) <- function(object, ...) {
   .print_plotspec(object, ...)
 }
@@ -399,6 +438,7 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
   if (
     requireNamespace("knitr", quietly = TRUE) && isTRUE(knitr::is_html_output())
   ) {
+    .warn_still_transition(x, call = NULL)
     if (.knit_widget_wanted(x)) {
       return(.knit_widget(x, ...))
     }

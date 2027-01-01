@@ -192,6 +192,10 @@ test_that("an out-of-range size or dpi is reported by its value, a wrong type by
   })
 })
 
+test_that("an out-of-range size is printed to six significant digits", {
+  expect_error(vplot(mtcars, width = -1 / 3), "not -0.333333.$")
+})
+
 test_that("an invalid width/height is rejected", {
   expect_error(vplot(mtcars, width = 0), "width")
   expect_error(vplot(mtcars, width = -1), "width")

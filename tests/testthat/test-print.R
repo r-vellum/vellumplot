@@ -24,6 +24,29 @@ test_that("adaptive knit_print falls back to the device render otherwise", {
   expect_no_error(vellumplot:::.knit_print_plot(p))
 })
 
+test_that("printing or knitting a plot with a transition warns once that the still draws every state", {
+  skip_if_not_installed("knitr")
+  d <- data.frame(t = rep(1:2, each = 2), g = rep(c("a", "b"), 2), v = 1:4)
+  anim <- vplot(d) |> mark_bar(x = g, y = v) |> transition_states(t)
+  pdf(NULL)
+  on.exit(dev.off())
+  w <- testthat::capture_warnings(print(anim))
+  expect_length(w, 1L)
+  expect_snapshot(writeLines(w))
+  expect_warning(print(p), NA)
+  testthat::local_mocked_bindings(
+    is_html_output = function(...) TRUE,
+    .package = "knitr"
+  )
+  w <- testthat::capture_warnings(vellumplot:::.knit_print_plot(anim))
+  expect_length(w, 1L)
+  expect_warning(
+    vellumplot:::.knit_print_plot(anim),
+    class = "vellumplot_still_transition"
+  )
+  expect_warning(vellumplot:::.knit_print_plot(p), NA)
+})
+
 # Print `x` into a `w1` x `h1` inch device, then replay it in a `w2` x `h2`
 # one (a resized Plots pane). Returns what vellum::vl_display() was given and the
 # scenes its compile callback made.

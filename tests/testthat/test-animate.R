@@ -620,9 +620,9 @@ test_that("render_plot() animates a plot with a transition written to .gif", {
     classes = "vellumplot_anim_cut"
   ))
   expect_identical(gif_dim(f), c(400, 300))
-  # a still format draws the plot with every state at once
+  # a still format draws the plot with every state at once, and says so
   f2 <- withr::local_tempfile(fileext = ".png")
-  render_plot(p, f2)
+  expect_warning(render_plot(p, f2), class = "vellumplot_still_transition")
   expect_identical(readBin(f2, "raw", 4)[2:4], charToRaw("PNG"))
 })
 

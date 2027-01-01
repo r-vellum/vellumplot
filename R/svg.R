@@ -66,6 +66,7 @@ plot_svg <- function(
     ))
   }
   .check_sizable(plot, width, height)
+  .warn_still_transition(plot)
   plot <- .size_plot(plot, width, height, units, dpi = NULL)
   .plot_svg(plot, NULL, NULL, scaling, inline, recolor, text, manifest)
 }
@@ -176,7 +177,14 @@ plot_data_uri <- function(
   ...
 ) {
   format <- rlang::arg_match(format)
+  plot <- .output_plot(plot)
   if (identical(format, "svg")) {
+    if (S7::S7_inherits(plot, vellum_animation)) {
+      cli::cli_abort(c(
+        "{.code plot_data_uri(format = \"svg\")} draws a still, and {.arg plot} is an animation.",
+        i = "Use {.code format = \"png\"} for an animated PNG, or {.fn anim_frame} for one of its frames."
+      ))
+    }
     svg <- plot_svg(plot, width = width, height = height, ...)
     paste0("data:image/svg+xml;base64,", jsonlite::base64_enc(svg))
   } else {

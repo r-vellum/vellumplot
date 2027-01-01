@@ -220,3 +220,13 @@ test_that("plot_data_uri draws a free() plot as the plot it wraps", {
     plot_data_uri(p, format = "png", width = 3, dpi = 50)
   )
 })
+
+test_that("plot_data_uri() names itself when it refuses its plot", {
+  a <- cars_pts(width = 2, height = 2) |>
+    transition_states(cyl) |>
+    quiet_animate(nframes = 2)
+  expect_snapshot(error = TRUE, {
+    plot_data_uri(1, "png")
+    plot_data_uri(a)
+  })
+})
