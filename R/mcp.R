@@ -273,21 +273,33 @@ NULL
       render_spec = {
         spec <- .mcp_spec_arg(args[["spec"]])
         data <- .mcp_read_data(args, ctx$data_dir)
-        # The spec comes from an agent, so it is always read as untrusted.
-        diag <- spec_diagnose(spec, data = data, trusted = FALSE)
-        if (!diag$ok) {
-          return(.mcp_text(
-            jsonlite::toJSON(
-              list(ok = FALSE, diagnostics = diag$diagnostics),
-              auto_unbox = TRUE,
-              pretty = TRUE,
-              null = "null"
-            ),
-            is_error = TRUE
-          ))
-        }
-        out <- .mcp_out_path(args[["out_path"]], ctx)
-        render_plot(diag$plot, out)
+        # One render scope over the check and the write, so a warning the
+        # compile raises (a missing font) shows once for this call.
+        vellum::vl_render_scope({
+          # The spec comes from an agent, so it is always read as untrusted.
+          diag <- spec_diagnose(spec, data = data, trusted = FALSE)
+          if (!diag$ok) {
+            return(.mcp_text(
+              jsonlite::toJSON(
+                list(ok = FALSE, diagnostics = diag$diagnostics),
+                auto_unbox = TRUE,
+                pretty = TRUE,
+                null = "null"
+              ),
+              is_error = TRUE
+            ))
+          }
+          out <- .mcp_out_path(args[["out_path"]], ctx)
+          # The diagnosis compiled the plot to check it; writing that scene
+          # spares a second compile. The server writes only formats that
+          # render_plot() would hand to vl_render() unchanged.
+          scene <- attr(diag, "scene")
+          if (is.null(scene)) {
+            render_plot(diag$plot, out)
+          } else {
+            vellum::vl_render(scene, out)
+          }
+        })
         ctx$written <- union(ctx$written, out)
         .mcp_text(jsonlite::toJSON(
           list(ok = TRUE, path = out),
