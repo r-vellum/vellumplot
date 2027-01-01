@@ -181,16 +181,19 @@ set_theme(
   the panel columns and `panel.spacing.y` between the rows (`NULL`:
   `panel.spacing`). Every length among these settings (the margins,
   spacings, key sizes and tick lengths) also takes an absolute grid
-  unit, converted to mm, so ported ggplot2 code such as
-  `plot.margin = ggplot2::margin(1, 1, 1, 1, "cm")` or
+  unit, or a sum of them, converted to mm, so ported ggplot2 code such
+  as `plot.margin = ggplot2::margin(1, 1, 1, 1, "cm")` or
   `legend.key.size = grid::unit(1, "cm")` works; a relative unit
-  (`"npc"`, `"lines"`) has no fixed length and is refused. `strip.clip`
-  sets whether facet strip text is clipped to its strip, as in ggplot2:
-  `"inherit"` (the default) and `"on"` clip it at the strip's edge;
-  `"off"` lets it run past the strip (a neighbouring strip drawn after
-  it still paints over it, as in ggplot2). With clipping on, a plain
-  label wider than its wrap or column strip wraps to the strip's width,
-  and the strip grows to fit it (see "Long strip labels" in
+  (`"npc"`, `"lines"`) has no fixed length and is refused. A margin side
+  given as `NA` (as
+  [`ggplot2::margin_part()`](https://ggplot2.tidyverse.org/reference/element.html)
+  gives the sides it leaves out) keeps the margin it is laid over.
+  `strip.clip` sets whether facet strip text is clipped to its strip, as
+  in ggplot2: `"inherit"` (the default) and `"on"` clip it at the
+  strip's edge; `"off"` lets it run past the strip (a neighbouring strip
+  drawn after it still paints over it, as in ggplot2). With clipping on,
+  a plain label wider than its wrap or column strip wraps to the strip's
+  width, and the strip grows to fit it (see "Long strip labels" in
   [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   for when it cannot); with `"off"` it stays on one line.
   `labeller = label_wrap_gen()` wraps by character count instead. As in

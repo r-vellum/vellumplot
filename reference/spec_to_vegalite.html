@@ -516,7 +516,10 @@ widens every panel and warns that it draws them differently. An
 is drawn at the view's edge, as the plot draws it at the panel's edge, so
 <code>annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)</code> shades
 the full height left of 0; positions that mix infinite and finite values
-across an annotation's rows are reported.</p>
+across an annotation's rows are reported. On import a position value at
+the view's edge (<code>0</code>, <code>"width"</code> or <code>"height"</code> pixels) reads back as <code>-Inf</code>
+or <code>Inf</code>, and a <code>rect</code> with both ends on <code>x</code> and on <code>y</code> as <code><a href="mark_rect.html">mark_rect()</a></code>
+(a <code>rect</code> with fewer ends as <code><a href="mark_tile.html">mark_tile()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

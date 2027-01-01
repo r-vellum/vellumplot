@@ -509,7 +509,13 @@ a `"rect"` is Vega-Lite's `rect`, its `xmin`/`xmax` and `ymin`/`ymax` on
 view's edge, as the plot draws it at the panel's edge, so
 `annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)`
 shades the full height left of 0; positions that mix infinite and finite
-values across an annotation's rows are reported.
+values across an annotation's rows are reported. On import a position
+value at the view's edge (`0`, `"width"` or `"height"` pixels) reads
+back as `-Inf` or `Inf`, and a `rect` with both ends on `x` and on `y`
+as
+[`mark_rect()`](https://r-vellum.github.io/vellumplot/reference/mark_rect.md)
+(a `rect` with fewer ends as
+[`mark_tile()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)).
 
 ## See also
 
