@@ -1930,6 +1930,9 @@ NULL
 # vector, complex numbers) has no JSON form that reads back, so it is
 # refused rather than written as something else.
 .check_plain_column <- function(col, slot, call = rlang::caller_env()) {
+  if (isFALSE(.spec_state$check_columns)) {
+    return(invisible())
+  }
   cls <- setdiff(oldClass(col), c("AsIs", "glue", "character", "integer64"))
   if (
     length(cls) ||
@@ -1951,6 +1954,21 @@ NULL
     )
   }
   invisible()
+}
+
+# State of the spec writer for the current call: `check_columns = FALSE`
+# (set by `.as_spec_unchecked()`) writes data columns of any class as they
+# are, for an in-session hash that never becomes JSON.
+.spec_state <- new.env(parent = emptyenv())
+
+# `as_spec()` without the refusal of data columns that have no spec form.
+# A manifest hashes this spec: a column it cannot write must not turn the
+# hash into the layer skeleton that other plots share.
+.as_spec_unchecked <- function(plot) {
+  old <- .spec_state$check_columns
+  .spec_state$check_columns <- FALSE
+  on.exit(.spec_state$check_columns <- old, add = TRUE)
+  as_spec(plot)
 }
 
 # The units a duration column of a spec may name, those `difftime()` takes.
