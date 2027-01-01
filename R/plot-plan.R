@@ -618,11 +618,10 @@ NULL
   # (on panels with almost no room, a strip label longer than its strip
   # is left out rather than drawn past the page, and said so with the rows)
   if (still && length(panel_page) == 2L && all(is.finite(panel_page))) {
-    as_list <- function(u) lapply(seq_along(u), function(i) u[i])
     hu <- .lay_heights(lay)
     per_null <- .panel_mm(
-      as_list(lay$widths),
-      as_list(hu),
+      lay$widths,
+      hu,
       panel_page[1],
       panel_page[2],
       rt,
@@ -1127,9 +1126,8 @@ NULL
   ) {
     return(NULL)
   }
-  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
-  wu <- as_list(lay$widths)
-  hu <- as_list(lay$heights)
+  wu <- lay$widths
+  hu <- lay$heights
   one <- .panel_mm(
     wu,
     hu,
@@ -1143,18 +1141,8 @@ NULL
     return(NULL)
   }
   span <- function(units, idx, one) {
-    sum(vapply(
-      units[idx],
-      function(u) {
-        w <- .null_weight(u)
-        if (w > 0) {
-          w * one
-        } else {
-          tryCatch(vellum::vl_convert(u, "mm"), error = function(e) 0)
-        }
-      },
-      0
-    ))
+    p <- .unit_parts(units[idx])
+    sum(ifelse(p$weight > 0, p$weight * one, ifelse(is.na(p$mm), 0, p$mm)))
   }
   c(
     w = if (one[["w"]] > 0) {

@@ -947,3 +947,33 @@ test_that("an annotate() rect exports as a Vega-Lite rect layer with its own dat
   validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
+
+test_that("an annotation at an infinite position exports at the Vega-Lite view's edge", {
+  p <- cars_pts() |>
+    annotate("rect", xmin = -Inf, xmax = 3, ymin = -Inf, ymax = Inf) |>
+    annotate("text", x = Inf, y = -Inf, label = "note")
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  rect <- vl$layer[[2]]$encoding
+  # the finite end keeps the field, its type and the axis title
+  expect_identical(rect$x$field, "xmax")
+  expect_identical(rect$x$type, "quantitative")
+  expect_identical(rect$x$title, "wt")
+  expect_identical(rect$x2, list(value = 0))
+  # full height: y runs down from the top of the view
+  expect_identical(rect$y, list(value = "height"))
+  expect_identical(rect$y2, list(value = 0))
+  text <- vl$layer[[3]]$encoding
+  expect_identical(text$x, list(value = "width"))
+  expect_identical(text$y, list(value = "height"))
+  expect_true(vegalite_validator()(spec_to_vegalite(p, json = TRUE)))
+})
+
+test_that("annotation positions mixing infinite and finite values are reported in Vega-Lite", {
+  p <- cars_pts() |>
+    annotate("rect", xmin = c(-Inf, 4), xmax = c(2, 5), ymin = 10, ymax = 20)
+  expect_warning(
+    vl <- spec_to_vegalite(p),
+    "mixing\\s+infinite\\s+and\\s+finite"
+  )
+  expect_identical(vl$layer[[2]]$encoding$x$field, "xmin")
+})

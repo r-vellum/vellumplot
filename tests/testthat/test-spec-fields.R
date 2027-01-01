@@ -87,6 +87,29 @@ test_that("vplot_from_spec parses a JSON string", {
   expect_s7_class(vplot_from_spec(json), PlotSpec)
 })
 
+test_that("vplot_from_spec() and vplot_ask() print braces in spec text instead of evaluating them", {
+  skip_if_not_installed("jsonlite")
+  flag <- tempfile()
+  withr::defer(unlink(flag))
+  payload <- sprintf("{file.create('%s')}", gsub("\\\\", "/", flag))
+  spec <- as_spec(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  spec$layers[[1]]$encoding$x$field <- payload
+  json <- jsonlite::toJSON(spec, auto_unbox = TRUE, null = "null")
+
+  err <- expect_error(
+    vplot_from_spec(json, data = mtcars),
+    class = "vellumplot_spec_invalid"
+  )
+  expect_false(file.exists(flag))
+  expect_match(conditionMessage(err), payload, fixed = TRUE)
+
+  expect_error(
+    vplot_ask("x", mtcars, function(payload) json),
+    class = "vellumplot_spec_invalid"
+  )
+  expect_false(file.exists(flag))
+})
+
 test_that("vplot_ask runs the grounding + validate loop with a stub responder", {
   skip_if_not_installed("jsonlite")
   responder <- function(payload) {

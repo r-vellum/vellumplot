@@ -96,7 +96,12 @@ in scope (and the environment \code{animate()} was called from behind them), so
 \code{"{round(frame_time)}"} or \code{"{format(frame_time, '\%Y')}"} work; write \verb{\{\{}
 and \verb{\}\}} for literal braces. The label is updated on \strong{every frame}, not
 only at keyframes: a \code{{frame_time}} title counts through the in-between
-times while the marks move.
+times while the marks move. In a plot read from an untrusted spec
+(\code{\link[=spec_from_json]{spec_from_json()}}, \code{\link[=vplot_from_spec]{vplot_from_spec()}} and \code{\link[=from_spec]{from_spec()}} with
+\code{trusted = FALSE}), each \code{{...}} in its labels and text labels may use only
+the frame variables and the functions a spec may use (see Security in
+\code{\link[=from_spec]{from_spec()}}), and is evaluated among those alone; anything else is
+refused with a \code{vellumplot_unsafe_spec} error.
 \itemize{
 \item every transition: \code{frame} (the frame number), \code{nframes}, \code{progress}
 (\code{frame / nframes});

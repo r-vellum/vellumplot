@@ -39,6 +39,9 @@ bridge. See \code{\link[=as_spec]{as_spec()}} for the serializable subset and it
 \details{
 Numbers are written in the fewest digits that read back to the same
 double, so inline data, limits and breaks survive a round trip bit for bit.
+JSON has no infinity or NaN, so \code{Inf}, \code{-Inf} and \code{NaN} are written as the
+strings \code{"Inf"}, \code{"-Inf"} and \code{"NaN"} and read back as numbers; \code{NA} is
+written as \code{null}.
 }
 \section{Security}{
 

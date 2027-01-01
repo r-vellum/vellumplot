@@ -37,6 +37,9 @@ NULL
 #'
 #' Numbers are written in the fewest digits that read back to the same
 #' double, so inline data, limits and breaks survive a round trip bit for bit.
+#' JSON has no infinity or NaN, so `Inf`, `-Inf` and `NaN` are written as the
+#' strings `"Inf"`, `"-Inf"` and `"NaN"` and read back as numbers; `NA` is
+#' written as `null`.
 #'
 #' @param plot A [PlotSpec].
 #' @param json A JSON spec string (or a path to a `.json` file).
@@ -91,10 +94,11 @@ spec_to_json <- function(plot, pretty = TRUE) {
 # value is written ahead of time as verbatim JSON, each number in the fewest
 # digits (15 to 17) that read back to the same double; every other vector is
 # left to jsonlite and keeps its usual short form.
-.json_exact_doubles <- function(x) {
+.json_exact_doubles <- function(x, nonfinite = c("string", "null")) {
+  nonfinite <- match.arg(nonfinite)
   if (is.list(x)) {
     if (length(x)) {
-      x[] <- lapply(x, .json_exact_doubles)
+      x[] <- lapply(x, .json_exact_doubles, nonfinite = nonfinite)
     }
     return(x)
   }
@@ -107,7 +111,16 @@ spec_to_json <- function(plot, pretty = TRUE) {
   v <- x[fin]
   num <- sprintf("%.15g", v)
   off <- as.numeric(num) != v
-  if (!any(off)) {
+  # JSON has no infinity or NaN: they are written as the strings "Inf",
+  # "-Inf" and "NaN" inside an array, which jsonlite reads back as numbers
+  # (a bare string would stay text, as a text label "Inf" must); NA is null.
+  # `nonfinite = "null"` writes them as null too, for readers that take no
+  # such strings.
+  special <- !fin & !(is.na(x) & !is.nan(x))
+  if (identical(nonfinite, "null")) {
+    special[] <- FALSE
+  }
+  if (!any(off) && !any(special)) {
     return(x)
   }
   num[off] <- sprintf("%.16g", v[off])
@@ -115,7 +128,8 @@ spec_to_json <- function(plot, pretty = TRUE) {
   num[off] <- sprintf("%.17g", v[off])
   out <- rep("null", length(x))
   out[fin] <- num
-  txt <- if (length(x) == 1L && !asis) {
+  out[special] <- paste0('"', as.character(x[special]), '"')
+  txt <- if (length(x) == 1L && !asis && !any(special)) {
     out
   } else {
     paste0("[", paste(out, collapse = ","), "]")
