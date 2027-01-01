@@ -40,8 +40,9 @@ NULL
 #'   literally, as ggplot2 does there. See [scale_x_date()].
 #' @param breaks,labels Explicit legend breaks (dates) and labels; they
 #'   override `date_breaks` and `date_labels`. `breaks = NULL` drops the
-#'   legend and `labels = NULL` hides its labels. `labels` may be a labelling
-#'   function of the break dates.
+#'   legend and `labels = NULL` hides its labels. `breaks` may be a function
+#'   of the scale's limits, such as [scales::breaks_width()], and `labels` a
+#'   labelling function of the break dates.
 #' @param low,high For the colour and fill forms, the colours at the start
 #'   and end of the ramp.
 #' @param na.value For the colour and fill forms, the colour of missing

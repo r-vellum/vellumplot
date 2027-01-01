@@ -665,7 +665,7 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=none legend=inside sec=x coord=sf marginal=none inset=none xlab=short page=normal titles=none interact=none anim=states
-      note: secondary axes left out: a map rejects them (VP-259)
+      note: secondary axes left out: a map rejects them
       -- frame 1
       plot
         plot-background
