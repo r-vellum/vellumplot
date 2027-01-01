@@ -178,6 +178,7 @@ plot_data_uri <- function(
   } else {
     f <- tempfile(fileext = ".png")
     on.exit(unlink(f), add = TRUE)
+    plot <- .free_plot(plot)
     if (!is.null(width)) {
       plot <- S7::set_props(plot, width = as.double(width))
     }

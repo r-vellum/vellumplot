@@ -893,3 +893,14 @@ test_that("the scene model's panel box is the drawn panel background, not its ma
     )
   }
 })
+
+test_that("render_plot() writes a free() plot as the plot it wraps", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  for (ext in c(".png", ".svg", ".html")) {
+    f <- withr::local_tempfile(fileext = ext)
+    g <- withr::local_tempfile(fileext = ext)
+    render_plot(free(p), f, dpi = 50)
+    render_plot(p, g, dpi = 50)
+    expect_identical(file.size(f), file.size(g), info = ext)
+  }
+})
