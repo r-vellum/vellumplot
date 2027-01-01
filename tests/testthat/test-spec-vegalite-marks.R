@@ -1004,6 +1004,87 @@ test_that("an annotation at an infinite position exports at the Vega-Lite view's
   expect_true(vegalite_validator()(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("annotations at infinite positions read back from Vega-Lite at the panel's edges", {
+  p <- cars_pts() |>
+    annotate("rect", xmin = -Inf, xmax = 3, ymin = -Inf, ymax = Inf) |>
+    annotate("rect", xmin = 4, xmax = Inf, ymin = -Inf, ymax = 20) |>
+    annotate("text", x = Inf, y = -Inf, label = "note")
+  back <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
+  expect_identical(
+    vapply(back@layers, function(L) L@mark, ""),
+    c("point", "rect", "rect", "text")
+  )
+  exprs <- function(L) {
+    vapply(
+      L@encoding,
+      function(ch) rlang::as_label(rlang::quo_get_expr(ch@expr)),
+      ""
+    )
+  }
+  expect_identical(
+    exprs(back@layers[[2]])[c("xmin", "xmax", "ymin", "ymax")],
+    c(xmin = "-Inf", xmax = "xmax", ymin = "-Inf", ymax = "Inf")
+  )
+  expect_identical(
+    exprs(back@layers[[3]])[c("xmin", "xmax", "ymin", "ymax")],
+    c(xmin = "xmin", xmax = "Inf", ymin = "-Inf", ymax = "ymax")
+  )
+  expect_identical(
+    exprs(back@layers[[4]])[c("x", "y")],
+    c(x = "Inf", y = "-Inf")
+  )
+  svg <- function(plot) {
+    f <- withr::local_tempfile(fileext = ".svg")
+    render_plot(plot, f)
+    gsub("vl[0-9a-f]+-", "", paste(readLines(f), collapse = "\n"))
+  }
+  expect_identical(svg(back), svg(p))
+})
+
+test_that("a finite annotate() rect reads back from Vega-Lite as the same rectangle", {
+  p <- cars_pts() |>
+    annotate("rect", xmin = 2, xmax = 3, ymin = 15, ymax = 20, alpha = 0.2)
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_identical(back@layers[[2]]@mark, "rect")
+  expect_setequal(
+    names(back@layers[[2]]@encoding),
+    c("xmin", "xmax", "ymin", "ymax")
+  )
+  # a rect with one end on x alone stays tiles
+  vl <- spec_to_vegalite(p)
+  vl$layer[[2]]$encoding$y2 <- NULL
+  expect_identical(spec_from_vegalite(vl)@layers[[2]]@mark, "tile")
+})
+
+test_that("a position value beside a scale that is no object reads as its edge", {
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2))),
+    mark = "point",
+    encoding = list(
+      x = list(value = 0, scale = "x"),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  back <- expect_no_error(suppressWarnings(spec_from_vegalite(vl)))
+  expect_identical(
+    rlang::as_label(rlang::quo_get_expr(back@layers[[1]]@encoding$x@expr)),
+    "-Inf"
+  )
+})
+
+test_that("Vega-Lite edge values name the infinity on each axis", {
+  expect_identical(.vl_edge_infinity(0, "x"), -Inf)
+  expect_identical(.vl_edge_infinity("width", "x"), Inf)
+  expect_identical(.vl_edge_infinity(0, "y"), Inf)
+  expect_identical(.vl_edge_infinity("height", "y"), -Inf)
+  expect_identical(.vl_edge_infinity(0, "x", reverse = TRUE), Inf)
+  expect_identical(.vl_edge_infinity("height", "y", reverse = TRUE), Inf)
+  # other pixel values and the far edge of the other axis are no edges
+  expect_null(.vl_edge_infinity(12, "x"))
+  expect_null(.vl_edge_infinity("height", "x"))
+  expect_null(.vl_edge_infinity(c(0, 0), "x"))
+})
+
 test_that("annotation positions mixing infinite and finite values are reported in Vega-Lite", {
   p <- cars_pts() |>
     annotate("rect", xmin = c(-Inf, 4), xmax = c(2, 5), ymin = 10, ymax = 20)

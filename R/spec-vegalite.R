@@ -1150,6 +1150,59 @@ NULL
   enc
 }
 
+# The infinity a Vega-Lite position value on axis `ax` stands for when it
+# is one of the view's edges in pixels, as `.vl_infinite_positions()` writes
+# them, or NULL for any other value: 0 is the left edge on x and the top on
+# y (y runs down), "width" the right edge and "height" the bottom.
+.vl_edge_infinity <- function(val, ax, reverse = FALSE) {
+  if (!(is.numeric(val) || is.character(val)) || length(val) != 1L) {
+    return(NULL)
+  }
+  far <- if (identical(ax, "x")) "width" else "height"
+  high <- if (identical(val, 0) || identical(val, 0L)) {
+    identical(ax, "y")
+  } else if (identical(val, far)) {
+    identical(ax, "x")
+  }
+  if (is.null(high)) {
+    return(NULL)
+  }
+  if (xor(high, reverse)) Inf else -Inf
+}
+
+# A tile layer read from a Vega-Lite rect, as a `mark_rect()` layer when it
+# has both ends on x and on y (`x`/`x2`, `y`/`y2`): the start reads back as
+# `xmin` (`ymin`). An infinite end sits where `annotate("rect")` has it, -Inf
+# at the start and Inf at the end, as the export moves the finite end of a
+# range to the start's channel. NULL when the rect is no such rectangle.
+.vl_rect_from_tile <- function(enc, params) {
+  given <- c(names(enc), names(params))
+  if (!all(c("x", "xmax", "y", "ymax") %in% given)) {
+    return(NULL)
+  }
+  for (ax in c("x", "y")) {
+    lo <- paste0(ax, "min")
+    hi <- paste0(ax, "max")
+    # the start and end as (list of) channel and param
+    start <- list(enc = enc[[ax]], param = params[[ax]])
+    end <- list(enc = enc[[hi]], param = params[[hi]])
+    swap <- identical(end$enc$expr, "-Inf") ||
+      identical(start$enc$expr, "Inf")
+    if (swap) {
+      tmp <- start
+      start <- end
+      end <- tmp
+    }
+    enc <- enc[setdiff(names(enc), c(ax, lo, hi))]
+    params <- params[setdiff(names(params), c(ax, lo, hi))]
+    enc[[lo]] <- start$enc
+    params[[lo]] <- start$param
+    enc[[hi]] <- end$enc
+    params[[hi]] <- end$param
+  }
+  list(enc = enc, params = params)
+}
+
 .VL_FIELD_TYPES <- c("quantitative", "temporal", "ordinal", "nominal")
 
 # The Vega-Lite field `type` of one exported channel. Vega-Lite reads a field
@@ -5097,7 +5150,10 @@ NULL
 #' is drawn at the view's edge, as the plot draws it at the panel's edge, so
 #' `annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)` shades
 #' the full height left of 0; positions that mix infinite and finite values
-#' across an annotation's rows are reported.
+#' across an annotation's rows are reported. On import a position value at
+#' the view's edge (`0`, `"width"` or `"height"` pixels) reads back as `-Inf`
+#' or `Inf`, and a `rect` with both ends on `x` and on `y` as [mark_rect()]
+#' (a `rect` with fewer ends as [mark_tile()]).
 #'
 #' @param plot A [PlotSpec].
 #' @param vl A Vega-Lite spec as a parsed list or a JSON string.
@@ -7330,6 +7386,22 @@ spec_from_vegalite <- function(
     }
     if (is.list(vl$data$values)) keys_of(vl$data$values) %||% character()
   }
+  # whether the x and y axes run reversed, as any layer's scale says (a
+  # view's layers share them), for the edges a position value stands for
+  reversed_axes <- vapply(
+    c(x = "x", y = "y"),
+    function(ax) {
+      any(vapply(
+        views,
+        function(w) {
+          d <- if (is.list(w) && is.list(w$encoding)) w$encoding[[ax]]
+          is.list(d) && is.list(d$scale) && isTRUE(d$scale$reverse)
+        },
+        NA
+      ))
+    },
+    NA
+  )
   view_to_layer <- function(v) {
     nudged <- .vl_position_nudge_from_vl(v)
     pad <- attr(v, "vellumplot_freqpoly_pad")
@@ -7384,6 +7456,7 @@ spec_from_vegalite <- function(
     params <- list()
     stat <- "identity"
     bin_params <- NULL
+    edge_reverse <- function(vlc) reversed_axes[[substr(vlc, 1L, 1L)]]
     # A Vega-Lite box plot fills its boxes with its colour encoding, which
     # is vellumplot's `fill`. Only a box plot outlined in its colour, as the
     # export writes one (white `box.fill`, the colour copied to `stroke`),
@@ -7578,6 +7651,16 @@ spec_from_vegalite <- function(
       }
       if (!is.null(def$value)) {
         val <- def$value
+        # a position value is in pixels: the view's edges (0, "width",
+        # "height") are where the export draws an infinite position, and
+        # where vellumplot draws one, so they read back as -Inf or Inf
+        edge <- if (aes %in% c("x", "xmax", "y", "ymax")) {
+          .vl_edge_infinity(val, substr(vlc, 1L, 1L), edge_reverse(vlc))
+        }
+        if (!is.null(edge)) {
+          enc[[aes]] <- list(expr = format(edge))
+          next
+        }
         # a filled box plot's grey20 outline, as the export writes it, is
         # the box plot's own colour
         if (
@@ -8042,6 +8125,17 @@ spec_from_vegalite <- function(
       enc$x <- list(expr = "factor(1)")
       pie_coord <- pie_coord %||%
         .vl_pie_coord_from_vl(NULL, v$mark, note_dropped, view_size)
+    }
+    # a rect with both ends on x and on y is a rectangle between them
+    # (`mark_rect()`, as `annotate("rect")` draws one), not tiles centred
+    # on its start
+    if (identical(mark, "tile")) {
+      rect <- .vl_rect_from_tile(enc, params)
+      if (!is.null(rect)) {
+        mark <- "rect"
+        enc <- rect$enc
+        params <- rect$params
+      }
     }
     L <- list(mark = mark, encoding = enc)
     # a line's step interpolation is a step (`mark_step()`), its direction
