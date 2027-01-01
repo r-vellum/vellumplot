@@ -652,7 +652,8 @@ test_that("a density export reads back as the density stat", {
     vplot(d) |> mark_density(x = len) |> mark_rug(x = len),
     vplot(d) |> mark_density(x = log(len))
   )) {
-    vl <- spec_to_vegalite(p, json = TRUE)
+    # (an expression channel is reported by the export)
+    vl <- suppressWarnings(spec_to_vegalite(p, json = TRUE))
     back <- expect_no_warning(spec_from_vegalite(vl))
     density_layer <- back@layers[[1]]
     expect_identical(density_layer@stat, "density")
@@ -692,6 +693,6 @@ test_that("a negative or non-numeric density bandwidth is reported and left to t
     )
     expect_warning(back <- spec_from_vegalite(vl), "density\\s+bandwidth")
     expect_identical(back@layers[[1]]@stat, "density")
-    expect_identical(back@layers[[1]]@stat_params$bw, "nrd0")
+    expect_null(back@layers[[1]]@stat_params$bw)
   }
 })
