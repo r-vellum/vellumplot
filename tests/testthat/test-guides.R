@@ -373,6 +373,83 @@ test_that("guide_legend(reverse=) on a binned colour scale keeps breaks aligned"
   expect_identical(sc$breaks, bc$breaks) # boundaries unchanged
 })
 
+test_that("guide_legend(reverse=) keeps each label with its own key on every legend kind", {
+  d <- data.frame(
+    x = 1:6,
+    y = 1:6,
+    g = factor(rep(c("a", "b", "c"), 2)),
+    v = c(1, 5, 9, 2, 6, 10)
+  )
+  # each key's label and glyph, as the forward and reversed legends pair them
+  pairs <- function(p, aes, glyph, labels = "labels") {
+    fwd <- vellumplot:::.build_panels(p)$scales[[aes]]
+    rev <- vellumplot:::.build_panels(
+      do.call(
+        guides,
+        c(
+          list(p),
+          rlang::set_names(
+            list(guide_legend(reverse = TRUE)),
+            aes
+          )
+        )
+      )
+    )$scales[[aes]]
+    expect_identical(rev$levels, rev(fwd$levels))
+    list(
+      fwd = paste(fwd[[labels]], fwd[[glyph]]),
+      rev = paste(rev[[labels]], rev[[glyph]])
+    )
+  }
+  relabel <- c("A", "B", "C")
+  kinds <- list(
+    color = list(mark_point(vplot(d), x = x, y = y, color = g), "colors"),
+    shape = list(
+      mark_point(vplot(d), x = x, y = y, shape = g) |>
+        scale_shape(labels = relabel),
+      "shapes"
+    ),
+    linetype = list(
+      mark_line(vplot(d), x = x, y = y, linetype = g) |>
+        scale_linetype(labels = relabel),
+      "linetypes"
+    ),
+    size = list(
+      mark_point(vplot(d), x = x, y = y, size = g) |>
+        scale_size_discrete(labels = relabel),
+      "legend_sizes",
+      "legend_labels"
+    ),
+    alpha = list(
+      mark_point(vplot(d), x = x, y = y, alpha = v),
+      "legend_alphas",
+      "legend_labels"
+    )
+  )
+  for (aes in names(kinds)) {
+    k <- kinds[[aes]]
+    pr <- suppressWarnings(pairs(
+      k[[1]],
+      aes,
+      k[[2]],
+      if (length(k) > 2L) k[[3]] else "labels"
+    ))
+    expect_identical(pr$rev, rev(pr$fwd), label = aes)
+  }
+})
+
+test_that("reversed colour and shape legends of one variable still merge", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl), shape = factor(cyl)) |>
+    guides(
+      color = guide_legend(reverse = TRUE),
+      shape = guide_legend(reverse = TRUE)
+    )
+  expect_identical(guide_kinds(p), "merged")
+  g <- vellumplot:::.legend_guides(train_scales(p))[[1]]$sc
+  expect_identical(g$labels, c("8", "6", "4"))
+})
+
 test_that("guide_legend(title=) overrides the legend title", {
   p <- vplot(df) |>
     mark_point(x = wt, y = mpg, color = cyl) |>
