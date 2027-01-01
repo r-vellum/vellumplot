@@ -40,7 +40,7 @@ NULL
   cli::cli_abort(
     c(
       "Cannot serialize {.field {slot}}.",
-      "x" = detail,
+      "x" = "{detail}",
       "i" = "The spec serializer supports a documented subset; see {.help vellumplot::as_spec}."
     ),
     class = "vellumplot_unserializable",
@@ -516,7 +516,7 @@ NULL
   where <- paste0("layers[[", i, "]]$data")
   bad <- function(field, what) {
     cli::cli_abort(
-      c("Cannot read {.field {field}}.", "x" = what),
+      c("Cannot read {.field {field}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec",
       field = field,
       call = NULL
@@ -771,7 +771,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -834,7 +834,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -850,7 +850,7 @@ NULL
   bad <- function(field, what) {
     where <- paste0("layers[[", i, "]]$", field)
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec",
       field = where,
       call = NULL
@@ -1107,7 +1107,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -1458,7 +1458,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -1707,7 +1707,7 @@ NULL
         .unsafe_spec(where, what)
       }
       cli::cli_abort(
-        c("Cannot read {.field {where}}.", "x" = what),
+        c("Cannot read {.field {where}}.", "x" = "{what}"),
         class = "vellumplot_bad_spec"
       )
     }
