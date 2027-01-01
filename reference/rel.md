@@ -21,7 +21,11 @@ rel(x)
 ## Value
 
 A number of class `rel`, for the `size` of
-[`element_text()`](https://r-vellum.github.io/vellumplot/reference/element.md)
+[`element_text()`](https://r-vellum.github.io/vellumplot/reference/element.md),
+the `linewidth` of
+[`element_line()`](https://r-vellum.github.io/vellumplot/reference/element.md)
+or
+[`element_rect()`](https://r-vellum.github.io/vellumplot/reference/element.md),
 or a tick length in
 [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md).
 
@@ -32,6 +36,16 @@ A `rel()` size is resolved against the parent element in the theme tree
 already holds an absolute size, such as the `text` root, it scales that
 size instead: `theme(text = element_text(size = rel(2)))` doubles every
 text size.
+
+The `linewidth` of
+[`element_line()`](https://r-vellum.github.io/vellumplot/reference/element.md)
+and
+[`element_rect()`](https://r-vellum.github.io/vellumplot/reference/element.md)
+takes a `rel()` the same way, as in ggplot2:
+`theme(panel.grid.minor = element_line( linewidth = rel(0.5)))` draws
+the minor grid half as wide as the major grid it inherits from. A
+relative width with no width above it scales the width of an unset line,
+1.
 
 Tick lengths below `axis.ticks.length` take a `rel()` too (see
 [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)):
