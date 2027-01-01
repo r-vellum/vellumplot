@@ -948,6 +948,42 @@ test_that("an annotate() rect exports as a Vega-Lite rect layer with its own dat
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("an annotate() rect on a date or date-time axis exports a valid Vega-Lite spec", {
+  d <- data.frame(x = as.Date("2020-01-01") + 0:9, y = 1:10)
+  p <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    annotate(
+      "rect",
+      xmin = as.Date("2020-01-02"),
+      xmax = as.Date("2020-01-05"),
+      ymin = 2,
+      ymax = 5
+    )
+  rect <- spec_to_vegalite(p)$layer[[2]]$encoding$x
+  # a position channel has an axis, not a legend
+  expect_null(rect$legend)
+  expect_identical(rect$type, "temporal")
+  expect_false(is.null(rect$axis$format))
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+
+  dt <- data.frame(
+    x = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * 0:9,
+    y = 1:10
+  )
+  q <- vplot(dt) |>
+    mark_point(x = x, y = y) |>
+    annotate(
+      "rect",
+      xmin = as.POSIXct("2020-01-01 02:00", tz = "UTC"),
+      xmax = as.POSIXct("2020-01-01 05:00", tz = "UTC"),
+      ymin = 2,
+      ymax = 5
+    )
+  expect_null(spec_to_vegalite(q)$layer[[2]]$encoding$x$legend)
+  expect_true(validate(spec_to_vegalite(q, json = TRUE)))
+})
+
 test_that("an annotation at an infinite position exports at the Vega-Lite view's edge", {
   p <- cars_pts() |>
     annotate("rect", xmin = -Inf, xmax = 3, ymin = -Inf, ymax = Inf) |>
