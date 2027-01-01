@@ -56,23 +56,16 @@ plot_svg <- function(
   manifest = FALSE,
   units = c("in", "cm", "mm", "px")
 ) {
-  scaling <- match.arg(scaling)
+  scaling <- rlang::arg_match(scaling)
   units <- rlang::arg_match(units)
-  # Sizing sets the plot's own size (and reads its dpi for pixels), which
-  # only vellumplot's objects carry; anything else vellum renders (a ggplot,
-  # a grid grob, a scene) is taken at its own size.
-  sized <- !is.null(width) || !is.null(height)
-  if (
-    sized &&
-      !S7::S7_inherits(plot, PlotSpec) &&
-      !S7::S7_inherits(plot, PlotComposition) &&
-      !S7::S7_inherits(plot, VTable)
-  ) {
+  plot <- .output_plot(plot)
+  if (S7::S7_inherits(plot, vellum_animation)) {
     cli::cli_abort(c(
-      "{.arg width} and {.arg height} size a {.cls PlotSpec}, {.cls PlotComposition} or {.cls VTable}, not {.obj_type_friendly {plot}}.",
-      i = "Size a ggplot or a grid grob as you convert it, with {.code vellum::as_vellum(x, width, height)}, and pass the scene."
+      "{.fn plot_svg} draws a still, and {.arg plot} is an animation.",
+      i = "Write the animation as an SVG file with {.code anim_save(\"file.svg\", animation)}, or one of its frames with {.fn anim_frame}."
     ))
   }
+  .check_sizable(plot, width, height)
   plot <- .size_plot(plot, width, height, units, dpi = NULL)
   .plot_svg(plot, NULL, NULL, scaling, inline, recolor, text, manifest)
 }
@@ -177,7 +170,7 @@ plot_data_uri <- function(
   dpi = NULL,
   ...
 ) {
-  format <- match.arg(format)
+  format <- rlang::arg_match(format)
   if (identical(format, "svg")) {
     svg <- plot_svg(plot, width = width, height = height, ...)
     paste0("data:image/svg+xml;base64,", jsonlite::base64_enc(svg))
