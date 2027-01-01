@@ -1337,8 +1337,10 @@ scale_y_reverse <- function(plot, ...) {
 #' @param name Secondary axis title, [derive()] for the primary axis's
 #'   title, or `NULL` for none. `sec_axis()` draws none by default and
 #'   `dup_axis()` the primary's.
-#' @param breaks Break positions in **secondary** units, [waiver()] (the
-#'   default) to compute them, or `NULL` for none.
+#' @param breaks Break positions in **secondary** units, a function that
+#'   takes the secondary axis's range and returns them (such as
+#'   `scales::breaks_width()`), [waiver()] (the default) to compute them, or
+#'   `NULL` for none.
 #' @param labels A character vector of labels (one per break) or a labelling
 #'   function, [waiver()] for the default number format, or `NULL` for no
 #'   labels. Not given, `sec_axis()` uses the default number format and

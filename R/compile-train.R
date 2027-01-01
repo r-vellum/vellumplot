@@ -398,8 +398,10 @@ NULL
     }
   }
   srng <- range(sec_g)
+  # A breaks function is called with the secondary axis's own range, as
+  # ggplot2 calls it.
   sbreaks <- if (!is.null(sec@breaks)) {
-    as.numeric(sec@breaks)
+    as.numeric(.breaks_from_function(sec@breaks, srng, aesthetic))
   } else {
     .sec_default_breaks(tr, srng, aesthetic)
   }
