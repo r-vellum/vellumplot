@@ -1075,6 +1075,78 @@ NULL
   env$differ <- c(env$differ, what)
 }
 
+# vellumplot draws an annotation at an infinite position on the panel's edge
+# (`annotate("rect", xmin = -Inf, xmax = Inf)` shades the whole panel).
+# Vega-Lite has no infinity and drops a mark whose position is missing, so a
+# position channel whose values are all the same infinity is drawn at the
+# view's edge in pixels instead; the finite end of a range keeps the field
+# and its scale. A channel whose rows mix infinite and other values is
+# reported, as Vega-Lite leaves those rows out.
+.vl_infinite_positions <- function(enc, rows, notes) {
+  inf_sign <- function(d) {
+    v <- if ("datum" %in% names(d)) {
+      d$datum
+    } else if (is.character(d$field) && length(d$field) == 1L) {
+      rows[[d$field]]
+    }
+    if (!is.numeric(v) || !length(v) || !any(is.infinite(v))) {
+      return(NULL)
+    }
+    if (all(is.infinite(v)) && length(unique(v)) == 1L) {
+      return(sign(v[[1]]))
+    }
+    NA
+  }
+  # the pixel of the view's edge an infinity of sign `sg` lies on: y runs
+  # down from the top
+  edge <- function(ax, sg, reverse) {
+    high <- xor(sg > 0, reverse)
+    if (identical(ax, "x")) {
+      if (high) "width" else 0
+    } else {
+      if (high) 0 else "height"
+    }
+  }
+  for (ax in c("x", "y")) {
+    ax2 <- paste0(ax, "2")
+    p <- enc[[ax]]
+    if (is.null(p)) {
+      next
+    }
+    s <- enc[[ax2]]
+    sp <- inf_sign(p)
+    ss <- if (!is.null(s)) inf_sign(s)
+    if (identical(sp, NA) || identical(ss, NA)) {
+      .vl_note_differ(
+        notes,
+        paste0(
+          "annotation ",
+          ax,
+          " positions mixing infinite and finite values"
+        )
+      )
+      next
+    }
+    reverse <- isTRUE(p$scale$reverse)
+    if (!is.null(sp) && (is.null(s) || !is.null(ss))) {
+      # every end is infinite: the mark sits on (or spans) the view's edges
+      enc[[ax]] <- list(value = edge(ax, sp, reverse))
+      if (!is.null(s)) {
+        enc[[ax2]] <- list(value = edge(ax, ss, reverse))
+      }
+    } else if (!is.null(sp)) {
+      # the start is infinite: the finite end takes the primary channel,
+      # which carries the type and scale, and the start goes to the edge
+      keep <- p[setdiff(names(p), c("field", "datum"))]
+      enc[[ax]] <- c(s[intersect(c("field", "datum"), names(s))], keep)
+      enc[[ax2]] <- list(value = edge(ax, sp, reverse))
+    } else if (!is.null(ss)) {
+      enc[[ax2]] <- list(value = edge(ax, ss, reverse))
+    }
+  }
+  enc
+}
+
 .VL_FIELD_TYPES <- c("quantitative", "temporal", "ordinal", "nominal")
 
 # The Vega-Lite field `type` of one exported channel. Vega-Lite reads a field
@@ -4897,7 +4969,11 @@ NULL
 #' widens every panel and warns that it draws them differently. An
 #' [annotate()] layer exports as a layer with its own data, as a layer's
 #' `data =` does; a `"rect"` is Vega-Lite's `rect`, its `xmin`/`xmax` and
-#' `ymin`/`ymax` on `x`/`x2` and `y`/`y2`.
+#' `ymin`/`ymax` on `x`/`x2` and `y`/`y2`. An annotation at `-Inf` or `Inf`
+#' is drawn at the view's edge, as the plot draws it at the panel's edge, so
+#' `annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)` shades
+#' the full height left of 0; positions that mix infinite and finite values
+#' across an annotation's rows are reported.
 #'
 #' @param plot A [PlotSpec].
 #' @param vl A Vega-Lite spec as a parsed list or a JSON string.
@@ -5534,6 +5610,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # the type follows the field, where an imported channel has it
       enc[[vlc]] <- d[union(intersect(c("field", "type"), names(d)), names(d))]
     }
+    if (annotation) {
+      enc <- .vl_infinite_positions(enc, rows, notes)
+    }
     stack_order <- NULL
     if (pie && !is.null(enc$theta)) {
       enc$theta <- .vl_pie_theta(enc$theta, spec$coord)
@@ -6058,9 +6137,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   if (isTRUE(json)) {
     .need_pkg("jsonlite", "spec_to_vegalite(json = TRUE)")
     # numbers in full (jsonlite's default keeps four digits) and a missing
-    # value as JSON null, not the string "NA"
+    # or infinite value as JSON null, not the string "NA" or "Inf"
     return(jsonlite::toJSON(
-      .json_exact_doubles(.vl_keep_arrays(out)),
+      .json_exact_doubles(.vl_keep_arrays(out), nonfinite = "null"),
       auto_unbox = TRUE,
       null = "null",
       na = "null",

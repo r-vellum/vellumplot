@@ -609,7 +609,7 @@ plot_manifest <- function(x) {
   # real spec, else fall back to the layer/encoding skeleton.
   spec_hash <- tryCatch(
     {
-      s <- as_spec(x)
+      s <- .as_spec_unchecked(x)
       rlang::hash(s[setdiff(names(s), "data")])
     },
     error = function(e) {

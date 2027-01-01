@@ -4449,7 +4449,7 @@ scale_edge_alpha <- function(
 # The legend keys of a discrete scale: the levels `breaks` selects (unknown
 # breaks dropped; all levels by default) and their labels -- from a function of
 # the levels, a vector named by level (unnamed levels keep their name), or a
-# plain vector with one entry per shown key.
+# plain vector with one entry per break (per shown key without `breaks`).
 .discrete_legend_keys <- function(scalespec, all_levels, aes) {
   ub <- if (!is.null(scalespec)) scalespec@breaks else NULL
   levels <- if (is.null(ub)) {
@@ -4466,6 +4466,10 @@ scale_edge_alpha <- function(
     vals <- .label_values(ul)
     names(vals) <- names(ul)
     ul <- .splice_labels(levels, hit, unname(vals[levels[hit]]))
+  } else if (!is.null(ul) && !is.null(ub) && !.labels_hidden(ul)) {
+    # one label per given break: a break that is not a level goes with its
+    # label, as in ggplot2
+    ul <- .match_labels(ul, ub, aes)[ub %in% all_levels]
   }
   list(
     levels = levels,

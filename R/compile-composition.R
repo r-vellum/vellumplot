@@ -3581,10 +3581,13 @@ NULL
   # Each cell's panel mm size on the page, for emitters that fit text to it;
   # unknown (NULL) without a page.
   one <- if (!is.null(page)) {
-    as_list <- function(u) lapply(seq_along(u), function(i) u[i])
-    wu <- as_list(glo$widths)
-    hu <- as_list(glo$heights)
-    mm <- .panel_mm(wu, hu, page[1], page[2], list(plot.margin = m))
+    mm <- .panel_mm(
+      glo$widths,
+      glo$heights,
+      page[1],
+      page[2],
+      list(plot.margin = m)
+    )
     list(mm = mm, grid = .comp_grid_mm(glo, mm))
   }
   cell_panel_mm <- function(i) {
@@ -3761,13 +3764,12 @@ NULL
   if (any(vapply(plans, function(pl) isTRUE(pl$lay$respect), NA))) {
     return(zero)
   }
-  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
   nr <- as.integer(comp@nrow)
   nc <- as.integer(comp@ncol)
   # (the cells as the grid `glo` places them)
   cells_of <- function(plans, glo) {
-    wu <- as_list(glo$widths)
-    hu <- as_list(glo$heights)
+    wu <- glo$widths
+    hu <- glo$heights
     cells <- lapply(seq_along(plans), function(i) {
       pl <- plans[[i]]
       # (a block gets its spacer from its own solve, inside its area)
@@ -4903,10 +4905,9 @@ NULL
 # inside the margin `m` (mm): `c(w, h)`, NA where unknown (and, unless
 # `overflow`, where the fixed tracks leave nothing).
 .comp_null_mm <- function(glo, m, page, overflow = FALSE) {
-  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
   .panel_mm(
-    as_list(glo$widths),
-    as_list(glo$heights),
+    glo$widths,
+    glo$heights,
     page[1],
     page[2],
     list(plot.margin = m),
