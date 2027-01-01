@@ -384,6 +384,34 @@ test_that("check.overlap thins free facet scales, fixed aspect and marginals", {
   expect_lt(sum(km), 30L)
 })
 
+test_that(".panel_mm() reads a unit vector as it reads the same tracks as a list", {
+  u <- c(
+    vellum::vl_unit(10, "mm"),
+    vellum::vl_unit(0.2, "in"),
+    vellum::vl_unit(1.5, "null"),
+    vellum::vl_unit(7, "pt"),
+    vellum::vl_unit(2, "null")
+  )
+  as_list <- function(x) lapply(seq_along(x), function(i) x[i])
+  rt <- list(plot.margin = c(3, 4, 5, 6))
+  for (respect in c(FALSE, TRUE)) {
+    expect_identical(
+      vellumplot:::.panel_mm(u, u[2:3], 5, 3, rt, respect),
+      vellumplot:::.panel_mm(as_list(u), as_list(u[2:3]), 5, 3, rt, respect)
+    )
+  }
+  # fixed tracks past the page leave no panel, unless `overflow` asks for it
+  big <- c(vellum::vl_unit(500, "mm"), vellum::vl_unit(1, "null"))
+  expect_true(is.na(vellumplot:::.panel_mm(big, u, 5, 3, rt)[["w"]]))
+  expect_lt(
+    vellumplot:::.panel_mm(big, u, 5, 3, rt, overflow = TRUE)[["w"]],
+    0
+  )
+  # a track that does not convert to mm leaves the size unknown
+  npc <- c(vellum::vl_unit(0.5, "npc"), vellum::vl_unit(1, "null"))
+  expect_true(is.na(vellumplot:::.panel_mm(npc, u, 5, 3, rt)[["w"]]))
+})
+
 test_that(".panel_mm() shares the free space by null weight and respects aspect", {
   u <- list(vellum::vl_unit(10, "mm"), vellum::vl_unit(1, "null"))
   rt <- list(plot.margin = 0)
