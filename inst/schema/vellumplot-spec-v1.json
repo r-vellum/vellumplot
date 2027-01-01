@@ -377,8 +377,8 @@
           "type": "object",
           "description": "The preset constructor's arguments that differ from its defaults; absent when none do.",
           "properties": {
-            "base_size": { "type": "number", "exclusiveMinimum": 0 },
-            "base_family": { "type": "string" }
+            "base_size": { "type": "number", "minimum": 1, "maximum": 10000 },
+            "base_family": { "type": "string", "maxLength": 200 }
           },
           "additionalProperties": false
         },
