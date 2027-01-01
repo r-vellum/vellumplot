@@ -21,7 +21,7 @@ The modified \link{PlotSpec}.
 \description{
 \code{coord_trans()} applies a nonlinear transform to the \strong{display} of one or both
 position axes, \emph{after} the scale has trained. This differs from a
-\verb{scale_*(trans=)}: a scale transform rescales the data and picks its breaks in
+\verb{scale_*(transform=)}: a scale transform rescales the data and picks its breaks in
 the transformed space (so a log scale is labelled \verb{1, 10, 100}), whereas
 \code{coord_trans()} keeps the trained breaks at their original data values and only
 warps \emph{where} they are drawn — so the axis is still labelled with the raw

@@ -582,7 +582,7 @@ CoordSpec <- S7::new_class(
 .POLAR_MIN_RIM <- 0.4
 
 # --- coord_trans (nonlinear display remap) ---------------------------------
-# Unlike scale_*(trans=), which transforms the scale (breaks chosen in
+# Unlike scale_*(transform=), which transforms the scale (breaks chosen in
 # transformed space, data rescaled), coord_trans leaves the trained scale alone
 # and warps only the final data->position mapping: gridlines/ticks relocate but
 # their labels keep the original data values, and straight lines curve.
@@ -1062,7 +1062,7 @@ coord_radial <- function(
 #'
 #' `coord_trans()` applies a nonlinear transform to the **display** of one or both
 #' position axes, *after* the scale has trained. This differs from a
-#' `scale_*(trans=)`: a scale transform rescales the data and picks its breaks in
+#' `scale_*(transform=)`: a scale transform rescales the data and picks its breaks in
 #' the transformed space (so a log scale is labelled `1, 10, 100`), whereas
 #' `coord_trans()` keeps the trained breaks at their original data values and only
 #' warps *where* they are drawn — so the axis is still labelled with the raw
