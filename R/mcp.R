@@ -14,7 +14,38 @@ NULL
 # Run it via:  Rscript -e 'vellumplot::mcp_serve()'  (see inst/mcp/server.R).
 # ---------------------------------------------------------------------------
 
-.MCP_PROTOCOL <- "2024-11-05"
+# The protocol versions the server speaks, latest first. `initialize` echoes
+# the client's requested version when it is one of these and offers the latest
+# otherwise, as the MCP lifecycle asks.
+.MCP_PROTOCOLS <- c("2025-06-18", "2025-03-26", "2024-11-05")
+.MCP_PROTOCOL <- .MCP_PROTOCOLS[[1L]]
+
+# The protocol version to answer an `initialize` request with.
+.mcp_protocol_version <- function(requested) {
+  if (
+    is.character(requested) &&
+      length(requested) == 1L &&
+      !is.na(requested) &&
+      requested %in% .MCP_PROTOCOLS
+  ) {
+    return(requested)
+  }
+  .MCP_PROTOCOL
+}
+
+# A JSON-RPC error reply to a line that has no usable request id, as one line
+# of JSON.
+.mcp_error_line <- function(code, message) {
+  jsonlite::toJSON(
+    list(
+      jsonrpc = "2.0",
+      id = NULL,
+      error = list(code = code, message = message)
+    ),
+    auto_unbox = TRUE,
+    null = "null"
+  )
+}
 
 # The three tool definitions advertised to the client.
 .mcp_tools <- function() {
@@ -330,7 +361,7 @@ NULL
   switch(
     method,
     initialize = reply(list(
-      protocolVersion = .MCP_PROTOCOL,
+      protocolVersion = .mcp_protocol_version(req$params$protocolVersion),
       capabilities = list(tools = structure(list(), names = character(0))),
       serverInfo = list(
         name = "vellumplot",
@@ -445,26 +476,32 @@ mcp_serve <- function(
       next
     }
     if (nchar(line, type = "bytes") > .MCP_MAX_REQUEST) {
-      writeLines(
-        jsonlite::toJSON(
-          list(
-            jsonrpc = "2.0",
-            id = NULL,
-            error = list(code = -32600, message = "Request too large.")
-          ),
-          auto_unbox = TRUE,
-          null = "null"
-        ),
-        output
-      )
+      writeLines(.mcp_error_line(-32600, "Request too large."), output)
       flush(output)
       next
     }
+    # JSON-RPC 2.0 answers a line that does not parse with -32700 and one that
+    # parses to anything but an object with -32600, both with a null id; a
+    # client waiting on that request would otherwise hang until its timeout.
+    parse_failed <- FALSE
     req <- tryCatch(
       jsonlite::fromJSON(line, simplifyVector = FALSE),
-      error = function(e) NULL
+      error = function(e) {
+        parse_failed <<- TRUE
+        NULL
+      }
     )
-    if (is.null(req)) {
+    if (parse_failed) {
+      writeLines(.mcp_error_line(-32700, "Parse error"), output)
+      flush(output)
+      next
+    }
+    if (!is.list(req) || is.null(names(req))) {
+      writeLines(
+        .mcp_error_line(-32600, "Invalid Request: not a JSON object."),
+        output
+      )
+      flush(output)
       next
     }
     # Never let one request kill the session: any unexpected dispatch error
