@@ -139,6 +139,7 @@ Collate:
     'select.R'
     'sparkline.R'
     'spec-vegalite.R'
+    'standalone-vellum-checks.R'
     'stat-registry.R'
     'svg.R'
     'table.R'
