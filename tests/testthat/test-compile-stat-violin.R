@@ -248,7 +248,7 @@ test_that("the Vega-Lite export leaves a violin's after_stat() channels out", {
     )
   w <- character()
   vl <- withCallingHandlers(
-    spec_to_vegalite(p),
+    suppressMessages(spec_to_vegalite(p)),
     warning = function(cnd) {
       w <<- c(w, conditionMessage(cnd))
       invokeRestart("muffleWarning")

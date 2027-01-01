@@ -45,7 +45,8 @@ colour's midpoint as \code{domainMid}), \code{bin} +
 Vega-Lite has no R expressions, so a channel mapped to an expression of
 columns (\code{y = abs(y)}) exports as a column of its values, named after the
 expression's text and added to the inline data; the chart draws as the
-plot does, and the expression itself is reported.
+plot does, and a message (of class \code{vellumplot_vl_as_values}) names the
+expressions, apart from the warnings about features dropped.
 
 The plot title exports with the frame \code{\link[=theme]{theme()}}'s \code{plot.title.position}
 aligns it with: \code{"group"}, the data area, for \code{"panel"} and \code{"bounds"},

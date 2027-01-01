@@ -1989,7 +1989,7 @@ NULL
 # as a column named after the expression's text, and the channel reads that
 # column. The export then writes the column with the inline data, so the
 # chart draws as the plot does and reads back; the expression itself is
-# reported. A channel stays as it is (and is reported as before) when it is
+# named in a message (`notes$as_values`), as nothing is lost. A channel stays as it is (and is reported as before) when it is
 # evaluated after the stat, reads no column (a constant, written as a
 # datum), is an intercept, does not give one value per row, or when the data
 # with the column would be too large to write inline.
@@ -2043,10 +2043,7 @@ NULL
       ch@expr <- rlang::new_quosure(rlang::sym(name), rlang::quo_get_env(q))
       enc[[aes]] <- ch
       changed <- TRUE
-      .vl_note(
-        notes,
-        paste0("expression channel '", label, "' (exported as its values)")
-      )
+      notes$as_values <- c(notes$as_values, label)
     }
     if (changed) {
       layer@encoding <- enc
@@ -4667,7 +4664,8 @@ NULL
 #' Vega-Lite has no R expressions, so a channel mapped to an expression of
 #' columns (`y = abs(y)`) exports as a column of its values, named after the
 #' expression's text and added to the inline data; the chart draws as the
-#' plot does, and the expression itself is reported.
+#' plot does, and a message (of class `vellumplot_vl_as_values`) names the
+#' expressions, apart from the warnings about features dropped.
 #'
 #' The plot title exports with the frame [theme()]'s `plot.title.position`
 #' aligns it with: `"group"`, the data area, for `"panel"` and `"bounds"`,
@@ -6235,6 +6233,16 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       "Vega-Lite draws {length(unique(notes$differ))} exported feature{?s} differently:",
       "!" = "{unique(notes$differ)}"
     ))
+  }
+  if (length(notes$as_values)) {
+    as_values <- unique(notes$as_values)
+    cli::cli_inform(
+      c(
+        "Vega-Lite export wrote {length(as_values)} expression channel{?s} as {?a /}data column{?s} of {?its/their} values:",
+        "i" = "{.code {as_values}}"
+      ),
+      class = "vellumplot_vl_as_values"
+    )
   }
   if (isTRUE(json)) {
     .need_pkg("jsonlite", "spec_to_vegalite(json = TRUE)")
