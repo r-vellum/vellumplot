@@ -853,24 +853,23 @@ spec_diagnose <- function(
     !is.null(plot) &&
       !any(vapply(diags, function(d) d$severity == "error", logical(1)))
   ) {
-    ok_compile <- tryCatch(
-      {
-        # Rows removed for a missing position or size are counted in the report
-        # below, so the compile's own warning about them would only repeat it.
-        withCallingHandlers(
-          vellum::as_vellum_scene(plot),
-          vellumplot_missing_rows = function(cnd) {
-            invokeRestart("muffleWarning")
-          }
-        )
-        TRUE
-      },
+    scene <- tryCatch(
+      # Rows removed for a missing position or size are counted in the report
+      # below, so the compile's own warning about them would only repeat it.
+      withCallingHandlers(
+        vellum::as_vellum_scene(plot),
+        vellumplot_missing_rows = function(cnd) {
+          invokeRestart("muffleWarning")
+        }
+      ),
       error = function(e) {
         add("error", paste0("Compile failed: ", conditionMessage(e)))
-        FALSE
+        NULL
       }
     )
+    ok_compile <- !is.null(scene)
   } else {
+    scene <- NULL
     ok_compile <- FALSE
   }
   if (S7::S7_inherits(plot, PlotSpec)) {
@@ -881,13 +880,16 @@ spec_diagnose <- function(
   }
   ok <- ok_compile &&
     !any(vapply(diags, function(d) d$severity == "error", logical(1)))
-  .diagnosis(ok, if (ok) plot else NULL, diags, report)
+  .diagnosis(ok, if (ok) plot else NULL, diags, report, if (ok) scene)
 }
 
-# The `spec_diagnose()` result object.
-.diagnosis <- function(ok, plot, diagnostics, report) {
+# The `spec_diagnose()` result object. The dry-run scene rides along as an
+# attribute so a caller that renders next (the MCP server) writes it instead
+# of compiling the plot a second time.
+.diagnosis <- function(ok, plot, diagnostics, report, scene = NULL) {
   structure(
     list(ok = ok, plot = plot, diagnostics = diagnostics, report = report),
+    scene = scene,
     class = "vellumplot_diagnosis"
   )
 }
