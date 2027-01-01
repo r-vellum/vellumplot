@@ -372,7 +372,12 @@ vellum_animation <- S7::new_class(
 #' `"{round(frame_time)}"` or `"{format(frame_time, '%Y')}"` work; write `{{`
 #' and `}}` for literal braces. The label is updated on **every frame**, not
 #' only at keyframes: a `{frame_time}` title counts through the in-between
-#' times while the marks move.
+#' times while the marks move. In a plot read from an untrusted spec
+#' ([spec_from_json()], [vplot_from_spec()] and [from_spec()] with
+#' `trusted = FALSE`), each `{...}` in its labels and text labels may use only
+#' the frame variables and the functions a spec may use (see Security in
+#' [from_spec()]), and is evaluated among those alone; anything else is
+#' refused with a `vellumplot_unsafe_spec` error.
 #'
 #' * every transition: `frame` (the frame number), `nframes`, `progress`
 #'   (`frame / nframes`);
@@ -444,7 +449,9 @@ animate <- function(
   overrun <- .ctx_overrun()
   ok <- FALSE
   on.exit(.overrun_flush(overrun, ok), add = TRUE)
-  env <- rlang::caller_env()
+  # the frame variables in a plot read from an untrusted spec are checked
+  # and evaluated among the spec sandbox's functions (`.glue_one()`)
+  env <- if (.is_untrusted(plot)) .spec_sandbox() else rlang::caller_env()
   pauses <- .anim_pauses(nframes, start_pause, end_pause, rewind)
   tr <- plot@transition
   if (is.null(tr)) {
@@ -820,6 +827,9 @@ animate <- function(
 
 # Substitute frame variables into each template, glue-style: every `{expr}` is
 # evaluated with `vars` in scope over `env`; `{{` and `}}` are literal braces.
+# With `env` the spec sandbox (a plot read from an untrusted spec), each
+# expression must pass the spec's allowlist, with the frame variables as its
+# columns, before it is evaluated.
 .glue_frame <- function(templates, vars, env) {
   lapply(templates, function(x) .glue_one(x, vars, env))
 }
@@ -836,6 +846,9 @@ animate <- function(
       exprs,
       function(e) {
         code <- substr(e, 2L, nchar(e) - 1L)
+        if (identical(env, .spec_sandbox())) {
+          .parse_safe_expr(code, "an animation label", columns = names(vars))
+        }
         v <- tryCatch(
           rlang::eval_tidy(rlang::parse_expr(code), data = vars, env = env),
           error = function(err) {
