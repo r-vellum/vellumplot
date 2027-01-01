@@ -132,3 +132,24 @@ test_that("a scale that only carries a guide is written without a type and reads
   expect_identical(back@scales[[1]]@type, "")
   expect_identical(plot_svg(back), plot_svg(p))
 })
+
+test_that("an older spec with an empty scale type validates and reads back", {
+  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  d <- data.frame(x = 1:3, y = c(2, 5, 3))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = y) |>
+    guides(color = guide_colorbar(reverse = TRUE))
+  spec <- as_spec(p)
+  spec$scales[[1]] <- c(spec$scales[[1]][1], type = "", spec$scales[[1]][-1])
+  json <- jsonlite::toJSON(spec, auto_unbox = TRUE, null = "null", digits = NA)
+  expect_true(v(json))
+  back <- spec_from_json(json)
+  expect_identical(back@scales[[1]]@type, "")
+  expect_identical(plot_svg(back), plot_svg(p))
+  # any other unknown type is still refused
+  bad <- sub('"type":""', '"type":"bogus"', json, fixed = TRUE)
+  expect_false(v(bad))
+})

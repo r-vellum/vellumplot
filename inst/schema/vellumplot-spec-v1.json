@@ -223,7 +223,13 @@
       "required": ["aesthetic"],
       "properties": {
         "aesthetic": { "enum": ["x", "y", "color", "fill", "size", "shape", "alpha", "linetype", "linewidth", "pattern"] },
-        "type": { "enum": ["continuous", "discrete", "binned", "area", "radius", "identity", "date", "datetime", "time"], "description": "date, datetime and time: a scale of Date, POSIXct or time-of-day values (an axis, or a colour, fill, size or alpha scale). Left out for a scale that only carries a guide; the type is then inferred from the data." },
+        "type": {
+          "anyOf": [
+            { "enum": ["continuous", "discrete", "binned", "area", "radius", "identity", "date", "datetime", "time"] },
+            { "const": "", "deprecated": true, "description": "Deprecated: older specs write an empty type for a scale that only carries a guide; it reads as a type left out." }
+          ],
+          "description": "date, datetime and time: a scale of Date, POSIXct or time-of-day values (an axis, or a colour, fill, size or alpha scale). Left out for a scale that only carries a guide; the type is then inferred from the data."
+        },
         "domain": {
           "anyOf": [
             { "type": "array" },
