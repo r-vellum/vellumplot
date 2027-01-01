@@ -1437,9 +1437,18 @@ NULL
   y0 <- if (disc) {
     rep(0, n)
   } else {
-    rep_len(.clamp_baseline(vsc$map(ymin_d), vsc$domain), n)
+    rep_len(.clamp_baseline(.bar_end(ymin_d, vsc), vsc$domain), n)
   }
-  list(y0 = y0, y1 = rep_len(vsc$map(ymax_d), n), discrete = disc)
+  list(y0 = y0, y1 = rep_len(.bar_end(ymax_d, vsc), n), discrete = disc)
+}
+
+# A bar end mapped through its length scale, an infinite end on the panel
+# edge (as ggplot2 draws `y = Inf`) rather than dropped as non-finite.
+.bar_end <- function(v, vsc) {
+  if (isTRUE(vsc$discrete) || !is.numeric(v) || !any(is.infinite(v))) {
+    return(vsc$map(v))
+  }
+  .bound_native(v, vsc)
 }
 
 .emit_bar <- function(scene, L, scales) {

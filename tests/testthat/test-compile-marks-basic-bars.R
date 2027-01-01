@@ -53,3 +53,54 @@ test_that("mark_bar() draws its line type on the bar outlines", {
   # without an outline colour there is nothing to dash
   expect_length(dashes(vplot(d) |> mark_bar(x = x, y = y)), 0L)
 })
+
+test_that("a bar of infinite length reaches the panel edge, as ggplot2's", {
+  d <- data.frame(x = c("a", "b", "c"), y = c(1, Inf, 3))
+  p <- vplot(d) |> mark_bar(x = x, y = y)
+  expect_no_warning(r <- d2_rects(p))
+  top <- max(train_scales(p)$y$domain)
+  expect_equal(nrow(r), 3L)
+  expect_equal(r$ymax, c(1, top, 3))
+  expect_equal(r$ymin, c(0, 0, 0))
+
+  d$y[2] <- -Inf
+  p <- vplot(d) |> mark_bar(x = x, y = y)
+  expect_no_warning(r <- d2_rects(p))
+  bottom <- min(train_scales(p)$y$domain)
+  expect_equal(nrow(r), 3L)
+  expect_equal(r$ymin[2], bottom)
+  expect_equal(r$ymax[2], 0)
+})
+
+test_that("a horizontal bar of infinite length reaches the panel edge", {
+  d <- data.frame(x = c("a", "b", "c"), y = c(1, Inf, 3))
+  p <- vplot(d) |> mark_bar(x = y, y = x)
+  r <- d2_rects(p)
+  expect_equal(nrow(r), 3L)
+  expect_equal(max(r$xmax), max(train_scales(p)$x$domain))
+})
+
+test_that("an infinite bar on a transformed length scale reaches the panel edge", {
+  d <- data.frame(x = c("a", "b", "c"), y = c(1, Inf, 3))
+  p <- vplot(d) |> mark_bar(x = x, y = y)
+  for (s in list(scale_y_log10, scale_y_reverse, scale_y_sqrt)) {
+    q <- s(p)
+    r <- d2_rects(q)
+    expect_equal(nrow(r), 3L)
+    b <- r[2, ]
+    dom <- train_scales(q)$y$domain
+    expect_true(
+      any(abs(c(b$ymin, b$ymax) - max(dom)) < 1e-4) ||
+        any(abs(c(b$ymin, b$ymax) - min(dom)) < 1e-4)
+    )
+    expect_gt(abs(b$ymax - b$ymin), 0)
+  }
+})
+
+test_that("a bar stacked on an infinite one starts at the panel edge", {
+  d <- data.frame(x = c("a", "a"), g = c("u", "v"), y = c(2, Inf))
+  p <- vplot(d) |> mark_bar(x = x, y = y, fill = g)
+  v <- drawn_values(p)
+  expect_equal(v$ymin, c(Inf, 0))
+  expect_equal(v$ymax, c(Inf, Inf))
+})
