@@ -379,10 +379,12 @@ NULL
 #'   as in ggplot2, `panel.spacing.x` sets it between the panel columns and
 #'   `panel.spacing.y` between the rows (`NULL`: `panel.spacing`).
 #'   Every length among these settings (the margins, spacings, key sizes and
-#'   tick lengths) also takes an absolute grid unit, converted to mm, so
-#'   ported ggplot2 code such as `plot.margin = ggplot2::margin(1, 1, 1, 1,
-#'   "cm")` or `legend.key.size = grid::unit(1, "cm")` works; a relative unit
-#'   (`"npc"`, `"lines"`) has no fixed length and is refused.
+#'   tick lengths) also takes an absolute grid unit, or a sum of them,
+#'   converted to mm, so ported ggplot2 code such as `plot.margin =
+#'   ggplot2::margin(1, 1, 1, 1, "cm")` or `legend.key.size = grid::unit(1,
+#'   "cm")` works; a relative unit (`"npc"`, `"lines"`) has no fixed length
+#'   and is refused. A margin side given as `NA` (as `ggplot2::margin_part()`
+#'   gives the sides it leaves out) keeps the margin it is laid over.
 #'   `strip.clip` sets whether facet strip text is clipped to its strip, as
 #'   in ggplot2: `"inherit"` (the default) and `"on"` clip it at the strip's
 #'   edge; `"off"` lets it run past the strip (a neighbouring strip drawn
@@ -529,6 +531,9 @@ theme_light <- function(plot, base_size = 11, base_family = "") {
       panel.background = element_rect(fill = "white", colour = NA),
       panel.border = element_rect(colour = "grey70", linewidth = 1),
       panel.grid = element_line(colour = "grey87"),
+      # as ggplot2: half and a quarter of the line width
+      panel.grid.major = element_line(linewidth = rel(0.5)),
+      panel.grid.minor = element_line(linewidth = rel(0.25)),
       axis.ticks = element_line(colour = "grey70"),
       axis.text = element_text(colour = "grey30"),
       strip.background = element_rect(fill = "grey70", colour = NA)
@@ -547,6 +552,9 @@ theme_dark <- function(plot, base_size = 11, base_family = "") {
     list(
       panel.background = element_rect(fill = "grey50", colour = NA),
       panel.grid = element_line(colour = "grey42"),
+      # as ggplot2: half and a quarter of the line width
+      panel.grid.major = element_line(linewidth = rel(0.5)),
+      panel.grid.minor = element_line(linewidth = rel(0.25)),
       axis.ticks = element_line(colour = "grey20"),
       strip.background = element_rect(fill = "grey15", colour = NA)
     )

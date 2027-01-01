@@ -191,6 +191,78 @@ test_that("theme() takes a ggplot2::margin() as a plot or legend margin", {
   ))
 })
 
+test_that("theme() takes a sum of absolute units as a length", {
+  p <- cars_pts()
+  rt <- resolve_of(theme(
+    p,
+    legend.key.size = grid::unit(1, "cm") + grid::unit(2, "mm"),
+    axis.ticks.length = max(grid::unit(1, "mm"), grid::unit(2, "mm")),
+    plot.margin = grid::unit(rep(1, 4), "cm") - grid::unit(5, "mm")
+  ))
+  expect_equal(rt[["legend.key.size"]], 12)
+  expect_equal(rt[["axis.ticks.length"]], 2)
+  expect_equal(rt[["plot.margin"]], rep(5, 4))
+  # a relative unit in the sum has no length in mm
+  expect_error(
+    theme(p, legend.key.size = grid::unit(1, "npc") + grid::unit(2, "mm")),
+    "absolute\\s+units.*npc"
+  )
+})
+
+test_that("a margin with NA sides keeps the margin it is laid over, as ggplot2::margin_part() does", {
+  p <- cars_pts()
+  base <- resolve_of(p)[["plot.margin"]]
+  rt <- resolve_of(theme(p, plot.margin = c(NA, NA, NA, 20)))
+  expect_equal(rt[["plot.margin"]], c(base[1:3], 20))
+  # over a complete theme, and over an earlier margin
+  q <- p |> theme_bw() |> theme(legend.margin = c(1, 2, 3, 4))
+  q <- theme(q, legend.margin = c(NA, 9, NA, NA))
+  expect_equal(resolve_of(q)[["legend.margin"]], c(1, 9, 3, 4))
+  expect_error(theme(p, plot.margin = c(NA, -1, NA, NA)), "plot.margin")
+  skip_if_not_installed("ggplot2")
+  rt <- resolve_of(theme(p, plot.margin = ggplot2::margin_part(l = 20)))
+  expect_equal(rt[["plot.margin"]], c(base[1:3], 20 * 25.4 / 72.27))
+  expect_no_error(render_plot(
+    theme(p, plot.margin = ggplot2::margin_part(t = 10)),
+    tempfile(fileext = ".svg")
+  ))
+})
+
+test_that("theme_light() and theme_dark() draw the grid at half and a quarter of the line, as ggplot2", {
+  p <- cars_pts()
+  gray <- resolve_of(theme_gray(p))
+  for (f in list(theme_light, theme_dark)) {
+    rt <- resolve_of(f(p))
+    expect_equal(
+      rt[["panel.grid.major.x"]]@linewidth,
+      gray[["panel.grid.major.x"]]@linewidth / 2
+    )
+    expect_equal(
+      rt[["panel.grid.minor.x"]]@linewidth,
+      rt[["panel.grid.major.x"]]@linewidth / 2
+    )
+  }
+})
+
+test_that("a legend.key element draws a box behind each key, its outline included", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  keyed <- function(q) {
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(q))
+    lengths(regmatches(
+      svg,
+      gregexpr('fill="#ffff00" stroke="#ff0000"', svg, fixed = TRUE)
+    ))
+  }
+  q <- theme(
+    p,
+    legend.key = element_rect(fill = "#FFFF00", colour = "#FF0000")
+  )
+  # one box per level
+  expect_identical(keyed(q), 3L)
+  # blank by default, as in the complete themes
+  expect_identical(keyed(p), 0L)
+})
+
 test_that("per-side tick lengths take a number of mm or rel()", {
   p <- cars_pts()
   # a negative length points the ticks into the panel, as in ggplot2

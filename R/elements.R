@@ -802,14 +802,34 @@ print.rel <- function(x, ...) {
     scaledpts = 25.4 / 72.27 / 65536
   )
   type <- grid::unitType(u)
-  if (!all(type %in% names(mm_per))) {
+  # an arithmetic unit (`unit(1, "cm") + unit(2, "mm")`) is absolute when
+  # every unit in it is
+  leaves <- unique(unlist(grid::unitType(u, recurse = TRUE)))
+  bad <- setdiff(leaves, names(mm_per))
+  if (length(bad)) {
     cli::cli_abort(
       c(
-        "{.arg {arg}} must be in absolute units such as {.val pt} or {.val mm}, not {.val {setdiff(type, names(mm_per))}}.",
+        "{.arg {arg}} must be in absolute units such as {.val pt} or {.val mm}, not {.val {bad}}.",
         i = "Give it as a number of mm, or in {.val pt}, {.val cm} or {.val in}."
       ),
       call = call
     )
   }
-  as.numeric(u) * unname(mm_per[type])
+  simple <- type %in% names(mm_per)
+  if (all(simple)) {
+    return(as.numeric(u) * unname(mm_per[type]))
+  }
+  .arith_unit_mm(u)
+}
+
+# The lengths, in mm, of grid units some of which are arithmetic (sums,
+# minima, maxima of absolute units), which only grid can evaluate; grid
+# needs a device to convert on, so a throwaway one is opened when none is,
+# leaving no file.
+.arith_unit_mm <- function(u) {
+  if (grDevices::dev.cur() == 1L) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off(), add = TRUE)
+  }
+  grid::convertUnit(u, "mm", valueOnly = TRUE)
 }

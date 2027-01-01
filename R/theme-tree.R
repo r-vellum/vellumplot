@@ -601,7 +601,7 @@ NULL
   for (nm in names(partial)) {
     val <- partial[[nm]]
     if (nm %in% .theme_setting_names) {
-      base[[nm]] <- val
+      base[[nm]] <- .inherit_na_sides(nm, val, base[[nm]])
     } else if (.is_blank(val) || is.null(base[[nm]]) || .is_blank(base[[nm]])) {
       base[[nm]] <- val
     } else {
@@ -632,6 +632,23 @@ NULL
   base
 }
 
+# A margin setting (`plot.margin`, `legend.margin`) with some sides NA, as
+# `ggplot2::margin_part()` gives it: those sides keep the margin it is laid
+# over (or the default), as in ggplot2. Any other value replaces it.
+.inherit_na_sides <- function(nm, val, old) {
+  if (
+    !nm %in% c("plot.margin", "legend.margin") ||
+      !is.numeric(val) ||
+      !anyNA(val)
+  ) {
+    return(val)
+  }
+  old <- rep_len(old %||% .SETTINGS_DEFAULTS[[nm]], 4L)
+  val <- rep_len(val, 4L)
+  val[is.na(val)] <- old[is.na(val)]
+  val
+}
+
 # The theme settings that are lengths in millimetres.
 .THEME_LENGTHS <- c(
   names(.TICK_LENGTH_PARENTS),
@@ -648,9 +665,9 @@ NULL
 )
 
 # theme()'s arguments with every length given as an absolute grid unit (or a
-# `ggplot2::margin()`, which is one) converted to millimetres, as ported
-# ggplot2 code passes them. A relative unit (`npc`, `lines`) has no fixed
-# length and is refused.
+# `ggplot2::margin()` or `ggplot2::margin_part()`, which are ones, or a sum
+# of them) converted to millimetres, as ported ggplot2 code passes them. A
+# relative unit (`npc`, `lines`) has no fixed length and is refused.
 .theme_lengths_to_mm <- function(args, call = rlang::caller_env()) {
   for (nm in intersect(names(args), .THEME_LENGTHS)) {
     if (inherits(args[[nm]], "unit")) {
@@ -724,22 +741,15 @@ NULL
         # a length below the root may be relative to the one it inherits;
         # NULL unsets it, so it inherits again. A negative length points the
         # ticks into the panel, as in ggplot2.
+        # (a grid unit is in mm by now, `.theme_lengths_to_mm()`)
         val <- args[[nm]]
         if (
           !is.null(val) &&
             !.is_rel(val) &&
-            (inherits(val, "unit") ||
-              !is.numeric(val) ||
-              length(val) != 1L ||
-              !is.finite(val))
+            (!is.numeric(val) || length(val) != 1L || !is.finite(val))
         ) {
           cli::cli_abort(
-            c(
-              "{.field {nm}} must be a single number of mm or a {.fn rel}.",
-              i = if (inherits(val, "unit")) {
-                "Give a grid unit as a number of mm: {.code 2} for {.code unit(2, \"mm\")}."
-              }
-            ),
+            "{.field {nm}} must be a single number of mm or a {.fn rel}.",
             call = call
           )
         }
@@ -747,19 +757,13 @@ NULL
         # (negative: the ticks point into the panel, as in ggplot2)
         val <- args[[nm]]
         if (
-          inherits(val, "unit") ||
-            !is.numeric(val) ||
+          !is.numeric(val) ||
             .is_rel(val) ||
             length(val) != 1L ||
             !is.finite(val)
         ) {
           cli::cli_abort(
-            c(
-              "{.field {nm}} must be a single number (mm).",
-              i = if (inherits(val, "unit")) {
-                "Give a grid unit as a number of mm: {.code 2} for {.code unit(2, \"mm\")}."
-              }
-            ),
+            "{.field {nm}} must be a single number (mm).",
             call = call
           )
         }
@@ -806,14 +810,16 @@ NULL
         }
       } else if (nm %in% c("legend.margin", "plot.margin")) {
         val <- args[[nm]]
+        # (an NA side keeps the margin it is laid over, `.inherit_na_sides()`)
+        set <- val[!is.na(val)]
         if (
           !is.numeric(val) ||
             !length(val) %in% c(1L, 4L) ||
-            any(!is.finite(val)) ||
-            any(val < 0)
+            any(!is.finite(set)) ||
+            any(set < 0)
         ) {
           cli::cli_abort(
-            "{.field {nm}} must be 1 or 4 non-negative numbers (mm).",
+            "{.field {nm}} must be 1 or 4 non-negative numbers (mm), NA for a side that keeps its margin.",
             call = call
           )
         }
