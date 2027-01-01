@@ -1013,10 +1013,11 @@ test_that("coord_radial(reverse =) reverses the angle and radius, as ggplot2 4",
 
 test_that("coord_radial(direction = ) warns and reverses the angle, as ggplot2 4", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  rlang::local_options(rlib_warning_verbosity = "verbose")
+  rlang::local_options(lifecycle_verbosity = "warning")
   expect_warning(
     co <- coord_radial(base, direction = -1)@coord,
-    "deprecated"
+    "deprecated",
+    class = "lifecycle_warning_deprecated"
   )
   expect_identical(co@reverse, "theta")
   expect_identical(co@direction, 1)
@@ -1029,7 +1030,7 @@ test_that("coord_radial(direction = ) warns and reverses the angle, as ggplot2 4
   # radius with it stays reversed; ggplot2 4 reads "thetar" as "theta"
   expect_warning(
     co <- coord_radial(base, direction = 1)@coord,
-    "deprecated as of ggplot2 4.0.0"
+    "As in ggplot2 4.0.0"
   )
   expect_identical(co@reverse, "theta")
   expect_warning(
