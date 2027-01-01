@@ -5095,6 +5095,7 @@ NULL
 #' vl$mark
 #' @export
 spec_to_vegalite <- function(plot, json = FALSE) {
+  .spec_enter()
   notes <- new.env(parent = emptyenv())
   notes$dropped <- character(0)
   # Per-row interactivity is taken off the layers before the spec IR is

@@ -36,8 +36,10 @@ NULL
 
 # Raise the classed refusal used throughout the serializer. `slot` names the
 # offending piece so an agent / caller can act on it. Inside `as_spec()` the
-# refusal names `as_spec()`, however deep in the writer it is raised: the
-# helpers that find it are no function the user called.
+# refusal names the exported function the user called (`as_spec()`, or
+# `spec_to_json()` and `spec_to_vegalite()`, which record themselves first:
+# `.spec_enter()`), however deep in the writer it is raised: the helpers
+# that find it are no function the user called.
 .unserializable <- function(slot, detail, call = rlang::caller_env()) {
   call <- .spec_state$call %||% call
   cli::cli_abort(
@@ -2042,6 +2044,23 @@ NULL
 # are, for an in-session hash that never becomes JSON.
 .spec_state <- new.env(parent = emptyenv())
 
+# Record the calling frame `env`, an exported function that writes a spec,
+# as the call the refusals raised while the spec is written name
+# (`.unserializable()`), until that function returns. A nested call (the
+# `as_spec()` inside `spec_to_json()`) keeps the outer one.
+.spec_enter <- function(env = parent.frame()) {
+  if (!is.null(.spec_state$call)) {
+    return(invisible())
+  }
+  .spec_state$call <- env
+  do.call(
+    base::on.exit,
+    list(quote(rm("call", envir = .spec_state)), add = TRUE),
+    envir = env
+  )
+  invisible()
+}
+
 # `as_spec()` without the refusal of data columns that have no spec form.
 # A manifest hashes this spec: a column it cannot write must not turn the
 # hash into the layer skeleton that other plots share.
@@ -2391,15 +2410,13 @@ NULL
 #' p2 <- from_spec(spec)
 #' @export
 as_spec <- function(plot) {
-  # Refusals raised while this spec is written name this call
-  # (`.unserializable()`); a nested `as_spec()` keeps the outer one.
-  if (is.null(.spec_state$call)) {
-    .spec_state$call <- rlang::current_env()
-    on.exit(rm("call", envir = .spec_state), add = TRUE)
-  }
+  .spec_enter()
   plot <- .free_plot(plot)
   if (!S7::S7_inherits(plot, PlotSpec)) {
-    cli::cli_abort("{.arg plot} must be a {.cls PlotSpec}.")
+    cli::cli_abort(
+      "{.arg plot} must be a {.cls PlotSpec}, not {.obj_type_friendly {plot}}.",
+      call = .spec_state$call
+    )
   }
   # A non-column single-value symbol is a setting: serialize its value,
   # which survives the round trip, not a name bound only in this session.
