@@ -705,3 +705,13 @@ test_that("a POSIXlt column trains a date-time scale in its own time zone", {
   expect_identical(col$scales$color$time_zone, "UTC")
   expect_renders(vplot(d) |> mark_line(x = t, y = y))
 })
+
+test_that("the resolved layers of a counting bar on a binned scale count per bin", {
+  d <- data.frame(x = c(0.25, 1.3, 1.7, 2.2, 4.6, 4.8, 7.1, 9.9))
+  p <- vplot(d) |> mark_bar(x = x) |> scale_x_binned()
+  r <- resolve1(p)
+  drawn <- .build_panels(p)$panels[[1]]$resolved[[1]]$values
+  expect_identical(r$values$x, drawn$x)
+  expect_identical(r$values$y, drawn$y)
+  expect_equal(sum(r$values$y), nrow(d))
+})
