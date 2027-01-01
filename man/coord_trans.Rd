@@ -21,7 +21,7 @@ The modified \link{PlotSpec}.
 \description{
 \code{coord_trans()} applies a nonlinear transform to the \strong{display} of one or both
 position axes, \emph{after} the scale has trained. This differs from a
-\verb{scale_*(trans=)}: a scale transform rescales the data and picks its breaks in
+\verb{scale_*(transform=)}: a scale transform rescales the data and picks its breaks in
 the transformed space (so a log scale is labelled \verb{1, 10, 100}), whereas
 \code{coord_trans()} keeps the trained breaks at their original data values and only
 warps \emph{where} they are drawn — so the axis is still labelled with the raw
@@ -33,7 +33,7 @@ The transform is separable per axis. Each of \code{x}/\code{y} is a transform na
 (\code{"identity"}, \code{"log10"}, \code{"sqrt"}, or another name scales knows, such as
 \code{"log2"}) or a \verb{scales::transform_*()} object. It is
 intended for continuous position axes; \code{"reverse"} is better expressed as
-\code{scale_*(trans = "reverse")}.
+\code{scale_*(transform = "reverse")}.
 
 As in ggplot2, the scale's padding (\verb{expand =}) is added in the transformed
 space, so a log axis over 1234 to 98765 runs from about 990 to 123000

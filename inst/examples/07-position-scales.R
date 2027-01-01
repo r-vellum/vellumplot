@@ -19,20 +19,20 @@ vplot(mtcars) |>
 # Transforms apply on the scale; breaks land in transformed space.
 vplot(mtcars) |>
   mark_point(x = wt, y = hp) |>
-  scale_y_continuous(trans = "log10") |>
+  scale_y_continuous(transform = "log10") |>
   labs(title = "Log10 y axis", y = "Horsepower (log10)") |>
   render_plot(file.path(outdir, "07-log10.png"))
 
 # --- sqrt and reverse transforms --------------------------------------------
 vplot(mtcars) |>
   mark_point(x = wt, y = disp) |>
-  scale_y_continuous(trans = "sqrt") |>
+  scale_y_continuous(transform = "sqrt") |>
   labs(title = "Square-root y axis") |>
   render_plot(file.path(outdir, "07-sqrt.png"))
 
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
-  scale_x_continuous(trans = "reverse") |>
+  scale_x_continuous(transform = "reverse") |>
   labs(title = "Reversed x axis") |>
   render_plot(file.path(outdir, "07-reverse.png"))
 
