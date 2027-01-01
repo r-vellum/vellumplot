@@ -1780,6 +1780,11 @@ scale_y_time <- function(
   moved <- .name_given_first(limits, name)
   limits <- moved$limits
   name <- moved$name
+  # `strptime()` and `as.POSIXlt()` give date-times as POSIXlt, a list per
+  # field: the scale keeps them as POSIXct, in their time zone.
+  if (inherits(limits, "POSIXlt")) {
+    limits <- as.POSIXct(limits)
+  }
   .check_continuous_limits(limits, "limits", call = call)
   .check_time_limits_class(limits, type, call = call)
   .check_date_interval(date_breaks, "date_breaks", type, call = call)
