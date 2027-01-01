@@ -835,3 +835,38 @@ test_that("a number mapped to colour that is also the group keeps its continuous
   v <- layer_values(sm)
   expect_setequal(unique(v$color), c(4, 6, 8))
 })
+
+test_that("a grouped ECDF holds each group's rows once, and each step names its group's rows", {
+  set.seed(3)
+  d <- data.frame(x = rnorm(300), g = sample(c("a", "b", "c"), 300, TRUE))
+  p <- vplot(d) |> mark_ecdf(x = x, color = g)
+  r <- vellumplot:::.resolve_layers(p)[[1]]
+  er <- r$stat_map$element_rows
+  # one entry per output row, but the rows are stored once per group
+  expect_identical(vellumplot:::.element_rows_n(er), r$n)
+  expect_identical(sum(lengths(er$rows)), nrow(d))
+  prov <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
+  expect_length(prov, 3L)
+  for (e in prov) {
+    rows <- e$element_rows %||% e$rows
+    expect_length(unique(d$g[rows]), 1L)
+    expect_identical(rows, which(d$g == d$g[rows[1]]))
+  }
+})
+
+test_that("stacked ECDF areas over different ranges still name each group's rows", {
+  set.seed(5)
+  d <- data.frame(
+    x = c(rnorm(40), rnorm(40, 3)),
+    g = rep(c("a", "b"), each = 40)
+  )
+  # the groups step at different x, so stacking re-grids them
+  p <- vplot(d) |>
+    mark_area(x = x, fill = g, stat = "ecdf", position = "stack")
+  prov <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
+  expect_length(prov, 2L)
+  for (e in prov) {
+    rows <- e$element_rows %||% e$rows
+    expect_identical(rows, which(d$g == d$g[rows[1]]))
+  }
+})

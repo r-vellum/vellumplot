@@ -882,9 +882,7 @@ NULL
     old$members <- if (!is.null(old$members)) {
       lapply(members, function(m) unique(unlist(old$members[m])))
     }
-    old$element_rows <- if (!is.null(old$element_rows)) {
-      lapply(members, function(m) sort(unique(unlist(old$element_rows[m]))))
-    }
+    old$element_rows <- .element_rows_members(old$element_rows, members)
     old$rows <- old$rows[rows]
     old$sgroup <- old$sgroup[rows]
     old$out_group <- old$out_group[rows]
@@ -893,4 +891,21 @@ NULL
   }
   L$n <- length(rows)
   L
+}
+
+# Element rows after `.align_area()` merges rows: each new row stands for the
+# old rows `members[[k]]` and summarises all of their input rows. The rows it
+# merges belong to one group, so a grouped stat's compact element rows stay
+# compact, with each new row in its old rows' group.
+.element_rows_members <- function(x, members) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (.is_group_rows(x)) {
+    groups <- lapply(members, function(m) unique(x$group[m]))
+    if (all(lengths(groups) == 1L)) {
+      return(.group_rows(unlist(groups, use.names = FALSE), x$rows))
+    }
+  }
+  lapply(members, function(m) .element_rows_union(x, m))
 }
