@@ -2452,7 +2452,7 @@ NULL
 # The tick labels of a discrete axis, one per level: the levels themselves, or
 # scale_*_discrete(labels =) -- a function of the levels, a vector named by
 # level (unnamed levels keep their own text), or an unnamed vector with one
-# label per level that gets a tick (`breaks`, else every level).
+# label per break (`breaks`, else per level).
 .discrete_axis_labels <- function(levs, scalespec, aesthetic) {
   ul <- if (!is.null(scalespec)) scalespec@labels else NULL
   if (is.null(ul)) {
@@ -2477,13 +2477,20 @@ NULL
     return(.splice_labels(levs, hit, unname(vals[levs[hit]])))
   }
   ub <- if (!is.null(scalespec)) scalespec@breaks else NULL
-  ticked <- if (!is.null(ub)) {
-    levs %in% as.character(ub)
-  } else {
-    rep(TRUE, length(levs))
+  if (is.null(ub)) {
+    return(.splice_labels(
+      levs,
+      rep(TRUE, length(levs)),
+      .match_labels(ul, levs, aesthetic)
+    ))
   }
-  lab <- .match_labels(ul, levs[ticked], aesthetic)
-  .splice_labels(levs, ticked, lab)
+  # As in ggplot2, an unnamed vector pairs each label with its break in the
+  # order the breaks are given, whatever the level order; a break that is not
+  # a level (a breaks vector reused across subsets) is dropped with its label.
+  ub <- as.character(ub)
+  lab <- .match_labels(ul, ub, aesthetic)
+  ticked <- levs %in% ub
+  .splice_labels(levs, ticked, lab[match(levs[ticked], ub)])
 }
 
 # The levels with the labels `lab` put in place of those at `hit`; a list

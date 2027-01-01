@@ -1356,6 +1356,47 @@ test_that("scale_x_discrete() takes breaks, labels and drop", {
   expect_error(scale_y_discrete(base, drop = NA), "drop")
 })
 
+test_that("discrete labels pair with their breaks in the order the breaks are given", {
+  d <- data.frame(g = c("a", "b", "c"), v = 1:3)
+  base <- vplot(d) |> mark_point(x = g, y = v)
+  rev_br <- build_panels(
+    base |>
+      scale_x_discrete(breaks = c("c", "b", "a"), labels = c("C", "B", "A"))
+  )$scales$x
+  expect_equal(rev_br$breaks, c(1, 2, 3))
+  expect_identical(rev_br$labels, c("A", "B", "C"))
+  two <- build_panels(
+    base |> scale_x_discrete(breaks = c("c", "a"), labels = c("last", "first"))
+  )$scales$x
+  expect_equal(two$breaks, c(1, 3))
+  expect_identical(two$labels, c("first", "last"))
+  expect_error(
+    build_panels(base |> scale_x_discrete(breaks = c("c", "a"), labels = "x")),
+    "one entry per break"
+  )
+})
+
+test_that("a discrete break that is not a level is dropped with its label", {
+  d <- data.frame(g = c("a", "b", "c"), v = 1:3)
+  axis <- build_panels(
+    vplot(d) |>
+      mark_point(x = g, y = v) |>
+      scale_x_discrete(breaks = c("a", "zz", "c"), labels = c("A", "Z", "C"))
+  )$scales$x
+  expect_equal(axis$breaks, c(1, 3))
+  expect_identical(axis$labels, c("A", "C"))
+  legend <- build_panels(
+    vplot(d) |>
+      mark_point(x = v, y = v, color = g) |>
+      scale_color_discrete(
+        breaks = c("c", "zz", "a"),
+        labels = c("C", "Z", "A")
+      )
+  )$scales$color
+  expect_identical(legend$levels, c("c", "a"))
+  expect_identical(legend$labels, c("C", "A"))
+})
+
 test_that("a labels function is applied to the break values", {
   d <- data.frame(x = 1:10 / 10, y = 1:10)
   base <- vplot(d) |> mark_point(x = x, y = y, color = y)
