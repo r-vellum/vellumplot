@@ -7309,6 +7309,22 @@ spec_from_vegalite <- function(
     }
     if (is.list(vl$data$values)) keys_of(vl$data$values) %||% character()
   }
+  # whether the x and y axes run reversed, as any layer's scale says (a
+  # view's layers share them), for the edges a position value stands for
+  reversed_axes <- vapply(
+    c(x = "x", y = "y"),
+    function(ax) {
+      any(vapply(
+        views,
+        function(w) {
+          d <- if (is.list(w) && is.list(w$encoding)) w$encoding[[ax]]
+          is.list(d) && is.list(d$scale) && isTRUE(d$scale$reverse)
+        },
+        NA
+      ))
+    },
+    NA
+  )
   view_to_layer <- function(v) {
     nudged <- .vl_position_nudge_from_vl(v)
     pad <- attr(v, "vellumplot_freqpoly_pad")
@@ -7363,16 +7379,7 @@ spec_from_vegalite <- function(
     params <- list()
     stat <- "identity"
     bin_params <- NULL
-    # whether the axis of position channel `vlc` runs reversed, as this
-    # layer's or another layer's scale says (a view's layers share it)
-    edge_reverse <- function(vlc) {
-      ax <- substr(vlc, 1L, 1L)
-      defs <- c(
-        list(v$encoding[[ax]]),
-        lapply(views, function(w) if (is.list(w)) w$encoding[[ax]])
-      )
-      any(vapply(defs, function(d) is.list(d) && isTRUE(d$scale$reverse), NA))
-    }
+    edge_reverse <- function(vlc) reversed_axes[[substr(vlc, 1L, 1L)]]
     # A Vega-Lite box plot fills its boxes with its colour encoding, which
     # is vellumplot's `fill`. Only a box plot outlined in its colour, as the
     # export writes one (white `box.fill`, the colour copied to `stroke`),
