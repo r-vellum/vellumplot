@@ -2096,9 +2096,6 @@ render_plot <- function(
   scale = 1,
   quality = 90
 ) {
-  # A free() plot drawn on its own has nothing to be freed from: it draws
-  # as the plot it wraps, as in plot_svg() and spec_to_json().
-  plot <- .free_plot(plot)
   units <- rlang::arg_match(units)
   if (!is.null(dpi)) {
     .check_dpi(dpi)
@@ -2198,10 +2195,12 @@ render_plot <- function(
 }
 
 # The object an output function (`render_plot()`, `plot_svg()`,
-# `plot_data_uri()`) draws: a freed cell is drawn as its plot, and anything
-# vellum can compile to a scene is taken (a ggplot or a grid grob, converted
-# by vellum, or a scene itself), as is an animation, which each caller
-# handles. Anything else is refused here, before a file is opened.
+# `plot_data_uri()`) draws. A free() plot drawn on its own has nothing to be
+# freed from, so it is drawn (and sized) as the plot it wraps, as
+# `spec_to_json()` takes it. Anything vellum can compile to a scene is taken
+# (a ggplot or a grid grob, converted by vellum, or a scene itself), as is
+# an animation, which each caller handles. Anything else is refused here,
+# before a file is opened.
 .output_plot <- function(plot, call = rlang::caller_env()) {
   plot <- .free_plot(plot)
   if (S7::S7_inherits(plot, vellum_animation)) {

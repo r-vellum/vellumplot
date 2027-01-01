@@ -932,8 +932,10 @@ test_that("render_plot() writes a free() plot as the plot it wraps", {
   for (ext in c(".png", ".svg", ".html")) {
     f <- withr::local_tempfile(fileext = ext)
     g <- withr::local_tempfile(fileext = ext)
-    render_plot(free(p), f, dpi = 50)
-    render_plot(p, g, dpi = 50)
+    # an HTML widget has no dpi (and warns that it ignores one)
+    dpi <- if (ext != ".html") 50
+    render_plot(free(p), f, dpi = dpi)
+    render_plot(p, g, dpi = dpi)
     expect_identical(file.size(f), file.size(g), info = ext)
   }
 })
