@@ -823,13 +823,19 @@ print.rel <- function(x, ...) {
 }
 
 # The lengths, in mm, of grid units some of which are arithmetic (sums,
-# minima, maxima of absolute units), which only grid can evaluate; grid
-# needs a device to convert on, so a throwaway one is opened when none is,
-# leaving no file.
+# minima, maxima of absolute units), which only grid can evaluate. grid
+# converts on the current device and starts a page on it, so the conversion
+# runs on a throwaway null device (no file), and the device that was current
+# before is made current again; the user's open device gets no extra page.
 .arith_unit_mm <- function(u) {
-  if (grDevices::dev.cur() == 1L) {
-    grDevices::pdf(NULL)
-    on.exit(grDevices::dev.off(), add = TRUE)
-  }
+  prev <- grDevices::dev.cur()
+  grDevices::pdf(NULL)
+  on.exit(
+    {
+      grDevices::dev.off()
+      if (prev > 1L) grDevices::dev.set(prev)
+    },
+    add = TRUE
+  )
   grid::convertUnit(u, "mm", valueOnly = TRUE)
 }

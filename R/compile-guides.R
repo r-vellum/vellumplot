@@ -3595,7 +3595,8 @@ NULL
 # its grobs (a merged key may be a line and a point) for interactive highlight.
 .draw_key <- function(scene, g, i, m, rt, label) {
   # the theme's `legend.key` box behind the glyph, its fill and outline, as
-  # ggplot2 draws it (blank in the complete themes)
+  # ggplot2 draws it; vellumplot's complete themes keep it blank, where
+  # ggplot2's inherit `panel.background`
   kb <- rt[["legend.key"]]
   if (!is.null(kb) && !.is_blank(kb)) {
     scene <- vellum::vl_draw(

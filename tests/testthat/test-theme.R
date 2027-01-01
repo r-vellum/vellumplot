@@ -209,6 +209,19 @@ test_that("theme() takes a sum of absolute units as a length", {
   )
 })
 
+test_that("a sum of units leaves an open device as it was, with no extra page", {
+  p <- cars_pts()
+  f <- withr::local_tempfile(fileext = ".pdf")
+  grDevices::pdf(f, compress = FALSE)
+  dev <- grDevices::dev.cur()
+  theme(p, legend.key.size = grid::unit(1, "cm") + grid::unit(2, "mm"))
+  expect_identical(grDevices::dev.cur(), dev)
+  grDevices::dev.off()
+  pages <- grep("/Type /Page\\b", readLines(f, warn = FALSE))
+  # nothing was drawn on it, so it has no page
+  expect_length(pages, 0L)
+})
+
 test_that("a margin with NA sides keeps the margin it is laid over, as ggplot2::margin_part() does", {
   p <- cars_pts()
   base <- resolve_of(p)[["plot.margin"]]
