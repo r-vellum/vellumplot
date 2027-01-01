@@ -24,7 +24,11 @@ NULL
     xn <- xy[[1]]
     yn <- xy[[2]]
   }
-  band_x <- scales[[if (hz) "y" else "x"]]$band_width %||% .resolution(xn)
+  # Only jitter and sina read the band; finding it sorts every distinct x, a
+  # noticeable share of a large scatter's compile, so other points skip it.
+  band_x <- if (L$position %in% c("jitter", "jitterdodge", "sina")) {
+    scales[[if (hz) "y" else "x"]]$band_width %||% .resolution(xn)
+  }
   # jitterdodge first offsets each element into its group's dodged slot, then
   # jitters it. As in ggplot2, the default jitter is 40% of the resolution
   # divided by (the most groups at any x of the whole layer + 2), and none
