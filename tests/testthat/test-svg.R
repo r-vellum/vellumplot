@@ -175,3 +175,11 @@ test_that("plot_data_uri encodes a valid png data URI", {
   # PNG magic number
   expect_equal(as.integer(bytes[1:4]), c(137L, 80L, 78L, 71L))
 })
+
+test_that("plot_data_uri draws a free() plot as the plot it wraps", {
+  uri <- plot_data_uri(free(p), format = "png", width = 3, dpi = 50)
+  expect_identical(
+    uri,
+    plot_data_uri(p, format = "png", width = 3, dpi = 50)
+  )
+})

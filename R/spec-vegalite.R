@@ -3625,8 +3625,8 @@ NULL
     }
     key <- if (length(parts)) interaction(parts, drop = TRUE) else 1L
     key <- rep_len(key, length(v))
-    if (freqpoly && length(els) == length(v)) {
-      has_rows <- lengths(els) > 0L
+    if (freqpoly && !is.null(els) && .element_rows_n(els) == length(v)) {
+      has_rows <- lengths(.element_rows_at(els, seq_along(v))) > 0L
       v <- v[has_rows]
       key <- key[has_rows]
     }

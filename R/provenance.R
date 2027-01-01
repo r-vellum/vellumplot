@@ -230,10 +230,17 @@ NULL
     flat <- if (is.null(src)) rows else src$rows[rows]
   } else {
     lst <- if (isTRUE(src$per_row)) src$members else src$elements
-    if (is.null(lst) || any(rows > length(lst), na.rm = TRUE)) {
+    if (is.null(lst) || any(rows > .element_rows_n(lst), na.rm = TRUE)) {
       return(NULL)
     }
-    per <- lapply(lst[rows], function(m) src$rows[m])
+    if (single) {
+      # one shape names the union of its elements' rows, so a grouped stat's
+      # curve flattens its group's rows once rather than once per vertex
+      flat <- src$rows[.element_rows_union(lst, rows)]
+      flat <- sort(unique(as.integer(flat[!is.na(flat)])))
+      return(list(rows = flat, offsets = c(0L, length(flat))))
+    }
+    per <- lapply(.element_rows_at(lst, rows), function(m) src$rows[m])
     flat <- unlist(per, use.names = FALSE) %||% integer(0)
   }
   flat <- as.integer(flat)

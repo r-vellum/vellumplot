@@ -1448,7 +1448,39 @@ NULL
   keep <- setdiff(seq_len(n_in), dropped)
   keep <- keep[!is.na(in_group[keep])]
   by_group <- split(keep, factor(in_group[keep], levels = seq_len(n_groups)))
-  unname(by_group[out_group])
+  .group_rows(out_group, unname(by_group))
+}
+
+# A grouped stat's element rows, kept compact: `group` is each output row's
+# group and `rows` each group's input rows. A density or an ECDF makes
+# hundreds or thousands of output rows per group, and a list holding the
+# group's rows once per output row grows with rows x output rows as soon as
+# anything flattens it; the compact form is expanded only for the elements a
+# consumer asks for (`.element_rows_at()`).
+.group_rows <- function(group, rows) {
+  structure(list(group = group, rows = rows), class = "vp_group_rows")
+}
+
+.is_group_rows <- function(x) inherits(x, "vp_group_rows")
+
+# How many output rows element rows (a list, or `.group_rows()`) describe.
+.element_rows_n <- function(x) {
+  if (.is_group_rows(x)) length(x$group) else length(x)
+}
+
+# The input rows of output rows `i`, one vector per output row, as a list.
+.element_rows_at <- function(x, i) {
+  if (.is_group_rows(x)) x$rows[x$group[i]] else x[i]
+}
+
+# The sorted distinct input rows of output rows `i` together. For the compact
+# form only the distinct groups are flattened.
+.element_rows_union <- function(x, i) {
+  if (.is_group_rows(x)) {
+    sort(unique(unlist(x$rows[unique(x$group[i])], use.names = FALSE)))
+  } else {
+    sort(unique(unlist(x[i], use.names = FALSE)))
+  }
 }
 
 # For the counting stats, the output row (bar or bin) each input row (with
