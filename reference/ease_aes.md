@@ -81,6 +81,9 @@ vplot(d) |>
   mark_bar(x = g, y = v, fill = g) |>
   transition_states(t) |>
   ease_aes("cubic-in-out")
+#> Warning: This plot has a transition, and a still image draws all of its states at once.
+#> ℹ Use `animate()` and `anim_save()` (or `render_plot()` to a ".gif" or ".apng"
+#>   file) to animate it, or `anim_frame()` to draw one frame.
 
 
 # Bars settle into place gently, but the colour crossfade stays even.
@@ -88,4 +91,7 @@ vplot(d) |>
   mark_bar(x = g, y = v, fill = v) |>
   transition_states(t) |>
   ease_aes("cubic-in-out", color = "linear")
+#> Warning: This plot has a transition, and a still image draws all of its states at once.
+#> ℹ Use `animate()` and `anim_save()` (or `render_plot()` to a ".gif" or ".apng"
+#>   file) to animate it, or `anim_frame()` to draw one frame.
 ```

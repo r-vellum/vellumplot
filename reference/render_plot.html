@@ -180,7 +180,11 @@ the JavaScript into one file; without pandoc the JavaScript goes into a
 from <code><a href="animate.html">animate()</a></code> is written by <code><a href="anim_save.html">anim_save()</a></code>. A plot with a transition
 (from <code><a href="transition_states.html">transition_states()</a></code> and friends) written to <code>.gif</code> or <code>.apng</code> is
 animated with <code><a href="animate.html">animate()</a></code>'s defaults first, at the <code>width</code>, <code>height</code>,
-<code>dpi</code> and <code>scale</code> given here; call <code><a href="animate.html">animate()</a></code> yourself to set the frames.</p></li>
+<code>dpi</code> and <code>scale</code> given here; call <code><a href="animate.html">animate()</a></code> yourself to set the frames.
+Written to any other format, such a plot is a still that draws all of
+its states at once, and <code>render_plot()</code> warns (class
+<code>vellumplot_still_transition</code>), as <code><a href="plot_svg.html">plot_svg()</a></code>, printing and knitting
+do; use <code><a href="anim_frame.html">anim_frame()</a></code> for a still of one frame.</p></li>
 </ul><p>Prefer PNG or TIFF to JPEG where you can: they are lossless, and a
 plot's flat colours and sharp edges are what JPEG compresses worst. Video
 (<code>.mp4</code>, <code>.webm</code>, <code>.mov</code>) and animated WebP are not written; see

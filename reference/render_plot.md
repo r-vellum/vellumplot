@@ -144,7 +144,13 @@ render_plot(
   defaults first, at the `width`, `height`, `dpi` and `scale` given
   here; call
   [`animate()`](https://r-vellum.github.io/vellumplot/reference/animate.md)
-  yourself to set the frames.
+  yourself to set the frames. Written to any other format, such a plot
+  is a still that draws all of its states at once, and `render_plot()`
+  warns (class `vellumplot_still_transition`), as
+  [`plot_svg()`](https://r-vellum.github.io/vellumplot/reference/plot_svg.md),
+  printing and knitting do; use
+  [`anim_frame()`](https://r-vellum.github.io/vellumplot/reference/anim_frame.md)
+  for a still of one frame.
 
 Prefer PNG or TIFF to JPEG where you can: they are lossless, and a
 plot's flat colours and sharp edges are what JPEG compresses worst.

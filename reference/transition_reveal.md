@@ -65,4 +65,7 @@ aesthetic, else the layer's discrete colour/fill/linetype/... mappings).
 vplot(data.frame(t = 1:20, y = cumsum(rnorm(20)))) |>
   mark_line(x = t, y = y) |>
   transition_reveal(t)
+#> Warning: This plot has a transition, and a still image draws all of its states at once.
+#> ℹ Use `animate()` and `anim_save()` (or `render_plot()` to a ".gif" or ".apng"
+#>   file) to animate it, or `anim_frame()` to draw one frame.
 ```
