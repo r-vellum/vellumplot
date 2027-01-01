@@ -136,6 +136,21 @@ test_that("render_plot() checks a JPEG quality before it compiles the plot", {
   expect_false(compiled)
 })
 
+test_that("render_plot() words a bad JPEG quality as vl_render() does", {
+  p <- cars_pts(width = 2, height = 1)
+  f <- local_tempfile(fileext = ".jpg")
+  scene <- vellum::vl_scene(width = 1, height = 1)
+  for (q in list(c(1, 2), 0, "high")) {
+    ours <- conditionMessage(expect_error(render_plot(p, f, quality = q)))
+    theirs <- conditionMessage(expect_error(vellum::vl_render(
+      scene,
+      f,
+      quality = q
+    )))
+    expect_identical(ours, theirs)
+  }
+})
+
 test_that("render_plot() ignores the quality for formats other than JPEG", {
   p <- cars_pts(width = 2, height = 1)
   expect_no_error(
@@ -280,7 +295,7 @@ test_that("a log10 axis reports transform='log10' with a native (log) domain", {
   s <- panel_scales(
     vplot(data.frame(a = c(1, 10, 100, 1000), y = 1:4)) |>
       mark_point(x = a, y = y) |>
-      scale_x_continuous(trans = "log10")
+      scale_x_continuous(transform = "log10")
   )
   expect_equal(s$x$type, "continuous")
   expect_equal(s$x$transform, "log10")

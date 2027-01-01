@@ -73,7 +73,7 @@ clipped. \code{guides(x = "none")} draws the axis without labels or ticks.
 \code{guide_axis_logticks()} draws log10 ticks: long ones at the
 powers of ten, middle ones at 5 x 10^k and short ones at the other
 integer multiples (ggplot2's \code{guide_axis_logticks()}). Use it on a
-\code{trans = "log10"} axis, or with \code{prescale.base = 10} on an axis whose data
+\code{transform = "log10"} axis, or with \code{prescale.base = 10} on an axis whose data
 are already log10 values. As a secondary axis's guide
 (\code{guides(y.sec = guide_axis_logticks())}) it ticks the secondary axis's
 own values.

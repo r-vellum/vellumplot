@@ -61,7 +61,7 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
-      note: secondary axes left out: a map rejects them (VP-259)
+      note: secondary axes left out: a map rejects them
       warning: Not enough height for the panels: left out the cell x tick labels (with their ticks), cell legends, cell strip labels, inset title, inset x-axis title, inset x tick labels (with their ticks), and inset y-axis title.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller, or the inset taller, to keep them.
@@ -306,7 +306,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
-      note: secondary axes left out: a map rejects them (VP-259)
+      note: secondary axes left out: a map rejects them
       warning: Not enough room for the panels: left out the cell y tick labels (with their ticks), cell x tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset taller, to keep them.
@@ -1003,7 +1003,7 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=none legend=none sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=keys anim=none
-      note: secondary axes left out: a map rejects them (VP-259)
+      note: secondary axes left out: a map rejects them
       warning: Not enough height for the panels: left out the title.
       i Make the plot (or its composition cell) taller to keep them.
       plot
@@ -1506,7 +1506,7 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
-      note: secondary axes left out: a map rejects them (VP-259)
+      note: secondary axes left out: a map rejects them
       warning: Not enough room for the panels: left out the cell y tick labels (with their ticks), cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.

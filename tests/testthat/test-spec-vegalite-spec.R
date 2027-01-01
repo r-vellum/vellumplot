@@ -358,7 +358,7 @@ test_that("spec_to_vegalite() degrades gracefully (never crashes) off the happy 
     spec_to_vegalite(
       vplot(df) |>
         mark_point(x = x, y = y) |>
-        scale_y_continuous(trans = "reverse")
+        scale_y_continuous(transform = "reverse")
     ),
     "transform"
   )

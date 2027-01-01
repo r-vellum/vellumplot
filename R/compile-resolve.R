@@ -75,7 +75,8 @@ NULL
       if (is.matrix(v) && ncol(v) == 1L) {
         v <- v[, 1L]
       }
-      if (is.null(v) || !is.null(dim(v)) || inherits(v, "POSIXlt")) {
+      v <- .posixct_of(v)
+      if (is.null(v) || !is.null(dim(v))) {
         return(q)
       }
       if (length(v) == n) {
@@ -177,7 +178,15 @@ NULL
       return(v)
     }
   }
-  rlang::eval_tidy(q, data = data)
+  .posixct_of(rlang::eval_tidy(q, data = data))
+}
+
+# Date-times as POSIXct: a POSIXlt value (what `strptime()` and
+# `as.POSIXlt()` return) is a list of fields underneath, which would train a
+# discrete scale labelled by its text; as POSIXct, in its own time zone, it
+# trains a date-time scale. Anything else is returned as it is.
+.posixct_of <- function(v) {
+  if (inherits(v, "POSIXlt")) as.POSIXct(v) else v
 }
 
 # Evaluate one layer's stage-1 (data) channel expressions against the data.
