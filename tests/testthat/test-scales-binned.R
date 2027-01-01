@@ -122,6 +122,23 @@ test_that("a counting mark_bar() on a binned x counts each bin, as ggplot2's", {
   expect_true(all(sc$breaks >= min(mtcars$wt) & sc$breaks <= max(mtcars$wt)))
 })
 
+test_that("a value on a bin edge counts in the lower bin, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  brks <- c(100, 150, 200, 250)
+  p <- vplot(mtcars) |> mark_bar(x = hp) |> scale_x_binned(breaks = brks)
+  g <- ggplot2::ggplot(mtcars, ggplot2::aes(hp)) +
+    ggplot2::geom_bar() +
+    ggplot2::scale_x_binned(breaks = brks)
+  # (the outer bins are wider, and their bars' widths follow a different
+  # rule, so compare the counts)
+  expect_equal(d2_rects(p)$ymax, d2_gg_rects(g)$ymax)
+  expect_equal(d2_rects(p)$ymax, c(9, 10, 6, 5, 2))
+  sc <- build_panels(p)$scales$x
+  # a point on an edge sits in the bin below it too
+  expect_equal(sc$map(100), sc$map(99))
+  expect_equal(sc$map(150), sc$map(100.5))
+})
+
 test_that("a counting bar's bins on a binned x hold every row", {
   p <- vplot(mtcars) |> mark_bar(x = hp) |> scale_x_binned()
   v <- build_panels(p)$panels[[1]]$resolved[[1]]$values

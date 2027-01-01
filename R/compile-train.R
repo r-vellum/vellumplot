@@ -2600,13 +2600,17 @@ NULL
 }
 
 # The centre of the bin (of edges `brks`) each value of `x` falls in; a
-# value outside the edges takes the nearest bin, as the scale draws it.
+# value outside the edges takes the nearest bin, as the scale draws it. Bins
+# are closed on the right, as ggplot2's binned position scale closes them, so
+# a value on an inner edge goes in the lower bin (and the lowest edge in the
+# first).
 .binned_centres <- function(x, brks) {
   centers <- (brks[-length(brks)] + brks[-1L]) / 2
   i <- findInterval(
     as.numeric(x),
     brks,
     rightmost.closed = TRUE,
+    left.open = TRUE,
     all.inside = TRUE
   )
   centers[i]
