@@ -2,8 +2,8 @@
 
 `coord_trans()` applies a nonlinear transform to the **display** of one
 or both position axes, *after* the scale has trained. This differs from
-a `scale_*(trans=)`: a scale transform rescales the data and picks its
-breaks in the transformed space (so a log scale is labelled
+a `scale_*(transform=)`: a scale transform rescales the data and picks
+its breaks in the transformed space (so a log scale is labelled
 `1, 10, 100`), whereas `coord_trans()` keeps the trained breaks at their
 original data values and only warps *where* they are drawn — so the axis
 is still labelled with the raw values, the gridlines bunch up, and
@@ -45,7 +45,7 @@ The transform is separable per axis. Each of `x`/`y` is a transform name
 (`"identity"`, `"log10"`, `"sqrt"`, or another name scales knows, such
 as `"log2"`) or a `scales::transform_*()` object. It is intended for
 continuous position axes; `"reverse"` is better expressed as
-`scale_*(trans = "reverse")`.
+`scale_*(transform = "reverse")`.
 
 As in ggplot2, the scale's padding (`expand =`) is added in the
 transformed space, so a log axis over 1234 to 98765 runs from about 990

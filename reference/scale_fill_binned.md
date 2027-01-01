@@ -42,10 +42,11 @@ scale_fill_binned(
   breaks = waiver(),
   palette = NULL,
   labels = waiver(),
-  na_value = "grey80",
+  na.value = "grey50",
   name = waiver(),
   show.limits = FALSE,
-  aesthetics = "fill"
+  aesthetics = "fill",
+  na_value = lifecycle::deprecated()
 )
 
 scale_color_binned(
@@ -55,10 +56,11 @@ scale_color_binned(
   breaks = waiver(),
   palette = NULL,
   labels = waiver(),
-  na_value = "grey80",
+  na.value = "grey50",
   name = waiver(),
   show.limits = FALSE,
-  aesthetics = "colour"
+  aesthetics = "colour",
+  na_value = lifecycle::deprecated()
 )
 
 scale_color_steps(
@@ -347,14 +349,14 @@ scale_colour_viridis_b(
   stay). As in ggplot2, `show.limits` is ignored, with a warning, when
   `labels` is a vector.
 
-- na_value:
+- na.value:
 
-  Fill colour for `NA` values. As in ggplot2, no legend keys it: neither
-  the stepped colour bar,
+  The colour of missing values, `"grey50"` by default, as in ggplot2 and
+  the other colour scales. As in ggplot2, no legend keys it: neither the
+  stepped colour bar,
   [`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
   nor
   [`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md).
-  Default `"grey80"`.
 
 - name:
 
@@ -385,6 +387,11 @@ scale_colour_viridis_b(
   scale, as ggplot2's `aesthetics` does. Both are trained on the values
   of both, so a level has one colour in either, as in ggplot2.
 
+- na_value:
+
+  Deprecated: use `na.value` instead, as the other colour scales and
+  ggplot2 name it.
+
 - low, mid, high, midpoint:
 
   For `scale_*_steps()`, the end colours `low` and `high`; for
@@ -400,10 +407,6 @@ scale_colour_viridis_b(
 
   For the ggplot2-named scales, the approximate number of class
   boundaries when `breaks` is not given (default 5).
-
-- na.value:
-
-  For the ggplot2-named scales, the colour of missing values.
 
 - oob:
 

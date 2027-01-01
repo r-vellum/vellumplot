@@ -14,8 +14,8 @@ lines, areas, boxplots, ...): a layer that reads the column as numbers
 polygon) keeps the whole axis continuous.
 
 `scale_x_log10()`, `scale_x_sqrt()` and `scale_x_reverse()` (and their
-`y` forms) are shortcuts for `scale_x_continuous(trans = "log10")` and
-so on, as in ggplot2; `...` takes the other arguments of
+`y` forms) are shortcuts for `scale_x_continuous(transform = "log10")`
+and so on, as in ggplot2; `...` takes the other arguments of
 `scale_x_continuous()`.
 
 ## Usage
@@ -24,7 +24,7 @@ so on, as in ggplot2; `...` takes the other arguments of
 scale_x_continuous(
   plot,
   limits = NULL,
-  trans = "identity",
+  transform = "identity",
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
@@ -32,13 +32,14 @@ scale_x_continuous(
   sec.axis = NULL,
   oob = NULL,
   guide = NULL,
-  minor_breaks = waiver()
+  minor_breaks = waiver(),
+  trans = lifecycle::deprecated()
 )
 
 scale_y_continuous(
   plot,
   limits = NULL,
-  trans = "identity",
+  transform = "identity",
   breaks = waiver(),
   labels = waiver(),
   name = waiver(),
@@ -46,7 +47,8 @@ scale_y_continuous(
   sec.axis = NULL,
   oob = NULL,
   guide = NULL,
-  minor_breaks = waiver()
+  minor_breaks = waiver(),
+  trans = lifecycle::deprecated()
 )
 
 scale_x_log10(plot, ...)
@@ -103,7 +105,7 @@ scale_y_discrete(
   as `rev`, as in ggplot2 (a missing value reaches it as a last `NA`
   level). `NULL` trains from the data.
 
-- trans:
+- transform:
 
   Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
   `"symlog"` (symmetric log — linear through zero, logarithmic in the
@@ -162,8 +164,8 @@ scale_y_discrete(
   Axis padding beyond the data. `NULL` (default) keeps the usual 5%
   breathing room; a numeric `c(mult, add)` sets a proportion of the
   range plus a constant (either may be `0`), applied to both ends. Both
-  act in the scale's *transformed* space, so on a `trans = "log10"` axis
-  `add` is in log units (matching how the axis is drawn). Use
+  act in the scale's *transformed* space, so on a `transform = "log10"`
+  axis `add` is in log units (matching how the axis is drawn). Use
   `expand = c(0, 0)` to clamp the axis exactly to the data (e.g. a bar
   chart's baseline), or `expand = c(0.1, 0)` for a wider margin.
 
@@ -217,10 +219,14 @@ scale_y_discrete(
   included) and returns them; a function of two arguments is also given
   the breaks. A minor break outside the axis or on a break is not drawn.
 
+- trans:
+
+  Deprecated: use `transform` instead, as in ggplot2 3.5 and later.
+
 - ...:
 
   For the transform shortcuts, further arguments to
-  `scale_x_continuous()` / `scale_y_continuous()` (not `trans`).
+  `scale_x_continuous()` / `scale_y_continuous()` (not `transform`).
 
 - drop:
 
@@ -246,5 +252,5 @@ ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html
 ``` r
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_continuous(limits = c(0, 6))
 
-vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_y_continuous(trans = "sqrt")
+vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_y_continuous(transform = "sqrt")
 ```

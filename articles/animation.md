@@ -33,7 +33,7 @@ library(gapminder)
 
 vplot(gapminder) |>
   mark_point(x = gdpPercap, y = lifeExp, size = pop, color = continent) |>
-  scale_x_continuous(trans = "log10") |>
+  scale_x_continuous(transform = "log10") |>
   transition_states(year, transition_length = 2, state_length = 1) |>
   ease_aes("cubic-in-out") |>
   animate(nframes = 100, fps = 25) |>
@@ -335,7 +335,7 @@ while the marks move. Write `{{` and `}}` for literal braces.
 
 vplot(gapminder) |>
   mark_point(x = gdpPercap, y = lifeExp, size = pop, color = continent) |>
-  scale_x_continuous(trans = "log10") |>
+  scale_x_continuous(transform = "log10") |>
   transition_time(year) |>
   labs(title = "Year: {round(frame_time)}") |>
   animate(nframes = 100, fps = 25)
@@ -373,7 +373,7 @@ wrap.
 
 vplot(gapminder) |>
   mark_point(x = gdpPercap, y = lifeExp, size = pop, color = continent) |>
-  scale_x_continuous(trans = "log10") |>
+  scale_x_continuous(transform = "log10") |>
   transition_time(year) |>
   animate(nframes = 100, fps = 25) |>
   (\(a) anim_save("gapminder.gif", a))()

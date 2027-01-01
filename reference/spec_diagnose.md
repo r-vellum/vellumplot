@@ -164,7 +164,7 @@ d$ok
 df <- data.frame(x = 1:4, y = c(-1, 1, 10, NA))
 p <- vplot(df) |>
   mark_point(x = x, y = y) |>
-  scale_y_continuous(trans = "log10")
+  scale_y_continuous(transform = "log10")
 spec_diagnose(p)
 #> <vellumplot diagnosis> ok: 0 errors, 1 warning
 #> * [warning] Layer 1 (point): 2 of 4 rows will not be shown: 1 missing a position or size value, 1 not mappable on a transformed axis (e.g. <= 0 on a log scale).

@@ -146,10 +146,11 @@ centre.</p></li>
 <span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  na_value <span class="op">=</span> <span class="st">"grey80"</span>,</span>
+<span>  na.value <span class="op">=</span> <span class="st">"grey50"</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  show.limits <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  aesthetics <span class="op">=</span> <span class="st">"fill"</span></span>
+<span>  aesthetics <span class="op">=</span> <span class="st">"fill"</span>,</span>
+<span>  na_value <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_color_binned</span><span class="op">(</span></span>
@@ -159,10 +160,11 @@ centre.</p></li>
 <span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  na_value <span class="op">=</span> <span class="st">"grey80"</span>,</span>
+<span>  na.value <span class="op">=</span> <span class="st">"grey50"</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  show.limits <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  aesthetics <span class="op">=</span> <span class="st">"colour"</span></span>
+<span>  aesthetics <span class="op">=</span> <span class="st">"colour"</span>,</span>
+<span>  na_value <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_color_steps</span><span class="op">(</span></span>
@@ -446,10 +448,10 @@ boundaries; <code>NULL</code> draws no labels (the keys stay). As in ggplot2,
 <code>show.limits</code> is ignored, with a warning, when <code>labels</code> is a vector.</p></dd>
 
 
-<dt id="arg-na-value">na_value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
-<dd><p>Fill colour for <code>NA</code> values. As in ggplot2, no legend
-keys it: neither the stepped colour bar, <code><a href="guides.html">guide_legend()</a></code> nor
-<code><a href="guide_bins.html">guide_bins()</a></code>. Default <code>"grey80"</code>.</p></dd>
+<dt id="arg-na-value">na.value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
+<dd><p>The colour of missing values, <code>"grey50"</code> by default, as
+in ggplot2 and the other colour scales. As in ggplot2, no legend keys
+it: neither the stepped colour bar, <code><a href="guides.html">guide_legend()</a></code> nor <code><a href="guide_bins.html">guide_bins()</a></code>.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
@@ -476,6 +478,11 @@ trained on the values of both, so a level has one colour in either,
 as in ggplot2.</p></dd>
 
 
+<dt id="arg-na-value">na_value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
+<dd><p>Deprecated: use <code>na.value</code> instead, as the other colour
+scales and ggplot2 name it.</p></dd>
+
+
 <dt id="arg-low-mid-high-midpoint">low, mid, high, midpoint<a class="anchor" aria-label="anchor" href="#arg-low-mid-high-midpoint"></a></dt>
 <dd><p>For <code>scale_*_steps()</code>, the end colours <code>low</code>
 and <code>high</code>; for <code>scale_*_steps2()</code>, the end and midpoint colours and the
@@ -490,10 +497,6 @@ data value at <code>mid</code>.</p></dd>
 <dt id="arg-n-breaks">n.breaks<a class="anchor" aria-label="anchor" href="#arg-n-breaks"></a></dt>
 <dd><p>For the ggplot2-named scales, the approximate number of
 class boundaries when <code>breaks</code> is not given (default 5).</p></dd>
-
-
-<dt id="arg-na-value">na.value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
-<dd><p>For the ggplot2-named scales, the colour of missing values.</p></dd>
 
 
 <dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>

@@ -7,14 +7,14 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Transformed coordinate system — coord_trans"><meta name="description" content="coord_trans() applies a nonlinear transform to the display of one or both
 position axes, after the scale has trained. This differs from a
-scale_*(trans=): a scale transform rescales the data and picks its breaks in
+scale_*(transform=): a scale transform rescales the data and picks its breaks in
 the transformed space (so a log scale is labelled 1, 10, 100), whereas
 coord_trans() keeps the trained breaks at their original data values and only
 warps where they are drawn — so the axis is still labelled with the raw
 values, the gridlines bunch up, and straight lines curve. Use it to show data
 on, say, a log display without relabelling the axis in powers of ten."><meta property="og:description" content="coord_trans() applies a nonlinear transform to the display of one or both
 position axes, after the scale has trained. This differs from a
-scale_*(trans=): a scale transform rescales the data and picks its breaks in
+scale_*(transform=): a scale transform rescales the data and picks its breaks in
 the transformed space (so a log scale is labelled 1, 10, 100), whereas
 coord_trans() keeps the trained breaks at their original data values and only
 warps where they are drawn — so the axis is still labelled with the raw
@@ -81,7 +81,7 @@ on, say, a log display without relabelling the axis in powers of ten."><meta pro
     <div class="ref-description section level2">
     <p><code>coord_trans()</code> applies a nonlinear transform to the <strong>display</strong> of one or both
 position axes, <em>after</em> the scale has trained. This differs from a
-<code>scale_*(trans=)</code>: a scale transform rescales the data and picks its breaks in
+<code>scale_*(transform=)</code>: a scale transform rescales the data and picks its breaks in
 the transformed space (so a log scale is labelled <code>1, 10, 100</code>), whereas
 <code>coord_trans()</code> keeps the trained breaks at their original data values and only
 warps <em>where</em> they are drawn — so the axis is still labelled with the raw
@@ -122,7 +122,7 @@ vector picks the sides, as in <code><a href="coord_cartesian.html">coord_cartesi
 (<code>"identity"</code>, <code>"log10"</code>, <code>"sqrt"</code>, or another name scales knows, such as
 <code>"log2"</code>) or a <code>scales::transform_*()</code> object. It is
 intended for continuous position axes; <code>"reverse"</code> is better expressed as
-<code>scale_*(trans = "reverse")</code>.</p>
+<code>scale_*(transform = "reverse")</code>.</p>
 <p>As in ggplot2, the scale's padding (<code>expand =</code>) is added in the transformed
 space, so a log axis over 1234 to 98765 runs from about 990 to 123000
 rather than past zero, and the breaks are picked over that padded range.</p>

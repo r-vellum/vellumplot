@@ -17,7 +17,7 @@ areas, boxplots, ...): a layer that reads the column as numbers (a
 histogram's or a smooth's x) or draws its own geometry from it (a
 polygon) keeps the whole axis continuous.
 scale_x_log10(), scale_x_sqrt() and scale_x_reverse() (and their y
-forms) are shortcuts for scale_x_continuous(trans = &quot;log10&quot;) and so on,
+forms) are shortcuts for scale_x_continuous(transform = &quot;log10&quot;) and so on,
 as in ggplot2; ... takes the other arguments of scale_x_continuous()."><meta property="og:description" content="Declare a position scale to override the trained default. scale_x_continuous()
 / scale_y_continuous() handle numeric (and date/time) axes;
 scale_x_discrete() / scale_y_discrete() handle categorical (band) axes and
@@ -30,7 +30,7 @@ areas, boxplots, ...): a layer that reads the column as numbers (a
 histogram's or a smooth's x) or draws its own geometry from it (a
 polygon) keeps the whole axis continuous.
 scale_x_log10(), scale_x_sqrt() and scale_x_reverse() (and their y
-forms) are shortcuts for scale_x_continuous(trans = &quot;log10&quot;) and so on,
+forms) are shortcuts for scale_x_continuous(transform = &quot;log10&quot;) and so on,
 as in ggplot2; ... takes the other arguments of scale_x_continuous()."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -103,7 +103,7 @@ areas, boxplots, ...): a layer that reads the column as numbers (a
 histogram's or a smooth's <code>x</code>) or draws its own geometry from it (a
 polygon) keeps the whole axis continuous.</p>
 <p><code>scale_x_log10()</code>, <code>scale_x_sqrt()</code> and <code>scale_x_reverse()</code> (and their <code>y</code>
-forms) are shortcuts for <code>scale_x_continuous(trans = "log10")</code> and so on,
+forms) are shortcuts for <code>scale_x_continuous(transform = "log10")</code> and so on,
 as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_continuous()</code>.</p>
     </div>
 
@@ -112,7 +112,7 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">scale_x_continuous</span><span class="op">(</span></span>
 <span>  <span class="va">plot</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  trans <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  transform <span class="op">=</span> <span class="st">"identity"</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
@@ -120,13 +120,14 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 <span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  minor_breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  minor_breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  trans <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_y_continuous</span><span class="op">(</span></span>
 <span>  <span class="va">plot</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  trans <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  transform <span class="op">=</span> <span class="st">"identity"</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
@@ -134,7 +135,8 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 <span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  minor_breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  minor_breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  trans <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_x_log10</span><span class="op">(</span><span class="va">plot</span>, <span class="va">...</span><span class="op">)</span></span>
@@ -192,7 +194,7 @@ function that takes the trained levels and returns those to show, such as
 <code>NULL</code> trains from the data.</p></dd>
 
 
-<dt id="arg-trans">trans<a class="anchor" aria-label="anchor" href="#arg-trans"></a></dt>
+<dt id="arg-transform">transform<a class="anchor" aria-label="anchor" href="#arg-transform"></a></dt>
 <dd><p>Transformation: <code>"identity"</code> (default), <code>"log10"</code>, <code>"sqrt"</code>,
 <code>"symlog"</code> (symmetric log — linear through zero, logarithmic in the tails,
 so signed data and zero/negatives read on one axis), <code>"reverse"</code>, any
@@ -241,7 +243,7 @@ scale reads it as its one level; write <code>name = </code> there.</p></dd>
 <dd><p>Axis padding beyond the data. <code>NULL</code> (default) keeps the usual
 5% breathing room; a numeric <code>c(mult, add)</code> sets a proportion of the range
 plus a constant (either may be <code>0</code>), applied to both ends. Both act in the
-scale's <em>transformed</em> space, so on a <code>trans = "log10"</code> axis <code>add</code> is in log
+scale's <em>transformed</em> space, so on a <code>transform = "log10"</code> axis <code>add</code> is in log
 units (matching how the axis is drawn). Use <code>expand = c(0, 0)</code> to clamp the
 axis exactly to the data (e.g. a bar chart's baseline), or <code>expand = c(0.1, 0)</code> for a wider margin.</p></dd>
 
@@ -288,9 +290,14 @@ returns them; a function of two arguments is also given the breaks. A
 minor break outside the axis or on a break is not drawn.</p></dd>
 
 
+<dt id="arg-trans">trans<a class="anchor" aria-label="anchor" href="#arg-trans"></a></dt>
+<dd><p>Deprecated: use <code>transform</code> instead, as
+in ggplot2 3.5 and later.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>For the transform shortcuts, further arguments to
-<code>scale_x_continuous()</code> / <code>scale_y_continuous()</code> (not <code>trans</code>).</p></dd>
+<code>scale_x_continuous()</code> / <code>scale_y_continuous()</code> (not <code>transform</code>).</p></dd>
 
 
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>
@@ -315,7 +322,7 @@ that reaches past a limit is kept; see <a href="https://r-vellum.github.io/vellu
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">scale_x_continuous</span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="scale_x_continuous-1.png" alt="" width="700" height="433"></span>
-<span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">scale_y_continuous</span><span class="op">(</span>trans <span class="op">=</span> <span class="st">"sqrt"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">scale_y_continuous</span><span class="op">(</span>transform <span class="op">=</span> <span class="st">"sqrt"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="scale_x_continuous-2.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
