@@ -69,10 +69,17 @@ or as a scale's limits and breaks, are written with their class (a time
 of day as its seconds) and read back as such; a date-time keeps its time
 zone, the session's too (\code{tz: ""}). A spec's dates must be whole
 \code{YYYY-MM-DD} text and its date-times \verb{YYYY-MM-DD hh:mm:ss} text or epoch
-milliseconds; anything else is refused. The single exception is theme
+milliseconds; anything else is refused. A duration (\code{difftime}) column
+is written as its numbers with its units and read back as a duration. A
+data column of any other class, such as a \code{units} or \code{vctrs} vector, or of
+complex or raw values, is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme \emph{preset} name and its scalar settings round-trip, but custom
 \verb{element_*()} overrides are dropped with a warning.
+
+Row names that are names (as \code{mtcars}' are) are written with the data
+and read back, so \code{\link[=plot_verify]{plot_verify()}} accepts the original data for a plot
+read back from a spec; integer row names are not written.
 
 A layer's own data (a layer's \verb{data =}, and the layers \code{\link[=annotate]{annotate()}} and
 \code{\link[=expand_limits]{expand_limits()}} add) is written inline on its layer record, as the

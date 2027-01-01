@@ -40,7 +40,7 @@ NULL
   cli::cli_abort(
     c(
       "Cannot serialize {.field {slot}}.",
-      "x" = detail,
+      "x" = "{detail}",
       "i" = "The spec serializer supports a documented subset; see {.help vellumplot::as_spec}."
     ),
     class = "vellumplot_unserializable",
@@ -492,7 +492,7 @@ NULL
       )
     )
   }
-  rec <- .data_to_ir(df, name = paste0("layer", i))
+  rec <- .data_to_ir(df, name = paste0("layer", i), where = where)
   if (is.null(rec$values)) {
     .unserializable(
       where,
@@ -516,7 +516,7 @@ NULL
   where <- paste0("layers[[", i, "]]$data")
   bad <- function(field, what) {
     cli::cli_abort(
-      c("Cannot read {.field {field}}.", "x" = what),
+      c("Cannot read {.field {field}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec",
       field = field,
       call = NULL
@@ -771,7 +771,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -834,7 +834,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -850,7 +850,7 @@ NULL
   bad <- function(field, what) {
     where <- paste0("layers[[", i, "]]$", field)
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec",
       field = where,
       call = NULL
@@ -1107,7 +1107,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -1458,7 +1458,7 @@ NULL
       .unsafe_spec(where, what)
     }
     cli::cli_abort(
-      c("Cannot read {.field {where}}.", "x" = what),
+      c("Cannot read {.field {where}}.", "x" = "{what}"),
       class = "vellumplot_bad_spec"
     )
   }
@@ -1707,7 +1707,7 @@ NULL
         .unsafe_spec(where, what)
       }
       cli::cli_abort(
-        c("Cannot read {.field {where}}.", "x" = what),
+        c("Cannot read {.field {where}}.", "x" = "{what}"),
         class = "vellumplot_bad_spec"
       )
     }
@@ -1844,7 +1844,10 @@ NULL
   rlang::hash(list(names(df), df))
 }
 
-.data_to_ir <- function(df, name = "data") {
+# `where` names the data in a refusal of a column that has no spec form;
+# without it (a manifest, a Vega-Lite export) such a column is written as
+# it is.
+.data_to_ir <- function(df, name = "data", where = NULL) {
   if (is.null(df)) {
     return(NULL)
   }
@@ -1863,6 +1866,12 @@ NULL
     columns = as.list(names(df))
   )
   if (atomic_cols && ncell <= .INLINE_CELL_LIMIT) {
+    # row names that are names (mtcars' car models) are data too: a manifest
+    # hashes them. Integer row names are only the row count.
+    rn <- attr(df, "row.names")
+    if (is.character(rn)) {
+      out$row_names <- rn
+    }
     # inline column-wise; Date/POSIXct/factor become character with a type tag so
     # they rebuild faithfully. Factor levels ride a parallel list (not an
     # attribute, which JSON would drop).
@@ -1870,6 +1879,7 @@ NULL
     types <- list()
     levs <- list()
     tzs <- list()
+    units <- list()
     for (nm in names(df)) {
       col <- df[[nm]]
       if (inherits(col, "Date")) {
@@ -1879,6 +1889,11 @@ NULL
         # a time of day as its seconds: JSON would write it as text
         types[[nm]] <- "hms"
         cols[[nm]] <- as.numeric(col)
+      } else if (inherits(col, "difftime")) {
+        # a duration as its number, in the units it was given in
+        types[[nm]] <- "difftime"
+        cols[[nm]] <- as.numeric(col)
+        units[[nm]] <- units(col)
       } else if (inherits(col, "POSIXct")) {
         types[[nm]] <- "POSIXct"
         cols[[nm]] <- format(col, "%Y-%m-%d %H:%M:%OS6", tz = "UTC")
@@ -1894,6 +1909,9 @@ NULL
         cols[[nm]] <- as.character(col)
         levs[[nm]] <- levels(col)
       } else {
+        if (!is.null(where)) {
+          .check_plain_column(col, paste0(where, "$values$", nm))
+        }
         types[[nm]] <- typeof(col)
         cols[[nm]] <- col
       }
@@ -1906,9 +1924,61 @@ NULL
     if (length(tzs)) {
       out$value_tz <- tzs
     }
+    if (length(units)) {
+      out$value_units <- units
+    }
   }
   out
 }
+
+# A column the inline writer stores as it is must be a plain logical,
+# number or text vector; any other class or type (a `units` or `vctrs`
+# vector, complex numbers) has no JSON form that reads back, so it is
+# refused rather than written as something else.
+.check_plain_column <- function(col, slot, call = rlang::caller_env()) {
+  if (isFALSE(.spec_state$check_columns)) {
+    return(invisible())
+  }
+  cls <- setdiff(oldClass(col), c("AsIs", "glue", "character", "integer64"))
+  if (
+    length(cls) ||
+      !typeof(col) %in% c("logical", "integer", "double", "character")
+  ) {
+    what <- if (length(cls)) {
+      paste0("a column of class ", paste(oldClass(col), collapse = "/"))
+    } else {
+      paste0("a column of type ", typeof(col))
+    }
+    .unserializable(
+      slot,
+      paste0(
+        what,
+        " has no spec form; convert it to numbers, text, a factor, a date ",
+        "or a date-time first."
+      ),
+      call = call
+    )
+  }
+  invisible()
+}
+
+# State of the spec writer for the current call: `check_columns = FALSE`
+# (set by `.as_spec_unchecked()`) writes data columns of any class as they
+# are, for an in-session hash that never becomes JSON.
+.spec_state <- new.env(parent = emptyenv())
+
+# `as_spec()` without the refusal of data columns that have no spec form.
+# A manifest hashes this spec: a column it cannot write must not turn the
+# hash into the layer skeleton that other plots share.
+.as_spec_unchecked <- function(plot) {
+  old <- .spec_state$check_columns
+  .spec_state$check_columns <- FALSE
+  on.exit(.spec_state$check_columns <- old, add = TRUE)
+  as_spec(plot)
+}
+
+# The units a duration column of a spec may name, those `difftime()` takes.
+.DIFFTIME_UNITS <- c("secs", "mins", "hours", "days", "weeks")
 
 .data_from_ir <- function(rec, supplied, trusted = TRUE) {
   # Supplied data wins whether or not the spec carries a data block -- checked
@@ -1934,6 +2004,7 @@ NULL
   types <- rec$value_types %||% list()
   levs <- rec$value_levels %||% list()
   tzs <- rec$value_tz %||% list()
+  units <- rec$value_units %||% list()
   cols <- lapply(names(rec$values), function(nm) {
     v <- unlist(rec$values[[nm]], use.names = FALSE)
     where <- paste0("data$values$", nm)
@@ -1951,6 +2022,7 @@ NULL
         where,
         trusted
       ),
+      difftime = .difftime_from_ir(v, units[[nm]], nm),
       factor = factor(v, levels = levs[[nm]] %||% unique(v)),
       ordered = factor(v, levels = levs[[nm]] %||% unique(v), ordered = TRUE),
       # JSON collapses integer/logical to double/character on the way out, so
@@ -1972,11 +2044,68 @@ NULL
     return(structure(
       list(),
       names = character(),
-      row.names = .set_row_names(n),
+      row.names = .row_names_from_ir(rec$row_names, n) %||% .set_row_names(n),
       class = "data.frame"
     ))
   }
-  as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+  df <- as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+  rn <- .row_names_from_ir(rec$row_names, nrow(df))
+  if (!is.null(rn)) {
+    attr(df, "row.names") <- rn
+  }
+  df
+}
+
+# A data record's row names: distinct, non-missing text, one per row.
+.row_names_from_ir <- function(rn, n) {
+  if (is.null(rn)) {
+    return(NULL)
+  }
+  rn <- unlist(rn, use.names = FALSE)
+  if (!is.character(rn) || length(rn) != n || anyNA(rn) || anyDuplicated(rn)) {
+    cli::cli_abort(
+      c(
+        "Cannot read {.field data$row_names}.",
+        "x" = "row names must be distinct text, one for each of the {n} rows."
+      ),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  rn
+}
+
+# A duration column: its numbers and the units recorded beside them, which
+# must be units `difftime()` takes (seconds when none are recorded).
+.difftime_from_ir <- function(v, units, nm) {
+  units <- units %||% "secs"
+  if (
+    !is.character(units) ||
+      length(units) != 1L ||
+      !units %in% .DIFFTIME_UNITS
+  ) {
+    what <- paste0(
+      "it must be one of ",
+      paste0("\"", .DIFFTIME_UNITS, "\"", collapse = ", "),
+      "."
+    )
+    cli::cli_abort(
+      c(
+        "Cannot read {.field {paste0('data$value_units$', nm)}}.",
+        "x" = "{what}"
+      ),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  if (!is.numeric(v) && !all(is.na(v))) {
+    cli::cli_abort(
+      c(
+        "Cannot read {.field {paste0('data$values$', nm)}}.",
+        "x" = "a duration column must hold numbers."
+      ),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  as.difftime(as.double(v), units = units)
 }
 
 # --- top-level --------------------------------------------------------------
@@ -2019,10 +2148,17 @@ NULL
 #' of day as its seconds) and read back as such; a date-time keeps its time
 #' zone, the session's too (`tz: ""`). A spec's dates must be whole
 #' `YYYY-MM-DD` text and its date-times `YYYY-MM-DD hh:mm:ss` text or epoch
-#' milliseconds; anything else is refused. The single exception is theme
+#' milliseconds; anything else is refused. A duration (`difftime`) column
+#' is written as its numbers with its units and read back as a duration. A
+#' data column of any other class, such as a `units` or `vctrs` vector, or of
+#' complex or raw values, is refused. The single exception is theme
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.
+#'
+#' Row names that are names (as `mtcars`' are) are written with the data
+#' and read back, so [plot_verify()] accepts the original data for a plot
+#' read back from a spec; integer row names are not written.
 #'
 #' A layer's own data (a layer's `data =`, and the layers [annotate()] and
 #' [expand_limits()] add) is written inline on its layer record, as the
@@ -2224,7 +2360,7 @@ as_spec <- function(plot) {
     height = plot@height,
     dpi = plot@dpi
   )
-  out$data <- .data_to_ir(plot@data)
+  out$data <- .data_to_ir(plot@data, where = "data")
   out$layers <- lapply(seq_along(plot@layers), function(i) {
     L <- plot@layers[[i]]
     rec <- .layer_to_ir(L)

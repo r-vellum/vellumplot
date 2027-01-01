@@ -431,7 +431,11 @@ the plot, but a Vega-Lite domain is shared by the panels, so the export
 widens every panel and warns that it draws them differently. An
 \code{\link[=annotate]{annotate()}} layer exports as a layer with its own data, as a layer's
 \verb{data =} does; a \code{"rect"} is Vega-Lite's \code{rect}, its \code{xmin}/\code{xmax} and
-\code{ymin}/\code{ymax} on \code{x}/\code{x2} and \code{y}/\code{y2}.
+\code{ymin}/\code{ymax} on \code{x}/\code{x2} and \code{y}/\code{y2}. An annotation at \code{-Inf} or \code{Inf}
+is drawn at the view's edge, as the plot draws it at the panel's edge, so
+\code{annotate("rect", xmin = -Inf, xmax = 0, ymin = -Inf, ymax = Inf)} shades
+the full height left of 0; positions that mix infinite and finite values
+across an annotation's rows are reported.
 }
 \examples{
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = cyl)
