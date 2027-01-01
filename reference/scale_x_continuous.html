@@ -206,7 +206,10 @@ object.</p></dd>
 <code>breaks = waiver()</code> (the default) computes the breaks and <code>breaks = NULL</code>
 hides them: no ticks, labels or grid lines. As in ggplot2, the breaks
 span the padded axis range (see <code>expand</code>), so a break can fall in the
-padding beyond the data; pass <code>breaks</code> to choose them yourself. <code>labels = waiver()</code>
+padding beyond the data; pass <code>breaks</code> to choose them yourself. <code>breaks</code>
+may also be a function, such as <code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>, given the axis
+limits in data units (padding included) that returns the breaks, as in
+ggplot2. <code>labels = waiver()</code>
 (the default) computes the labels and <code>labels = NULL</code> hides them, keeping
 the ticks, as in ggplot2. Otherwise <code>labels</code> is a character vector (one
 per break) or a labelling function such as <code><a href="https://scales.r-lib.org/reference/label_percent.html" class="external-link">scales::label_percent()</a></code>,

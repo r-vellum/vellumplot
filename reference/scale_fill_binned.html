@@ -424,7 +424,9 @@ Ignored when <code>breaks</code> is supplied.</p></dd>
 <dd><p>Explicit class boundaries, overriding <code>style</code>/<code>n</code>. Under
 <code>"extended"</code> the data range is added as the outer boundaries (as ggplot2
 adds its limits); under the other styles they are every boundary (length =
-number of classes + 1). <code>breaks = NULL</code> drops the legend.</p></dd>
+number of classes + 1). <code>breaks = NULL</code> drops the legend. A function,
+such as <code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>, is given the scale's limits and
+returns the breaks.</p></dd>
 
 
 <dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>

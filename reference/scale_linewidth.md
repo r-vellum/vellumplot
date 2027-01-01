@@ -99,7 +99,10 @@ scale_linewidth_identity(plot)
 
   Explicit legend breaks,
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
-  (the default) to compute them, or `NULL` for no legend.
+  (the default) to compute them, `NULL` for no legend, or a function,
+  such as
+  [`scales::breaks_width()`](https://scales.r-lib.org/reference/breaks_width.html),
+  given the scale's limits that returns them.
 
 - name:
 

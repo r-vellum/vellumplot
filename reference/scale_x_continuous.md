@@ -120,9 +120,12 @@ scale_y_discrete(
   `breaks = NULL` hides them: no ticks, labels or grid lines. As in
   ggplot2, the breaks span the padded axis range (see `expand`), so a
   break can fall in the padding beyond the data; pass `breaks` to choose
-  them yourself. `labels = waiver()` (the default) computes the labels
-  and `labels = NULL` hides them, keeping the ticks, as in ggplot2.
-  Otherwise `labels` is a character vector (one per break) or a
+  them yourself. `breaks` may also be a function, such as
+  [`scales::breaks_width()`](https://scales.r-lib.org/reference/breaks_width.html),
+  given the axis limits in data units (padding included) that returns
+  the breaks, as in ggplot2. `labels = waiver()` (the default) computes
+  the labels and `labels = NULL` hides them, keeping the ticks, as in
+  ggplot2. Otherwise `labels` is a character vector (one per break) or a
   labelling function such as
   [`scales::label_percent()`](https://scales.r-lib.org/reference/label_percent.html),
   which is given the break values and returns one label each. On a

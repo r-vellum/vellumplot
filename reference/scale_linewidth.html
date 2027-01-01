@@ -184,7 +184,8 @@ default <code>c(0.5, 4)</code>.</p></dd>
 
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>
 <dd><p>Explicit legend breaks, <code><a href="waiver.html">waiver()</a></code> (the default) to compute
-them, or <code>NULL</code> for no legend.</p></dd>
+them, <code>NULL</code> for no legend, or a function, such as
+<code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>, given the scale's limits that returns them.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>

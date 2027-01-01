@@ -342,6 +342,8 @@ the scale covers.</p></dd>
 <dd><p>Explicit legend breaks / labels. <code>breaks = waiver()</code>
 (the default) computes the breaks and <code>breaks = NULL</code> drops the legend; <code>labels = waiver()</code> (the default)
 computes the labels and <code>labels = NULL</code> hides them (the keys stay).
+<code>breaks</code> may also be a function, such as <code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>,
+given the scale's limits that returns the breaks.
 <code>labels</code> may be a vector (one per break) or a labelling function of the
 breaks. The default labels are plain numbers, in scientific notation only
 for extreme breaks, as on <code><a href="scale_x_continuous.html">scale_x_continuous()</a></code>.</p></dd>

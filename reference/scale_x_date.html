@@ -213,7 +213,9 @@ such as <code>function(x) sub("^0", "", format(x, "%d %b"))</code>.</p></dd>
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>
 <dd><p>Explicit break positions / labels (override
 <code>date_breaks</code>/<code>date_labels</code>); <code>breaks = NULL</code> hides the breaks and
-<code><a href="waiver.html">waiver()</a></code> (the default) computes them. <code>labels</code> may also
+<code><a href="waiver.html">waiver()</a></code> (the default) computes them. <code>breaks</code> may also be a function
+of the axis limits, such as <code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code> (<code>"2 months"</code>),
+that returns the break dates. <code>labels</code> may also
 be a labelling function of the break dates, such as
 <code><a href="https://scales.r-lib.org/reference/label_date.html" class="external-link">scales::label_date()</a></code>; <code><a href="waiver.html">waiver()</a></code> (the default) formats the dates and
 <code>NULL</code> hides the tick labels.</p></dd>

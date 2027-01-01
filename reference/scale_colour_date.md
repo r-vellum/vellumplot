@@ -188,8 +188,10 @@ scale_alpha_datetime(
 
   Explicit legend breaks (dates) and labels; they override `date_breaks`
   and `date_labels`. `breaks = NULL` drops the legend and
-  `labels = NULL` hides its labels. `labels` may be a labelling function
-  of the break dates.
+  `labels = NULL` hides its labels. `breaks` may be a function of the
+  scale's limits, such as
+  [`scales::breaks_width()`](https://scales.r-lib.org/reference/breaks_width.html),
+  and `labels` a labelling function of the break dates.
 
 - low, high:
 

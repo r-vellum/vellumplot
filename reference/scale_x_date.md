@@ -137,8 +137,11 @@ scale_y_time(
   Explicit break positions / labels (override
   `date_breaks`/`date_labels`); `breaks = NULL` hides the breaks and
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
-  (the default) computes them. `labels` may also be a labelling function
-  of the break dates, such as
+  (the default) computes them. `breaks` may also be a function of the
+  axis limits, such as
+  [`scales::breaks_width()`](https://scales.r-lib.org/reference/breaks_width.html)
+  (`"2 months"`), that returns the break dates. `labels` may also be a
+  labelling function of the break dates, such as
   [`scales::label_date()`](https://scales.r-lib.org/reference/label_date.html);
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
   (the default) formats the dates and `NULL` hides the tick labels.

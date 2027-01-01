@@ -57,7 +57,8 @@ scale_y_binned(
   (the default) to compute them, or `NULL` for no ticks, labels or grid
   lines. As in ggplot2, explicit breaks are framed by
   `range(data, breaks)`: every break is kept, and the outer bins run to
-  the data's extremes beyond them.
+  the data's extremes beyond them. A function is given the data range
+  and returns the breaks.
 
 - labels:
 

@@ -321,7 +321,10 @@ scale_colour_viridis_b(
   Explicit class boundaries, overriding `style`/`n`. Under `"extended"`
   the data range is added as the outer boundaries (as ggplot2 adds its
   limits); under the other styles they are every boundary (length =
-  number of classes + 1). `breaks = NULL` drops the legend.
+  number of classes + 1). `breaks = NULL` drops the legend. A function,
+  such as
+  [`scales::breaks_width()`](https://scales.r-lib.org/reference/breaks_width.html),
+  is given the scale's limits and returns the breaks.
 
 - palette:
 
