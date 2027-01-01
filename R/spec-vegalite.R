@@ -611,7 +611,10 @@ NULL
   keep <- rep(TRUE, length(tr))
   for (i in seq_along(tr)) {
     t <- tr[[i]]
-    axis <- sub(.VL_NUDGE_COPY, "", t$as %||% "", fixed = TRUE)
+    if (!.is_string(t$as)) {
+      next
+    }
+    axis <- sub(.VL_NUDGE_COPY, "", t$as, fixed = TRUE)
     d <- v$encoding[[axis]]
     if (
       !is.character(t$calculate) ||
@@ -6402,8 +6405,16 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   } else {
     "stack"
   }
-  titled <- "title" %in% names(est) && !identical(est$title, as[[2]])
+  # a title is text, or null for none; any other value is left to the
+  # computed name
+  titled <- "title" %in%
+    names(est) &&
+    (is.null(est$title) || .is_string(est$title)) &&
+    !identical(est$title, as[[2]])
+  # a bandwidth of 0 asks Vega-Lite to pick one, as vellumplot's default
+  # does; a negative or non-numeric one is reported
   bw <- t$bandwidth
+  bw_ok <- is.numeric(bw) && length(bw) == 1L && isTRUE(bw >= 0)
   enc[[ca]]$field <- t$density
   enc[[va]] <- NULL
   v$encoding <- enc
@@ -6413,8 +6424,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     c("cumulative", "counts", "extent", "steps", "minsteps", "maxsteps"),
     names(t)
   )
+  if (!is.null(bw) && !bw_ok) {
+    unread <- c(unread, "bandwidth")
+  }
   attr(v, "vellumplot_density") <- list(
-    bw = if (is.numeric(bw) && length(bw) == 1L && isTRUE(bw > 0)) bw,
+    bw = if (bw_ok && bw > 0) bw,
     position = position,
     axis = va,
     title = if (titled) list(est$title),
