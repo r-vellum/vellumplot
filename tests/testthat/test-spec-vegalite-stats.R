@@ -633,6 +633,31 @@ test_that("a grouped or faceted density exports per group and facet, unstacked",
   )))
 })
 
+test_that("a horizontal density exports its transform and reads back", {
+  d <- data.frame(
+    len = c(1, 2, 2.5, 3, 5, 1.5, 4, 4.5),
+    g = rep(c("u", "v"), 4)
+  )
+  for (p in list(
+    vplot(d) |> mark_density(y = len),
+    vplot(d) |> mark_density(y = len, fill = g),
+    vplot(d) |> mark_density(y = len, x = after_stat(density))
+  )) {
+    vl <- expect_no_warning(spec_to_vegalite(p))
+    expect_identical(vl$transform[[1]]$density, "len")
+    expect_identical(vl$encoding$y$field, "len")
+    expect_identical(vl$encoding$x$field, "density")
+    expect_identical(vl$mark$orient, "horizontal")
+    expect_true(vegalite_validator()(spec_to_vegalite(p, json = TRUE)))
+    back <- expect_no_warning(spec_from_vegalite(spec_to_vegalite(
+      p,
+      json = TRUE
+    )))
+    expect_identical(back@layers[[1]]@stat, "density")
+    expect_identical(plot_svg(back), plot_svg(p))
+  }
+})
+
 test_that("a density export reads back as the density stat", {
   d <- data.frame(
     len = c(1, 2, 2.5, 3, 5, 1.5, 4, 4.5),

@@ -3996,6 +3996,10 @@ NULL
     }
     tr$as <- list(field, "density")
     res$transform <- c(list(tr), res$transform)
+    # a horizontal area fills from the y axis out to its estimate
+    if (flipped && is.list(res$mark)) {
+      res$mark$orient <- "horizontal"
+    }
     res$encoding[[va]] <- title_to(
       list(
         field = "density",
@@ -4066,6 +4070,16 @@ NULL
   }
   if (length(o) == 1L && !is.na(o)) {
     return(identical(o, "y"))
+  }
+  # a density of y alone (`mark_density(y = )`) runs horizontal, its
+  # estimate along x
+  if (identical(stat, "density")) {
+    after <- function(ch) is.null(ch) || isTRUE(ch$after_stat)
+    return(
+      !is.null(L$encoding$y) &&
+        !isTRUE(L$encoding$y$after_stat) &&
+        after(L$encoding$x)
+    )
   }
   summary &&
     isTRUE(enc$y$type %in% c("nominal", "ordinal")) &&
@@ -5018,7 +5032,8 @@ NULL
 #'
 #' A stat exports where Vega-Lite computes it: the bin stat as `bin`, the
 #' count stat as a `count` aggregate, the density stat as a `density`
-#' transform (with Vega-Lite's own bandwidth unless `bw` is a number), and a
+#' transform (with Vega-Lite's own bandwidth unless `bw` is a number; a
+#' density of `y`, `mark_density(y = )`, on a horizontal area), and a
 #' summary by a named function (`fun = "mean"`, `"median"`, `"min"`, `"max"`,
 #' `"sum"`, `"var"`, `"sd"`) as an aggregate of the value axis, its mean and
 #' standard error (`fun.data = "mean_se"`) on an error bar as the

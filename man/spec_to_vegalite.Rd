@@ -399,7 +399,8 @@ silently diverged.
 
 A stat exports where Vega-Lite computes it: the bin stat as \code{bin}, the
 count stat as a \code{count} aggregate, the density stat as a \code{density}
-transform (with Vega-Lite's own bandwidth unless \code{bw} is a number), and a
+transform (with Vega-Lite's own bandwidth unless \code{bw} is a number; a
+density of \code{y}, \code{mark_density(y = )}, on a horizontal area), and a
 summary by a named function (\code{fun = "mean"}, \code{"median"}, \code{"min"}, \code{"max"},
 \code{"sum"}, \code{"var"}, \code{"sd"}) as an aggregate of the value axis, its mean and
 standard error (\code{fun.data = "mean_se"}) on an error bar as the
