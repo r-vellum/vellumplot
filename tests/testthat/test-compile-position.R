@@ -1677,3 +1677,43 @@ test_that("a missing group dodges rightmost, as ggplot2", {
     )
   }
 })
+
+test_that("position = 'fill' leaves out the rows beside an infinite height, with a warning", {
+  d <- data.frame(
+    x = c("a", "a", "b", "b"),
+    y = c(1, Inf, 2, 3),
+    g = c("u", "v", "u", "v")
+  )
+  p <- vplot(d) |> mark_bar(x = x, y = y, fill = g, position = "fill")
+  expect_warning(
+    v <- drawn_values(p),
+    "Removed\\s+2\\s+rows\\s+containing\\s+non-finite",
+    class = "vellumplot_nonfinite_rows"
+  )
+  # the stack at "a" has no proportions; the one at "b" is untouched
+  expect_true(all(is.na(c(v$ymin[1:2], v$ymax[1:2]))))
+  expect_equal(v$ymin[3:4], c(0.6, 0))
+  expect_equal(v$ymax[3:4], c(1, 0.6))
+  # as ggplot2 leaves them out
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::ggplot(d, ggplot2::aes(x, y, fill = g)) +
+    ggplot2::geom_col(position = "fill")
+  gd <- ggplot2::layer_data(g)
+  expect_identical(is.na(v$ymax), is.na(gd$ymax))
+})
+
+test_that("an infinite negative height under position = 'fill' leaves out its side of the axis only", {
+  d <- data.frame(
+    x = c("a", "a", "b", "b"),
+    y = c(1, -Inf, 2, 3),
+    g = c("u", "v", "u", "v")
+  )
+  p <- vplot(d) |> mark_bar(x = x, y = y, fill = g, position = "fill")
+  expect_warning(v <- drawn_values(p), "Removed\\s+1\\s+row")
+  expect_equal(c(v$ymin[1], v$ymax[1]), c(0, 1))
+  expect_true(is.na(v$ymax[2]))
+  # a located mark under fill leaves its row out alike
+  lab <- vplot(d) |> mark_text(x = x, y = y, label = g, position = "fill")
+  expect_warning(v <- drawn_values(lab), "Removed\\s+1\\s+row")
+  expect_identical(is.na(v$y), c(FALSE, TRUE, FALSE, FALSE))
+})
