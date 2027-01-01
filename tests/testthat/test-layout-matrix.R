@@ -361,7 +361,7 @@ lm_sec <- function(case) {
 }
 lm_sec_note <- function(case) {
   if (!identical(lm_sec(case), case$sec)) {
-    "note: secondary axes left out: a map rejects them (VP-259)"
+    "note: secondary axes left out: a map rejects them"
   }
 }
 
