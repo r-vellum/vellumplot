@@ -1293,8 +1293,8 @@ NULL
 # spec, so its shape is checked first: one tag holding an array, an optional
 # `tz` that names an Olson time zone or is "" (the session's zone), and
 # values that are wholly a date (`YYYY-MM-DD`) or a date-time (`YYYY-MM-DD
-# hh:mm:ss`, or epoch milliseconds, as Vega-Lite writes them). A date-time
-# with no `tz` is in UTC. `where` locates it in an error.
+# hh:mm:ss`, or epoch milliseconds, as Vega-Lite writes them), or "Inf" or
+# "-Inf". A date-time with no `tz` is in UTC. `where` locates it in an error.
 .time_from_ir <- function(v, where = "scale", trusted = TRUE) {
   bad <- function(what) {
     if (trusted) {
@@ -1412,6 +1412,9 @@ NULL
     } else {
       "^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?$"
     }
+    # an infinite date or date-time (an annotation at the panel's edge) is
+    # written as R prints it, "Inf" or "-Inf"
+    inf <- !is.na(vals) & vals %in% c("Inf", "-Inf")
     shaped <- is.na(vals) | grepl(re, vals)
     x <- if (dated) {
       as.Date(ifelse(shaped, vals, NA_character_), format = "%Y-%m-%d")
@@ -1420,6 +1423,11 @@ NULL
       # a clock time without seconds reads at :00
       txt <- ifelse(nchar(txt) == 16L, paste0(txt, ":00"), txt)
       as.POSIXct(txt, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
+    }
+    if (any(inf)) {
+      num <- unclass(x)
+      num[inf] <- ifelse(vals[inf] == "Inf", Inf, -Inf)
+      x <- if (dated) .Date(num) else .POSIXct(num, tz = "UTC")
     }
     unread <- !is.na(vals) & is.na(x)
     if (any(unread)) {
