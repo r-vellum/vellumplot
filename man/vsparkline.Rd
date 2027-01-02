@@ -67,7 +67,9 @@ Three shapes via \code{type}: a \code{"line"} trend (with optional dots on its e
 or last point), a \code{"bar"} column micro-chart, and a \code{"winloss"} chart of equal
 up/down bars about a baseline (for streaks of wins/losses, gains/drops).
 
-The chart fills its box with no axes, gridlines, labels, or legend.
+The chart fills its box with no axes, gridlines, labels, or legend. Its alt
+text (\code{\link[=plot_alt]{plot_alt()}}, also the SVG's \verb{<desc>}) gives the number of values,
+their range and the last value; set your own with \code{labs(alt = )}.
 }
 \examples{
 set.seed(1)
