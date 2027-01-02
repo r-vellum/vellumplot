@@ -171,8 +171,10 @@ labels, e.g. \code{"\%b \%Y"}. \code{NULL} uses the default format. Flags such a
 \code{strftime()} has them (glibc): R on macOS and Windows prints them
 literally, as ggplot2 does there. See \code{\link[=scale_x_date]{scale_x_date()}}.}
 
-\item{breaks, labels}{Explicit legend breaks (dates) and labels; they
-override \code{date_breaks} and \code{date_labels}. \code{breaks = NULL} drops the
+\item{breaks, labels}{Explicit legend breaks and labels; they
+override \code{date_breaks} and \code{date_labels}. Breaks are \code{Date} values on
+the \verb{*_date()} scales and \code{POSIXct} on the \verb{*_datetime()} ones; numbers
+or values of the other class are an error, as in ggplot2. \code{breaks = NULL} drops the
 legend and \code{labels = NULL} hides its labels. \code{breaks} may be a function
 of the scale's limits, such as \code{\link[scales:breaks_width]{scales::breaks_width()}}, and \code{labels} a
 labelling function of the break dates.}

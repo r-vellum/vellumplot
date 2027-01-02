@@ -1521,8 +1521,8 @@ scale_y_discrete <- function(
 #' @param breaks,labels Explicit break positions / labels (override
 #'   `date_breaks`/`date_labels`); `breaks = NULL` hides the breaks and
 #'   [waiver()] (the default) computes them. Breaks are `Date` values on
-#'   `scale_*_date()` and `POSIXct` on `scale_*_datetime()`; plain numbers
-#'   are an error, as in ggplot2. `breaks` may also be a function
+#'   `scale_*_date()` and `POSIXct` on `scale_*_datetime()`; numbers, text or
+#'   values of the other class are an error, as in ggplot2. `breaks` may also be a function
 #'   of the axis limits, such as [scales::breaks_width()] (`"2 months"`),
 #'   that returns the break dates. `labels` may also
 #'   be a labelling function of the break dates, such as
@@ -1906,8 +1906,9 @@ scale_y_time <- function(
   invisible(x)
 }
 
-# The `breaks` of a date or date-time position scale are dates or date-times,
-# as ggplot2's date transforms require: plain numbers would be labelled as
+# The `breaks` of a date or date-time scale (position, colour, fill, size or
+# alpha) are values of the scale's own class, dates or date-times, as
+# ggplot2's date transforms require: plain numbers would be labelled as
 # numbers (`19725`) rather than as the dates they stand for. A time of day
 # scale takes seconds, so numbers stay allowed there.
 .check_time_breaks_class <- function(
