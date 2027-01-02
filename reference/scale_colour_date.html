@@ -255,8 +255,10 @@ literally, as ggplot2 does there. See <code><a href="scale_x_date.html">scale_x_
 
 
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>
-<dd><p>Explicit legend breaks (dates) and labels; they
-override <code>date_breaks</code> and <code>date_labels</code>. <code>breaks = NULL</code> drops the
+<dd><p>Explicit legend breaks and labels; they
+override <code>date_breaks</code> and <code>date_labels</code>. Breaks are <code>Date</code> values on
+the <code>*_date()</code> scales and <code>POSIXct</code> on the <code>*_datetime()</code> ones; numbers
+or values of the other class are an error, as in ggplot2. <code>breaks = NULL</code> drops the
 legend and <code>labels = NULL</code> hides its labels. <code>breaks</code> may be a function
 of the scale's limits, such as <code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>, and <code>labels</code> a
 labelling function of the break dates.</p></dd>
