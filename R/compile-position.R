@@ -641,6 +641,13 @@ NULL
   gap <- NULL
   height <- NULL
   if (identical(L$mark, "area")) {
+    # Under fill an infinite height has no proportion. As ggplot2's
+    # `stat_align()` does, its row is left out before the areas are aligned
+    # (with the "Removed n rows" warning), so its series is interpolated
+    # across it and the other series at its x keep their shares.
+    if (fill) {
+      L <- .drop_layer_rows(L, is.infinite(rep_len(L$values$y, L$n)))
+    }
     # A missing height leaves a gap in its own series. `.align_area()`
     # appends its rows after the input's, which are never gaps.
     gap <- is.na(rep_len(L$values$y, L$n))
@@ -661,6 +668,45 @@ NULL
     L$values$ymax[hide] <- NA_real_
     L$values$y[hide] <- NA_real_
   }
+  L
+}
+
+# Layer `L` without its rows `drop`, which are recorded as left out for a
+# non-finite value (`L$stat_removed$nonfinite`, as input rows) for the
+# layer's "Removed n rows" warning. The row map and interactivity follow the
+# kept rows, as after a stat.
+.drop_layer_rows <- function(L, drop) {
+  n <- L$n
+  if (!any(drop)) {
+    return(L)
+  }
+  keep <- which(!drop)
+  old <- L$stat_map
+  gone <- if (is.null(old)) which(drop) else old$rows[drop]
+  for (nm in names(L$values)) {
+    v <- L$values[[nm]]
+    if (length(v) == n) {
+      L$values[[nm]] <- v[keep]
+    }
+  }
+  L <- .realign_meta(L, list(rows = keep, n_in = n, n_out = length(keep)))
+  members <- as.list(keep)
+  L$stat_map <- if (is.null(old)) {
+    list(rows = keep, members = members, n_in = n, n_out = length(keep))
+  } else {
+    old$members <- if (!is.null(old$members)) old$members[keep]
+    old$element_rows <- .element_rows_members(old$element_rows, members)
+    old$rows <- old$rows[keep]
+    old$sgroup <- old$sgroup[keep]
+    old$out_group <- old$out_group[keep]
+    old$n_out <- length(keep)
+    old
+  }
+  L$stat_removed$nonfinite <- sort(unique(c(
+    L$stat_removed$nonfinite,
+    as.integer(gone)
+  )))
+  L$n <- length(keep)
   L
 }
 
