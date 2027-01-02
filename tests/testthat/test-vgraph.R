@@ -1173,6 +1173,24 @@ test_that("a dendrogram (BFS head-pointer + preallocated edges) still renders", 
   expect_renders(p)
 })
 
+test_that("vgraph(layout = \"dendrogram\") checks direction against vgraph()'s call", {
+  skip_if_not_installed("igraph")
+  hc <- stats::hclust(stats::dist(USArrests[1:6, ]))
+  up <- vgraph(hc, layout = "dendrogram", direction = "up")
+  expect_s3_class(up, "vellumplot::PlotSpec")
+  expect_error(
+    vgraph(hc, layout = "dendrogram", direction = "sideways"),
+    "`direction` must be one of",
+    class = "rlang_error"
+  )
+  err <- tryCatch(
+    vgraph(hc, layout = "dendrogram", direction = "u"),
+    error = identity
+  )
+  expect_match(conditionMessage(err), "Did you mean \"up\"")
+  expect_identical(rlang::call_name(err$call), "vgraph")
+})
+
 test_that("a disconnected dendrogram layout fails with a clear message", {
   skip_if_not_installed("igraph")
   g <- igraph::add_edges(
