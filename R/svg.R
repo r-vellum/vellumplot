@@ -31,7 +31,9 @@ NULL
 #'   for maximum portability).
 #' @param manifest If `TRUE`, embed a reproducibility manifest (see
 #'   [plot_manifest()]) as an XML comment in the SVG, so the figure carries its
-#'   own data fingerprint; [plot_verify()] reads it back. Default `FALSE`.
+#'   own data fingerprint; [plot_verify()] reads it back. Default `FALSE`. Only
+#'   a single plot has a manifest: for a composition or a table `plot_svg()`
+#'   warns and embeds none.
 #' @param units The units of `width` and `height`: `"in"` (default), `"cm"`,
 #'   `"mm"` or `"px"` (pixels at the `dpi` of the plot, composition or
 #'   table), as in [render_plot()].
@@ -63,6 +65,16 @@ plot_svg <- function(
     cli::cli_abort(c(
       "{.fn plot_svg} draws a still, and {.arg plot} is an animation.",
       i = "Write the animation as an SVG file with {.code anim_save(\"file.svg\", animation)}, or one of its frames with {.fn anim_frame}."
+    ))
+  }
+  if (isTRUE(manifest) && !S7::S7_inherits(plot, PlotSpec)) {
+    # a manifest fingerprints one plot's data; a composition or table has
+    # no single data set, so the SVG goes out without one
+    cli::cli_warn(c(
+      "{.arg manifest} is ignored: {.obj_type_friendly {plot}} has no manifest, so none is embedded.",
+      i = if (S7::S7_inherits(plot, PlotComposition)) {
+        "Take each plot's manifest with {.fn plot_manifest}."
+      }
     ))
   }
   .check_sizable(plot, width, height)
@@ -262,7 +274,9 @@ gt_vsparkline <- function(
         units = units,
         ...
       ),
-      scaling = "fit"
+      scaling = "fit",
+      # an XML prolog is invalid inside an HTML table cell
+      inline = TRUE
     ))
   })
   gt::text_transform(

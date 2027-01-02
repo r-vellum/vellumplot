@@ -146,3 +146,26 @@ test_that("a bar sparkline with an NA in the series still draws its bars", {
   # bars are drawn in grey30 -> some clearly non-white pixels exist.
   expect_gt(mean(px[,, 1] < 0.6), 0)
 })
+
+test_that("a sparkline's alt text describes its values, not its data columns", {
+  p <- vsparkline(cumsum(c(1, 3, -2, 4, 5)))
+  expect_identical(
+    plot_alt(p),
+    "Sparkline of 5 values from 1 to 11, last 11."
+  )
+  expect_identical(p@labels$x, "index")
+  expect_identical(p@labels$y, "value")
+  svg <- plot_svg(p)
+  expect_match(svg, "Sparkline of 5 values", fixed = TRUE)
+  expect_no_match(svg, ".v (vertical axis)", fixed = TRUE)
+  expect_no_match(plot_alt(vsparkline(1:3, type = "bar")), "\\.[iv]\\b")
+})
+
+test_that("a sparkline's alt text skips missing values and can be replaced", {
+  expect_identical(
+    plot_alt(vsparkline(c(NA, 2.5, 7, NA, 3))),
+    "Sparkline of 3 values from 2.5 to 7, last 3."
+  )
+  p <- labs(vsparkline(1:4), alt = "Sales rise every quarter.")
+  expect_identical(plot_alt(p), "Sales rise every quarter.")
+})
