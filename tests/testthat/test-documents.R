@@ -217,6 +217,27 @@ test_that("facet pages are named after their cells, so a directory takes them", 
   expect_named(vellum::as_vellum_pages(odd), c("a_b", "c_d"))
 })
 
+test_that("facet pages with colliding or empty labels each get their own file", {
+  d <- data.frame(
+    x = 1:6,
+    y = 1:6,
+    g = c("a/b", "a/b", "a_b", "a_b", "", "")
+  )
+  p <- vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~g)
+  pages <- vellum::as_vellum_pages(p)
+  expect_length(pages, 3L)
+  expect_false(anyDuplicated(names(pages)) > 0L)
+  expect_true(all(nzchar(names(pages))))
+  expect_setequal(names(pages), c("panel-1", "a_b", "a_b-1"))
+  dir <- withr::local_tempdir()
+  paths <- vl_render_all(p, dir, workers = 1L)
+  expect_false(anyDuplicated(paths) > 0L)
+  expect_setequal(
+    list.files(dir),
+    c("panel-1.png", "a_b.png", "a_b-1.png")
+  )
+})
+
 test_that("the document functions are vellum's, under both names", {
   for (nm in c("vl_pdf_pages", "vl_render_all", "pdf_pages", "render_all")) {
     expect_identical(
