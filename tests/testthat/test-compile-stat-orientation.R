@@ -312,7 +312,9 @@ test_that("legends and tooltips of horizontal bars", {
   el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   # one legend key per gear level, first on top
   keys <- el[el$panel == "legend" & el$mark == "rect", ]
-  keys <- keys[keys$w < 50, ]
+  # (the glyphs, not the key boxes behind them)
+  keys <- keys[keys$w < 50 & !keys$name %in% "legend-key-box", ]
+  expect_identical(nrow(keys), 3L)
   expect_true(all(diff(keys$y) > 0))
 })
 
