@@ -139,3 +139,42 @@ test_that("a themed vtable draws its text, rule and sparklines in the theme's co
   expect_true(vellumplot:::.theme_sets_geom(own@descs$trend$cells[[1]]@theme))
   expect_no_error(vellum::as_vellum_scene(own))
 })
+
+test_that("summary() of a table reports its shape and how each column draws", {
+  df <- data.frame(name = c("A", "B", "C"), mean = c(3.1, 5.4, 2.2))
+  df$trend <- list(1:5, 3, c(2, 4, 1))
+  df$streak <- list(c(1, -1, 1), c(-1, 1), c(1, 1))
+  vt <- vtable(
+    df,
+    spark = list(
+      trend = "line",
+      streak = function(v) vsparkline(v, type = "winloss")
+    ),
+    align = list(name = "centre")
+  )
+  expect_snapshot(summary(vt))
+  expect_snapshot(summary(
+    vtable(head(mtcars[1:3]), header = FALSE) |> theme_dark()
+  ))
+  expect_invisible(out <- suppressMessages(summary(vt)))
+  expect_identical(out, vt)
+})
+
+test_that("summary() of a table reports a custom spark cell as a plot", {
+  df <- data.frame(name = c("A", "B"))
+  df$cols <- list(1:4, 4:1)
+  df$empty <- list(1:3, 3:1)
+  vt <- vtable(
+    df,
+    spark = list(
+      cols = function(v) {
+        vplot(data.frame(i = seq_along(v), v = v)) |> mark_point(x = i, y = v)
+      },
+      empty = function(v) vplot(data.frame(v = v))
+    )
+  )
+  out <- cli::cli_fmt(summary(vt))
+  expect_true(any(grepl("cols: sparkline (plot)", out, fixed = TRUE)))
+  expect_true(any(grepl("empty: sparkline (plot)", out, fixed = TRUE)))
+  expect_false(any(grepl("(line)", out, fixed = TRUE)))
+})

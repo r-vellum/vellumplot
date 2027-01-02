@@ -493,3 +493,64 @@ S7::method(print, VTable) <- function(x, ...) {
   vellum::vl_display(vellum::as_vellum_scene(x))
   invisible(x)
 }
+
+# summary() reports a table's shape and how each column draws, as it does for
+# a plot (`.print_plotspec()`). Text column widths follow the installed fonts,
+# so only the fixed sparkline widths are shown.
+S7::method(summary, VTable) <- function(object, ...) {
+  nr <- as.integer(object@n)
+  nc <- length(object@descs)
+  cli::cli_text(
+    "{.cls VTable} {.field {nr}}x{.field {nc}} ({nr} row{?s}, {nc} column{?s})"
+  )
+  cli::cli_text(
+    "header: {if (object@header) 'yes' else 'no'}, text {object@font_size} pt"
+  )
+  if (nc) {
+    cli::cli_h3("columns")
+    cli::cli_ul(.cli_verbatim(vapply(
+      object@descs,
+      .vtable_col_summary,
+      character(1)
+    )))
+  }
+  if (!is.null(object@theme)) {
+    cli::cli_text(
+      "theme: {if (.is_theme_tweak(object@theme)) 'theme() changes' else 'set'}"
+    )
+  }
+  invisible(object)
+}
+
+# One column of a table's summary: its name and kind, and its alignment (a
+# text column) or its sparkline type ("plot" for a cell that is not a
+# vsparkline()), width and any cells left blank (a sparkline column).
+.vtable_col_summary <- function(desc) {
+  if (!identical(desc$kind, "spark")) {
+    return(paste0(desc$name, ": text, ", desc$align))
+  }
+  drawn <- Filter(Negate(is.null), desc$cells)
+  # a vsparkline() cell names its type; any other plot a `spark` function
+  # returns (other marks, or no layers at all) is reported as a plot
+  types <- unique(vapply(
+    drawn,
+    function(p) {
+      if (length(p@layers) && identical(p@layers[[1]]@mark, "sparkline")) {
+        p@layers[[1]]@stat_params$type %||% "line"
+      } else {
+        "plot"
+      }
+    },
+    character(1)
+  ))
+  blank <- length(desc$cells) - length(drawn)
+  paste0(
+    desc$name,
+    ": sparkline",
+    if (length(types)) paste0(" (", paste(types, collapse = ", "), ")"),
+    ", ",
+    format(desc$width, digits = 3L),
+    " mm wide",
+    if (blank) paste0(", ", blank, " blank cell", if (blank != 1L) "s")
+  )
+}
