@@ -407,6 +407,51 @@ test_that("named discrete breaks label their ticks and keys, as in ggplot2", {
   expect_identical(ggplot2::get_guide_data(g, "colour")$.label, sc$color$labels)
 })
 
+test_that("named continuous and binned breaks label their ticks and keys, as in ggplot2", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp, size = qsec) |>
+    scale_x_continuous(breaks = c(two = 2, four = 4, 5)) |>
+    scale_y_binned(breaks = c(a = 15, b = 20, c = 25)) |>
+    scale_color_continuous(breaks = c(lo = 100, hi = 300)) |>
+    scale_size(breaks = c(a = 16, b = 20))
+  sc <- train_scales(p)
+  # a break with no name gets an empty label
+  expect_identical(sc$x$labels, c("two", "four", ""))
+  expect_identical(sc$y$labels, c("a", "b", "c"))
+  expect_identical(sc$color$legend_labels, c("lo", "hi"))
+  expect_identical(sc$size$legend_labels, c("a", "b"))
+  # on a log or date axis too; given labels win over the names
+  d <- data.frame(t = as.Date("2024-01-01") + 0:30, y = 1:31)
+  lg <- train_scales(
+    vplot(d) |>
+      mark_point(x = t, y = y) |>
+      scale_x_date(breaks = c(start = as.Date("2024-01-05"))) |>
+      scale_y_log10(breaks = c(ten = 10), labels = "X")
+  )
+  expect_identical(lg$x$labels, "start")
+  expect_identical(lg$y$labels, "X")
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::ggplot(
+    mtcars,
+    ggplot2::aes(wt, mpg, colour = hp, size = qsec)
+  ) +
+    ggplot2::geom_point() +
+    ggplot2::scale_x_continuous(breaks = c(two = 2, four = 4, 5)) +
+    ggplot2::scale_y_binned(breaks = c(a = 15, b = 20, c = 25)) +
+    ggplot2::scale_colour_continuous(breaks = c(lo = 100, hi = 300)) +
+    ggplot2::scale_size(breaks = c(a = 16, b = 20))
+  expect_identical(ggplot2::get_guide_data(g, "x")$.label, sc$x$labels)
+  expect_identical(ggplot2::get_guide_data(g, "y")$.label, sc$y$labels)
+  expect_identical(
+    ggplot2::get_guide_data(g, "colour")$.label,
+    sc$color$legend_labels
+  )
+  expect_identical(
+    ggplot2::get_guide_data(g, "size")$.label,
+    sc$size$legend_labels
+  )
+})
+
 test_that("a date axis's breaks function returning numbers aborts, as in ggplot2", {
   d <- data.frame(t = as.Date("2024-01-01") + 0:30, y = 1:31)
   p <- vplot(d) |>

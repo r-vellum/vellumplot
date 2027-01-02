@@ -104,7 +104,9 @@ span the padded axis range (see \code{expand}), so a break can fall in the
 padding beyond the data; pass \code{breaks} to choose them yourself. \code{breaks}
 may also be a function, such as \code{\link[scales:breaks_width]{scales::breaks_width()}}, given the axis
 limits in data units (padding included) that returns the breaks, as in
-ggplot2. \code{labels = waiver()}
+ggplot2. Named \code{breaks} with no \code{labels} label their ticks by the names,
+as in ggplot2, on this and every other continuous, binned or date
+scale, axis or legend. \code{labels = waiver()}
 (the default) computes the labels and \code{labels = NULL} hides them, keeping
 the ticks, as in ggplot2. Otherwise \code{labels} is a character vector (one
 per break) or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}},
