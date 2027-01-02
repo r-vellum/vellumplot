@@ -1522,7 +1522,9 @@ scale_y_discrete <- function(
 #'   such as `function(x) sub("^0", "", format(x, "%d %b"))`.
 #' @param breaks,labels Explicit break positions / labels (override
 #'   `date_breaks`/`date_labels`); `breaks = NULL` hides the breaks and
-#'   [waiver()] (the default) computes them. `breaks` may also be a function
+#'   [waiver()] (the default) computes them. Breaks are `Date` values on
+#'   `scale_*_date()` and `POSIXct` on `scale_*_datetime()`; numbers, text or
+#'   values of the other class are an error, as in ggplot2. `breaks` may also be a function
 #'   of the axis limits, such as [scales::breaks_width()] (`"2 months"`),
 #'   that returns the break dates. `labels` may also
 #'   be a labelling function of the break dates, such as
@@ -1789,6 +1791,7 @@ scale_y_time <- function(
   }
   .check_continuous_limits(limits, "limits", call = call)
   .check_time_limits_class(limits, type, call = call)
+  .check_time_breaks_class(breaks, aesthetic, type, call = call)
   .check_date_interval(date_breaks, "date_breaks", type, call = call)
   .check_date_interval(
     date_minor_breaks,
@@ -1897,6 +1900,46 @@ scale_y_time <- function(
     cli::cli_abort(
       c(
         paste0("{.arg limits} must be ", what, "."),
+        i = "Got {.obj_type_friendly {x}}."
+      ),
+      call = call
+    )
+  }
+  invisible(x)
+}
+
+# The `breaks` of a date or date-time scale (position, colour, fill, size or
+# alpha) are values of the scale's own class, dates or date-times, as
+# ggplot2's date transforms require: plain numbers would be labelled as
+# numbers (`19725`) rather than as the dates they stand for. A time of day
+# scale takes seconds, so numbers stay allowed there.
+.check_time_breaks_class <- function(
+  x,
+  aesthetic,
+  type,
+  call = rlang::caller_env()
+) {
+  if (
+    !type %in% c("date", "datetime") ||
+      is.null(x) ||
+      .is_waiver(x) ||
+      is.function(x) ||
+      isFALSE(x) ||
+      all(is.na(x))
+  ) {
+    return(invisible(x))
+  }
+  cls <- if (identical(type, "date")) "Date" else "POSIXct"
+  ok <- if (identical(type, "date")) {
+    inherits(x, "Date")
+  } else {
+    inherits(x, "POSIXt")
+  }
+  if (!ok) {
+    fn <- paste0("scale_", aesthetic, "_", type)
+    cli::cli_abort(
+      c(
+        "The {.arg breaks} of {.fn {fn}} must be {.cls {cls}} values.",
         i = "Got {.obj_type_friendly {x}}."
       ),
       call = call

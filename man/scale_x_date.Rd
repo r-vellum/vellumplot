@@ -118,7 +118,9 @@ such as \code{function(x) sub("^0", "", format(x, "\%d \%b"))}.}
 
 \item{breaks, labels}{Explicit break positions / labels (override
 \code{date_breaks}/\code{date_labels}); \code{breaks = NULL} hides the breaks and
-\code{\link[=waiver]{waiver()}} (the default) computes them. \code{breaks} may also be a function
+\code{\link[=waiver]{waiver()}} (the default) computes them. Breaks are \code{Date} values on
+\verb{scale_*_date()} and \code{POSIXct} on \verb{scale_*_datetime()}; numbers, text or
+values of the other class are an error, as in ggplot2. \code{breaks} may also be a function
 of the axis limits, such as \code{\link[scales:breaks_width]{scales::breaks_width()}} (\code{"2 months"}),
 that returns the break dates. \code{labels} may also
 be a labelling function of the break dates, such as

@@ -482,6 +482,64 @@ test_that("a date axis's breaks function returning numbers aborts, as in ggplot2
   ))
 })
 
+test_that("numeric breaks on a date or date-time scale abort, as in ggplot2", {
+  d <- data.frame(t = as.Date("2024-01-01") + 0:30, y = 1:31)
+  p <- vplot(d) |> mark_point(x = t, y = y)
+  expect_error(
+    scale_x_date(p, breaks = c(19725, 19740)),
+    "breaks.*scale_x_date\\(\\)`?\\s+must\\s+be\\s+<Date>\\s+values"
+  )
+  expect_error(
+    scale_y_datetime(p, breaks = 1:2),
+    "scale_y_datetime\\(\\)`?\\s+must\\s+be\\s+<POSIXct>"
+  )
+  # dates, date-times and seconds of day still do
+  ok <- scale_x_date(p, breaks = as.Date(c("2024-01-05", "2024-01-20")))
+  expect_match(train_scales(ok)$x$labels, "^2024")
+  expect_no_error(scale_x_datetime(p, breaks = as.POSIXlt("2024-01-05")))
+  expect_no_error(scale_x_time(p, breaks = c(3600, 7200)))
+  expect_no_error(scale_x_date(p, breaks = NULL))
+  # each scale takes breaks of its own class only
+  expect_error(scale_x_date(p, breaks = "2024-01-05"), "<Date>")
+  expect_error(
+    scale_x_date(p, breaks = as.POSIXct("2024-01-05", tz = "UTC")),
+    "<Date>"
+  )
+  expect_error(
+    scale_x_datetime(p, breaks = as.Date("2024-01-05")),
+    "<POSIXct>"
+  )
+  skip_if_not_installed("ggplot2")
+  expect_error(ggplot2::ggplot_build(
+    ggplot2::ggplot(d, ggplot2::aes(t, y)) +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_date(breaks = c(19725, 19740))
+  ))
+})
+
+test_that("numeric breaks on a date or date-time colour, fill, size or alpha scale abort", {
+  d <- data.frame(t = as.Date("2024-01-01") + 0:30, y = 1:31)
+  p <- vplot(d) |> mark_point(x = y, y = y, color = t)
+  expect_error(
+    scale_colour_date(p, breaks = c(19725, 19740)),
+    "scale_color_date\\(\\)`?\\s+must\\s+be\\s+<Date>"
+  )
+  expect_error(scale_fill_date(p, breaks = 19725), "<Date>")
+  for (f in list(
+    scale_colour_datetime,
+    scale_fill_datetime,
+    scale_size_datetime,
+    scale_alpha_datetime
+  )) {
+    expect_error(f(p, breaks = 1:2), "<POSIXct>")
+  }
+  expect_error(scale_size_date(p, breaks = 1), "<Date>")
+  expect_error(scale_alpha_date(p, breaks = 1), "<Date>")
+  # breaks of the scale's class still label the legend
+  ok <- scale_colour_date(p, breaks = as.Date(c("2024-01-05", "2024-01-20")))
+  expect_match(train_scales(ok)$color$legend_labels, "2024")
+})
+
 # --- hue / grey / ordinal ----------------------------------------------------
 
 test_that("scale_color_hue() / scale_fill_hue() match ggplot2", {

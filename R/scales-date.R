@@ -38,8 +38,10 @@ NULL
 #'   `"%-d"` that drop zero padding work only where the system's
 #'   `strftime()` has them (glibc): R on macOS and Windows prints them
 #'   literally, as ggplot2 does there. See [scale_x_date()].
-#' @param breaks,labels Explicit legend breaks (dates) and labels; they
-#'   override `date_breaks` and `date_labels`. `breaks = NULL` drops the
+#' @param breaks,labels Explicit legend breaks and labels; they
+#'   override `date_breaks` and `date_labels`. Breaks are `Date` values on
+#'   the `*_date()` scales and `POSIXct` on the `*_datetime()` ones; numbers
+#'   or values of the other class are an error, as in ggplot2. `breaks = NULL` drops the
 #'   legend and `labels = NULL` hides its labels. `breaks` may be a function
 #'   of the scale's limits, such as [scales::breaks_width()], and `labels` a
 #'   labelling function of the break dates.
@@ -379,6 +381,12 @@ scale_alpha_datetime <- function(
     limits <- as.POSIXct(limits)
   }
   .check_date_limits(limits, cls, call = call)
+  .check_time_breaks_class(
+    breaks,
+    aesthetic,
+    if (identical(cls, "Date")) "date" else "datetime",
+    call = call
+  )
   .check_date_interval(
     date_breaks,
     "date_breaks",
