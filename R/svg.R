@@ -262,7 +262,9 @@ gt_vsparkline <- function(
         units = units,
         ...
       ),
-      scaling = "fit"
+      scaling = "fit",
+      # an XML prolog is invalid inside an HTML table cell
+      inline = TRUE
     ))
   })
   gt::text_transform(
