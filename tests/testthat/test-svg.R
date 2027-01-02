@@ -106,6 +106,15 @@ test_that("gt_vsparkline() embeds a sparkline SVG per row", {
   expect_equal(length(gregexpr("<svg", html)[[1]]), 3L)
 })
 
+test_that("gt_vsparkline() cells hold SVG fragments without an XML prolog", {
+  skip_if_not_installed("gt")
+  df <- data.frame(metric = c("A", "B"))
+  df$trend <- list(1:6, c(3, 1, 4, 1, 5))
+  html <- as.character(gt::as_raw_html(gt_vsparkline(gt::gt(df), trend)))
+  expect_equal(length(gregexpr("<svg", html)[[1]]), 2L)
+  expect_no_match(html, "<?xml", fixed = TRUE)
+})
+
 test_that("gt_vsparkline() accepts a string column and forwards the type", {
   skip_if_not_installed("gt")
   df <- data.frame(m = c("A", "B"))
