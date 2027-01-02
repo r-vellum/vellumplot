@@ -490,7 +490,7 @@ test_that("mark_edges(routing=) records the routing and validates it", {
   expect_identical(p0@layers[[1]]@stat_params$routing, "straight")
   expect_error(
     vgraph(igraph::make_ring(4)) |> mark_edges(routing = "curvy"),
-    "should be one of"
+    "must be one of"
   )
 })
 
@@ -850,7 +850,7 @@ test_that("mark_edge_bundle() is an edge-table layer scoped to edge channels", {
 
 test_that("mark_edge_bundle() validates type and params", {
   p <- vplot(data.frame(x = 1))
-  expect_error(mark_edge_bundle(p, type = "nope"), "should be one of")
+  expect_error(mark_edge_bundle(p, type = "nope"), "must be one of")
   expect_error(mark_edge_bundle(p, params = "x"), "must be a list")
 })
 
@@ -1171,6 +1171,24 @@ test_that("a dendrogram (BFS head-pointer + preallocated edges) still renders", 
   expect_equal(igraph::ecount(g), 2L * nrow(hc$merge))
   p <- vgraph(hc, layout = "dendrogram") |> mark_edges() |> mark_nodes()
   expect_renders(p)
+})
+
+test_that("vgraph(layout = \"dendrogram\") checks direction against vgraph()'s call", {
+  skip_if_not_installed("igraph")
+  hc <- stats::hclust(stats::dist(USArrests[1:6, ]))
+  up <- vgraph(hc, layout = "dendrogram", direction = "up")
+  expect_s3_class(up, "vellumplot::PlotSpec")
+  expect_error(
+    vgraph(hc, layout = "dendrogram", direction = "sideways"),
+    "`direction` must be one of",
+    class = "rlang_error"
+  )
+  err <- tryCatch(
+    vgraph(hc, layout = "dendrogram", direction = "u"),
+    error = identity
+  )
+  expect_match(conditionMessage(err), "Did you mean \"up\"")
+  expect_identical(rlang::call_name(err$call), "vgraph")
 })
 
 test_that("a disconnected dendrogram layout fails with a clear message", {

@@ -18,10 +18,13 @@ test_that("vhierarchy() returns an aspect-locked PlotSpec with one layer", {
 })
 
 test_that("type is validated in both constructors", {
-  expect_error(vhierarchy(h, id, parent, value, type = "spiral"), "arg")
+  expect_error(
+    vhierarchy(h, id, parent, value, type = "spiral"),
+    "`type` must be one of"
+  )
   expect_error(
     vplot(h) |> mark_hierarchy(id, parent, value, type = "spiral"),
-    "arg"
+    "`type` must be one of"
   )
 })
 

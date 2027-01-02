@@ -137,6 +137,7 @@ concat <- function(
   height = NULL,
   dpi = NULL
 ) {
+  guides <- rlang::arg_match(guides)
   .concat_impl(
     .collect_plots(list(...)),
     ncol = ncol,
@@ -144,7 +145,7 @@ concat <- function(
     byrow = byrow,
     widths = widths,
     heights = heights,
-    guides = match.arg(guides),
+    guides = guides,
     design = design,
     width = width,
     height = height,
@@ -516,7 +517,7 @@ inset <- function(
   on_top = TRUE,
   shadow = NULL
 ) {
-  align_to <- match.arg(align_to)
+  align_to <- rlang::arg_match(align_to)
   # (an inset is placed on its own, so freeing it changes nothing)
   base <- .free_plot(base)
   plot <- .free_plot(plot)
@@ -607,6 +608,7 @@ wrap_plots <- function(
   height = NULL,
   dpi = NULL
 ) {
+  guides <- rlang::arg_match(guides)
   # Strip names so a list element named like a `concat` parameter (e.g. `ncol`)
   # is a plot, not that argument.
   .concat_impl(
@@ -616,7 +618,7 @@ wrap_plots <- function(
     byrow = byrow,
     widths = widths,
     heights = heights,
-    guides = match.arg(guides),
+    guides = guides,
     design = design,
     width = width,
     height = height,
@@ -634,13 +636,14 @@ hconcat <- function(
   height = NULL,
   dpi = NULL
 ) {
+  guides <- rlang::arg_match(guides)
   plots <- .concat_dots(list(...), "hconcat")
   .concat_impl(
     plots,
     ncol = length(plots),
     nrow = 1,
     widths = widths,
-    guides = match.arg(guides),
+    guides = guides,
     width = width,
     height = height,
     dpi = dpi
@@ -657,13 +660,14 @@ vconcat <- function(
   height = NULL,
   dpi = NULL
 ) {
+  guides <- rlang::arg_match(guides)
   plots <- .concat_dots(list(...), "vconcat")
   .concat_impl(
     plots,
     ncol = 1,
     nrow = length(plots),
     heights = heights,
-    guides = match.arg(guides),
+    guides = guides,
     width = width,
     height = height,
     dpi = dpi

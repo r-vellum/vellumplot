@@ -126,7 +126,7 @@ select_point <- function(
   toggle = TRUE,
   empty = TRUE
 ) {
-  on <- match.arg(on)
+  on <- rlang::arg_match(on)
   fields <- fields %||% group_by
   if (!is.null(fields) && !is.character(fields)) {
     cli::cli_abort("{.arg fields} must be a character vector of column names.")
@@ -253,11 +253,11 @@ select_interval <- function(
   bind = NULL
 ) {
   if (!is.null(on)) {
-    on <- match.arg(on, c("xy", "x", "y"))
+    on <- rlang::arg_match0(on, c("xy", "x", "y"))
     encodings <- if (identical(on, "xy")) c("x", "y") else on
   }
   encodings <- .check_encodings(encodings)
-  region <- match.arg(region)
+  region <- rlang::arg_match(region)
   bind <- .check_interval_bind(bind, region)
   .selection(
     plot,
@@ -354,7 +354,7 @@ select_neighbours <- function(
   edges = TRUE,
   empty = TRUE
 ) {
-  on <- match.arg(on)
+  on <- rlang::arg_match(on)
   degree <- as.integer(degree)
   if (length(degree) != 1L || is.na(degree) || degree < 1L) {
     cli::cli_abort("{.arg degree} must be a positive integer.")
@@ -489,7 +489,7 @@ filter_by <- function(plot, selection) {
 #' @export
 bind_scale <- function(plot, selection, aes = c("x", "y")) {
   .check_plot(plot)
-  aes <- match.arg(aes)
+  aes <- rlang::arg_match(aes)
   name <- .selection_ref(selection)
   plot@binds <- c(plot@binds, list(DomainBindSpec(selection = name, aes = aes)))
   plot
@@ -532,7 +532,7 @@ bind_scale <- function(plot, selection, aes = c("x", "y")) {
 #' @export
 inspect_source <- function(plot, on = c("click", "hover"), values = FALSE) {
   .check_plot(plot)
-  on <- match.arg(on)
+  on <- rlang::arg_match(on)
   plot@source <- SourceSpec(on = on, values = isTRUE(values))
   plot
 }
