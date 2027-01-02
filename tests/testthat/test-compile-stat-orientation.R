@@ -308,11 +308,15 @@ test_that("coord_trans() checks the baseline on the bars' value axis", {
 })
 
 test_that("legends and tooltips of horizontal bars", {
-  p <- vplot(.hmt) |> mark_bar(y = cyl, fill = gear, tooltip = gear)
+  # (the key boxes behind the glyphs left out)
+  p <- vplot(.hmt) |>
+    mark_bar(y = cyl, fill = gear, tooltip = gear) |>
+    theme(legend.key = element_blank())
   el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   # one legend key per gear level, first on top
   keys <- el[el$panel == "legend" & el$mark == "rect", ]
   keys <- keys[keys$w < 50, ]
+  expect_identical(nrow(keys), 3L)
   expect_true(all(diff(keys$y) > 0))
 })
 

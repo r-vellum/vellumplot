@@ -257,6 +257,17 @@ test_that("theme_light() and theme_dark() draw the grid at half and a quarter of
   }
 })
 
+test_that("theme_light(), theme_dark() and theme_linedraw() draw ticks at half the line width, as ggplot2", {
+  p <- cars_pts()
+  gray <- resolve_of(theme_gray(p))
+  for (f in list(theme_light, theme_dark, theme_linedraw)) {
+    rt <- resolve_of(f(p))
+    for (el in c("axis.ticks.x.bottom", "axis.ticks.y.left")) {
+      expect_equal(rt[[el]]@linewidth, gray[[el]]@linewidth / 2)
+    }
+  }
+})
+
 test_that("a legend.key element draws a box behind each key, its outline included", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   keyed <- function(q) {
@@ -272,8 +283,33 @@ test_that("a legend.key element draws a box behind each key, its outline include
   )
   # one box per level
   expect_identical(keyed(q), 3L)
-  # blank by default, as in the complete themes
-  expect_identical(keyed(p), 0L)
+})
+
+test_that("legend keys take the panel background in the complete themes, as in ggplot2", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  key_fill <- function(q) {
+    k <- resolve_of(q)[["legend.key"]]
+    if (vellumplot:::.is_blank(k)) NA_character_ else k@fill
+  }
+  expect_identical(key_fill(theme_gray(p)), "grey92")
+  expect_identical(key_fill(theme_bw(p)), "white")
+  expect_identical(key_fill(theme_dark(p)), "grey50")
+  expect_identical(key_fill(theme_classic(p)), "white")
+  # no panel background, no key box
+  expect_identical(key_fill(theme_minimal(p)), NA_character_)
+  expect_identical(key_fill(theme_void(p)), NA_character_)
+  # a panel background set with theme() colours the keys too
+  expect_identical(
+    key_fill(theme(p, panel.background = element_rect(fill = "red"))),
+    "red"
+  )
+  # a box per level behind the keys of the default theme
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
+  expect_identical(
+    lengths(regmatches(svg, gregexpr('fill="#ebebeb"', svg, fixed = TRUE))) -
+      1L,
+    3L
+  )
 })
 
 test_that("per-side tick lengths take a number of mm or rel()", {

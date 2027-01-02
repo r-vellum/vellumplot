@@ -135,8 +135,11 @@ layer draws the data frame it returns.}
 90\% of the band (the resolution on a continuous axis), the width of a
 default bar, so error bars over bars span them. Dodged error bars share
 it among the groups, as dodged bars do. For \code{mark_crossbar()}, the box
-width, the same way. For \code{mark_boxplot()}, the box width as a fraction
-of the band (default 0.75, as ggplot2's), which dodged boxes share.}
+width, the same way. For \code{mark_boxplot()}, the box width in data units,
+as ggplot2's \code{geom_boxplot(width =)}: \code{width = 0.3} draws boxes 0.3
+wide on a numeric axis whatever the spacing of its categories, and 0.3
+of a band on a discrete one. \code{NULL} (default) is 0.75 of the band (the
+resolution on a continuous axis), as in ggplot2. Dodged boxes share it.}
 
 \item{fun}{For \code{mark_summary()}, the aggregation function or its name
 (default \code{"mean"}). With \code{fun.min} / \code{fun.max} it gives the point of the

@@ -3,7 +3,9 @@
 # line type for a dot plot, as ggplot2's draw_key_polygon() and
 # draw_key_dotplot() do.
 
+# (the key glyphs: the boxes behind them, `legend.key`, left out)
 filled_legend_svg <- function(p) {
+  p <- theme(p, legend.key = element_blank())
   svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   regmatches(svg, regexpr('data-vellum-panel="legend.*', svg))
 }
