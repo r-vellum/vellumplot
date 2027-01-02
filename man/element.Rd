@@ -53,8 +53,9 @@ left), the room around the text of \code{plot.title}, \code{plot.subtitle},
 \code{strip.text}. A \code{\link[ggplot2:margin]{ggplot2::margin()}} (or any absolute grid unit) is
 converted to millimetres, so \code{margin(t = 20)} is 20 pt, about 7.03 mm.
 An \code{NA} side, such as those \code{\link[ggplot2:margin_part]{ggplot2::margin_part()}} leaves unset, keeps
-the element's own default margin on that side (ggplot2 fills it from the
-parent element instead). Set it on those elements themselves: as in
+the margin it is laid over on that side: the one an earlier \code{theme()}
+call set on the element, else the element's own default margin (ggplot2
+fills it from the parent element instead). Set it on those elements themselves: as in
 ggplot2's complete themes, each of them sets its own margin, so one set
 on a parent element such as \code{axis.title} does not reach them. The
 elements of each side (\code{axis.text.x.top}, \code{axis.title.y.right}, ...)

@@ -252,6 +252,26 @@ test_that("an NA margin side keeps the element's own default margin", {
   expect_identical(.el_margin(element_text(margin = c(1, NA))), c(1, 0, 1, 0))
 })
 
+test_that("an NA text margin side keeps the margin an earlier theme() call set", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    theme(axis.title.x = element_text(margin = c(1, 2, 3, 4)))
+  q <- theme(
+    p,
+    axis.title.x = element_text(margin = ggplot2::margin_part(t = 20))
+  )
+  rt <- .resolve_theme(q@theme)
+  expect_equal(rt[["axis.title.x"]]@margin, c(20 * 25.4 / 72.27, 2, 3, 4))
+  # over a complete theme too
+  r <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    theme_bw() |>
+    theme(plot.title = element_text(margin = c(1, 2, 3, 4))) |>
+    theme(plot.title = element_text(margin = c(NA, NA, 9, NA)))
+  expect_equal(.resolve_theme(r@theme)[["plot.title"]]@margin, c(1, 2, 9, 4))
+})
+
 test_that("tick label margins take room from the panel and set the gap from the ticks", {
   p <- mg_base()
   base <- mg_panel(p)

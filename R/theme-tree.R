@@ -471,7 +471,8 @@ NULL
   # A text margin is the element's own, not one set on a parent element:
   # this matches ggplot2's complete themes, where each element that takes a
   # margin sets its own. Unset, it is the default room (`.TEXT_MARGINS`),
-  # and so is each side it leaves NA (`ggplot2::margin_part()`).
+  # and so is each side it leaves NA (`ggplot2::margin_part()`) that no
+  # earlier margin on the element filled (`.merge_theme()`).
   # The strips of each direction take their own margin, else the one set
   # on `strip.text`, as ggplot2's complete themes set only `strip.text`'s;
   # an NA side fills from `strip.text`'s.
@@ -625,6 +626,20 @@ NULL
           !.is_rel(base[[nm]]@linewidth)
       ) {
         merged@linewidth <- .combine_size(base[[nm]]@linewidth, val@linewidth)
+      }
+      # a text margin with NA sides (`ggplot2::margin_part()`) keeps the
+      # margin it is laid over on those sides, as `plot.margin` does
+      # (`.inherit_na_sides()`); sides still NA take the element's default
+      # when the theme resolves
+      if (
+        S7::S7_inherits(val, .element_text) &&
+          anyNA(val@margin) &&
+          !is.null(base[[nm]]@margin)
+      ) {
+        old <- rep_len(base[[nm]]@margin, 4L)
+        m <- rep_len(val@margin, 4L)
+        m[is.na(m)] <- old[is.na(m)]
+        merged@margin <- m
       }
       base[[nm]] <- merged
     }

@@ -69,8 +69,9 @@ NULL
 #'   `strip.text`. A [ggplot2::margin()] (or any absolute grid unit) is
 #'   converted to millimetres, so `margin(t = 20)` is 20 pt, about 7.03 mm.
 #'   An `NA` side, such as those [ggplot2::margin_part()] leaves unset, keeps
-#'   the element's own default margin on that side (ggplot2 fills it from the
-#'   parent element instead). Set it on those elements themselves: as in
+#'   the margin it is laid over on that side: the one an earlier `theme()`
+#'   call set on the element, else the element's own default margin (ggplot2
+#'   fills it from the parent element instead). Set it on those elements themselves: as in
 #'   ggplot2's complete themes, each of them sets its own margin, so one set
 #'   on a parent element such as `axis.title` does not reach them. The
 #'   elements of each side (`axis.text.x.top`, `axis.title.y.right`, ...)
@@ -752,8 +753,8 @@ print.rel <- function(x, ...) {
 # (vertical, horizontal) or 4 non-negative numbers of millimetres, or an
 # absolute grid unit such as a `ggplot2::margin()` (points by default),
 # converted to millimetres. An NA side, as `ggplot2::margin_part()` leaves
-# the sides it is not given, keeps the element's default margin there
-# (`.resolve_theme_new()`).
+# the sides it is not given, keeps the margin it is laid over there
+# (`.merge_theme()`), else the element's default (`.resolve_theme_new()`).
 .check_text_margin <- function(margin, call = rlang::caller_env()) {
   if (is.null(margin)) {
     return(NULL)
