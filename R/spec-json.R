@@ -166,7 +166,7 @@ spec_from_json <- function(
 #' schema$title
 #' @export
 spec_schema <- function(as = c("string", "list", "path")) {
-  as <- match.arg(as)
+  as <- rlang::arg_match(as)
   path <- system.file(
     "schema",
     "vellumplot-spec-v1.json",

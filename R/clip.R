@@ -94,7 +94,7 @@ set_mask <- function(
   feather = 0.35
 ) {
   .check_plot(plot)
-  type <- match.arg(type)
+  type <- rlang::arg_match(type)
   if (!is.numeric(feather) || length(feather) != 1L || is.na(feather)) {
     cli::cli_abort(
       "{.arg feather} must be a single number in {.val {c(0, 0.9)}}."

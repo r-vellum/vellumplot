@@ -490,7 +490,7 @@ test_that("mark_edges(routing=) records the routing and validates it", {
   expect_identical(p0@layers[[1]]@stat_params$routing, "straight")
   expect_error(
     vgraph(igraph::make_ring(4)) |> mark_edges(routing = "curvy"),
-    "should be one of"
+    "must be one of"
   )
 })
 
@@ -850,7 +850,7 @@ test_that("mark_edge_bundle() is an edge-table layer scoped to edge channels", {
 
 test_that("mark_edge_bundle() validates type and params", {
   p <- vplot(data.frame(x = 1))
-  expect_error(mark_edge_bundle(p, type = "nope"), "should be one of")
+  expect_error(mark_edge_bundle(p, type = "nope"), "must be one of")
   expect_error(mark_edge_bundle(p, params = "x"), "must be a list")
 })
 

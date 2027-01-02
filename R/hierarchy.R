@@ -517,6 +517,9 @@ vhierarchy <- function(
   if (!is.data.frame(data)) {
     cli::cli_abort("{.arg data} must be a data frame (a parent list).")
   }
+  type <- rlang::arg_match(type)
+  flow <- rlang::arg_match(flow)
+  orientation <- rlang::arg_match(orientation)
   .check_inner_radius(inner_radius)
   .check_dim(width, "width")
   .check_dim(height, "height")
@@ -535,13 +538,13 @@ vhierarchy <- function(
     parent = {{ parent }},
     value = {{ value }},
     fill = {{ fill }},
-    type = match.arg(type),
+    type = type,
     inner_radius = inner_radius,
-    flow = match.arg(flow),
+    flow = flow,
     lighten = lighten,
     label = label,
     show_values = show_values,
-    orientation = match.arg(orientation),
+    orientation = orientation,
     root_label = root_label
   )
 }
@@ -565,6 +568,9 @@ mark_hierarchy <- function(
   root_label = FALSE
 ) {
   .check_plot(plot)
+  type <- rlang::arg_match(type)
+  flow <- rlang::arg_match(flow)
+  orientation <- rlang::arg_match(orientation)
   .check_inner_radius(inner_radius)
   if (
     !is.numeric(lighten) || length(lighten) != 1L || lighten < 0 || lighten > 1
@@ -585,13 +591,13 @@ mark_hierarchy <- function(
     "hierarchy",
     channels,
     const_params = list(
-      type = match.arg(type),
+      type = type,
       lighten = as.numeric(lighten),
       inner_radius = as.numeric(inner_radius),
-      flow = match.arg(flow),
+      flow = flow,
       label = isTRUE(label),
       show_values = isTRUE(show_values),
-      orientation = match.arg(orientation),
+      orientation = orientation,
       root_label = isTRUE(root_label)
     )
   )

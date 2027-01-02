@@ -588,5 +588,19 @@ test_that("facet_grid() records its space", {
     (p |> facet_grid(am ~ cyl, scales = "free", space = "free"))@facet@space,
     "free"
   )
-  expect_error(p |> facet_grid(am ~ cyl, space = "loose"), "should be one of")
+  expect_error(p |> facet_grid(am ~ cyl, space = "loose"), "must be one of")
+})
+
+test_that("facet and resolve_scale() choices name the argument and suggest a close value", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(
+    facet_wrap(p, ~cyl, scales = "Free"),
+    "`scales` must be one of.*Did you mean \"free\"",
+    class = "rlang_error"
+  )
+  expect_error(
+    resolve_scale(p, color = "indep"),
+    "`color` must be one of",
+    class = "rlang_error"
+  )
 })

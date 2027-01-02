@@ -906,7 +906,7 @@ vdendrogram <- function(
   if (!inherits(x, "hclust")) {
     cli::cli_abort("{.arg x} must be an {.cls hclust} or {.cls dendrogram}.")
   }
-  direction <- match.arg(direction)
+  direction <- rlang::arg_match(direction)
   g <- .hclust_to_igraph(x, k = k)
   axis <- if (direction %in% c("down", "up")) "v" else "h"
   p <- vgraph(

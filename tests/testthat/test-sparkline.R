@@ -22,7 +22,7 @@ test_that("the sparkline type and options ride on stat_params", {
 test_that("vsparkline() validates its inputs", {
   expect_error(vsparkline(1), "length >= 2")
   expect_error(vsparkline(c(NA, NA)), "length >= 2")
-  expect_error(vsparkline(1:5, type = "nope"), "should be one of")
+  expect_error(vsparkline(1:5, type = "nope"), "must be one of")
   expect_error(vsparkline(1:5, units = "furlong"), "units")
 })
 
