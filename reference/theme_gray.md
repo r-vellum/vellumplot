@@ -7,7 +7,11 @@ grey gridlines in a dark grey frame (`theme_light()` and
 `theme_linedraw()` frame theirs too); `theme_classic()` has axis lines
 and no gridlines; `theme_void()` strips everything but the marks,
 legend, and titles, with no plot margin (as in ggplot2);
-`theme_cyberpunk()` is a dark neon theme (see Details).
+`theme_cyberpunk()` is a dark neon theme (see Details). As in ggplot2
+4.0, the legend keys sit on boxes of the panel background (`legend.key`
+inherits `panel.background`): grey in `theme_gray()`, white in
+`theme_bw()`, none in `theme_minimal()`;
+`theme(legend.key = element_blank())` drops them.
 
 ## Usage
 
