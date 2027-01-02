@@ -67,7 +67,9 @@ NULL
   panel.background = "rect",
   panel.border = "rect",
   legend.background = "rect",
-  legend.key = "rect",
+  # legend keys take the panel's background, as in ggplot2 4.0: grey92 keys
+  # in theme_gray(), white in theme_bw(), none where the panel has none
+  legend.key = "panel.background",
   strip.background = "rect",
   strip.background.x = "strip.background",
   strip.background.y = "strip.background"
