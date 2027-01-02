@@ -1717,3 +1717,41 @@ test_that("an infinite negative height under position = 'fill' leaves out its si
   expect_warning(v <- drawn_values(lab), "Removed\\s+1\\s+row")
   expect_identical(is.na(v$y), c(FALSE, TRUE, FALSE, FALSE))
 })
+
+test_that("under position = 'fill', text stacked below an infinite height sits at 0, as in ggplot2", {
+  d <- data.frame(
+    x = c(1, 1, 2, 2, 3, 3),
+    g = c("a", "b", "a", "b", "a", "b"),
+    y = c(1, 2, Inf, 3, 2, 2)
+  )
+  # "b" stacks at the bottom, below the infinite "a" at x = 2
+  for (vj in c(1, 0.5)) {
+    p <- vplot(d) |>
+      mark_text(
+        x = x,
+        y = y,
+        label = g,
+        group = g,
+        position = position_fill(vjust = vj)
+      )
+    expect_warning(v <- drawn_values(p), "Removed\\s+1\\s+row")
+    expect_true(is.na(v$y[3]))
+    expect_identical(v$y[4], 0)
+    skip_if_not_installed("ggplot2")
+    gd <- suppressWarnings(ggplot2::layer_data(
+      ggplot2::ggplot(d, ggplot2::aes(x, y, label = g, group = g)) +
+        ggplot2::geom_text(position = ggplot2::position_fill(vjust = vj))
+    ))
+    expect_equal(v$y, gd$y, info = vj)
+  }
+  # the rows stacked above an infinite height have no place
+  up <- transform(d, y = c(1, 2, 3, Inf, 2, 2))
+  expect_warning(
+    v <- drawn_values(
+      vplot(up) |>
+        mark_text(x = x, y = y, label = g, group = g, position = "fill")
+    ),
+    "Removed\\s+2\\s+rows"
+  )
+  expect_true(all(is.na(v$y[3:4])))
+})
