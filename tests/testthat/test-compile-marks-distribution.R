@@ -93,7 +93,7 @@ test_that("varwidth box plots widen a numeric category axis to their drawn boxes
       vplot(mtcars) |> mark_boxplot(x = cyl, y = mpg, varwidth = TRUE)
     } else {
       vplot(mtcars) |>
-        mark_boxplot(x = cyl, y = mpg, varwidth = TRUE, width = w)
+        mark_boxplot(x = cyl, y = mpg, varwidth = TRUE, width = !!w)
     }
     dom <- train_scales(p)$x$domain
     r <- d2_rects(p)
@@ -104,7 +104,11 @@ test_that("varwidth box plots widen a numeric category axis to their drawn boxes
       tolerance = 1e-3
     )
     g <- ggplot2::ggplot(mtcars, ggplot2::aes(cyl, mpg, group = cyl)) +
-      ggplot2::geom_boxplot(varwidth = TRUE, width = w)
+      if (is.null(w)) {
+        ggplot2::geom_boxplot(varwidth = TRUE)
+      } else {
+        ggplot2::geom_boxplot(varwidth = TRUE, width = w)
+      }
     gdom <- ggplot2::layer_scales(g)$x$dimension(
       ggplot2::expansion(mult = 0.05)
     )
