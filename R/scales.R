@@ -569,7 +569,9 @@ derive <- function() structure(list(), class = "derived")
 #'   padding beyond the data; pass `breaks` to choose them yourself. `breaks`
 #'   may also be a function, such as [scales::breaks_width()], given the axis
 #'   limits in data units (padding included) that returns the breaks, as in
-#'   ggplot2. `labels = waiver()`
+#'   ggplot2. Named `breaks` with no `labels` label their ticks by the names,
+#'   as in ggplot2, on this and every other continuous, binned or date
+#'   scale, axis or legend. `labels = waiver()`
 #'   (the default) computes the labels and `labels = NULL` hides them, keeping
 #'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one
 #'   per break) or a labelling function such as [scales::label_percent()],

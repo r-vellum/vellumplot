@@ -1131,9 +1131,28 @@ NULL
 # The user-declared scale for an aesthetic (the last one declared), or NULL.
 .scale_for <- function(spec, aesthetic) {
   for (s in rev(spec@scales)) {
-    if (identical(s@aesthetic, aesthetic)) return(s)
+    if (identical(s@aesthetic, aesthetic)) return(.labels_from_break_names(s))
   }
   NULL
+}
+
+# A continuous or binned scale whose named `breaks` come with no `labels`
+# labels its ticks and keys by the names, as ggplot2 does (a break without a
+# name gets an empty label); given labels win. Discrete breaks (text) are
+# matched to their levels by name where they are trained instead.
+.labels_from_break_names <- function(s) {
+  ub <- s@breaks
+  if (
+    !is.null(s@labels) ||
+      is.null(names(ub)) ||
+      !(is.numeric(ub) || inherits(ub, c("Date", "POSIXt")))
+  ) {
+    return(s)
+  }
+  nm <- names(ub)
+  nm[is.na(nm)] <- ""
+  s@labels <- nm
+  s
 }
 
 # Category levels for a discrete aesthetic, preserving factor level order. `x`
