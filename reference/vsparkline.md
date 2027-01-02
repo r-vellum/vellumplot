@@ -100,7 +100,11 @@ extremes or last point), a `"bar"` column micro-chart, and a `"winloss"`
 chart of equal up/down bars about a baseline (for streaks of
 wins/losses, gains/drops).
 
-The chart fills its box with no axes, gridlines, labels, or legend.
+The chart fills its box with no axes, gridlines, labels, or legend. Its
+alt text
+([`plot_alt()`](https://r-vellum.github.io/vellumplot/reference/plot_alt.md),
+also the SVG's `<desc>`) gives the number of values, their range and the
+last value; set your own with `labs(alt = )`.
 
 ## See also
 
