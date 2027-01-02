@@ -534,7 +534,7 @@ theme_light <- function(plot, base_size = 11, base_family = "") {
       # as ggplot2: half and a quarter of the line width
       panel.grid.major = element_line(linewidth = rel(0.5)),
       panel.grid.minor = element_line(linewidth = rel(0.25)),
-      axis.ticks = element_line(colour = "grey70"),
+      axis.ticks = element_line(colour = "grey70", linewidth = rel(0.5)),
       axis.text = element_text(colour = "grey30"),
       strip.background = element_rect(fill = "grey70", colour = NA)
     )
@@ -555,7 +555,7 @@ theme_dark <- function(plot, base_size = 11, base_family = "") {
       # as ggplot2: half and a quarter of the line width
       panel.grid.major = element_line(linewidth = rel(0.5)),
       panel.grid.minor = element_line(linewidth = rel(0.25)),
-      axis.ticks = element_line(colour = "grey20"),
+      axis.ticks = element_line(colour = "grey20", linewidth = rel(0.5)),
       strip.background = element_rect(fill = "grey15", colour = NA)
     )
   )
@@ -577,7 +577,7 @@ theme_linedraw <- function(plot, base_size = 11, base_family = "") {
       panel.grid = element_line(colour = "black"),
       panel.grid.major = element_line(linewidth = rel(0.1)),
       panel.grid.minor = element_line(linewidth = rel(0.05)),
-      axis.ticks = element_line(colour = "black"),
+      axis.ticks = element_line(colour = "black", linewidth = rel(0.5)),
       axis.text = element_text(colour = "black"),
       strip.background = element_rect(fill = "black", colour = NA)
     )

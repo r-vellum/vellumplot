@@ -257,6 +257,17 @@ test_that("theme_light() and theme_dark() draw the grid at half and a quarter of
   }
 })
 
+test_that("theme_light(), theme_dark() and theme_linedraw() draw ticks at half the line width, as ggplot2", {
+  p <- cars_pts()
+  gray <- resolve_of(theme_gray(p))
+  for (f in list(theme_light, theme_dark, theme_linedraw)) {
+    rt <- resolve_of(f(p))
+    for (el in c("axis.ticks.x.bottom", "axis.ticks.y.left")) {
+      expect_equal(rt[[el]]@linewidth, gray[[el]]@linewidth / 2)
+    }
+  }
+})
+
 test_that("a legend.key element draws a box behind each key, its outline included", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   keyed <- function(q) {
