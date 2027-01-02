@@ -824,6 +824,23 @@ test_that("plot_svg(manifest=TRUE) embeds a manifest that plot_verify reads", {
   expect_false(plot_verify(svg, mtcars[1:5, ])$ok)
 })
 
+test_that("plot_svg(manifest = TRUE) warns that a composition or table embeds none", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_warning(
+    svg <- plot_svg(hconcat(p, p), manifest = TRUE),
+    "manifest`?\\s+is\\s+ignored.*PlotComposition"
+  )
+  expect_no_match(svg, "vellumplot-manifest:", fixed = TRUE)
+  expect_warning(
+    svg <- plot_svg(vtable(head(mtcars)), manifest = TRUE),
+    "manifest`?\\s+is\\s+ignored"
+  )
+  expect_no_match(svg, "vellumplot-manifest:", fixed = TRUE)
+  expect_no_warning(plot_svg(hconcat(p, p)))
+  expect_no_warning(svg <- plot_svg(free(p), manifest = TRUE))
+  expect_match(svg, "vellumplot-manifest:", fixed = TRUE)
+})
+
 test_that("plot_svg(manifest = TRUE) compiles the plot once and embeds plot_manifest()", {
   skip_if_not_installed("jsonlite")
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
