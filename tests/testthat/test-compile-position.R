@@ -1702,6 +1702,34 @@ test_that("position = 'fill' leaves out the rows beside an infinite height, with
   expect_identical(is.na(v$ymax), is.na(gd$ymax))
 })
 
+test_that("mark_area(position = 'fill') leaves out only an infinite row and interpolates its series, as ggplot2", {
+  d <- data.frame(
+    x = c(1, 1, 2, 2, 3, 3),
+    g = c("a", "b", "a", "b", "a", "b"),
+    y = c(1, 2, Inf, 3, 2, 2)
+  )
+  p <- vplot(d) |> mark_area(x = x, y = y, fill = g, position = "fill")
+  expect_warning(
+    v <- drawn_values(p),
+    "Removed\\s+1\\s+row\\s+containing\\s+non-finite",
+    class = "vellumplot_nonfinite_rows"
+  )
+  v <- as.data.frame(v[c("x", "ymin", "ymax")])
+  # "a" at x = 2 is interpolated to 1.5 beside "b"'s 3
+  at2 <- v[v$x == 2, ]
+  expect_identical(nrow(at2), 2L)
+  expect_equal(sort(c(at2$ymin, at2$ymax)), c(0, 2 / 3, 2 / 3, 1))
+  expect_false(anyNA(v))
+  skip_if_not_installed("ggplot2")
+  gd <- suppressWarnings(ggplot2::layer_data(
+    ggplot2::ggplot(d, ggplot2::aes(x, y, fill = g)) +
+      ggplot2::geom_area(position = "fill")
+  ))
+  gd <- gd[gd$x %in% 1:3, ]
+  key <- function(z) z[order(z$x, z$ymin), c("x", "ymin", "ymax")]
+  expect_equal(key(v), key(gd), ignore_attr = TRUE)
+})
+
 test_that("an infinite negative height under position = 'fill' leaves out its side of the axis only", {
   d <- data.frame(
     x = c("a", "a", "b", "b"),
