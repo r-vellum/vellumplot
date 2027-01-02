@@ -32,6 +32,25 @@ NULL
   )
 }
 
+# The sparkline's alt text, read from its values: how many there are, their
+# range and the last one, the facts a reader takes from a word-sized trend.
+.spark_alt <- function(values) {
+  fin <- values[is.finite(values)]
+  num <- function(v) format(v, digits = 4L, trim = TRUE)
+  paste0(
+    "Sparkline of ",
+    length(fin),
+    if (length(fin) == 1L) " value" else " values",
+    " from ",
+    num(min(fin)),
+    " to ",
+    num(max(fin)),
+    ", last ",
+    num(fin[length(fin)]),
+    "."
+  )
+}
+
 #' Sparklines — tiny word-sized charts
 #'
 #' `vsparkline()` builds a compact, axis-free chart of a single numeric series,
@@ -44,7 +63,9 @@ NULL
 #' or last point), a `"bar"` column micro-chart, and a `"winloss"` chart of equal
 #' up/down bars about a baseline (for streaks of wins/losses, gains/drops).
 #'
-#' The chart fills its box with no axes, gridlines, labels, or legend.
+#' The chart fills its box with no axes, gridlines, labels, or legend. Its alt
+#' text ([plot_alt()], also the SVG's `<desc>`) gives the number of values,
+#' their range and the last value; set your own with `labs(alt = )`.
 #'
 #' @param values A numeric vector (the series), length >= 2.
 #' @param type `"line"` (default), `"bar"`, or `"winloss"`.
@@ -107,6 +128,9 @@ vsparkline <- function(
     data = df,
     coord = CoordSpec(kind = "cartesian"), # free aspect; chrome-free via the theme
     theme = .theme_sparkline(margin = c(0, hm, 0, hm)),
+    # The data columns `.i`/`.v` are internal; screen readers announce the
+    # axis labels and the alt text, so both describe the series instead.
+    labels = list(x = "index", y = "value", alt = .spark_alt(values)),
     width = as.double(w_in),
     height = as.double(h_in),
     dpi = as.double(dpi)
