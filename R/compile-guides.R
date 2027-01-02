@@ -3603,9 +3603,7 @@ NULL
       vellum::vl_rect_grob(
         width = vellum::vl_unit(.guide_key_w(g, m), "mm"),
         height = vellum::vl_unit(.guide_key_h(g, m), "mm"),
-        gp = .el_gpar_rect(kb),
-        # (named, so a reader of the scene tells it from the key's glyph)
-        name = "legend-key-box"
+        gp = .el_gpar_rect(kb)
       )
     )
   }

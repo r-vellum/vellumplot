@@ -5,9 +5,9 @@
 
 # (the key glyphs: the boxes behind them, `legend.key`, left out)
 filled_legend_svg <- function(p) {
+  p <- theme(p, legend.key = element_blank())
   svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
-  legend <- regmatches(svg, regexpr('data-vellum-panel="legend.*', svg))
-  gsub('<g data-vellum-name="legend-key-box">.*?</g>', "", legend, perl = TRUE)
+  regmatches(svg, regexpr('data-vellum-panel="legend.*', svg))
 }
 
 test_that("a line-width legend of bars keys outlined rectangles at each width", {

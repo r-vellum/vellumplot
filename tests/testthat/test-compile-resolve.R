@@ -4,16 +4,14 @@
 # reaches fill and outline alike, as the mark draws them.
 
 # The legend's key rects (fill, col, alpha) in drawing order: every grob_rect
-# inside the legend viewport but the key boxes behind the glyphs.
+# inside the legend viewport, drawn without the key boxes behind the glyphs.
 ka_rects <- function(p) {
+  p <- theme(p, legend.key = element_blank())
   s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- list()
   walk <- function(node, inside) {
     nm <- val(node$name)
-    if (identical(nm, "legend-key-box")) {
-      return()
-    }
     if (is.character(nm) && length(nm) == 1L && grepl("legend", nm)) {
       inside <- TRUE
     }
