@@ -7,7 +7,8 @@ NULL
 # vl_render_all() forks its workers each is compiled on its worker. Facet
 # pages are named after their cell's label, so vl_render_all(plot, dir)
 # writes one file per cell; characters a file name cannot hold become "_",
-# an empty label becomes "panel-<k>" and repeated names get "-1", "-2".
+# an empty label becomes "panel-<k>" and names repeated (ignoring case) get
+# "-1", "-2".
 #' @rawNamespace S3method(vellum::as_vellum_pages, "vellumplot::PlotSpec", .plot_pages)
 .plot_pages <- function(x, ...) {
   if (is.null(x@facet)) {
@@ -16,11 +17,19 @@ NULL
   pages <- .facet_split(x)
   nms <- gsub('[/\\\\:*?"<>|]', "_", names(pages))
   # An empty name is no file name, and two labels may sanitise to the same
-  # one; each page needs its own file, so it gets a positional name or a
-  # numbered suffix.
+  # one, or differ only in case, which a case-insensitive file system (macOS,
+  # Windows) takes for one file; each page needs its own file, so it gets a
+  # positional name or a numbered suffix.
   blank <- is.na(nms) | !nzchar(nms)
   nms[blank] <- paste0("panel-", which(blank))
-  names(pages) <- make.unique(nms, sep = "-")
+  lower <- tolower(nms)
+  keys <- make.unique(lower, sep = "-")
+  moved <- keys != lower
+  nms[moved] <- paste0(
+    nms[moved],
+    substring(keys[moved], nchar(lower[moved]) + 1L)
+  )
+  names(pages) <- nms
   pages
 }
 
