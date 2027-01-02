@@ -126,8 +126,9 @@ left), the room around the text of <code>plot.title</code>, <code>plot.subtitle<
 <code>strip.text</code>. A <code><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">ggplot2::margin()</a></code> (or any absolute grid unit) is
 converted to millimetres, so <code>margin(t = 20)</code> is 20 pt, about 7.03 mm.
 An <code>NA</code> side, such as those <code><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">ggplot2::margin_part()</a></code> leaves unset, keeps
-the element's own default margin on that side (ggplot2 fills it from the
-parent element instead). Set it on those elements themselves: as in
+the margin it is laid over on that side: the one an earlier <code><a href="theme_gray.html">theme()</a></code>
+call set on the element, else the element's own default margin (ggplot2
+fills it from the parent element instead). Set it on those elements themselves: as in
 ggplot2's complete themes, each of them sets its own margin, so one set
 on a parent element such as <code>axis.title</code> does not reach them. The
 elements of each side (<code>axis.text.x.top</code>, <code>axis.title.y.right</code>, ...)

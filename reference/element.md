@@ -61,7 +61,10 @@ element_blank()
   (or any absolute grid unit) is converted to millimetres, so
   `margin(t = 20)` is 20 pt, about 7.03 mm. An `NA` side, such as those
   [`ggplot2::margin_part()`](https://ggplot2.tidyverse.org/reference/element.html)
-  leaves unset, keeps the element's own default margin on that side
+  leaves unset, keeps the margin it is laid over on that side: the one
+  an earlier
+  [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
+  call set on the element, else the element's own default margin
   (ggplot2 fills it from the parent element instead). Set it on those
   elements themselves: as in ggplot2's complete themes, each of them
   sets its own margin, so one set on a parent element such as
