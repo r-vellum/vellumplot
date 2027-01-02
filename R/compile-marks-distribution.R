@@ -138,11 +138,18 @@ NULL
   x[match(levs, as.character(x))]
 }
 
-# The width of a layer's boxes, as a fraction of the band: its constant
-# `width`, else 0.75, ggplot2's `stat_boxplot()` default.
-.box_width <- function(L) {
+# The width (native units) of a layer's boxes at one category, which dodged
+# boxes share: its constant `width`, in data units as in ggplot2's
+# `geom_boxplot(width =)`, else 0.75 of the band `band` (1 on a discrete
+# axis, the category resolution on a continuous one), ggplot2's
+# `stat_boxplot()` default.
+.box_width <- function(L, band = 1) {
   w <- L$params$width
-  if (is.numeric(w) && length(w) == 1L && is.finite(w) && w > 0) w else 0.75
+  if (is.numeric(w) && length(w) == 1L && is.finite(w) && w > 0) {
+    w
+  } else {
+    0.75 * band
+  }
 }
 
 # A box's relative width under `mark_boxplot(varwidth = TRUE)`: the square
@@ -427,7 +434,7 @@ NULL
   sk <- .mark_sketch(L, scales)
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
-  hw0 <- .box_width(L) / 2 * band
+  hw0 <- .box_width(L, band) / 2
   w <- .stat_weights(L)
   if (!is.null(w)) {
     .need_pkg("quantreg", "a weighted {.fn mark_boxplot}")

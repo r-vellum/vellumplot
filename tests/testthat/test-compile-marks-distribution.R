@@ -64,6 +64,28 @@ test_that("box plots on a numeric category axis widen it to their boxes, as ggpl
   expect_equal(dom, gdom)
 })
 
+test_that("mark_boxplot(width =) is in data units on a numeric category axis, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  m <- transform(mtcars, am = factor(am))
+  # cyl steps by 2: width = 0.3 is 0.3 wide, not 0.3 of the step
+  p <- vplot(m) |> mark_boxplot(x = cyl, y = mpg, width = 0.3)
+  r <- d2_x(d2_rects(p))
+  expect_equal(r$xmax - r$xmin, rep(0.3, 3), tolerance = 1e-3)
+  g <- ggplot2::ggplot(m, ggplot2::aes(cyl, mpg, group = cyl)) +
+    ggplot2::geom_boxplot(width = 0.3)
+  expect_equal(r, d2_x(d2_gg_rects(g)), tolerance = 1e-3)
+  gdom <- ggplot2::layer_scales(g)$x$dimension(ggplot2::expansion(mult = 0.05))
+  expect_equal(train_scales(p)$x$domain, gdom)
+  # dodged boxes share the width, as ggplot2's dodge2
+  dodged <- vplot(m) |> mark_boxplot(x = cyl, y = mpg, fill = am, width = 0.3)
+  gd <- ggplot2::ggplot(
+    m,
+    ggplot2::aes(cyl, mpg, group = interaction(cyl, am), fill = am)
+  ) +
+    ggplot2::geom_boxplot(width = 0.3)
+  expect_equal(d2_x(d2_rects(dodged)), d2_x(d2_gg_rects(gd)), tolerance = 1e-3)
+})
+
 test_that("errorbar pools ymin/ymax into the y domain", {
   sc <- train_scales(vplot(eb) |> mark_errorbar(x = g, ymin = lo, ymax = hi))
   expect_lte(sc$y$domain[1], min(eb$lo))
