@@ -523,16 +523,24 @@ S7::method(summary, VTable) <- function(object, ...) {
 }
 
 # One column of a table's summary: its name and kind, and its alignment (a
-# text column) or its sparkline type, width and any cells left blank (a
-# sparkline column).
+# text column) or its sparkline type ("plot" for a cell that is not a
+# vsparkline()), width and any cells left blank (a sparkline column).
 .vtable_col_summary <- function(desc) {
   if (!identical(desc$kind, "spark")) {
     return(paste0(desc$name, ": text, ", desc$align))
   }
   drawn <- Filter(Negate(is.null), desc$cells)
+  # a vsparkline() cell names its type; any other plot a `spark` function
+  # returns (other marks, or no layers at all) is reported as a plot
   types <- unique(vapply(
     drawn,
-    function(p) p@layers[[1]]@stat_params$type %||% "line",
+    function(p) {
+      if (length(p@layers) && identical(p@layers[[1]]@mark, "sparkline")) {
+        p@layers[[1]]@stat_params$type %||% "line"
+      } else {
+        "plot"
+      }
+    },
     character(1)
   ))
   blank <- length(desc$cells) - length(drawn)
