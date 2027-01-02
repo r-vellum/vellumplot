@@ -208,7 +208,10 @@ dark grey frame (\code{theme_light()} and \code{theme_linedraw()} frame theirs t
 \code{theme_classic()} has axis lines and no gridlines; \code{theme_void()} strips
 everything but the marks, legend, and titles, with no plot margin (as in
 ggplot2); \code{theme_cyberpunk()} is a dark
-neon theme (see Details).
+neon theme (see Details). As in ggplot2 4.0, the legend keys sit on boxes
+of the panel background (\code{legend.key} inherits \code{panel.background}): grey
+in \code{theme_gray()}, white in \code{theme_bw()}, none in \code{theme_minimal()};
+\code{theme(legend.key = element_blank())} drops them.
 }
 \details{
 \code{\link[=theme]{theme()}} overrides individual elements on top of the current theme using

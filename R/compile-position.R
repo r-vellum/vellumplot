@@ -104,11 +104,16 @@ NULL
     # A located mark takes a height inside its stacked span: `vjust = 1` (the
     # default) its top, `0.5` its middle -- where a label over a stacked bar
     # segment belongs. The span itself is not kept: these marks have no extent.
+    # Under fill, a row stacked below an infinite height has a proportion
+    # of zero (its share of an infinite total), so it sits at 0 as in
+    # ggplot2; the infinite row and those above it have none.
     S <- .stack_spans(L, fill = fill)
     vj <- L$stat_params$stack_vjust %||% 1
     L$values$y <- S$start + vj * (S$end - S$start)
-    L$values$y[S$nonfinite] <- NA_real_
-    L$position_nonfinite <- S$nonfinite
+    lost <- S$nonfinite & !S$below_inf
+    L$values$y[S$below_inf] <- 0
+    L$values$y[lost] <- NA_real_
+    L$position_nonfinite <- lost
   }
   if (!is.null(tr)) {
     for (nm in intersect(c("y", "ymin", "ymax"), names(L$values))) {
@@ -641,6 +646,13 @@ NULL
   gap <- NULL
   height <- NULL
   if (identical(L$mark, "area")) {
+    # Under fill an infinite height has no proportion. As ggplot2's
+    # `stat_align()` does, its row is left out before the areas are aligned
+    # (with the "Removed n rows" warning), so its series is interpolated
+    # across it and the other series at its x keep their shares.
+    if (fill) {
+      L <- .drop_layer_rows(L, is.infinite(rep_len(L$values$y, L$n)))
+    }
     # A missing height leaves a gap in its own series. `.align_area()`
     # appends its rows after the input's, which are never gaps.
     gap <- is.na(rep_len(L$values$y, L$n))
@@ -661,6 +673,45 @@ NULL
     L$values$ymax[hide] <- NA_real_
     L$values$y[hide] <- NA_real_
   }
+  L
+}
+
+# Layer `L` without its rows `drop`, which are recorded as left out for a
+# non-finite value (`L$stat_removed$nonfinite`, as input rows) for the
+# layer's "Removed n rows" warning. The row map and interactivity follow the
+# kept rows, as after a stat.
+.drop_layer_rows <- function(L, drop) {
+  n <- L$n
+  if (!any(drop)) {
+    return(L)
+  }
+  keep <- which(!drop)
+  old <- L$stat_map
+  gone <- if (is.null(old)) which(drop) else old$rows[drop]
+  for (nm in names(L$values)) {
+    v <- L$values[[nm]]
+    if (length(v) == n) {
+      L$values[[nm]] <- v[keep]
+    }
+  }
+  L <- .realign_meta(L, list(rows = keep, n_in = n, n_out = length(keep)))
+  members <- as.list(keep)
+  L$stat_map <- if (is.null(old)) {
+    list(rows = keep, members = members, n_in = n, n_out = length(keep))
+  } else {
+    old$members <- if (!is.null(old$members)) old$members[keep]
+    old$element_rows <- .element_rows_members(old$element_rows, members)
+    old$rows <- old$rows[keep]
+    old$sgroup <- old$sgroup[keep]
+    old$out_group <- old$out_group[keep]
+    old$n_out <- length(keep)
+    old
+  }
+  L$stat_removed$nonfinite <- sort(unique(c(
+    L$stat_removed$nonfinite,
+    as.integer(gone)
+  )))
+  L$n <- length(keep)
   L
 }
 
@@ -726,12 +777,16 @@ NULL
   # infinite height stacks as ggplot2 stacks it: its row reaches the panel edge
   # and the rows above it start there. Under fill the total it is part of is
   # infinite, so no row on its side of the axis at its x has a proportion:
-  # ggplot2 leaves them all undrawn, and `nonfinite` marks them, to be left
-  # out with the "Removed n rows" warning. The infinite height stacks as zero
-  # so the other side's proportions stay sound.
+  # `nonfinite` marks them, to be left out with the "Removed n rows"
+  # warning. Those stacked nearer zero than the infinite height
+  # (`below_inf`) have a share of zero, where a located mark sits. The
+  # infinite height stacks as zero so the other side's proportions stay
+  # sound.
   inf <- if (fill) is.infinite(y) else rep(FALSE, n)
   inf_neg <- inf & y < 0
   nonfinite <- rep(FALSE, n)
+  # (the rows stacked nearer zero than the side's first infinite height)
+  below_inf <- rep(FALSE, n)
   y[if (fill) !is.finite(y) else is.na(y)] <- 0
   grp <- .group_key(L)
   rank <- if (is.null(grp)) {
@@ -758,6 +813,7 @@ NULL
       }
       if (any(inf[r])) {
         nonfinite[r] <- TRUE
+        below_inf[r[seq_along(r) < which(inf[r])[1]]] <- TRUE
       }
       h <- y[r]
       if (any(unknown[r])) {
@@ -782,7 +838,8 @@ NULL
     start = start,
     end = end,
     unknown = unknown | nonfinite,
-    nonfinite = nonfinite
+    nonfinite = nonfinite,
+    below_inf = below_inf
   )
 }
 

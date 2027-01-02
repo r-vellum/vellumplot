@@ -177,9 +177,16 @@ NULL
 .layout_dendrogram <- function(
   g,
   direction = c("down", "up", "left", "right"),
-  ...
+  ...,
+  error_call = rlang::caller_env()
 ) {
-  direction <- match.arg(direction)
+  # `direction` arrives from `vgraph(layout = "dendrogram", ...)`, so a bad
+  # value is reported against the user's call.
+  direction <- rlang::arg_match0(
+    direction,
+    c("down", "up", "left", "right"),
+    error_call = error_call
+  )
   n <- igraph::vcount(g)
   if (!n) {
     return(matrix(numeric(0), 0L, 2L))
@@ -294,7 +301,10 @@ NULL
   # Dendrogram is self-computed (height-aware), not a registry/igraph layout.
   if (is.character(layout) && identical(tolower(layout), "dendrogram")) {
     return(.layout_matrix(
-      do.call(.layout_dendrogram, c(list(g), layout_args)),
+      do.call(
+        .layout_dendrogram,
+        c(list(g), layout_args, list(error_call = call))
+      ),
       n,
       call
     ))
@@ -906,7 +916,7 @@ vdendrogram <- function(
   if (!inherits(x, "hclust")) {
     cli::cli_abort("{.arg x} must be an {.cls hclust} or {.cls dendrogram}.")
   }
-  direction <- match.arg(direction)
+  direction <- rlang::arg_match(direction)
   g <- .hclust_to_igraph(x, k = k)
   axis <- if (direction %in% c("down", "up")) "v" else "h"
   p <- vgraph(

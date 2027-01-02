@@ -31,11 +31,11 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 67
+      [1] 70
       
       $marks
       $marks$rect
-      [1] 2
+      [1] 5
       
       $marks$segment
       [1] 30

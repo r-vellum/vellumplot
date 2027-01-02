@@ -325,9 +325,9 @@ vchord <- function(
   height = 6,
   dpi = 96
 ) {
-  sort <- match.arg(sort)
-  link_color <- match.arg(link_color)
-  direction <- match.arg(direction)
+  sort <- rlang::arg_match(sort)
+  link_color <- rlang::arg_match(link_color)
+  direction <- rlang::arg_match(direction)
   .check_dim(width, "width")
   .check_dim(height, "height")
   .check_dpi(dpi)
@@ -380,15 +380,18 @@ mark_chord <- function(
   label = TRUE
 ) {
   .check_plot(plot)
+  sort <- rlang::arg_match(sort)
+  link_color <- rlang::arg_match(link_color)
+  direction <- rlang::arg_match(direction)
   .add_layer(
     plot,
     "chord",
     rlang::enquos(from = from, to = to, value = value),
     const_params = list(
       gap = as.numeric(gap),
-      sort = match.arg(sort),
-      link_color = match.arg(link_color),
-      direction = match.arg(direction),
+      sort = sort,
+      link_color = link_color,
+      direction = direction,
       label = isTRUE(label)
     )
   )

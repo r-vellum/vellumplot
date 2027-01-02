@@ -162,7 +162,7 @@ facet_wrap <- function(
   labeller = NULL
 ) {
   .check_plot(plot)
-  scales <- match.arg(scales)
+  scales <- rlang::arg_match(scales)
   labeller <- .as_facet_labeller(labeller)
   if (missing(facets)) {
     cli::cli_abort(
@@ -197,8 +197,8 @@ facet_grid <- function(
   facets = NULL
 ) {
   .check_plot(plot)
-  scales <- match.arg(scales)
-  space <- match.arg(space)
+  scales <- rlang::arg_match(scales)
+  space <- rlang::arg_match(space)
   labeller <- .as_facet_labeller(labeller)
   env <- rlang::caller_env()
   rows_arg <- "rows"
@@ -327,9 +327,10 @@ resolve_scale <- function(plot, ...) {
     ))
   }
   for (k in seq_along(nms)) {
-    plot@resolve[[nms[[k]]]] <- match.arg(
+    plot@resolve[[nms[[k]]]] <- rlang::arg_match0(
       args[[k]],
-      c("shared", "independent")
+      c("shared", "independent"),
+      arg_nm = nms[[k]]
     )
   }
   plot

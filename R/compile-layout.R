@@ -5531,12 +5531,14 @@ NULL
 
 # Resolved theme `rt` as the date-break fit's cache key holds it
 # (`.fit_layout_key()`): without the elements that only paint (the plot
-# and panel backgrounds, the grid lines and the panel border) and without
+# and panel backgrounds, the grid lines, the panel border and the legend
+# key boxes, which follow the panel background) and without
 # every element's colour and fill. Sizes, margins, fonts, angles and
 # whether an element is drawn at all stay.
 .fit_theme_key <- function(rt) {
   paint <- grepl("^panel\\.grid", names(rt)) |
-    names(rt) %in% c("plot.background", "panel.background", "panel.border")
+    names(rt) %in%
+      c("plot.background", "panel.background", "panel.border", "legend.key")
   lapply(rt[!paint], function(e) {
     if (!S7::S7_inherits(e)) {
       return(e)

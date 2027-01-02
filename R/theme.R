@@ -52,8 +52,7 @@ NULL
     # their panels)
     panel.border = element_blank(),
     strip.background = element_rect(fill = "grey85", colour = NA),
-    legend.background = element_blank(),
-    legend.key = element_blank()
+    legend.background = element_blank()
   )
 }
 
@@ -262,7 +261,10 @@ NULL
 #' `theme_classic()` has axis lines and no gridlines; `theme_void()` strips
 #' everything but the marks, legend, and titles, with no plot margin (as in
 #' ggplot2); `theme_cyberpunk()` is a dark
-#' neon theme (see Details).
+#' neon theme (see Details). As in ggplot2 4.0, the legend keys sit on boxes
+#' of the panel background (`legend.key` inherits `panel.background`): grey
+#' in `theme_gray()`, white in `theme_bw()`, none in `theme_minimal()`;
+#' `theme(legend.key = element_blank())` drops them.
 #'
 #' [theme()] overrides individual elements on top of the current theme using
 #' [element_text()] / [element_line()] / [element_rect()] / [element_blank()].
@@ -534,7 +536,7 @@ theme_light <- function(plot, base_size = 11, base_family = "") {
       # as ggplot2: half and a quarter of the line width
       panel.grid.major = element_line(linewidth = rel(0.5)),
       panel.grid.minor = element_line(linewidth = rel(0.25)),
-      axis.ticks = element_line(colour = "grey70"),
+      axis.ticks = element_line(colour = "grey70", linewidth = rel(0.5)),
       axis.text = element_text(colour = "grey30"),
       strip.background = element_rect(fill = "grey70", colour = NA)
     )
@@ -555,7 +557,7 @@ theme_dark <- function(plot, base_size = 11, base_family = "") {
       # as ggplot2: half and a quarter of the line width
       panel.grid.major = element_line(linewidth = rel(0.5)),
       panel.grid.minor = element_line(linewidth = rel(0.25)),
-      axis.ticks = element_line(colour = "grey20"),
+      axis.ticks = element_line(colour = "grey20", linewidth = rel(0.5)),
       strip.background = element_rect(fill = "grey15", colour = NA)
     )
   )
@@ -577,7 +579,7 @@ theme_linedraw <- function(plot, base_size = 11, base_family = "") {
       panel.grid = element_line(colour = "black"),
       panel.grid.major = element_line(linewidth = rel(0.1)),
       panel.grid.minor = element_line(linewidth = rel(0.05)),
-      axis.ticks = element_line(colour = "black"),
+      axis.ticks = element_line(colour = "black", linewidth = rel(0.5)),
       axis.text = element_text(colour = "black"),
       strip.background = element_rect(fill = "black", colour = NA)
     )
