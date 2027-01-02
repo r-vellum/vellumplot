@@ -4545,12 +4545,11 @@ NULL
         c(t$centre[ok] - t$size[ok] / 2, t$centre[ok] + t$size[ok] / 2)
       },
       raster = sc$map(.raster_extent(v)),
-      # a box plot's boxes, `.box_width()` of the category resolution wide
-      # around each category, as `.emit_boxplot()` draws them (its dodged
-      # boxes share that span)
+      # a box plot's boxes, `.box_width()` wide around each category, as
+      # `.emit_boxplot()` draws them (its dodged boxes share that span)
       boxplot = {
         at <- vp[ok] + (L$nudge_native[[aes]] %||% 0)
-        hw <- .box_width(L) / 2 * .resolution(vp)
+        hw <- .box_width(L, .resolution(vp)) / 2
         c(at - hw, at + hw)
       }
     )

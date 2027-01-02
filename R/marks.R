@@ -4318,8 +4318,11 @@ mark_hex <- function(
 #'   90% of the band (the resolution on a continuous axis), the width of a
 #'   default bar, so error bars over bars span them. Dodged error bars share
 #'   it among the groups, as dodged bars do. For `mark_crossbar()`, the box
-#'   width, the same way. For `mark_boxplot()`, the box width as a fraction
-#'   of the band (default 0.75, as ggplot2's), which dodged boxes share.
+#'   width, the same way. For `mark_boxplot()`, the box width in data units,
+#'   as ggplot2's `geom_boxplot(width =)`: `width = 0.3` draws boxes 0.3
+#'   wide on a numeric axis whatever the spacing of its categories, and 0.3
+#'   of a band on a discrete one. `NULL` (default) is 0.75 of the band (the
+#'   resolution on a continuous axis), as in ggplot2. Dodged boxes share it.
 #' @param fun For `mark_summary()`, the aggregation function or its name
 #'   (default `"mean"`). With `fun.min` / `fun.max` it gives the point of the
 #'   range. A function of base R or stats, given by name (`"median"`) or
