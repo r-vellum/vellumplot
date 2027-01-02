@@ -81,7 +81,8 @@ plot_svg(
   as an XML comment in the SVG, so the figure carries its own data
   fingerprint;
   [`plot_verify()`](https://r-vellum.github.io/vellumplot/reference/plot_verify.md)
-  reads it back. Default `FALSE`.
+  reads it back. Default `FALSE`. Only a single plot has a manifest: for
+  a composition or a table `plot_svg()` warns and embeds none.
 
 - units:
 

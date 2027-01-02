@@ -140,7 +140,9 @@ for maximum portability).</p></dd>
 <dt id="arg-manifest">manifest<a class="anchor" aria-label="anchor" href="#arg-manifest"></a></dt>
 <dd><p>If <code>TRUE</code>, embed a reproducibility manifest (see
 <code><a href="plot_manifest.html">plot_manifest()</a></code>) as an XML comment in the SVG, so the figure carries its
-own data fingerprint; <code><a href="plot_verify.html">plot_verify()</a></code> reads it back. Default <code>FALSE</code>.</p></dd>
+own data fingerprint; <code><a href="plot_verify.html">plot_verify()</a></code> reads it back. Default <code>FALSE</code>. Only
+a single plot has a manifest: for a composition or a table <code>plot_svg()</code>
+warns and embeds none.</p></dd>
 
 
 <dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
