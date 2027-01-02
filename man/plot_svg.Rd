@@ -45,7 +45,9 @@ for maximum portability).}
 
 \item{manifest}{If \code{TRUE}, embed a reproducibility manifest (see
 \code{\link[=plot_manifest]{plot_manifest()}}) as an XML comment in the SVG, so the figure carries its
-own data fingerprint; \code{\link[=plot_verify]{plot_verify()}} reads it back. Default \code{FALSE}.}
+own data fingerprint; \code{\link[=plot_verify]{plot_verify()}} reads it back. Default \code{FALSE}. Only
+a single plot has a manifest: for a composition or a table \code{plot_svg()}
+warns and embeds none.}
 
 \item{units}{The units of \code{width} and \code{height}: \code{"in"} (default), \code{"cm"},
 \code{"mm"} or \code{"px"} (pixels at the \code{dpi} of the plot, composition or
