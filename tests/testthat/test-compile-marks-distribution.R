@@ -86,6 +86,32 @@ test_that("mark_boxplot(width =) is in data units on a numeric category axis, as
   expect_equal(d2_x(d2_rects(dodged)), d2_x(d2_gg_rects(gd)), tolerance = 1e-3)
 })
 
+test_that("varwidth box plots widen a numeric category axis to their drawn boxes, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  for (w in list(NULL, 0.5)) {
+    p <- if (is.null(w)) {
+      vplot(mtcars) |> mark_boxplot(x = cyl, y = mpg, varwidth = TRUE)
+    } else {
+      vplot(mtcars) |>
+        mark_boxplot(x = cyl, y = mpg, varwidth = TRUE, width = w)
+    }
+    dom <- train_scales(p)$x$domain
+    r <- d2_rects(p)
+    # the axis reaches the narrowed end boxes, not the full width
+    expect_equal(
+      dom,
+      range(r$xmin, r$xmax) + c(-1, 1) * 0.05 * diff(range(r$xmin, r$xmax)),
+      tolerance = 1e-3
+    )
+    g <- ggplot2::ggplot(mtcars, ggplot2::aes(cyl, mpg, group = cyl)) +
+      ggplot2::geom_boxplot(varwidth = TRUE, width = w)
+    gdom <- ggplot2::layer_scales(g)$x$dimension(
+      ggplot2::expansion(mult = 0.05)
+    )
+    expect_equal(dom, gdom, tolerance = 1e-6)
+  }
+})
+
 test_that("errorbar pools ymin/ymax into the y domain", {
   sc <- train_scales(vplot(eb) |> mark_errorbar(x = g, ymin = lo, ymax = hi))
   expect_lte(sc$y$domain[1], min(eb$lo))

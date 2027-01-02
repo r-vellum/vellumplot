@@ -4546,11 +4546,27 @@ NULL
       },
       raster = sc$map(.raster_extent(v)),
       # a box plot's boxes, `.box_width()` wide around each category, as
-      # `.emit_boxplot()` draws them (its dodged boxes share that span)
+      # `.emit_boxplot()` draws them (its dodged boxes share that span);
+      # under `varwidth = TRUE` the boxes as narrowed, placed as the emitter
+      # places them (`.by_category()`)
       boxplot = {
-        at <- vp[ok] + (L$nudge_native[[aes]] %||% 0)
+        nud <- L$nudge_native[[aes]] %||% 0
         hw <- .box_width(L, .resolution(vp)) / 2
-        c(at - hw, at + hw)
+        if (isTRUE(L$stat_params$varwidth)) {
+          cells <- .by_category(
+            L,
+            stats::setNames(list(sc), aes),
+            aes,
+            span = 2 * hw,
+            rel = function(rows) L$values$.box_rel[rows[1]] %||% NA_real_
+          )
+          at <- vapply(cells, function(cl) cl$centre, 1) + nud
+          half <- hw * vapply(cells, function(cl) cl$share, 1)
+          c(at - half, at + half)
+        } else {
+          at <- vp[ok] + nud
+          c(at - hw, at + hw)
+        }
       }
     )
     ext <- range(c(ext, edges), finite = TRUE)
