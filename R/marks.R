@@ -2999,7 +2999,7 @@ mark_outlier_label <- function(
   data = NULL
 ) {
   .check_plot(plot)
-  method <- match.arg(method)
+  method <- rlang::arg_match(method)
   dots <- rlang::enquos(...)
   # No `label` mapped? fall back to the outlier's y value (the stat's `.olab`).
   dots <- .default_channel(dots, "label", rlang::quo(after_stat(.olab)))
@@ -4453,8 +4453,8 @@ mark_signif <- function(
   data = NULL
 ) {
   .check_plot(plot)
-  method <- match.arg(method)
-  label <- match.arg(label)
+  method <- rlang::arg_match(method)
+  label <- rlang::arg_match(label)
   .add_layer(
     plot,
     "signif",
@@ -5212,9 +5212,9 @@ mark_edges <- function(
   data = NULL
 ) {
   .check_plot(plot)
-  routing <- match.arg(routing)
-  elbow_at <- match.arg(elbow_at)
-  elbow_axis <- match.arg(elbow_axis)
+  routing <- rlang::arg_match(routing)
+  elbow_at <- rlang::arg_match(elbow_at)
+  elbow_axis <- rlang::arg_match(elbow_axis)
   gradient <- isTRUE(gradient)
   if (identical(routing, "elbow") && gradient) {
     cli::cli_warn(
@@ -5272,7 +5272,7 @@ mark_edge_bundle <- function(
   data = NULL
 ) {
   .check_plot(plot)
-  type <- match.arg(type)
+  type <- rlang::arg_match(type)
   if (!is.list(params)) {
     cli::cli_abort(
       "{.arg params} must be a list of arguments for {.fn edgebundle::edge_bundle}."
@@ -5322,7 +5322,7 @@ mark_flow_map <- function(
   data = NULL
 ) {
   .check_plot(plot)
-  type <- match.arg(type)
+  type <- rlang::arg_match(type)
   if (missing(root) || is.null(root)) {
     cli::cli_abort(
       "{.arg root} is required: the source vertex the flow fans out from."

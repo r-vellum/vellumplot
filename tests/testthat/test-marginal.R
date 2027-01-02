@@ -36,7 +36,7 @@ test_that("add_marginal() validates its arguments", {
   expect_error(add_marginal(base, sides = ""), "sides")
   expect_error(add_marginal(base, size = 0), "fraction")
   expect_error(add_marginal(base, size = 1.5), "fraction")
-  expect_error(add_marginal(base, type = "violin"), "should be one of")
+  expect_error(add_marginal(base, type = "violin"), "must be one of")
   expect_error(add_marginal(mtcars), "PlotSpec")
 })
 

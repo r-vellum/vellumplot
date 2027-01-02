@@ -89,8 +89,8 @@ vsparkline <- function(
   units = "mm",
   dpi = 96
 ) {
-  type <- match.arg(type)
-  points <- match.arg(points)
+  type <- rlang::arg_match(type)
+  points <- rlang::arg_match(points)
   values <- as.numeric(values)
   if (length(values) < 2L || !any(is.finite(values))) {
     cli::cli_abort("{.arg values} must be a numeric vector of length >= 2.")

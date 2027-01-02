@@ -68,7 +68,7 @@ add_marginal <- function(
   group = FALSE
 ) {
   .check_plot(plot)
-  type <- match.arg(type)
+  type <- rlang::arg_match(type)
   if (!is.character(sides) || length(sides) != 1L || !nzchar(sides)) {
     cli::cli_abort(
       '{.arg sides} must be a string using "t" and/or "r", e.g. {.val tr}.'

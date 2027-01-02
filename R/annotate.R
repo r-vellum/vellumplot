@@ -55,7 +55,7 @@ annotate <- function(
   ...
 ) {
   .check_plot(plot)
-  geom <- match.arg(
+  geom <- rlang::arg_match0(
     geom,
     c("text", "label", "point", "segment", "rect", "grob", "sparkline")
   )
